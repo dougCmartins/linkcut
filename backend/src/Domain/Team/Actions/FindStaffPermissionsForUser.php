@@ -27,6 +27,7 @@ final class FindStaffPermissionsForUser
             see_prices: (bool) $staff->permissions->see_prices,
             see_own_commission: (bool) $staff->permissions->see_own_commission,
             see_unit_agenda: (bool) $staff->permissions->see_unit_agenda,
+            commission_view: $staff->permissions->commission_view ?? 'none',
         );
     }
 }

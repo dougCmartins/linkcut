@@ -1007,6 +1007,9 @@ export default {
     pass: 'Passar',
     retry: 'Tentar de novo',
     loading: 'Carregando a filial de destino',
+    autoReturn:
+      'No dia seguinte ao último dia, ele volta sozinho para {unit} com a agenda que tinha lá, e você recebe um aviso por e-mail.',
+    manualReturn: 'Sem data de volta: para trazê-lo de novo, use "Retornar" em Movimentos ativos.',
     moves: {
       title: 'Movimentos ativos',
       loan: '{name}: emprestado para {unit} até {date}',
@@ -1016,6 +1019,8 @@ export default {
       saveExtend: 'Salvar data',
       endNow: 'Encerrar agora',
       makePermanent: 'Tornar definitivo',
+      returnTo: 'Retornar para {unit}',
+      returned: '{name} voltou para {unit}. Confira a agenda dele lá.',
     },
   },
   team: {
@@ -1036,6 +1041,12 @@ export default {
     perm: {
       seePrices: 'Ver preços e valores',
       seeOwnCommission: 'Ver a própria comissão',
+      commissionView: {
+        label: 'Comissão que ele vê',
+        none: 'Nada',
+        final: 'Só o valor final',
+        full: 'Tudo, com os descontos',
+      },
       seeUnitAgenda: 'Ver a agenda da unidade',
     },
     loading: 'Carregando a equipe…',

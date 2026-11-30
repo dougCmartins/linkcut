@@ -20,6 +20,11 @@ final class LoanController
         return $action->end($id);
     }
 
+    public function returnBack(int $id, ManageLoan $action): StaffMoveData
+    {
+        return $action->returnBack($id);
+    }
+
     public function makePermanent(int $id, ManageLoan $action): StaffMoveData
     {
         return $action->makePermanent($id);

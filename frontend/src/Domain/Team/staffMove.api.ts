@@ -131,6 +131,11 @@ export async function endLoan(moveId: number): Promise<void> {
   await http(`/team/moves/${moveId}/end`, { method: 'POST' })
 }
 
+/** Brings a transferred barber back to the unit they came from (a move with no end date). */
+export async function returnFromMove(moveId: number): Promise<void> {
+  await http(`/team/moves/${moveId}/return`, { method: 'POST' })
+}
+
 export async function makeLoanPermanent(moveId: number): Promise<void> {
   await http(`/team/moves/${moveId}/make-permanent`, { method: 'POST' })
 }

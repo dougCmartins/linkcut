@@ -32,7 +32,7 @@ final class ShowActiveLoan
             from_tenant_id: (int) $tenants[$move->from_staff_id],
             to_staff_id: (int) $move->to_staff_id,
             to_tenant_id: (int) $tenants[$move->to_staff_id],
-            ends_on: (string) $move->ends_on?->toDateString(),
+            ends_on: $move->ends_on?->toDateString(),
         );
     }
 }

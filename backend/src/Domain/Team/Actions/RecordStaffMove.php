@@ -17,7 +17,7 @@ final class RecordStaffMove
     public function handle(StaffMoveRecordData $data): StaffMoveData
     {
         // A transfer of someone already moved closes the earlier move: one current move per person.
-        StaffMove::query()->where('user_id', $data->user_id)->where('status', StaffMoveStatus::Active)
+        StaffMove::query()->where('user_id', $data->user_id)->whereIn('status', [StaffMoveStatus::Active, StaffMoveStatus::MadePermanent])
             ->update(['status' => StaffMoveStatus::Ended, 'ended_at' => now(), 'ended_by' => $data->created_by]);
         $move = StaffMove::query()->create([
             'organization_id' => $data->organization_id,

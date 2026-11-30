@@ -6,6 +6,7 @@ namespace Domain\Orchestrator\StaffMove\Tests\Feature;
 
 use Carbon\CarbonImmutable;
 use Domain\Identity\Models\User;
+use Domain\Orchestrator\StaffMove\Notifications\LoanReturnedNotification;
 use Domain\Orchestrator\StaffMove\Tests\Concerns\StaffMoveFixtures;
 use Domain\Schedule\Enums\BookingStatus;
 use Domain\Schedule\Models\BookingRequest;
@@ -147,6 +148,48 @@ final class LoanTest extends TestCase
         $this->assertSame($owner->tenant_id, $barber->fresh()->tenant_id);
         $this->assertTrue($this->rowAt($owner->tenant_id, $barber)->active);
         $this->assertFalse($this->rowAt($branchId, $barber)->active);
+        Notification::assertSentTo($owner, LoanReturnedNotification::class);
+        Notification::assertSentToTimes($owner, LoanReturnedNotification::class, 1);
+    }
+
+    public function test_a_transfer_or_a_permanent_loan_comes_back_by_hand_once_and_only_in_the_brand(): void
+    {
+        // Arrange: one transfer, made from a permanent loan, so it is listed as a transfer
+        [$owner, $branchId, $barber, $staff, $moveId] = $this->lend();
+        $this->postJson("/api/team/moves/{$moveId}/make-permanent")->assertSuccessful();
+        $listed = $this->getJson('/api/team/moves');
+        $other = $this->barbershop('outra');
+        $this->actingAsOwner($other);
+        $foreign = $this->postJson("/api/team/moves/{$moveId}/return");
+        $this->actingAsOwner($owner);
+
+        // Act
+        $back = $this->postJson("/api/team/moves/{$moveId}/return");
+        $again = $this->postJson("/api/team/moves/{$moveId}/return");
+
+        // Assert
+        $listed->assertOk()->assertJsonPath('0.id', $moveId)->assertJsonPath('0.kind', 'transfer');
+        $foreign->assertNotFound();
+        $back->assertSuccessful();
+        $again->assertNotFound();
+        $this->assertSame($owner->tenant_id, $barber->fresh()->tenant_id);
+        $this->assertTrue($this->rowAt($owner->tenant_id, $barber)->active);
+        $this->assertSame($staff->id, $this->rowAt($owner->tenant_id, $barber)->id);
+        $this->assertFalse($this->rowAt($branchId, $barber)->active);
+        $this->assertSame([], $this->getJson('/api/team/moves')->assertOk()->json());
+    }
+
+    public function test_a_dated_loan_is_not_returned_by_the_transfer_button(): void
+    {
+        // Arrange
+        [, $branchId, $barber, , $moveId] = $this->lend();
+
+        // Act
+        $response = $this->postJson("/api/team/moves/{$moveId}/return");
+
+        // Assert
+        $response->assertNotFound();
+        $this->assertSame($branchId, $barber->fresh()->tenant_id);
     }
 
     public function test_the_public_agenda_of_the_destination_offers_the_barber_only_until_the_end_of_the_loan(): void

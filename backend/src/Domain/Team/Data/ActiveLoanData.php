@@ -6,7 +6,7 @@ namespace Domain\Team\Data;
 
 use Spatie\LaravelData\Data;
 
-/** An active loan with the units on each side (the rows belong to two tenants of the brand). */
+/** A current move (a loan, or a transfer for the manual return) with the units on each side. */
 final class ActiveLoanData extends Data
 {
     public function __construct(
@@ -16,6 +16,7 @@ final class ActiveLoanData extends Data
         public readonly int $from_tenant_id,
         public readonly int $to_staff_id,
         public readonly int $to_tenant_id,
-        public readonly string $ends_on,
+        /** Empty for a transfer (no end date). */
+        public readonly ?string $ends_on,
     ) {}
 }

@@ -37,7 +37,7 @@ trait StaffMoveFixtures
         $barber = User::factory()->create(['tenant_id' => $owner->tenant_id, 'role' => UserRole::Barber]);
         $staff = app(CurrentTenant::class)->run($owner->tenant_id, function () use ($barber): Staff {
             $staff = Staff::query()->create(['user_id' => $barber->id, 'name' => 'João Barbeiro', 'active' => true]);
-            StaffPermission::query()->create(['staff_id' => $staff->id, 'see_own_commission' => true]);
+            StaffPermission::query()->create(['staff_id' => $staff->id, 'see_own_commission' => true, 'commission_view' => 'final']);
 
             return $staff;
         });

@@ -29,6 +29,7 @@ final class PlaceStaffInUnit
             'see_prices' => (bool) $origin?->see_prices,
             'see_own_commission' => (bool) $origin?->see_own_commission,
             'see_unit_agenda' => (bool) $origin?->see_unit_agenda,
+            'commission_view' => $origin?->commission_view ?? 'none',
         ]);
 
         return $staff->id;

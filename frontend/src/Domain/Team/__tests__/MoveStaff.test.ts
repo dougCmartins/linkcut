@@ -54,6 +54,7 @@ function installApi(options: { type?: 'individual' | 'multi_unit'; moves?: unkno
     'PATCH /team/moves/:id/extend': () => ({ status: 200, body: {} }),
     'POST /team/moves/:id/end': () => ({ status: 201, body: {} }),
     'POST /team/moves/:id/make-permanent': () => ({ status: 201, body: {} }),
+    'POST /team/moves/:id/return': () => ({ status: 201, body: {} }),
   })
 }
 
@@ -93,6 +94,7 @@ describe('move a barber to another unit', () => {
     // Act
     await walkToSummary({ loanUntil: '2026-10-23', reset: true })
     expect(screen.getByText('João atende em Rafael Centro até 2026-10-23 e depois volta.')).toBeTruthy()
+    expect(screen.getByText(/No dia seguinte ao último dia, ele volta sozinho para Rafael com a agenda que tinha lá/)).toBeTruthy()
     await userEvent.click(screen.getByRole('button', { name: 'Confirmar' }))
 
     // Assert
@@ -142,6 +144,33 @@ describe('move a barber to another unit', () => {
     await waitFor(() => expect(calls.some((call) => call.path === '/team/moves/50/make-permanent')).toBe(true))
     expect(calls.find((call) => call.method === 'PATCH')).toMatchObject({ path: '/team/moves/50/extend', body: { ends_on: '2026-10-30' } })
     expect(calls.some((call) => call.method === 'POST' && call.path === '/team/moves/50/end')).toBe(true)
+  })
+
+  it('a transfer has no date: the owner brings the barber back with "Retornar"', async () => {
+    // Arrange
+    const { calls } = installApi({ moves: [{ ...LOAN, id: 51, kind: 'transfer', ends_on: null }] })
+    renderWithPlugins(TeamView, {}, () => signIn('owner'))
+    await screen.findByText('João: transferido para Rafael Centro')
+
+    // Act
+    await userEvent.click(screen.getByRole('button', { name: 'Retornar para Rafael' }))
+
+    // Assert
+    await screen.findByText('João voltou para Rafael. Confira a agenda dele lá.')
+    expect(calls.some((call) => call.method === 'POST' && call.path === '/team/moves/51/return')).toBe(true)
+    expect(screen.queryByRole('button', { name: 'Encerrar agora' })).toBeNull()
+  })
+
+  it('a loan in "Movimentos ativos" says it comes back by itself', async () => {
+    // Arrange
+    installApi({ moves: [LOAN] })
+
+    // Act
+    renderWithPlugins(TeamView, {}, () => signIn('owner'))
+
+    // Assert
+    await screen.findByText(/volta sozinho para Rafael com a agenda que tinha lá, e você recebe um aviso por e-mail/)
+    expect(screen.queryByRole('button', { name: /Retornar para/ })).toBeNull()
   })
 
   it('a barber of the team and a barber on their own see no move at all', async () => {

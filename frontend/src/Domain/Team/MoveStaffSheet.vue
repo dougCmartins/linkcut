@@ -27,7 +27,7 @@ import {
  * hours as a start) → services there (all on) → switches → summary. Upcoming bookings here are listed to be passed to
  * another barber first. The owner decides everything; the app only suggests.
  */
-const props = defineProps<{ member: StaffMember; units: OrganizationUnit[]; teammates: StaffMember[] }>()
+const props = defineProps<{ member: StaffMember; units: OrganizationUnit[]; teammates: StaffMember[]; originUnitName: string }>()
 const emit = defineEmits<{ close: []; moved: [] }>()
 const { t } = useI18n()
 const { messageKey } = useApiErrors()
@@ -169,6 +169,8 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKeydown))
             </label>
           </fieldset>
           <TextField v-if="kind === 'loan'" v-model="endsOn" :label="t('staffMove.endsOn')" type="date" />
+          <p v-if="kind === 'loan'" class="rounded-card bg-accent/10 px-3 py-2 text-sm" role="note">{{ t('staffMove.autoReturn', { unit: originUnitName }) }}</p>
+          <p v-else class="text-xs text-muted">{{ t('staffMove.manualReturn') }}</p>
         </template>
 
         <template v-else-if="step === 2">
@@ -198,6 +200,8 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKeydown))
                 : t('staffMove.summaryTransfer', { name: member.name, unit: unitName })
             }}
           </p>
+          <p v-if="kind === 'loan'">{{ t('staffMove.autoReturn', { unit: originUnitName }) }}</p>
+          <p v-else class="text-muted">{{ t('staffMove.manualReturn') }}</p>
           <p class="text-muted">{{ t('staffMove.summaryServices', { count: serviceIds.length }) }}</p>
           <p class="text-muted">{{ permissions === 'keep' ? t('staffMove.permissionsKeep') : t('staffMove.permissionsReset') }}</p>
         </div>

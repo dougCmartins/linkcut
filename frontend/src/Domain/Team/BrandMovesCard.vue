@@ -4,11 +4,12 @@ import { useI18n } from 'vue-i18n'
 import BaseButton from '@/components/ui/BaseButton.vue'
 import TextField from '@/components/ui/TextField.vue'
 import { useApiErrors } from '@/composables/useApiErrors'
-import { blockingAppointments, endLoan, extendLoan, fetchBrandMoves, makeLoanPermanent, type BrandMove } from './staffMove.api'
+import { blockingAppointments, endLoan, extendLoan, fetchBrandMoves, makeLoanPermanent, returnFromMove, type BrandMove } from './staffMove.api'
 
 /**
  * "Movimentos ativos" in "Minha equipe" (docs/decisoes/0003 P3): each loan with "Estender", "Encerrar agora" and
- * "Tornar definitivo". Shows nothing when the brand has no current move.
+ * "Tornar definitivo" (it comes back by itself the day after, and the owner gets an e-mail); each transfer with
+ * "Retornar", since only the owner brings it back. Shows nothing when the brand has no current move.
  */
 const emit = defineEmits<{ changed: [] }>()
 const { t } = useI18n()
@@ -18,6 +19,7 @@ const moves = ref<BrandMove[]>([])
 const extendingId = ref<number | null>(null)
 const newEndsOn = ref('')
 const error = ref('')
+const notice = ref('')
 
 async function load(): Promise<void> {
   try {
@@ -29,10 +31,12 @@ async function load(): Promise<void> {
 onMounted(load)
 defineExpose({ load })
 
-async function run(action: () => Promise<void>): Promise<void> {
+async function run(action: () => Promise<void>, done = ''): Promise<void> {
   error.value = ''
+  notice.value = ''
   try {
     await action()
+    notice.value = done
     extendingId.value = null
     await load()
     emit('changed')
@@ -52,6 +56,7 @@ function startExtend(move: BrandMove): void {
   <section v-if="moves.length" class="mb-6 rounded-card bg-surface p-4 ring-1 ring-line" :aria-label="t('staffMove.moves.title')">
     <h2 class="text-lg">{{ t('staffMove.moves.title') }}</h2>
     <p v-if="error" class="mt-2 text-sm text-danger" role="alert">{{ error }}</p>
+    <p v-if="notice" class="mt-2 text-sm text-success" role="status">{{ notice }}</p>
     <ul class="mt-3 grid gap-3">
       <li v-for="move in moves" :key="move.id" class="border-t border-line pt-3 first:border-0 first:pt-0">
         <p class="text-sm font-semibold">
@@ -61,6 +66,15 @@ function startExtend(move: BrandMove): void {
               : t('staffMove.moves.transfer', { name: move.barberName, unit: move.toUnitName })
           }}
         </p>
+        <p v-if="move.kind === 'loan'" class="mt-1 text-xs text-muted">{{ t('staffMove.autoReturn', { unit: move.fromUnitName }) }}</p>
+        <div v-if="move.kind === 'transfer'" class="mt-2 flex flex-wrap gap-2">
+          <BaseButton
+            variant="secondary"
+            @click="run(() => returnFromMove(move.id), t('staffMove.moves.returned', { name: move.barberName, unit: move.fromUnitName }))"
+          >
+            {{ t('staffMove.moves.returnTo', { unit: move.fromUnitName }) }}
+          </BaseButton>
+        </div>
         <div v-if="move.kind === 'loan'" class="mt-2 flex flex-wrap gap-2">
           <template v-if="extendingId === move.id">
             <TextField v-model="newEndsOn" class="flex-1" :label="t('staffMove.moves.extendTo')" type="date" />

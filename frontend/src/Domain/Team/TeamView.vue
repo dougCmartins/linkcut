@@ -3,6 +3,7 @@ import { computed, onMounted, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { RouterLink } from 'vue-router'
 import BaseButton from '@/components/ui/BaseButton.vue'
+import SelectField from '@/components/ui/SelectField.vue'
 import TextField from '@/components/ui/TextField.vue'
 import ToggleSwitch from '@/components/ui/ToggleSwitch.vue'
 import { useApiErrors } from '@/composables/useApiErrors'
@@ -12,7 +13,7 @@ import { useOrganizationStore } from '@/Domain/Tenant/organization.store'
 import BrandMovesCard from './BrandMovesCard.vue'
 import MoveStaffSheet from './MoveStaffSheet.vue'
 import { useTeamStore } from './team.store'
-import type { StaffMember, StaffPermissions } from './team.model'
+import type { CommissionView, StaffMember, StaffPermissions } from './team.model'
 
 const { t } = useI18n()
 const { messageKey } = useApiErrors()
@@ -84,7 +85,11 @@ async function toggleActive(member: StaffMember, active: boolean): Promise<void>
   }
 }
 
-async function togglePermission(member: StaffMember, key: keyof StaffPermissions, value: boolean): Promise<void> {
+const commissionViewOptions = computed(() =>
+  (['none', 'final', 'full'] as const).map((value) => ({ value, label: t(`team.perm.commissionView.${value}`) })),
+)
+
+async function togglePermission<K extends keyof StaffPermissions>(member: StaffMember, key: K, value: StaffPermissions[K]): Promise<void> {
   error.value = ''
   try {
     await team.setPermissions(member.id, { ...member.permissions, [key]: value })
@@ -164,10 +169,11 @@ async function togglePermission(member: StaffMember, key: keyof StaffPermissions
             :label="t('team.perm.seePrices')"
             @update:model-value="(v: boolean) => togglePermission(member, 'seePrices', v)"
           />
-          <ToggleSwitch
-            :model-value="member.permissions.seeOwnCommission"
-            :label="t('team.perm.seeOwnCommission')"
-            @update:model-value="(v: boolean) => togglePermission(member, 'seeOwnCommission', v)"
+          <SelectField
+            :model-value="member.permissions.commissionView"
+            :label="t('team.perm.commissionView.label')"
+            :options="commissionViewOptions"
+            @update:model-value="(v: string) => togglePermission(member, 'commissionView', v as CommissionView)"
           />
           <ToggleSwitch
             :model-value="member.permissions.seeUnitAgenda"
@@ -184,6 +190,7 @@ async function togglePermission(member: StaffMember, key: keyof StaffPermissions
       :member="movingMember"
       :units="otherUnits"
       :teammates="team.members"
+      :origin-unit-name="organization.activeUnit?.name ?? ''"
       @close="moveOverlay.close()"
       @moved="afterMove"
     />

@@ -116,6 +116,36 @@ Ordem: P1 → P2 → P3 → P4. P1 e P2 são backend; P3 é a tela; P4 é o rela
 ## 7. Execução
 <!-- Preenchido pelo executor. Uma entrada por execução, a mais nova em cima. -->
 
+### 2026-11-30 — execução 5
+- **Feito: os três pedidos do dono no chat de 30/11** (vieram direto ao executor, não por decisão escrita; ficam registrados aqui para o arquiteto).
+  1. **Empréstimo com data, volta automática com aviso:**
+     - ao escolher "Empréstimo" (passo 1 e resumo), o formulário avisa: "No dia seguinte ao último dia, ele volta sozinho para {origem} com a agenda que tinha lá, e você recebe um aviso por e-mail". O mesmo aviso aparece em cada empréstimo de "Movimentos ativos";
+     - o comando diário `team:end-loans` agora manda o e-mail `LoanReturnedNotification` ao dono da marca para cada barbeiro devolvido.
+  2. **Transferência (sem data), volta manual:**
+     - "Movimentos ativos" passa a listar também as transferências (e os empréstimos tornados definitivos), com o botão "Retornar para {origem}";
+     - `POST /api/team/moves/{id}/return` reativa a ficha antiga na origem (com o horário e os serviços que ele tinha lá) e desliga a do destino. Recusa com 409 se ele tiver atendimentos marcados no destino, como no fim do empréstimo; empréstimo com data não usa esse botão (404);
+     - depois do retorno, a tela pede para o dono conferir a agenda dele na origem.
+  3. **Comissão: nova configuração por barbeiro, "Comissão que ele vê":** Nada / Só o valor final / Tudo, com os descontos.
+     - coluna `staff_permissions.commission_view` (`none`, `final`, `full`); a migração preenche `final` para quem já tinha `see_own_commission`, então ninguém perde o que via. `see_own_commission` continua e acompanha a escolha;
+     - **Só o valor final:** o barbeiro vê o valor de cada comissão e o total; a lista de descontos (material e afins) não vem na resposta;
+     - **Tudo:** vê também a base e cada desconto com o valor;
+     - **Nada:** a tela de comissão responde 403, como antes;
+     - no movimento, a configuração vai junto com as demais permissões.
+  - **Evidência:**
+    - `CommissionViewTest` (3 testes: nada, só o final, tudo);
+    - `LoanTest`: o e-mail ao dono na volta automática; o retorno manual de uma transferência (uma vez só, só na própria marca); empréstimo com data não volta pelo botão;
+    - frontend: `MoveStaff.test.ts` (aviso da volta automática, botão "Retornar") e `TeamView.test.ts` (a escolha da comissão);
+    - backend 358 testes, frontend 452 testes, typecheck, build e `composer audit` limpos.
+- **Já estava aplicado:** P1 a P4 (execuções 1 a 4).
+- **Pendente (notas de antes):** `staff_moves` na exportação LGPD, push do movimento, datas em `dd/mm`.
+- **Perguntas para o dono/arquiteto:**
+  1. A pergunta 2 da seção 6 continua aberta e não bloqueia.
+  2. **Preço do serviço para o barbeiro:** o dono deixou como "estudo de concorrência". Nada mudou: o preço continua dependendo só de "Ver preços e valores".
+- **Riscos ou desvios:**
+  - O retorno manual devolve o barbeiro com a ficha antiga como estava; o dono revisa o horário pela agenda do barbeiro (o app avisa). Não há uma tela de ajuste no meio do retorno.
+  - Antes, a opção "Só o valor final" não existia: o barbeiro com "Ver a própria comissão" via os descontos. Agora ele só os vê com "Tudo".
+- **Branch / PR:** `claude/charming-euler-dh3nfa` (PR #72).
+
 ### 2026-11-30 — execução 4
 - **Feito: P4, ganhos por pessoa e por unidade. A decisão está aplicada: P1 a P4.**
   - **Relatório da marca:** ganhou `people`, com o total de cada pessoa e a quebra por unidade.

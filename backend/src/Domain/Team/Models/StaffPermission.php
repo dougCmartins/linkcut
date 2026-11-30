@@ -15,6 +15,7 @@ final class StaffPermission extends Model
         'see_prices',
         'see_own_commission',
         'see_unit_agenda',
+        'commission_view',
     ];
 
     protected function casts(): array

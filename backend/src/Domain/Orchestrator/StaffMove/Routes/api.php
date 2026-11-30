@@ -14,9 +14,12 @@ Route::middleware(['auth:api', 'tenant'])->group(function (): void {
     Route::get('team/moves', [StaffMoveController::class, 'index']);
 });
 
-// An active loan (docs/decisoes/0003 P2): extend it, end it now (the barber comes back) or make it a transfer.
+// An active loan (docs/decisoes/0003 P2): extend it, end it now (the barber comes back) or make it a transfer;
+// a transfer: "Retornar" (owner, 30/11).
 Route::middleware(['auth:api', 'tenant'])->prefix('team/moves/{id}')->whereNumber('id')->group(function (): void {
     Route::patch('extend', [LoanController::class, 'extend']);
     Route::post('end', [LoanController::class, 'end']);
     Route::post('make-permanent', [LoanController::class, 'makePermanent']);
+    // "Retornar" a transfer: the barber goes back to the unit they came from, with the agenda they had there.
+    Route::post('return', [LoanController::class, 'returnBack']);
 });

@@ -8,14 +8,15 @@ use Closure;
 use Domain\Identity\Enums\UserRole;
 use Domain\Identity\Models\User;
 use Domain\Team\Actions\FindStaffPermissionsForUser;
+use Domain\Team\Enums\CommissionView;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Symfony\Component\HttpFoundation\Response;
 
 /**
  * Barbers without see_prices must not receive money fields on API responses (decision 0001 P3).
- * Exception: on their own commission routes, a barber with see_own_commission keeps their commission values
- * (never the prices or bases): otherwise the commission they may see comes out empty.
+ * Exception: on their own commission routes, the barber sees their commission as the owner chose (none, only the
+ * final value, or everything).
  * Lives in App (not a domain) so it can call Team without breaking ArchitectureTest.
  */
 final class RedactMoneyForStaff
@@ -50,8 +51,16 @@ final class RedactMoneyForStaff
             return $response;
         }
 
-        $keep = $perms?->see_own_commission && $request->routeIs(self::OWN_COMMISSION_ROUTES) ? self::OWN_COMMISSION_KEYS : [];
-        $response->setData($this->redact($payload, $keep));
+        // Their own commission is shown as the owner chose (30/11): "full" shows every value of it (base and discounts
+        // included), "final" only what they get.
+        if ($request->routeIs(self::OWN_COMMISSION_ROUTES)) {
+            $view = $perms?->commissionView();
+            if ($view === CommissionView::Full) {
+                return $response;
+            }
+            $keep = $view === CommissionView::Final ? self::OWN_COMMISSION_KEYS : [];
+        }
+        $response->setData($this->redact($payload, $keep ?? []));
 
         return $response;
     }

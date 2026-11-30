@@ -9,6 +9,7 @@ use Domain\Identity\Models\User;
 use Domain\Team\Actions\ExtendLoan;
 use Domain\Team\Actions\MakeLoanPermanent;
 use Domain\Team\Actions\ShowActiveLoan;
+use Domain\Team\Actions\ShowReturnableMove;
 use Domain\Team\Data\ActiveLoanData;
 use Domain\Team\Data\StaffMoveData;
 use Domain\Team\Data\StaffMoveIdData;
@@ -17,11 +18,15 @@ use Domain\Tenant\Context\CurrentTenant;
 use Domain\Tenant\Context\TenantClock;
 use Illuminate\Support\Facades\Auth;
 
-/** "Estender", "Encerrar agora" and "Tornar definitivo" on an active loan of the owner's brand (docs/decisoes/0003 P2). */
+/**
+ * "Estender", "Encerrar agora" and "Tornar definitivo" on an active loan of the owner's brand (docs/decisoes/0003 P2),
+ * and "Retornar" on a transfer (owner, 30/11).
+ */
 final class ManageLoan
 {
     public function __construct(
         private readonly ShowActiveLoan $showLoan,
+        private readonly ShowReturnableMove $showReturnable,
         private readonly ExtendLoan $extendLoan,
         private readonly MakeLoanPermanent $makePermanent,
         private readonly ReturnFromLoan $returnFromLoan,
@@ -40,6 +45,14 @@ final class ManageLoan
     public function end(int $moveId): StaffMoveData
     {
         return $this->returnFromLoan->handle($this->loan($moveId), $this->owner()->id);
+    }
+
+    /** "Retornar" (owner, 30/11): a transfer has no end date, so the owner brings the barber back with one click. */
+    public function returnBack(int $moveId): StaffMoveData
+    {
+        $move = $this->showReturnable->handle(new StaffMoveIdData(id: $moveId, organization_id: (int) $this->owner()->organization_id));
+
+        return $this->returnFromLoan->handle($move, $this->owner()->id);
     }
 
     public function makePermanent(int $moveId): StaffMoveData

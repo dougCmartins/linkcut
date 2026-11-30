@@ -15,7 +15,7 @@ final class ExtendLoan
 {
     public function handle(ActiveLoanData $loan, string $endsOn, string $today): StaffMoveData
     {
-        if ($endsOn <= $today || $endsOn <= $loan->ends_on) {
+        if ($endsOn <= $today || $endsOn <= (string) $loan->ends_on) {
             throw new LoanEndInvalidException;
         }
         $move = StaffMove::query()->findOrFail($loan->id);

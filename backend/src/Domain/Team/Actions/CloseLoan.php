@@ -12,7 +12,7 @@ use Domain\Team\Models\StaffMove;
 use Domain\Team\Support\StaffMoveMapper;
 
 /**
- * The barber comes back from the loan (Team side): the row at the origin is on again, the one at the destination off
+ * The barber comes back from a loan, or from a transfer by "Retornar" (Team side): the row at the origin is on again, the one at the destination off
  * (never deleted), and the move is ended. Rows of two units: changed by id, on purpose, without the tenant scope.
  */
 final class CloseLoan
