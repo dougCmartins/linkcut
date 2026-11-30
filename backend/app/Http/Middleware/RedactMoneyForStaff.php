@@ -14,10 +14,18 @@ use Symfony\Component\HttpFoundation\Response;
 
 /**
  * Barbers without see_prices must not receive money fields on API responses (decision 0001 P3).
+ * Exception: on their own commission routes, a barber with see_own_commission keeps their commission values
+ * (never the prices or bases): otherwise the commission they may see comes out empty.
  * Lives in App (not a domain) so it can call Team without breaking ArchitectureTest.
  */
 final class RedactMoneyForStaff
 {
+    /** Routes that answer the barber's own commission. */
+    private const OWN_COMMISSION_ROUTES = 'commission.own.*';
+
+    /** Their commission, on those routes only. */
+    private const OWN_COMMISSION_KEYS = ['amount_in_cents', 'total_amount_in_cents'];
+
     public function __construct(private readonly FindStaffPermissionsForUser $permissions) {}
 
     public function handle(Request $request, Closure $next): Response
@@ -42,24 +50,27 @@ final class RedactMoneyForStaff
             return $response;
         }
 
-        $response->setData($this->redact($payload));
+        $keep = $perms?->see_own_commission && $request->routeIs(self::OWN_COMMISSION_ROUTES) ? self::OWN_COMMISSION_KEYS : [];
+        $response->setData($this->redact($payload, $keep));
 
         return $response;
     }
 
-    /** @param  array<mixed>  $data
+    /**
+     * @param  array<mixed>  $data
+     * @param  list<string>  $keep  money keys left as they are
      * @return array<mixed>
      */
-    private function redact(array $data): array
+    private function redact(array $data, array $keep): array
     {
         $out = [];
         foreach ($data as $key => $value) {
-            if (is_string($key) && $this->isMoneyKey($key)) {
+            if (is_string($key) && $this->isMoneyKey($key) && ! in_array($key, $keep, true)) {
                 $out[$key] = null;
 
                 continue;
             }
-            $out[$key] = is_array($value) ? $this->redact($value) : $value;
+            $out[$key] = is_array($value) ? $this->redact($value, $keep) : $value;
         }
 
         return $out;

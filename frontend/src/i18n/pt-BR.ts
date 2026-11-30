@@ -282,6 +282,8 @@ export default {
     },
   },
   brandReport: {
+    peopleTitle: 'Comissão por pessoa',
+    peopleLabel: 'Comissão de cada barbeiro, somando as filiais',
     title: 'Relatórios da marca',
     subtitle: 'Faturamento, atendimentos e comissões somando todas as unidades.',
     back: 'Voltar ao painel',
@@ -1096,6 +1098,11 @@ export default {
     },
   },
   commission: {
+    previousUnits: {
+      title: 'Filial anterior',
+      hint: 'O que você ganhou na filial onde trabalhava, até ela fechar o período. Só para consulta.',
+      total: 'Total em {unit}: {value}',
+    },
     title: 'Comissão',
     subtitle: 'Defina quanto cada barbeiro recebe. O app só calcula e relata; o pagamento é feito por fora.',
     back: 'Voltar ao painel',
