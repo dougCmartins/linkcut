@@ -1,6 +1,6 @@
 # 0003. Transferência e empréstimo de barbeiro entre filiais
 
-- **Status:** Em execução
+- **Status:** Aplicado
   <!-- Decidido → Em execução → Aplicado. Bloqueado: o executor parou por uma pergunta aberta (ver "Execução"). -->
 - **Data da decisão:** 2026-11-25
 - **Origem:** chat do arquiteto (conversa com o dono em 25/11, a partir da pergunta 4 da 0002)
@@ -91,7 +91,7 @@ Ordem: P1 → P2 → P3 → P4. P1 e P2 são backend; P3 é a tela; P4 é o rela
   - **Empréstimos ativos:** um cartão em "Minha equipe" com "Emprestado para {filial} até {data}" e os botões "Estender", "Encerrar agora" e "Tornar definitivo".
   - **Aceite** (AAA): o corpo enviado em cada passo; o erro de atendimentos futuros mostra a lista; as três ações do empréstimo chamam as rotas certas; barbeiro não vê nada disso; conta individual não vê "Mover".
 
-- [ ] **P4 — Ganhos por pessoa e por unidade.**
+- [x] **P4 — Ganhos por pessoa e por unidade.**
   - O relatório de comissão da marca (P6 da 0001) ganha a visão **por pessoa**: junta as fichas do mesmo `user_id` e mostra o total e a quebra por unidade ("Filial A: R$ X · Filial B: R$ Y").
   - Cada unidade continua com o próprio fechamento de período; no mês do movimento, a dona fecha cada uma.
   - **Visão do barbeiro:** na tela de comissão dele, uma seção "Filial anterior" (só leitura) com as `commission_entries` das outras fichas dele que ainda não entraram num fechamento (`closing_id` nulo). A API devolve isso só para o próprio `user_id` e só com `see_own_commission`; nenhuma ação de escrita.
@@ -115,6 +115,38 @@ Ordem: P1 → P2 → P3 → P4. P1 e P2 são backend; P3 é a tela; P4 é o rela
 
 ## 7. Execução
 <!-- Preenchido pelo executor. Uma entrada por execução, a mais nova em cima. -->
+
+### 2026-11-30 — execução 4
+- **Feito: P4, ganhos por pessoa e por unidade. A decisão está aplicada: P1 a P4.**
+  - **Relatório da marca:** ganhou `people`, com o total de cada pessoa e a quebra por unidade.
+    - As fichas de quem foi movido são juntadas pelo login.
+    - Na tela: "Comissão por pessoa", com "Matriz: R$ X · Centro: R$ Y" quando a pessoa trabalhou em mais de uma filial.
+    - Continuam sendo consultas agrupadas; o `QueryBudgetTest` do relatório segue igual para 2 ou 6 unidades.
+  - **"Filial anterior":** `GET /api/finance/commission/previous-units`.
+    - Traz as comissões do barbeiro nas outras filiais onde ele tem ficha, enquanto o período de lá não foi fechado (`closing_id` vazio).
+    - Só as dele, só com `see_own_commission` na filial atual, e só leitura.
+    - Na tela de comissão do barbeiro aparece a seção "Filial anterior".
+  - **Duas correções necessárias para o aceite:**
+    1. **Filtro de valores:** o barbeiro com `see_own_commission` e sem `see_prices` recebia a comissão zerada (defeito 1 da revisão de 24/11). Agora, só nas rotas da própria comissão (`commission.own.*`), ele mantém `amount_in_cents` e `total_amount_in_cents`. Preços e bases continuam escondidos.
+    2. **Ficha ativa:** `FindStaffByUser` e `FindStaffPermissionsForUser` pegavam qualquer ficha do usuário. Depois de um movimento, podia ser a antiga, desligada. Agora preferem a ficha ativa. Era uma regressão do P1.
+  - **Evidência:**
+    - `backend/src/Domain/Orchestrator/StaffMove/Tests/Feature/EarningsAcrossUnitsTest.php`: 3 testes.
+      - O barbeiro vê os ganhos de A antes do fechamento de A e não vê depois.
+      - Sem `see_own_commission`, recebe 403; nunca vê os ganhos de outro barbeiro.
+      - A soma por pessoa é igual à soma das unidades, e o total da marca não muda.
+    - Frontend: testes em `BrandReportView.test.ts` e `CommissionView.test.ts`.
+    - Backend: 353 testes; frontend: 449 testes, typecheck e build.
+    - Commit `40a9959`.
+- **Já estava aplicado:** P1 a P3 (execuções 1 a 3).
+- **Notas que ficaram de fora (das "Notas para todos os passos"):**
+  - **LGPD:** os `staff_moves` ainda não entram na exportação de dados. As fichas, sim, porque a equipe já está na exportação.
+  - **Push:** o barbeiro recebe o aviso do movimento só por e-mail.
+  - **Datas:** a tela mostra `AAAA-MM-DD`; falta formatar em `dd/mm`.
+- **Perguntas para o dono/arquiteto:**
+  1. A pergunta 2 da seção 6 continua aberta e não bloqueia.
+  2. **Ver o preço junto com a comissão:** a pergunta 7 da revisão de 24/11 ("o barbeiro que vê a própria comissão também vê o preço?") ainda não tem resposta. Por enquanto ele vê só o valor da comissão.
+- **Riscos ou desvios:** nenhum além das notas acima.
+- **Branch / PR:** `claude/charming-euler-dh3nfa`. A PR #72 (aberta em 20/11 com o título antigo "P1 a P3 da decisão 0001") aponta para este branch e hoje traz a 0003 inteira.
 
 ### 2026-11-28 — execução 3
 - **Feito: P3, tela do movimento.**
