@@ -116,6 +116,22 @@ Ordem: P1 → P2 → P3 → P4. P1 e P2 são backend; P3 é a tela; P4 é o rela
 ## 7. Execução
 <!-- Preenchido pelo executor. Uma entrada por execução, a mais nova em cima. -->
 
+### 2026-12-01 — execução 6
+- **Feito: as notas que faltavam (seção 4, "Notas para todos os passos" e o push do P1).**
+  - **Push do movimento:** além do e-mail, o barbeiro movido recebe um push ("Você agora atende em {filial}", "A partir de dd/mm…"). Vai para os aparelhos que ele ativou na filial de origem, onde estavam cadastrados.
+  - **LGPD, exportação:** "Baixar meus dados" de cada filial traz `team_moves`, com cada transferência ou empréstimo que saiu dela ou chegou nela. Outra marca não vê nada.
+  - **LGPD, exclusão:** ao excluir uma filial, os movimentos dela saem junto (as chaves já apagavam em cascata; agora há teste).
+  - **Datas:** as telas de movimento mostram a data como "23 de out" em vez de `2026-10-23`.
+  - **Merge da `main`:** entraram o SelectField novo (lista própria), o tema por barbearia e o ajuste da comissão. O teste da escolha "Comissão que ele vê" foi adaptado à lista nova.
+  - **Evidência:** `StaffMovePrivacyTest` (3 testes: push, exportação nas duas filiais e não em outra marca, exclusão); `MoveStaff.test.ts` com as datas novas; backend 361 testes, frontend 481 testes, typecheck e build.
+- **Já estava aplicado:** P1 a P4 e os pedidos de 30/11 (execuções 1 a 5).
+- **Pendente:** nada da 0003.
+- **Perguntas para o dono/arquiteto:**
+  1. A pergunta 2 da seção 6 continua aberta e não bloqueia.
+  2. O preço do serviço para o barbeiro segue como "estudo de concorrência".
+- **Riscos ou desvios:** o push vai só para os aparelhos cadastrados na origem. Na filial nova, o barbeiro ativa as notificações de novo, como qualquer usuário de lá.
+- **Branch / PR:** `claude/charming-euler-dh3nfa` (PR #72, ainda com o título antigo).
+
 ### 2026-11-30 — execução 5
 - **Feito: os três pedidos do dono no chat de 30/11** (vieram direto ao executor, não por decisão escrita; ficam registrados aqui para o arquiteto).
   1. **Empréstimo com data, volta automática com aviso:**

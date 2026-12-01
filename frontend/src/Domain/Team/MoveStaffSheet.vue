@@ -5,6 +5,7 @@ import BaseButton from '@/components/ui/BaseButton.vue'
 import SelectField from '@/components/ui/SelectField.vue'
 import TextField from '@/components/ui/TextField.vue'
 import { useApiErrors } from '@/composables/useApiErrors'
+import { formatDayMonth, fromIsoDate } from '@/utils/date'
 import type { Service } from '@/Domain/Settings/settings.model'
 import { reassignBookingRequest } from '@/Domain/Schedule/booking.api'
 import type { OrganizationUnit } from '@/Domain/Tenant/organization.api'
@@ -47,6 +48,7 @@ const blocking = ref<BlockingAppointment[]>([])
 const passTo = ref<Record<number, string>>({})
 const dialog = ref<HTMLElement | null>(null)
 
+const day = (isoDate: string) => (isoDate ? formatDayMonth(fromIsoDate(isoDate)) : '')
 const unitOptions = computed(() => props.units.map((unit) => ({ value: String(unit.id), label: unit.name })))
 const unitName = computed(() => props.units.find((unit) => String(unit.id) === toUnitId.value)?.name ?? '')
 const otherBarbers = computed(() =>
@@ -196,7 +198,7 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKeydown))
           <p class="font-semibold">
             {{
               kind === 'loan'
-                ? t('staffMove.summaryLoan', { name: member.name, unit: unitName, date: endsOn })
+                ? t('staffMove.summaryLoan', { name: member.name, unit: unitName, date: day(endsOn) })
                 : t('staffMove.summaryTransfer', { name: member.name, unit: unitName })
             }}
           </p>
@@ -212,7 +214,7 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKeydown))
           <p class="text-sm font-semibold">{{ t('staffMove.blockingTitle') }}</p>
           <ul class="grid gap-2">
             <li v-for="appointment in blocking" :key="appointment.id" class="rounded-card bg-surface p-3 text-sm ring-1 ring-line">
-              <p class="font-semibold">{{ appointment.date }} · {{ appointment.startsAt }} · {{ appointment.clientName }}</p>
+              <p class="font-semibold">{{ day(appointment.date) }} · {{ appointment.startsAt }} · {{ appointment.clientName }}</p>
               <div v-if="otherBarbers.length" class="mt-2 flex items-end gap-2">
                 <SelectField
                   :model-value="passTo[appointment.id] ?? String(otherBarbers[0]?.id ?? '')"

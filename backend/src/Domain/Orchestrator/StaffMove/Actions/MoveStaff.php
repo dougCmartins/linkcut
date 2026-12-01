@@ -4,10 +4,14 @@ declare(strict_types=1);
 
 namespace Domain\Orchestrator\StaffMove\Actions;
 
+use Carbon\CarbonImmutable;
 use Domain\Identity\Actions\MoveUserToUnit;
 use Domain\Identity\Data\UserUnitData;
 use Domain\Identity\Enums\UserRole;
 use Domain\Identity\Models\User;
+use Domain\Notification\Actions\NotifyUsers;
+use Domain\Notification\Data\PushMessageData;
+use Domain\Notification\Data\UsersPushData;
 use Domain\Orchestrator\StaffMove\Data\MoveStaffData;
 use Domain\Orchestrator\StaffMove\Exceptions\MoveDestinationInvalidException;
 use Domain\Orchestrator\StaffMove\Exceptions\StaffHasUpcomingAppointmentsException;
@@ -47,7 +51,7 @@ use Illuminate\Support\Facades\Log;
  * In one transaction: the barber's row at the destination is turned on (the old one when they worked there before)
  * with the hours, services and switches the owner chose (Team; services checked against the destination's, Settings),
  * their row here is turned off (never deleted: past earnings stay here, with this unit's rules), their login opens
- * the destination from now on (Identity) and the move is written down (Team). Then the barber gets an e-mail.
+ * the destination from now on (Identity) and the move is written down (Team). Then the barber gets an e-mail and a push.
  */
 final class MoveStaff
 {
@@ -65,6 +69,7 @@ final class MoveStaff
         private readonly DeactivateStaffForMove $deactivateStaff,
         private readonly MoveUserToUnit $moveUser,
         private readonly RecordStaffMove $recordMove,
+        private readonly NotifyUsers $notifyUsers,
     ) {}
 
     public function handle(StaffIdData $staffId, MoveStaffData $data): StaffMoveData
@@ -121,6 +126,17 @@ final class MoveStaff
         });
 
         User::query()->find($barber->user_id)?->notify(new StaffMovedNotification($destination->name, $startsOn));
+        // The devices the barber turned on were registered at the origin unit.
+        $this->notifyUsers->handle(new UsersPushData(
+            tenant_id: $originId,
+            user_ids: [$barber->user_id],
+            message: new PushMessageData(
+                title: __('notification.staff_moved.title', ['unit' => $destination->name]),
+                body: __('notification.staff_moved.body', ['unit' => $destination->name, 'date' => CarbonImmutable::parse($startsOn)->format('d/m')]),
+                url: '/painel',
+                tag: "staff-move-{$move->id}",
+            ),
+        ));
         Log::info('team_staff_moved', ['move_id' => $move->id, 'from_tenant_id' => $originId, 'to_tenant_id' => $destination->id]);
 
         return $move;

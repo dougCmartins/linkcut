@@ -110,18 +110,19 @@ describe('TeamView', () => {
         user: { id: 7, tenantId: 3, name: 'Owner', email: 'owner@example.com', phoneMasked: null, role: 'owner', twoFactorChannel: null },
       }),
     )
-    const select = (await screen.findByLabelText('Comissão que ele vê')) as HTMLSelectElement
+    const select = await screen.findByRole('combobox', { name: 'Comissão que ele vê' })
 
     // Act
-    const before = select.value
-    await userEvent.selectOptions(select, 'full')
+    const before = select.textContent
+    await userEvent.click(select)
+    const choices = screen.getAllByRole('option').map((option) => option.textContent?.trim())
+    await userEvent.click(screen.getByRole('option', { name: 'Tudo, com os descontos' }))
 
     // Assert
-    expect(before).toBe('none')
+    expect(before).toContain('Nada')
+    expect(choices).toEqual(['Nada', 'Só o valor final', 'Tudo, com os descontos'])
     await waitFor(() => expect(calls.some((call) => call.method === 'PATCH')).toBe(true))
     expect(calls.find((call) => call.method === 'PATCH')?.body).toMatchObject({ commission_view: 'full', see_own_commission: true })
-    await waitFor(() => expect(select.value).toBe('full'))
-    expect(screen.getByRole('option', { name: 'Só o valor final' })).toBeTruthy()
-    expect(screen.getByRole('option', { name: 'Nada' })).toBeTruthy()
+    await waitFor(() => expect(select.textContent).toContain('Tudo, com os descontos'))
   })
 })

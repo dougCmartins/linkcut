@@ -93,7 +93,7 @@ describe('move a barber to another unit', () => {
 
     // Act
     await walkToSummary({ loanUntil: '2026-10-23', reset: true })
-    expect(screen.getByText('João atende em Rafael Centro até 2026-10-23 e depois volta.')).toBeTruthy()
+    expect(screen.getByText('João atende em Rafael Centro até 23 de out e depois volta.')).toBeTruthy()
     expect(screen.getByText(/No dia seguinte ao último dia, ele volta sozinho para Rafael com a agenda que tinha lá/)).toBeTruthy()
     await userEvent.click(screen.getByRole('button', { name: 'Confirmar' }))
 
@@ -116,11 +116,11 @@ describe('move a barber to another unit', () => {
 
     // Act
     await userEvent.click(screen.getByRole('button', { name: 'Confirmar' }))
-    await screen.findByText('2026-10-21 · 14:00 · Ana Souza')
+    await screen.findByText('21 de out · 14:00 · Ana Souza')
     await userEvent.click(screen.getByRole('button', { name: 'Passar' }))
 
     // Assert
-    await waitFor(() => expect(screen.queryByText('2026-10-21 · 14:00 · Ana Souza')).toBeNull())
+    await waitFor(() => expect(screen.queryByText('21 de out · 14:00 · Ana Souza')).toBeNull())
     expect(calls.find((call) => call.path === '/schedule/requests/90/reassign')?.body).toEqual({ staff_id: 1 })
     // Every booking passed: the move can be confirmed again.
     expect(screen.getByRole('button', { name: 'Confirmar' })).toBeTruthy()
@@ -130,7 +130,7 @@ describe('move a barber to another unit', () => {
     // Arrange
     const { calls } = installApi({ moves: [LOAN] })
     renderWithPlugins(TeamView, {}, () => signIn('owner'))
-    await screen.findByText('João: emprestado para Rafael Centro até 2026-10-23')
+    await screen.findByText('João: emprestado para Rafael Centro até 23 de out')
 
     // Act
     await userEvent.click(screen.getByRole('button', { name: 'Estender' }))

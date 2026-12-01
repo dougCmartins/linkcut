@@ -4,6 +4,7 @@ import { useI18n } from 'vue-i18n'
 import BaseButton from '@/components/ui/BaseButton.vue'
 import TextField from '@/components/ui/TextField.vue'
 import { useApiErrors } from '@/composables/useApiErrors'
+import { formatDayMonth, fromIsoDate } from '@/utils/date'
 import { blockingAppointments, endLoan, extendLoan, fetchBrandMoves, makeLoanPermanent, returnFromMove, type BrandMove } from './staffMove.api'
 
 /**
@@ -16,6 +17,7 @@ const { t } = useI18n()
 const { messageKey } = useApiErrors()
 
 const moves = ref<BrandMove[]>([])
+const day = (isoDate: string | null) => (isoDate ? formatDayMonth(fromIsoDate(isoDate)) : '')
 const extendingId = ref<number | null>(null)
 const newEndsOn = ref('')
 const error = ref('')
@@ -42,7 +44,7 @@ async function run(action: () => Promise<void>, done = ''): Promise<void> {
     emit('changed')
   } catch (caught) {
     const blocking = blockingAppointments(caught)
-    error.value = t(`errors.api.${messageKey(caught)}`) + (blocking.length ? ` (${blocking.map((item) => `${item.date} ${item.startsAt}`).join(', ')})` : '')
+    error.value = t(`errors.api.${messageKey(caught)}`) + (blocking.length ? ` (${blocking.map((item) => `${day(item.date)} ${item.startsAt}`).join(', ')})` : '')
   }
 }
 
@@ -62,7 +64,7 @@ function startExtend(move: BrandMove): void {
         <p class="text-sm font-semibold">
           {{
             move.kind === 'loan'
-              ? t('staffMove.moves.loan', { name: move.barberName, unit: move.toUnitName, date: move.endsOn })
+              ? t('staffMove.moves.loan', { name: move.barberName, unit: move.toUnitName, date: day(move.endsOn) })
               : t('staffMove.moves.transfer', { name: move.barberName, unit: move.toUnitName })
           }}
         </p>
