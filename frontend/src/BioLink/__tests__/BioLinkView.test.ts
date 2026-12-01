@@ -125,11 +125,12 @@ describe('BioLinkView', () => {
     })
     const { router } = await renderBioLink('/marca-demo')
     await screen.findByRole('heading', { name: 'Marca Demo' })
-    expect(screen.getByLabelText('Unidade')).toBeTruthy()
+    expect(screen.getByRole('combobox', { name: 'Unidade' })).toBeTruthy()
     expect(screen.getByText(/Av Paulista/)).toBeTruthy()
 
     // Act
-    await fireEvent.update(screen.getByLabelText('Unidade'), 'filial-centro')
+    await fireEvent.click(screen.getByRole('combobox', { name: 'Unidade' }))
+    await fireEvent.click(screen.getByRole('option', { name: 'Filial Centro' }))
 
     // Assert
     expect(await screen.findByRole('heading', { name: 'Filial Centro' })).toBeTruthy()

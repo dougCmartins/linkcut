@@ -185,6 +185,7 @@ function remove(adjustment: CommissionAdjustment): Promise<boolean> {
           <ToggleSwitch
             :model-value="adjustment.active"
             :label="t('commission.adjustments.toggle', { name: label(adjustment) })"
+            hide-label
             @update:model-value="toggle(adjustment, $event)"
           />
         </div>

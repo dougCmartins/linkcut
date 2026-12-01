@@ -133,7 +133,8 @@ describe('Dashboard with a team', () => {
     await cardOf('Pedro Martins')
 
     // Act
-    await fireEvent.update(await screen.findByLabelText('Barbeiro'), '2')
+    await fireEvent.click(await screen.findByRole('combobox', { name: 'Barbeiro' }))
+    await fireEvent.click(screen.getByRole('option', { name: 'Bruno' }))
 
     // Assert
     await vi.waitFor(() => expect(screen.queryByRole('heading', { name: 'Lucas Andrade' })).toBeNull())

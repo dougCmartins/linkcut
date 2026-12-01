@@ -8,7 +8,7 @@ import { ThemeMode } from '@/types/theme'
 /** Light/dark switch for visitors of the public pages. The barber's mode is the default. */
 const { t } = useI18n()
 const publicPageStore = usePublicPageStore()
-const { visitorMode, toggleVisitorMode } = useVisitorMode()
+const { visitorMode, toggleVisitorMode } = useVisitorMode(() => publicPageStore.slug)
 
 const currentMode = computed(() => visitorMode.value ?? publicPageStore.theme.mode)
 const isDark = computed(() => currentMode.value === ThemeMode.Dark)

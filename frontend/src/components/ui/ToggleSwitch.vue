@@ -1,14 +1,15 @@
 <script setup lang="ts">
 import { useId } from 'vue'
 
-withDefaults(defineProps<{ label: string; description?: string }>(), { description: undefined })
+/** `hideLabel`: the label and description stay as the accessible name but are not drawn (the row already shows the text). */
+withDefaults(defineProps<{ label: string; description?: string; hideLabel?: boolean }>(), { description: undefined, hideLabel: false })
 const isOn = defineModel<boolean>({ required: true })
 const id = useId()
 </script>
 
 <template>
   <div class="flex items-center justify-between gap-4">
-    <div class="min-w-0">
+    <div :class="hideLabel ? 'sr-only' : 'min-w-0'">
       <span :id="`${id}-label`" class="block text-sm font-semibold">{{ label }}</span>
       <span v-if="description" :id="`${id}-description`" class="mt-0.5 block text-xs text-muted">{{ description }}</span>
     </div>
