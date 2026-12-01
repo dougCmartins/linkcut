@@ -1,11 +1,11 @@
-import { readonly, ref } from 'vue'
+import { computed, reactive, ref, toValue, type MaybeRefOrGetter } from 'vue'
 import type { ThemeSettings } from '@/Domain/Settings/settings.model'
 import { ThemeMode, type ButtonShape, type ThemePalette } from '@/types/theme'
 import { darken, isHexColor, readableTextOn } from '@/utils/color'
 
 const CUSTOM_ACCENT_VARIABLES = ['--accent', '--on-accent', '--accent-edge'] as const
 const ACCENT_EDGE_DARKEN = 0.35
-const VISITOR_MODE_KEY = 'linkcut.visitorMode'
+const VISITOR_MODE_KEY_PREFIX = 'linkcut.visitorMode.'
 
 export interface ThemeAttributes {
   'data-theme': ThemePalette
@@ -47,23 +47,37 @@ export function applyThemeToDocument(theme: ThemeSettings, modeOverride: ThemeMo
   })
 }
 
-function readVisitorMode(): ThemeMode | null {
+function readVisitorMode(slug: string): ThemeMode | null {
   try {
-    const stored = localStorage.getItem(VISITOR_MODE_KEY)
+    const stored = localStorage.getItem(`${VISITOR_MODE_KEY_PREFIX}${slug}`)
     return stored === ThemeMode.Dark || stored === ThemeMode.Light ? stored : null
   } catch {
     return null
   }
 }
 
-const visitorMode = ref<ThemeMode | null>(readVisitorMode())
+// Shared by every use of the composable. Holds the choices made in this visit (so a blocked storage still works).
+const choicesBySlug = reactive(new Map<string, ThemeMode>())
+// Without a slug the choice lives only here and belongs to no barbershop.
+const choiceWithoutSlug = ref<ThemeMode | null>(null)
 
-/** Light/dark choice of the person visiting the public pages. Overrides the barber's default for them only. */
-export function useVisitorMode() {
+/** Light/dark choice of the person visiting a barbershop's public pages. Overrides that barbershop's default for them only. */
+export function useVisitorMode(slug: MaybeRefOrGetter<string | null>) {
+  const visitorMode = computed<ThemeMode | null>(() => {
+    const current = toValue(slug)
+    if (current === null) return choiceWithoutSlug.value
+    return choicesBySlug.get(current) ?? readVisitorMode(current)
+  })
+
   function setVisitorMode(mode: ThemeMode): void {
-    visitorMode.value = mode
+    const current = toValue(slug)
+    if (current === null) {
+      choiceWithoutSlug.value = mode
+      return
+    }
+    choicesBySlug.set(current, mode)
     try {
-      localStorage.setItem(VISITOR_MODE_KEY, mode)
+      localStorage.setItem(`${VISITOR_MODE_KEY_PREFIX}${current}`, mode)
     } catch {
       // Storage blocked: the choice still applies for this visit.
     }
@@ -73,5 +87,5 @@ export function useVisitorMode() {
     setVisitorMode(currentMode === ThemeMode.Dark ? ThemeMode.Light : ThemeMode.Dark)
   }
 
-  return { visitorMode: readonly(visitorMode), setVisitorMode, toggleVisitorMode }
+  return { visitorMode, setVisitorMode, toggleVisitorMode }
 }

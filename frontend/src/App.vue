@@ -35,7 +35,7 @@ const publicPageStore = usePublicPageStore()
 const tenantStore = useTenantStore()
 const organizationStore = useOrganizationStore()
 const teamStore = useTeamStore()
-const { visitorMode } = useVisitorMode()
+const { visitorMode } = useVisitorMode(() => publicPageStore.slug)
 
 // Public pages use the theme of the barbershop being visited (visitors may switch light/dark);
 // the dashboard uses the barber's own saved theme.
