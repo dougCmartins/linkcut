@@ -46,7 +46,8 @@ describe('UnitSelector', () => {
     })
 
     // Act
-    await user.selectOptions(screen.getByLabelText('Unidade'), '11')
+    await user.click(screen.getByRole('combobox', { name: 'Unidade' }))
+    await user.click(screen.getByRole('option', { name: 'Centro' }))
 
     // Assert
     expect(selectUnit).toHaveBeenCalledWith(11)
@@ -99,10 +100,11 @@ describe('UnitSelector', () => {
       await router.push('/painel/historico')
 
       // Act
-      await user.selectOptions(screen.getByLabelText('Unidade'), 'all')
+      await user.click(screen.getByRole('combobox', { name: 'Unidade' }))
+      expect(screen.getByRole('option', { name: 'Todas as unidades' })).toBeTruthy()
+      await user.click(screen.getByRole('option', { name: 'Todas as unidades' }))
 
       // Assert
-      expect(screen.getByRole('option', { name: 'Todas as unidades' })).toBeTruthy()
       await waitFor(() => expect(router.currentRoute.value.name).toBe('brand-report'))
     })
 
@@ -120,8 +122,9 @@ describe('UnitSelector', () => {
       await router.push('/painel/marca')
 
       // Act
-      expect((screen.getByLabelText('Unidade') as HTMLSelectElement).value).toBe('all')
-      await user.selectOptions(screen.getByLabelText('Unidade'), '11')
+      expect(screen.getByRole('combobox', { name: 'Unidade' }).textContent).toContain('Todas as unidades')
+      await user.click(screen.getByRole('combobox', { name: 'Unidade' }))
+      await user.click(screen.getByRole('option', { name: 'Centro' }))
 
       // Assert
       expect(selectUnit).toHaveBeenCalledWith(11)
@@ -130,11 +133,15 @@ describe('UnitSelector', () => {
 
     it('is not offered on the screens that are not reports', async () => {
       // Arrange
+      const user = userEvent.setup()
       const { router } = renderAs('owner')
       await router.push('/painel/equipe')
 
+      // Act
+      await user.click(screen.getByRole('combobox', { name: 'Unidade' }))
+
       // Assert
-      expect(screen.getByLabelText('Unidade')).toBeTruthy()
+      expect(screen.getAllByRole('option').length).toBeGreaterThan(0)
       expect(screen.queryByRole('option', { name: 'Todas as unidades' })).toBeNull()
     })
 
@@ -145,7 +152,8 @@ describe('UnitSelector', () => {
       await router.push('/painel/equipe')
 
       // Act
-      await user.selectOptions(screen.getByLabelText('Unidade'), 'new')
+      await user.click(screen.getByRole('combobox', { name: 'Unidade' }))
+      await user.click(screen.getByRole('option', { name: '+ Nova filial' }))
 
       // Assert
       await waitFor(() => expect(router.currentRoute.value.name).toBe('unit-new'))
@@ -153,24 +161,34 @@ describe('UnitSelector', () => {
 
     it('a barber never sees "Nova filial"', async () => {
       // Arrange
+      const user = userEvent.setup()
       const { router } = renderAs('barber')
       await router.push('/painel/equipe')
 
+      // Act
+      await user.click(screen.getByRole('combobox', { name: 'Unidade' }))
+
       // Assert
+      expect(screen.getAllByRole('option').length).toBeGreaterThan(0)
       expect(screen.queryByRole('option', { name: '+ Nova filial' })).toBeNull()
     })
 
     it('is never offered to a barber', async () => {
       // Arrange
+      const user = userEvent.setup()
       const { router } = renderAs('barber')
       await router.push('/painel/historico')
 
+      // Act
+      await user.click(screen.getByRole('combobox', { name: 'Unidade' }))
+
       // Assert
+      expect(screen.getAllByRole('option').length).toBeGreaterThan(0)
       expect(screen.queryByRole('option', { name: 'Todas as unidades' })).toBeNull()
     })
 
     it('is never offered to an individual organization', async () => {
-      // Arrange
+      // Arrange (no selector at all, so there is no list to open)
       const { router } = renderAs('owner', 'individual')
       await router.push('/painel/historico')
 
