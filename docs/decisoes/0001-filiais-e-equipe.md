@@ -1,6 +1,6 @@
 # 0001. Filiais e equipe: estrutura completa (organização, unidades, equipe, agenda por barbeiro e comissão)
 
-- **Status:** Em execução
+- **Status:** Aplicado
   <!-- Decidido → Em execução → Aplicado. Bloqueado: o executor parou por uma pergunta aberta (ver "Execução"). -->
 - **Data da decisão:** 2026-11-17. Base de 15/11, com as respostas do dono de 17/11.
 - **Origem:** chat do arquiteto (conversas com o dono de 29/10, 15/11, 16/11 e 17/11)
@@ -143,7 +143,7 @@ Ordem obrigatória: P1 → P2 → P3 → P4 → P5 → P6. P1 e P3 deixam a **es
     - o convite expira e não é reutilizável;
     - o individual não vê "Minha equipe" até adicionar alguém.
 
-- [ ] **P4 — Agenda por barbeiro.** (backend ok pelo Cursor, NÃO REVISADO; frontend pendente)
+- [x] **P4 — Agenda por barbeiro.** (backend ok pelo Cursor, revisado em 24/11; frontend fechado pela decisão 0002, aplicada em 25/11)
   - **Dados:**
     - `staff_services` (o que cada barbeiro faz; por padrão, todos os serviços da unidade);
     - `staff_business_hours`, que nasce como **cópia** dos horários da unidade, para a agenda não ficar fechada;
@@ -164,7 +164,7 @@ Ordem obrigatória: P1 → P2 → P3 → P4 → P5 → P6. P1 e P3 deixam a **es
     - um bloqueio recorrente tira os horários da disponibilidade;
     - o barbeiro não conclui atendimento de outro barbeiro.
 
-- [x] **P5 — Comissão configurável** (o motor genérico; refinamentos depois sem migração). (executado pelo Cursor, NÃO REVISADO; falta só a exportação LGPD de comissões, das notas gerais)
+- [x] **P5 — Comissão configurável** (o motor genérico; refinamentos depois sem migração). (executado pelo Cursor, revisado em 24/11; exportação LGPD das comissões feita em 02/12)
   - **Dados:**
     - **`commission_rules`:** `tenant_id`, `service_id`, `staff_id` nullable (regra geral do serviço ou exceção do barbeiro), `percent` (em décimos de por cento, inteiro) e `starts_on`.
     - **`commission_adjustments`:** os ajustes que a dona configura. Campos:
@@ -230,6 +230,31 @@ Ordem obrigatória: P1 → P2 → P3 → P4 → P5 → P6. P1 e P3 deixam a **es
 
 ## 7. Execução
 <!-- Preenchido pelo executor. Uma entrada por execução, a mais nova em cima. -->
+
+### 2026-12-02 — execução 8 (Claude)
+- **Feito:**
+  - **Falha de segurança corrigida (LGPD, contas):** um barbeiro da equipe conseguia **baixar todos os dados da barbearia** (`GET /api/account/export`, com clientes, agendamentos e financeiro) e **excluir a barbearia inteira** (`DELETE /api/account`, com a própria senha e o link). Agora as duas rotas são só da dona: o barbeiro recebe 403 `OWNER_REQUIRED` e nada muda. O cartão "Seus dados" some da aba Segurança para o barbeiro. Isso vinha da P3 (papéis sem verificação nessas rotas).
+  - **LGPD, exportação (nota geral):** "Baixar meus dados" agora traz também:
+    - `organization`: a marca e as unidades;
+    - `commission`: regras, ajustes, fechamentos e cada comissão registrada;
+    - `team_moves` (da 0003, desde 01/12).
+
+    Barbeiros, permissões e convites pendentes já vinham em `team`.
+  - **LGPD, exclusão:** comissões, fichas e movimentos saem junto com a unidade (chaves com exclusão em cascata; movimentos com teste na 0003).
+  - **P4:** marcado `[x]`. O backend foi revisado em 24/11 e o frontend foi entregue pela decisão 0002 (aplicada em 25/11).
+  - **Evidência:**
+    - `BarbershopAccountTest::test_a_barber_of_the_team_neither_downloads_nor_deletes_the_barbershop`;
+    - `CommissionViewTest::test_the_owner_export_carries_the_brand_and_every_commission_record`;
+    - `SettingsView.test.ts` (o barbeiro não vê "Excluir minha barbearia"; o teste falha sem a correção);
+    - backend 363 testes, frontend 482 testes, typecheck e build.
+- **Já estava aplicado:** P1 a P3, P5 e P6 (execuções anteriores e revisão de 24/11); P4 pela 0002.
+- **Pendente:** nada desta decisão.
+- **Perguntas para o dono/arquiteto:**
+  1. **O barbeiro mexe em telas da dona?** Hoje a API deixa o barbeiro **alterar** a página e os horários da barbearia (`/api/settings/*`), os produtos, as avaliações em destaque e as **despesas** (`/api/finance/fixed-expenses`, `one-off-expenses`), e concluir o onboarding. O app também deixa o barbeiro abrir "Configurações" e "Despesas". Nenhuma das 3 permissões fala disso, então não travei: diga quais dessas telas são só da dona.
+  2. **Excluir a matriz:** excluir a unidade principal apaga o login da dona; as filiais e a marca ficam sem dono. Deve recusar enquanto houver filial, ou apagar a marca inteira?
+  3. As perguntas da seção 6 continuam abertas e não bloqueiam.
+- **Riscos ou desvios:** nenhum além das perguntas.
+- **Branch / PR:** `claude/charming-euler-dh3nfa` (PR #72).
 
 ### 2026-11-24 — revisão do Claude (P1 a P6)
 - **Feito:** revisão do código e das checagens da rodada do Cursor. Correção do slug reservado `convite` (backend e frontend). Relatório completo em `docs/delegacao/revisao-2026-11-24.md`.

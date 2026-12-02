@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import PreviousUnitsCommission from './PreviousUnitsCommission.vue'
 import { computed, onMounted, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { RouterLink } from 'vue-router'
@@ -79,7 +80,10 @@ onMounted(async () => {
           <CommissionAdjustmentsPanel />
           <CommissionSimulator />
         </template>
-        <CommissionReportPanel v-else :is-owner="isOwner" />
+        <template v-else>
+          <CommissionReportPanel :is-owner="isOwner" />
+          <PreviousUnitsCommission v-if="!isOwner" />
+        </template>
       </div>
     </template>
   </div>

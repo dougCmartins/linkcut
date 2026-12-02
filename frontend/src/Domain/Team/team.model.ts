@@ -1,6 +1,10 @@
+/** What a barber sees of their own commission: nothing, only the final value, or everything with each discount. */
+export type CommissionView = 'none' | 'final' | 'full'
+
 export interface StaffPermissions {
   seePrices: boolean
   seeOwnCommission: boolean
+  commissionView: CommissionView
   seeUnitAgenda: boolean
 }
 

@@ -176,4 +176,34 @@ describe('CommissionView', () => {
     expect(calls.some((call) => call.path.startsWith('/finance/commission/rules'))).toBe(false)
     expect(calls.some((call) => call.path.startsWith('/finance/commission/report'))).toBe(true)
   })
+
+  it('shows a barber who moved what they earned at the old unit, read only', async () => {
+    // Arrange
+    install(true, {
+      'GET /finance/commission/previous-units': () => ({
+        status: 200,
+        body: [{ unit_id: 3, unit_name: 'Rafael Matriz', total_amount_in_cents: 2500, entries: [{ tenant_id: 3, staff_id: 9, date: '2026-10-19', amount_in_cents: 2500 }] }],
+      }),
+    })
+
+    // Act
+    renderWithPlugins(CommissionView, {}, () => startSession('barber', 8))
+
+    // Assert
+    expect(await screen.findByRole('region', { name: 'Filial anterior' })).toBeTruthy()
+    expect(screen.getByText(/Total em Rafael Matriz: R\$\s25,00/)).toBeTruthy()
+    expect(screen.queryByRole('button', { name: /Fechar/ })).toBeNull()
+  })
+
+  it('shows the owner no "Filial anterior" and does not ask for it', async () => {
+    // Arrange
+    const { calls } = install(true)
+
+    // Act
+    renderWithPlugins(CommissionView, {}, () => startSession('owner', 7))
+    await screen.findAllByRole('tab')
+
+    // Assert
+    expect(calls.some((call) => call.path === '/finance/commission/previous-units')).toBe(false)
+  })
 })

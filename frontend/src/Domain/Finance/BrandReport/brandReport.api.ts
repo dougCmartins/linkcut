@@ -15,6 +15,7 @@ interface ReportBody {
   to: string
   total: TotalsBody
   units: { unit_id: number; name: string; slug: string; is_main: boolean; totals: TotalsBody }[]
+  people?: { user_id: number | null; name: string; commission_in_cents: number; units: { unit_id: number; name: string; commission_in_cents: number }[] }[]
 }
 
 const toTotals = (body: TotalsBody): BrandTotals => ({
@@ -37,6 +38,12 @@ export async function fetchBrandReport(range: BrandRange): Promise<BrandReport> 
       slug: unit.slug,
       isMain: unit.is_main,
       totals: toTotals(unit.totals),
+    })),
+    people: (data.people ?? []).map((person) => ({
+      userId: person.user_id,
+      name: person.name,
+      commissionInCents: person.commission_in_cents,
+      units: person.units.map((unit) => ({ unitId: unit.unit_id, name: unit.name, commissionInCents: unit.commission_in_cents })),
     })),
   }
 }
