@@ -98,6 +98,25 @@ final class CommissionViewTest extends TestCase
         $this->assertGreaterThan(0, (int) $report->json('entries.0.base_in_cents'));
     }
 
+    public function test_the_owner_export_carries_the_brand_and_every_commission_record(): void
+    {
+        // Arrange
+        [$owner, , $staff] = $this->barberWithCommission();
+        $this->actingAsOwner($owner);
+
+        // Act
+        $export = $this->getJson('/api/account/export');
+
+        // Assert
+        $export->assertOk()
+            ->assertJsonPath('organization.units.0.id', $owner->tenant_id)
+            ->assertJsonCount(1, 'commission.rules')
+            ->assertJsonPath('commission.adjustments.0.name', 'Material')
+            ->assertJsonCount(1, 'commission.entries')
+            ->assertJsonPath('commission.entries.0.staff_id', $staff->id)
+            ->assertJsonCount(0, 'commission.closings');
+    }
+
     public function test_nothing_refuses_the_report(): void
     {
         // Arrange

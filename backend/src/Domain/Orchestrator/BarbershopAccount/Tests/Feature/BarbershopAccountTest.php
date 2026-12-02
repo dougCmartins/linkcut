@@ -6,6 +6,7 @@ namespace Domain\Orchestrator\BarbershopAccount\Tests\Feature;
 
 use Domain\Client\Models\Client;
 use Domain\Finance\Models\RevenueEntry;
+use Domain\Identity\Enums\UserRole;
 use Domain\Identity\Models\User;
 use Domain\Identity\Tests\Concerns\SignsIn;
 use Domain\Schedule\Enums\BookingStatus;
@@ -18,6 +19,7 @@ use Domain\Tenant\Context\CurrentTenant;
 use Domain\Tenant\Models\Tenant;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Storage;
+use Laravel\Passport\Passport;
 use Tests\TestCase;
 
 /** LGPD for barbers: download every data of the barbershop, or delete the account and everything in it. */
@@ -65,6 +67,24 @@ final class BarbershopAccountTest extends TestCase
             ->assertJsonPath('bookings.0.service_name', 'Corte')
             ->assertJsonPath('finance.revenue_entries.0.price_in_cents', 5000)
             ->assertJsonStructure(['exported_at', 'team', 'settings' => ['profile', 'schedule', 'theme']]);
+    }
+
+    public function test_a_barber_of_the_team_neither_downloads_nor_deletes_the_barbershop(): void
+    {
+        // Arrange
+        $owner = $this->barbershopWithData();
+        $barber = User::factory()->create(['tenant_id' => $owner->tenant_id, 'role' => UserRole::Barber]);
+        Passport::actingAs($barber);
+
+        // Act
+        $export = $this->getJson('/api/account/export');
+        $delete = $this->deleteJson('/api/account', ['password' => 'password', 'slug_confirmation' => 'rafael']);
+
+        // Assert
+        $export->assertForbidden()->assertJsonPath('code', 'OWNER_REQUIRED');
+        $delete->assertForbidden()->assertJsonPath('code', 'OWNER_REQUIRED');
+        $this->assertNotNull(Tenant::query()->find($owner->tenant_id));
+        $this->assertGreaterThan(0, BookingRequest::withoutTenantScope()->where('tenant_id', $owner->tenant_id)->count());
     }
 
     public function test_deleting_needs_the_password_and_the_link_typed_again(): void

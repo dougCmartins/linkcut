@@ -7,11 +7,14 @@ namespace Domain\Orchestrator\BarbershopAccount\Actions;
 use Domain\Identity\Actions\DeleteTenantUsers;
 use Domain\Identity\Actions\EnsureUserPassword;
 use Domain\Identity\Data\UserPasswordConfirmationData;
+use Domain\Identity\Enums\UserRole;
 use Domain\Orchestrator\BarbershopAccount\Data\DeleteBarbershopData;
 use Domain\Settings\Actions\DeleteTenantImageFiles;
+use Domain\Team\Exceptions\OwnerRequiredException;
 use Domain\Tenant\Actions\DeleteTenant;
 use Domain\Tenant\Actions\ShowCurrentTenant;
 use Domain\Tenant\Data\TenantIdData;
+use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Validation\ValidationException;
@@ -33,6 +36,10 @@ final class DeleteBarbershopAccount
 
     public function handle(DeleteBarbershopData $data): void
     {
+        // Only the owner deletes the barbershop, never a barber of the team.
+        if (Auth::user()?->role !== UserRole::Owner) {
+            throw new OwnerRequiredException;
+        }
         $this->ensurePassword->handle(new UserPasswordConfirmationData(password: $data->password));
         $tenant = $this->showTenant->handle();
         if (mb_strtolower(trim($data->slug_confirmation)) !== $tenant->slug) {
