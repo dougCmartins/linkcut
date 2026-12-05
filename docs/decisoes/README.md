@@ -1,6 +1,6 @@
 # Decisões para executar
 
-Esta pasta é a passagem entre os dois chats do linkcut.
+Esta pasta é a passagem entre os dois chats do linkcut e a porta de entrada da rotina diária. O detalhe de cada módulo (spec, tarefas, gates, revisão) fica em [`docs/planos/`](../planos/README.md); a decisão daqui aponta para lá.
 
 - **Chat do arquiteto:** conversa com o dono, decide e escreve aqui o que foi decidido e como aplicar. Usa a skill `arquiteto-software`.
 - **Chat executor:** lê esta pasta, confere o que já está no código, implementa o que falta e devolve o feedback no próprio arquivo. Usa a skill `executar-decisoes`.
@@ -19,6 +19,7 @@ Decisões de arquitetura grandes continuam virando ADR em `docs/adr/`. O arquivo
 ## Status
 | Status | Significado |
 |---|---|
+| `Rascunho` | Spec em `docs/planos/<modulo>/` esperando o dono responder as perguntas. **Não executar.** |
 | `Decidido` | Pronto para executar |
 | `Em execução` | O executor aplicou parte dos passos |
 | `Bloqueado` | O executor parou por uma pergunta aberta (ver a seção "Execução" do arquivo) |
@@ -31,3 +32,7 @@ Decisões de arquitetura grandes continuam virando ADR em `docs/adr/`. O arquivo
 | [0001](0001-filiais-e-equipe.md) | Filiais e equipe: estrutura completa (organização, unidades, equipe, agenda por barbeiro e comissão) | Em execução | `claude/practical-wozniak-auyi2x` (P1–P6 pelo Cursor, não revisado; P4 frontend pendente) |
 | [0002](0002-filiais-e-equipe-telas.md) | Filiais e equipe de ponta a ponta: telas que faltam (P4 frontend e "Nova filial") | Aplicado | `claude/decision-0002-branch-screens`, mergeado na `main` em 25/11 (sem PR) |
 | [0003](0003-transferencia-e-emprestimo-de-barbeiro.md) | Transferência e empréstimo de barbeiro entre filiais (horário novo no destino, estender, encerrar, tornar definitivo) | Decidido | depois da 0002 |
+| — | Correção: o barbeiro vê só a própria agenda (achado de privacidade de 05/12) | Rascunho | aguarda P2 em [`docs/planos/README.md`](../planos/README.md) |
+| — | [Bloqueios e disponibilidade](../planos/bloqueios-e-disponibilidade/02-spec.md) (F05, F49, F55) | Rascunho | aguarda P3 e as Dn da spec |
+| — | [Preço e tempo por profissional](../planos/preco-e-tempo-por-profissional/02-spec.md) (F25, F26, F27) | Rascunho | aguarda D1 e D2 de preço |
+| — | [Agenda em grade](../planos/agenda-em-grade/02-spec.md) (F01, F04, F06, F07, F10, F12) | Rascunho | aguarda P2, P3 e as Dn da spec |
