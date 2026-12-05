@@ -9,6 +9,7 @@ use Domain\Identity\Data\LoginChallengeData;
 use Domain\Identity\Data\LoginData;
 use Domain\Orchestrator\SignIn\Data\BarberLoginData;
 use Domain\Tenant\Actions\FindActiveTenantBySlug;
+use Domain\Tenant\Actions\FindTenantOrganizationId;
 use Domain\Tenant\Data\TenantSlugData;
 use Domain\Tenant\Exceptions\TenantNotFoundException;
 
@@ -22,6 +23,7 @@ final class StartBarberLogin
     public function __construct(
         private readonly FindActiveTenantBySlug $findTenant,
         private readonly StartLogin $startLogin,
+        private readonly FindTenantOrganizationId $findOrganization,
     ) {}
 
     public function handle(BarberLoginData $data): LoginChallengeData
@@ -37,6 +39,8 @@ final class StartBarberLogin
             $tenantId = null;
         }
 
-        return $this->startLogin->handle($credentials, $tenantId);
+        $organizationId = $tenantId === null ? null : $this->findOrganization->handle($tenantId);
+
+        return $this->startLogin->handle($credentials, $tenantId, organizationId: $organizationId);
     }
 }
