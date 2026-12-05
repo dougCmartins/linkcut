@@ -5,7 +5,10 @@ declare(strict_types=1);
 namespace Domain\Orchestrator\BarbershopAccount\Tests\Feature;
 
 use Domain\Client\Models\Client;
+use Domain\Finance\Models\CommissionEntry;
+use Domain\Finance\Models\CommissionRule;
 use Domain\Finance\Models\RevenueEntry;
+use Domain\Identity\Enums\UserRole;
 use Domain\Identity\Models\User;
 use Domain\Identity\Tests\Concerns\SignsIn;
 use Domain\Schedule\Enums\BookingStatus;
@@ -14,10 +17,15 @@ use Domain\Schedule\Tests\Concerns\ScheduleFixtures;
 use Domain\Settings\Models\Image;
 use Domain\Settings\Models\ProfileSettings;
 use Domain\Settings\Models\Service;
+use Domain\Team\Models\Staff;
+use Domain\Team\Models\StaffInvite;
+use Domain\Team\Models\StaffPermission;
 use Domain\Tenant\Context\CurrentTenant;
+use Domain\Tenant\Models\Organization;
 use Domain\Tenant\Models\Tenant;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Storage;
+use Laravel\Passport\Passport;
 use Tests\TestCase;
 
 /** LGPD for barbers: download every data of the barbershop, or delete the account and everything in it. */
@@ -107,5 +115,121 @@ final class BarbershopAccountTest extends TestCase
         $this->assertNotNull($client->fresh());
         $this->app['auth']->forgetGuards();
         $this->postJson('/api/login', ['email' => $owner->email, 'password' => 'password', 'slug' => 'rafael'])->assertUnauthorized();
+    }
+
+    /** A barber of the owner's unit, with a login. */
+    private function barberOf(User $owner): User
+    {
+        $barber = User::factory()->create([
+            'tenant_id' => $owner->tenant_id,
+            'organization_id' => $owner->organization_id,
+            'role' => UserRole::Barber,
+            'email' => 'barbeiro@example.com',
+        ]);
+        app(CurrentTenant::class)->run($owner->tenant_id, function () use ($barber): void {
+            $staff = Staff::query()->create(['user_id' => $barber->id, 'name' => 'Barbeiro', 'active' => true]);
+            StaffPermission::query()->create(['staff_id' => $staff->id, 'see_prices' => true]);
+        });
+
+        return $barber;
+    }
+
+    public function test_a_barber_can_neither_download_nor_delete_the_barbershop(): void
+    {
+        // Arrange
+        $owner = $this->barbershopWithData();
+        $barber = $this->barberOf($owner);
+        Passport::actingAs($barber);
+
+        // Act
+        $export = $this->getJson('/api/account/export');
+        $delete = $this->deleteJson('/api/account', ['password' => 'password', 'slug_confirmation' => 'rafael']);
+
+        // Assert
+        $export->assertForbidden()->assertJsonPath('code', 'OWNER_REQUIRED');
+        $delete->assertForbidden()->assertJsonPath('code', 'OWNER_REQUIRED');
+        $this->assertNotNull(Tenant::query()->find($owner->tenant_id));
+        $this->assertNotNull(User::query()->find($owner->id));
+    }
+
+    public function test_the_export_carries_invites_commissions_and_the_brand_without_tokens(): void
+    {
+        // Arrange
+        $owner = $this->barbershopWithData();
+        $this->actingAsOwner($owner);
+        $serviceId = $this->serviceId($owner, 'Corte');
+        $this->postJson('/api/team/staff', ['name' => 'Ana', 'email' => 'ana@example.com'])->assertCreated();
+        $this->postJson('/api/finance/commission/rules', [
+            'service_id' => $serviceId, 'staff_id' => null, 'percent' => 500, 'starts_on' => '2026-01-01',
+        ])->assertSuccessful();
+        $this->freezeMondayMorning('18:00');
+        $booking = $this->bookingRequest($owner, '2026-10-19', '14:00', BookingStatus::Confirmed);
+        $this->postJson("/api/schedule/requests/{$booking->id}/complete")->assertSuccessful();
+
+        // Act
+        $response = $this->get('/api/account/export', ['Accept' => 'application/json']);
+
+        // Assert
+        $response->assertOk()
+            ->assertJsonPath('team_invites.0.email', 'ana@example.com')
+            ->assertJsonPath('commission.rules.0.percent', 500)
+            ->assertJsonCount(1, 'commission.entries')
+            ->assertJsonPath('organization.organization.id', $owner->organization_id)
+            ->assertJsonPath('organization.units.0.slug', 'rafael')
+            ->assertJsonStructure(['commission' => ['rules', 'adjustments', 'entries', 'closings']]);
+        $this->assertStringNotContainsString('token', $response->getContent());
+    }
+
+    public function test_deleting_takes_the_team_commissions_and_the_brand(): void
+    {
+        // Arrange
+        $owner = $this->barbershopWithData();
+        $this->barberOf($owner);
+        $this->actingAsOwner($owner);
+        $serviceId = $this->serviceId($owner, 'Corte');
+        $this->postJson('/api/team/staff', ['name' => 'Ana', 'email' => 'ana@example.com'])->assertCreated();
+        $this->postJson('/api/finance/commission/rules', [
+            'service_id' => $serviceId, 'staff_id' => null, 'percent' => 500, 'starts_on' => '2026-01-01',
+        ])->assertSuccessful();
+        $this->freezeMondayMorning('18:00');
+        $booking = $this->bookingRequest($owner, '2026-10-19', '14:00', BookingStatus::Confirmed);
+        $this->postJson("/api/schedule/requests/{$booking->id}/complete")->assertSuccessful();
+
+        // Act
+        $response = $this->deleteJson('/api/account', ['password' => 'password', 'slug_confirmation' => 'rafael']);
+
+        // Assert
+        $response->assertNoContent();
+        $this->assertSame(0, Staff::withoutTenantScope()->where('tenant_id', $owner->tenant_id)->count());
+        $this->assertSame(0, StaffInvite::query()->count());
+        $this->assertSame(0, CommissionEntry::withoutTenantScope()->where('tenant_id', $owner->tenant_id)->count());
+        $this->assertSame(0, CommissionRule::withoutTenantScope()->where('tenant_id', $owner->tenant_id)->count());
+        $this->assertNull(Organization::query()->find($owner->organization_id));
+        $this->assertNull(User::query()->where('email', 'barbeiro@example.com')->first());
+    }
+
+    public function test_a_unit_of_a_brand_with_other_units_is_not_deleted(): void
+    {
+        // Arrange
+        $owner = $this->barbershopWithData();
+        $this->actingAsOwner($owner);
+        $this->postJson('/api/organization/units', [
+            'name' => 'Filial Centro',
+            'slug' => 'filial-centro',
+            'copy_settings' => false,
+            'address' => [
+                'zip_code' => '01304001', 'street' => 'Rua Augusta', 'number' => '100', 'complement' => null,
+                'district' => 'Consolação', 'city' => 'São Paulo', 'state' => 'SP',
+                'latitude' => -23.5578, 'longitude' => -46.6604,
+            ],
+        ])->assertCreated();
+
+        // Act
+        $response = $this->deleteJson('/api/account', ['password' => 'password', 'slug_confirmation' => 'rafael']);
+
+        // Assert
+        $response->assertStatus(409)->assertJsonPath('code', 'ORGANIZATION_HAS_OTHER_UNITS');
+        $this->assertSame(2, Tenant::query()->where('organization_id', $owner->organization_id)->count());
+        $this->assertNotNull(User::query()->find($owner->id));
     }
 }
