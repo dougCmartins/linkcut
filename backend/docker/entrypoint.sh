@@ -60,6 +60,11 @@ if [ "${RUN_SETUP:-true}" = "true" ]; then
   done
 
   php artisan migrate --force
+  # Development: the test accounts (database/seeders/DemoAccounts.php) are restored on every start (idempotent),
+  # so the sign-in page's "Preencher" buttons always work, with the demo password and the current schema.
+  if grep -Eq '^APP_ENV=local' .env; then
+    php artisan db:seed --force
+  fi
   # The cache keeps PHP objects of the previous version (and data the migrations may have changed): start clean.
   php artisan cache:clear
 

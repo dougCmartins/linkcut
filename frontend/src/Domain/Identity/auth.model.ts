@@ -16,6 +16,13 @@ export interface Credentials {
   password: string
 }
 
+/** A test account of the demo seed, offered on the sign-in page in development only. */
+export interface DemoAccount extends Credentials {
+  kind: 'individual' | 'brand_owner' | 'branch_barber'
+  /** The barbershop's own page of this account (e.g. "corte-fino-paulista"). */
+  slug: string
+}
+
 /** Answer to a correct e-mail + password: the second factor is still needed. */
 export interface LoginChallenge {
   challengeId: string

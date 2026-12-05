@@ -4,9 +4,9 @@ import { useI18n } from 'vue-i18n'
 import BaseButton from '@/components/ui/BaseButton.vue'
 import TextField from '@/components/ui/TextField.vue'
 import { credentialsErrors } from './auth.schemas'
-import type { Credentials } from './auth.model'
+import type { Credentials, DemoAccount } from './auth.model'
 
-defineProps<{ isBusy: boolean; demoAccount: Credentials | null }>()
+withDefaults(defineProps<{ isBusy: boolean; demoAccounts?: DemoAccount[] }>(), { demoAccounts: () => [] })
 const emit = defineEmits<{ submit: [credentials: Credentials] }>()
 const { t } = useI18n()
 
@@ -66,11 +66,20 @@ function useDemoAccount(account: Credentials): void {
       {{ isBusy ? t('auth.checking') : t('auth.continue') }}
     </BaseButton>
 
-    <p v-if="demoAccount" class="rounded-card bg-raised px-4 py-3 text-xs leading-relaxed text-muted ring-1 ring-line">
-      {{ t('auth.demoHint', { email: demoAccount.email, password: demoAccount.password }) }}
-      <button type="button" class="ml-1 font-bold text-accent underline" @click="useDemoAccount(demoAccount)">
-        {{ t('auth.useDemo') }}
-      </button>
-    </p>
+    <div v-if="demoAccounts.length" class="grid gap-2 rounded-card bg-raised px-4 py-3 text-xs leading-relaxed text-muted ring-1 ring-line">
+      <p class="font-bold">{{ t('auth.demo.title', { password: demoAccounts[0]?.password }) }}</p>
+      <p v-for="account in demoAccounts" :key="account.email" class="flex flex-wrap items-center gap-x-2">
+        <span class="font-semibold text-ink">{{ t(`auth.demo.kinds.${account.kind}`) }}</span>
+        <span>{{ account.email }}</span>
+        <button
+          type="button"
+          class="font-bold text-accent underline"
+          :aria-label="t('auth.demo.fillFor', { account: t(`auth.demo.kinds.${account.kind}`) })"
+          @click="useDemoAccount(account)"
+        >
+          {{ t('auth.useDemo') }}
+        </button>
+      </p>
+    </div>
   </form>
 </template>

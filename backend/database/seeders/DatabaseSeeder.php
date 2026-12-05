@@ -20,8 +20,7 @@ use RuntimeException;
 
 /**
  * Demo data (idempotent). Two tenants, so tenant isolation can be checked by hand, and a brand with a branch.
- * Demo login: rafael@linkcut.app / linkcut123
- * Branch test: dona@cortefino.app (owner) and barbeiro@cortefino.app (barber of the branch), both linkcut123.
+ * Test logins: see DemoAccounts (also offered on the sign-in page in development).
  */
 final class DatabaseSeeder extends Seeder
 {
@@ -32,7 +31,7 @@ final class DatabaseSeeder extends Seeder
             throw new RuntimeException('The demo seeder does not run in production (demo accounts have a known password).');
         }
         DB::transaction(function (): void {
-            $rafael = $this->tenantWithOwner('Rafael Barber', 'rafael', 'Rafael Costa', 'rafael@linkcut.app', '+5511988887777');
+            $rafael = $this->tenantWithOwner('Rafael Barber', 'rafael', 'Rafael Costa', DemoAccounts::INDIVIDUAL, '+5511988887777');
             $navalha = $this->tenantWithOwner('Navalha Norte', 'navalha-norte', 'Bruno Lima', 'bruno@navalhanorte.app', null);
 
             $this->settings($rafael, 'Rafael Costa', [
@@ -103,7 +102,8 @@ final class DatabaseSeeder extends Seeder
 
     private function tenantWithOwner(string $tenantName, string $slug, string $name, string $email, ?string $phone): Tenant
     {
-        $organization = Organization::query()->updateOrCreate(
+        // The type is set once: a branch added while testing keeps the account a brand on the next seed.
+        $organization = Organization::query()->firstOrCreate(
             ['slug' => $slug],
             ['name' => $tenantName, 'type' => OrganizationType::Individual, 'owner_user_id' => null],
         );
@@ -124,7 +124,7 @@ final class DatabaseSeeder extends Seeder
             'role' => UserRole::Owner,
             'name' => $name,
             'phone' => $phone,
-            'password' => 'linkcut123',
+            'password' => DemoAccounts::PASSWORD,
         ]);
         $organization->update(['owner_user_id' => $owner->id]);
 

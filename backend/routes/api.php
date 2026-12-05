@@ -1,6 +1,8 @@
 <?php
 
 declare(strict_types=1);
+use Database\Seeders\DemoAccounts;
+use Illuminate\Support\Facades\Route;
 
 // Each domain owns its routes. They get the /api prefix from bootstrap/app.php.
 require base_path('src/Domain/Identity/Routes/api.php');
@@ -28,3 +30,9 @@ require base_path('src/Domain/Orchestrator/Catalog/Routes/api.php');
 require base_path('src/Domain/Orchestrator/Organization/Routes/api.php');
 require base_path('src/Domain/Orchestrator/StaffInvite/Routes/api.php');
 require base_path('src/Domain/Orchestrator/StaffSchedule/Routes/api.php');
+
+// Development only: the seed's test accounts for the sign-in page (known passwords, never outside local/testing).
+if (app()->environment(['local', 'testing'])) {
+    Route::get('dev/demo-accounts', fn () => DemoAccounts::forSignIn())
+        ->middleware('throttle:public');
+}

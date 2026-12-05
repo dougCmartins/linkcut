@@ -1,4 +1,4 @@
-import type { CodeDelivery, Credentials, LoginChallenge, Session, SessionUser } from './auth.model'
+import type { CodeDelivery, Credentials, DemoAccount, LoginChallenge, Session, SessionUser } from './auth.model'
 import { TwoFactorChannel } from '@/types/twoFactorChannel'
 import { http } from '@/http/client'
 
@@ -127,4 +127,10 @@ export async function fetchMe(): Promise<SessionUser> {
 export async function updateTwoFactorChannel(channel: TwoFactorChannel | null): Promise<SessionUser> {
   const response = await http<UserResponse>('/me/two-factor-channel', { method: 'PATCH', body: { channel } })
   return toUser(response.data)
+}
+
+/** Development only: the test accounts the backend seed keeps up to date (the route does not exist elsewhere). */
+export async function fetchDemoAccounts(): Promise<DemoAccount[]> {
+  const { data } = await http<DemoAccount[]>('/dev/demo-accounts', { auth: false })
+  return data.map((account) => ({ kind: account.kind, email: account.email, password: account.password, slug: account.slug }))
 }

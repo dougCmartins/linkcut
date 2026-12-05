@@ -21,14 +21,12 @@ use Domain\Tenant\Models\Tenant;
 
 /**
  * A brand with a branch, to test units and team by hand (idempotent, demo only).
- * - Owner: dona@cortefino.app / linkcut123 (main unit /corte-fino, branch /corte-fino-paulista).
- * - Barber of the branch: barbeiro@cortefino.app / linkcut123 (sees only their own appointments).
+ * - Owner: DemoAccounts::BRAND_OWNER (main unit /corte-fino, branch /corte-fino-paulista).
+ * - Barber of the branch: DemoAccounts::BRANCH_BARBER (sees only their own appointments).
  * The branch has two active barbers (the owner and the barber), so the booking shows "Escolha o barbeiro".
  */
 final class BranchDemoSeeder
 {
-    private const PASSWORD = 'linkcut123';
-
     public function run(): void
     {
         $organization = Organization::query()->updateOrCreate(
@@ -38,24 +36,24 @@ final class BranchDemoSeeder
         $main = $this->unit($organization, 'corte-fino', 'Corte Fino', true, ['01304001', 'Rua Augusta', '900', 'Consolação', 'São Paulo', 'SP', -23.5540, -46.6580]);
         $branch = $this->unit($organization, 'corte-fino-paulista', 'Corte Fino Paulista', false, ['01310100', 'Avenida Paulista', '1578', 'Bela Vista', 'São Paulo', 'SP', -23.5614, -46.6559]);
 
-        $owner = User::query()->updateOrCreate(['email' => 'dona@cortefino.app'], [
+        $owner = User::query()->updateOrCreate(['email' => DemoAccounts::BRAND_OWNER], [
             'tenant_id' => $main->id,
             'organization_id' => $organization->id,
             'role' => UserRole::Owner,
             'name' => 'Carla Mendes',
-            'password' => self::PASSWORD,
+            'password' => DemoAccounts::PASSWORD,
         ]);
         $organization->update(['owner_user_id' => $owner->id]);
         foreach ([$main, $branch] as $unit) {
             app(CreateOwnerStaff::class)->handle(new NewOwnerStaffData(tenant_id: $unit->id, user_id: $owner->id, name: $owner->name));
         }
 
-        $barber = User::query()->updateOrCreate(['email' => 'barbeiro@cortefino.app'], [
+        $barber = User::query()->updateOrCreate(['email' => DemoAccounts::BRANCH_BARBER], [
             'tenant_id' => $branch->id,
             'organization_id' => $organization->id,
             'role' => UserRole::Barber,
             'name' => 'Diego Alves',
-            'password' => self::PASSWORD,
+            'password' => DemoAccounts::PASSWORD,
         ]);
         app(CurrentTenant::class)->run($branch->id, function () use ($barber, $branch): void {
             $staff = Staff::query()->firstOrCreate(['user_id' => $barber->id], ['name' => $barber->name, 'active' => true]);

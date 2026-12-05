@@ -177,3 +177,50 @@ async function waitForPath(router: { currentRoute: { value: { fullPath: string }
   }
   expect(router.currentRoute.value.fullPath).toBe(path)
 }
+
+describe('BarberLoginPanel test accounts (development)', () => {
+  const ACCOUNTS = [
+    { kind: 'individual', email: 'rafael@linkcut.app', password: 'linkcut123', slug: 'rafael' },
+    { kind: 'branch_barber', email: 'barbeiro@cortefino.app', password: 'linkcut123', slug: 'corte-fino-paulista' },
+  ]
+
+  beforeEach(() => {
+    sessionStorage.clear()
+    localStorage.clear()
+  })
+
+  afterEach(() => {
+    vi.unstubAllGlobals()
+    vi.unstubAllEnvs()
+  })
+
+  it('lists the accounts of the API, fills one on click and signs it in from any barbershop page', async () => {
+    // Arrange
+    const { calls } = installFakeSettingsApi(undefined, {
+      ...identityRoutes({ preferredChannel: 'email' }),
+      'GET /dev/demo-accounts': () => ({ status: 200, body: ACCOUNTS }),
+    })
+    await renderLogin()
+
+    // Act
+    await fireEvent.click(await screen.findByRole('button', { name: 'Preencher com a conta Barbeiro da filial' }))
+    await fireEvent.click(screen.getByRole('button', { name: 'Continuar' }))
+
+    // Assert
+    expect(screen.getByText('Barbeiro individual')).toBeTruthy()
+    const login = calls.find((call) => call.method === 'POST' && call.path === '/login')
+    expect(login?.body).toEqual({ email: 'barbeiro@cortefino.app', password: 'linkcut123' })
+    expect(await screen.findByRole('link', { name: /Abrir os e-mails de teste/ })).toBeTruthy()
+  })
+
+  it('without the route (not development) shows no test account', async () => {
+    // Arrange
+    installFakeIdentityApi()
+
+    // Act
+    await renderLogin()
+
+    // Assert
+    expect(screen.queryByText(/Contas de teste/)).toBeNull()
+  })
+})

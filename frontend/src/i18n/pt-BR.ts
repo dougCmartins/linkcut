@@ -751,8 +751,17 @@ export default {
     changeChannel: 'Usar outro canal',
     useOtherAccount: 'Entrar com outra conta',
     logout: 'Sair',
-    demoHint: 'Conta de demonstração (seed): {email} / {password}.',
     useDemo: 'Preencher',
+    demo: {
+      title: 'Contas de teste (senha {password}):',
+      kinds: {
+        individual: 'Barbeiro individual',
+        brand_owner: 'Dona da marca com filial',
+        branch_barber: 'Barbeiro da filial',
+      },
+      fillFor: 'Preencher com a conta {account}',
+      openMailbox: 'Abrir os e-mails de teste (Mailpit) para pegar o código',
+    },
     devCodeHint: 'Em desenvolvimento: o e-mail chega no Mailpit (localhost:8025) e o SMS fica em backend/storage/logs/sms.log.',
     errors: {
       emailRequired: 'Informe seu e-mail.',

@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, onBeforeUnmount, ref } from 'vue'
+import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { useRoute, useRouter } from 'vue-router'
 import AuthHeading from '@/components/ui/AuthHeading.vue'
@@ -7,7 +7,8 @@ import ChannelPicker from './ChannelPicker.vue'
 import CodeForm from './CodeForm.vue'
 import CredentialsForm from './CredentialsForm.vue'
 import { safeRedirect } from './auth.guard'
-import { LoginStep, type Credentials, type TwoFactorChannel } from './auth.model'
+import { fetchDemoAccounts } from './auth.api'
+import { LoginStep, type Credentials, type DemoAccount, type TwoFactorChannel } from './auth.model'
 import { useAuthStore } from './auth.store'
 import { useSettingsStore } from '@/Domain/Settings/settings.store'
 
@@ -21,9 +22,19 @@ const route = useRoute()
 const router = useRouter()
 const auth = useAuthStore()
 
-/** Demo account created by the backend seeder; only offered in development. */
-const DEMO_ACCOUNT: Credentials = { email: 'rafael@linkcut.app', password: 'linkcut123' }
-const demoAccount: Credentials | null = import.meta.env.DEV ? DEMO_ACCOUNT : null
+/**
+ * Development only: the seed's test accounts (individual barber, brand owner, branch barber), read from the API so
+ * they always match the database. A test account signs in from any barbershop's page, like on /entrar.
+ */
+const demoAccounts = ref<DemoAccount[]>([])
+const isDemo = (credentials: Credentials) =>
+  demoAccounts.value.some((account) => account.email === credentials.email && account.password === credentials.password)
+/** Mailpit, where the code of the test accounts arrives (same host as the app, port 8025). */
+const mailboxUrl = `${window.location.protocol}//${window.location.hostname}:8025`
+
+onMounted(() => {
+  if (import.meta.env.DEV) void fetchDemoAccounts().then((accounts) => (demoAccounts.value = accounts), () => undefined)
+})
 
 const errorMessage = computed(() => {
   if (!auth.error) return ''
@@ -35,7 +46,7 @@ const stepTitle = computed(() => t(`auth.steps.${auth.step}.title`))
 const stepSubtitle = computed(() => t(`auth.steps.${auth.step}.subtitle`))
 
 function submitCredentials(credentials: Credentials): void {
-  void auth.submitCredentials(credentials, props.slug)
+  void auth.submitCredentials(credentials, isDemo(credentials) ? null : props.slug)
 }
 
 function chooseChannel(channel: TwoFactorChannel): void {
@@ -97,7 +108,7 @@ onBeforeUnmount(() => {
     <CredentialsForm
       v-if="auth.step === LoginStep.Credentials"
       :is-busy="auth.isBusy"
-      :demo-account="demoAccount"
+      :demo-accounts="demoAccounts"
       @submit="submitCredentials"
     />
     <ChannelPicker
@@ -116,6 +127,15 @@ onBeforeUnmount(() => {
       @resend="auth.resendCode()"
       @change-channel="auth.changeChannel()"
     />
+    <a
+      v-if="demoAccounts.length && auth.step === LoginStep.Code"
+      :href="mailboxUrl"
+      target="_blank"
+      rel="noopener noreferrer"
+      class="mt-4 inline-flex text-sm font-bold text-accent underline"
+    >
+      {{ t('auth.demo.openMailbox') }}
+    </a>
 
     <!-- "Ainda não tem conta? Criar", only on the first step. -->
     <slot v-if="auth.step === LoginStep.Credentials" name="switch" />
