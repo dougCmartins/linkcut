@@ -20,6 +20,15 @@ use Domain\Finance\Models\CommissionAdjustment;
 final class CommissionCalculator
 {
     /**
+     * Fixed-point scale: one cent = SCALE units. Percent values are tenths (÷1000),
+     * applied at most twice (before on price, after on commission), so 10^9 keeps
+     * every intermediate value an exact integer.
+     */
+    private const SCALE = 1_000_000_000;
+
+    private const TENTHS = 1000;
+
+    /**
      * @param  list<CommissionAdjustmentInputForCalcData>  $adjustments
      */
     public function calculate(
@@ -28,71 +37,77 @@ final class CommissionCalculator
         array $adjustments,
         int $serviceCostInCents = 0,
     ): CommissionCalculationData {
+        $priceScaled = $priceInCents * self::SCALE;
+
         $beforeLines = [];
         $beforeDeduction = 0;
-
         foreach ($adjustments as $adj) {
             if ($adj->stage !== CommissionStage::Before) {
                 continue;
             }
-            $deducted = $this->deductionAmount($adj, $priceInCents, commissionSoFar: 0, serviceCostInCents: $serviceCostInCents);
+            $deducted = $this->deduction($adj, $priceScaled, commissionScaled: 0, serviceCostInCents: $serviceCostInCents);
             $beforeDeduction += $deducted;
-            $beforeLines[] = new CommissionAdjustmentLineData(
-                name: $adj->name,
-                stage: $adj->stage->value,
-                kind: $adj->kind->value,
-                applies_to: $adj->applies_to->value,
-                amount_in_cents: (int) round($deducted, 0, PHP_ROUND_HALF_UP),
-            );
+            $beforeLines[] = $this->line($adj, $deducted);
         }
 
-        $baseExact = max(0.0, $priceInCents - $beforeDeduction);
-        // Exact commission before after-adjustments (no round yet).
-        $commissionExact = $baseExact * $percentTenths / 1000;
+        $baseScaled = max(0, $priceScaled - $beforeDeduction);
+        // Exact: base is a multiple of SCALE / TENTHS, so this division never truncates.
+        $commissionScaled = intdiv($baseScaled, self::TENTHS) * $percentTenths;
 
         $afterLines = [];
-        $afterDeduction = 0.0;
+        $afterDeduction = 0;
         foreach ($adjustments as $adj) {
             if ($adj->stage !== CommissionStage::After) {
                 continue;
             }
-            $deducted = $this->deductionAmount($adj, $priceInCents, commissionSoFar: $commissionExact, serviceCostInCents: $serviceCostInCents);
+            $deducted = $this->deduction($adj, $priceScaled, commissionScaled: $commissionScaled, serviceCostInCents: $serviceCostInCents);
             $afterDeduction += $deducted;
-            $afterLines[] = new CommissionAdjustmentLineData(
-                name: $adj->name,
-                stage: $adj->stage->value,
-                kind: $adj->kind->value,
-                applies_to: $adj->applies_to->value,
-                amount_in_cents: (int) round($deducted, 0, PHP_ROUND_HALF_UP),
-            );
+            $afterLines[] = $this->line($adj, $deducted);
         }
 
-        $finalExact = max(0.0, $commissionExact - $afterDeduction);
+        $finalScaled = max(0, $commissionScaled - $afterDeduction);
 
         return new CommissionCalculationData(
-            base_in_cents: (int) round($baseExact, 0, PHP_ROUND_HALF_UP),
+            base_in_cents: $this->toCents($baseScaled),
             percent: $percentTenths,
-            amount_in_cents: (int) round($finalExact, 0, PHP_ROUND_HALF_UP),
+            amount_in_cents: $this->toCents($finalScaled),
             adjustments: [...$beforeLines, ...$afterLines],
         );
     }
 
-    private function deductionAmount(
+    private function deduction(
         CommissionAdjustmentInputForCalcData $adj,
-        int $priceInCents,
-        float $commissionSoFar,
+        int $priceScaled,
+        int $commissionScaled,
         int $serviceCostInCents,
-    ): float {
+    ): int {
         if ($adj->system_key === CommissionAdjustment::SYSTEM_SERVICE_COST) {
-            return (float) max(0, $serviceCostInCents);
+            return max(0, $serviceCostInCents) * self::SCALE;
         }
 
         return match ($adj->kind) {
-            CommissionKind::Fixed => (float) $adj->value,
+            CommissionKind::Fixed => $adj->value * self::SCALE,
             CommissionKind::Percent => match ($adj->applies_to) {
-                CommissionAppliesTo::Price, CommissionAppliesTo::Appointment => $priceInCents * $adj->value / 1000,
-                CommissionAppliesTo::Commission => $commissionSoFar * $adj->value / 1000,
+                CommissionAppliesTo::Price, CommissionAppliesTo::Appointment => intdiv($priceScaled, self::TENTHS) * $adj->value,
+                CommissionAppliesTo::Commission => intdiv($commissionScaled, self::TENTHS) * $adj->value,
             },
         };
+    }
+
+    private function line(CommissionAdjustmentInputForCalcData $adj, int $deductedScaled): CommissionAdjustmentLineData
+    {
+        return new CommissionAdjustmentLineData(
+            name: $adj->name,
+            stage: $adj->stage->value,
+            kind: $adj->kind->value,
+            applies_to: $adj->applies_to->value,
+            amount_in_cents: $this->toCents($deductedScaled),
+        );
+    }
+
+    /** Single rounding step, half up (values are never negative here). */
+    private function toCents(int $scaled): int
+    {
+        return intdiv($scaled + intdiv(self::SCALE, 2), self::SCALE);
     }
 }

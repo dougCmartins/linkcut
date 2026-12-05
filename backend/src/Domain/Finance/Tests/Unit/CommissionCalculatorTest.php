@@ -122,4 +122,46 @@ final class CommissionCalculatorTest extends TestCase
         $this->assertSame(333, $resultLow->amount_in_cents);
         $this->assertSame(50, $resultHalf->amount_in_cents);
     }
+
+    public function test_rounds_only_once_at_the_end_with_exact_integer_math(): void
+    {
+        // Arrange — R$ 0,99 at 33,3%, after 2,5% on commission.
+        // Exact: 99 × 0.333 = 32.967; minus 2.5% = 32.142825 → 32 cents.
+        // Rounding the commission first (33) and then the fee (0.825 → 1) would give 32 too,
+        // so also check a case where early rounding drifts: R$ 0,15 at 50% − 0,5% on commission.
+        // Exact: 7.5 − 0.0375 = 7.4625 → 7 cents (rounding 7.5 to 8 first would give 8).
+        $fee = new CommissionAdjustmentInputForCalcData(
+            name: 'Taxa cartão',
+            stage: CommissionStage::After,
+            kind: CommissionKind::Percent,
+            applies_to: CommissionAppliesTo::Commission,
+            value: 25,
+        );
+        $tinyFee = new CommissionAdjustmentInputForCalcData(
+            name: 'Taxa',
+            stage: CommissionStage::After,
+            kind: CommissionKind::Percent,
+            applies_to: CommissionAppliesTo::Commission,
+            value: 5,
+        );
+
+        // Act
+        $first = $this->calc->calculate(99, 333, [$fee]);
+        $second = $this->calc->calculate(15, 500, [$tinyFee]);
+
+        // Assert
+        $this->assertSame(32, $first->amount_in_cents);
+        $this->assertSame(7, $second->amount_in_cents);
+        $this->assertSame(15, $second->base_in_cents);
+    }
+
+    public function test_large_prices_stay_exact(): void
+    {
+        // Arrange — R$ 1.000.000,01 at 47,5%
+        // Act
+        $result = $this->calc->calculate(100_000_001, 475, []);
+
+        // Assert — 47_500_000.475 → 47_500_000
+        $this->assertSame(47_500_000, $result->amount_in_cents);
+    }
 }

@@ -114,4 +114,49 @@ final class CommissionReportTest extends TestCase
         $this->assertCount(1, $allowed->json('entries'));
         $this->assertSame($barberStaffId, $allowed->json('entries.0.staff_id'));
     }
+
+    public function test_barber_with_own_commission_but_without_prices_sees_amount_not_price(): void
+    {
+        // Arrange — R$ 45 service at 50%: barber has see_own_commission, not see_prices
+        $owner = $this->barbershop();
+        $serviceId = $this->serviceId($owner, 'Corte');
+        $this->actingAsOwner($owner);
+        $this->postJson('/api/finance/commission/rules', [
+            'service_id' => $serviceId,
+            'staff_id' => null,
+            'percent' => 500,
+            'starts_on' => '2026-01-01',
+        ])->assertSuccessful();
+
+        $barber = User::factory()->create([
+            'tenant_id' => $owner->tenant_id,
+            'organization_id' => $owner->organization_id,
+            'role' => UserRole::Barber,
+            'email' => 'b'.uniqid().'@example.com',
+        ]);
+        $barberStaffId = app(CurrentTenant::class)->run($owner->tenant_id, function () use ($barber): int {
+            $staff = Staff::query()->create(['user_id' => $barber->id, 'name' => 'Barber', 'active' => true]);
+            StaffPermission::query()->create([
+                'staff_id' => $staff->id,
+                'see_own_commission' => true,
+                'see_prices' => false,
+            ]);
+
+            return $staff->id;
+        });
+        $request = $this->bookingRequest($owner, '2026-10-19', '15:00', BookingStatus::Confirmed, attributes: [
+            'staff_id' => $barberStaffId,
+        ]);
+        $this->postJson("/api/schedule/requests/{$request->id}/complete")->assertSuccessful();
+
+        // Act
+        Passport::actingAs($barber);
+        $response = $this->getJson('/api/finance/commission/report?from=2026-10-01&to=2026-10-31');
+
+        // Assert — own commission visible, price-derived base hidden
+        $response->assertSuccessful();
+        $this->assertGreaterThan(0, $response->json('entries.0.amount_in_cents'));
+        $this->assertSame($response->json('entries.0.amount_in_cents'), $response->json('total_amount_in_cents'));
+        $this->assertNull($response->json('entries.0.base_in_cents'));
+    }
 }

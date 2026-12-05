@@ -8,6 +8,7 @@ use Domain\Finance\Data\CommissionEntryData;
 use Domain\Finance\Data\CommissionReportData;
 use Domain\Finance\Data\CommissionReportQueryData;
 use Domain\Finance\Models\CommissionEntry;
+use Domain\Finance\Support\CommissionEntryMapper;
 
 /**
  * Raw report by period (optional staff filter). Authorization lives in the Orchestrator presenter.
@@ -21,17 +22,7 @@ final class ListCommissionReport
             $q->where('staff_id', $query->staff_id);
         }
 
-        $entries = $q->get()->map(fn (CommissionEntry $row): CommissionEntryData => new CommissionEntryData(
-            id: $row->id,
-            booking_request_id: (int) $row->booking_request_id,
-            staff_id: (int) $row->staff_id,
-            date: (string) $row->date,
-            base_in_cents: (int) $row->base_in_cents,
-            percent: (int) $row->percent,
-            adjustments: $row->adjustments_json ?? [],
-            amount_in_cents: (int) $row->amount_in_cents,
-            closing_id: $row->closing_id !== null ? (int) $row->closing_id : null,
-        ))->all();
+        $entries = $q->get()->map(fn (CommissionEntry $row): CommissionEntryData => CommissionEntryMapper::toData($row))->all();
 
         $total = array_sum(array_map(fn (CommissionEntryData $e): int => $e->amount_in_cents, $entries));
 
