@@ -15,6 +15,9 @@ final class FindStaffByUser
         $staff = Staff::withoutTenantScope()
             ->with('permissions')
             ->where('user_id', $userId)
+            // After a move the person has a row per unit: the active one is where they work now (docs/decisoes/0003).
+            ->orderByDesc('active')
+            ->orderByDesc('id')
             ->first();
 
         return $staff ? StaffDataMapper::toData($staff) : null;

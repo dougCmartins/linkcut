@@ -19,6 +19,10 @@ function installTeamApi(count: number) {
   }))
   return installFakeApi({
     'GET /team/staff': () => ({ status: 200, body: members }),
+    'PATCH /team/staff/:id/permissions': ({ body }) => ({
+      status: 200,
+      body: { ...members[0], permissions: { ...(body as Record<string, unknown>) } },
+    }),
     'POST /team/staff': ({ body }) => ({
       status: 201,
       body: {
@@ -92,5 +96,33 @@ describe('TeamView', () => {
     expect(link.getAttribute('href')).toBe('/painel/equipe/1/agenda')
     expect(ownerLinks).toBe(2)
     expect(screen.queryByRole('link', { name: /^Agenda de/ })).toBeNull()
+  })
+
+  it('the owner picks what the barber sees of their commission: nothing, only the final value or everything', async () => {
+    // Arrange
+    const { calls } = installTeamApi(1)
+    renderWithPlugins(TeamView, {}, () =>
+      useAuthStore().startSession({
+        accessToken: 'a',
+        refreshToken: 'r',
+        accessExpiresAt: Date.now() + 60_000,
+        refreshExpiresAt: Date.now() + 120_000,
+        user: { id: 7, tenantId: 3, name: 'Owner', email: 'owner@example.com', phoneMasked: null, role: 'owner', twoFactorChannel: null },
+      }),
+    )
+    const select = await screen.findByRole('combobox', { name: 'Comissão que ele vê' })
+
+    // Act
+    const before = select.textContent
+    await userEvent.click(select)
+    const choices = screen.getAllByRole('option').map((option) => option.textContent?.trim())
+    await userEvent.click(screen.getByRole('option', { name: 'Tudo, com os descontos' }))
+
+    // Assert
+    expect(before).toContain('Nada')
+    expect(choices).toEqual(['Nada', 'Só o valor final', 'Tudo, com os descontos'])
+    await waitFor(() => expect(calls.some((call) => call.method === 'PATCH')).toBe(true))
+    expect(calls.find((call) => call.method === 'PATCH')?.body).toMatchObject({ commission_view: 'full', see_own_commission: true })
+    await waitFor(() => expect(select.textContent).toContain('Tudo, com os descontos'))
   })
 })

@@ -144,6 +144,7 @@ onMounted(() => {
     <SettingsCard :title="t('settings.security.pushTitle')" :description="t('settings.security.pushDescription')">
       <PushSwitch />
     </SettingsCard>
-    <AccountDataCard />
+    <!-- Only the owner downloads or deletes the barbershop; the API refuses a barber too. -->
+    <AccountDataCard v-if="auth.user?.role === 'owner'" />
   </div>
 </template>

@@ -1,11 +1,12 @@
 import { http } from '@/http/client'
 import { toSession, type SessionResponse } from '@/Domain/Identity/auth.api'
 import type { Session } from '@/Domain/Identity/auth.model'
-import type { StaffInvitePreview, StaffMember, StaffPermissions } from './team.model'
+import type { CommissionView, StaffInvitePreview, StaffMember, StaffPermissions } from './team.model'
 
 interface PermissionsBody {
   see_prices: boolean
   see_own_commission: boolean
+  commission_view?: CommissionView
   see_unit_agenda: boolean
 }
 
@@ -32,6 +33,7 @@ function toPermissions(body: PermissionsBody): StaffPermissions {
   return {
     seePrices: body.see_prices,
     seeOwnCommission: body.see_own_commission,
+    commissionView: body.commission_view ?? (body.see_own_commission ? 'final' : 'none'),
     seeUnitAgenda: body.see_unit_agenda,
   }
 }
@@ -75,7 +77,8 @@ export async function updateStaffPermissions(id: number, permissions: StaffPermi
     method: 'PATCH',
     body: {
       see_prices: permissions.seePrices,
-      see_own_commission: permissions.seeOwnCommission,
+      see_own_commission: permissions.commissionView !== 'none',
+      commission_view: permissions.commissionView,
       see_unit_agenda: permissions.seeUnitAgenda,
     },
   })

@@ -193,6 +193,23 @@ describe('SettingsView', () => {
     expect(screen.queryByRole('radio', { name: /SMS/ })).toBeNull()
   })
 
+  it('only the owner sees "Seus dados" (download or delete the barbershop)', async () => {
+    // Arrange
+    api = installFakeSettingsApi(undefined, {
+      ...identityRoutes(),
+      'GET /me': () => ({ status: 200, body: { ...USER, role: 'barber' } }),
+    })
+    const session = signedInSession()
+
+    // Act
+    await renderSettings('/painel/configuracoes?aba=seguranca')
+    useAuthStore().session = { ...session, user: { ...session.user, role: 'barber' } }
+    await screen.findByRole('radio', { name: /E-mail/ })
+
+    // Assert
+    expect(screen.queryByRole('button', { name: 'Excluir minha barbearia' })).toBeNull()
+  })
+
   it('previews and saves the button style', async () => {
     // Arrange
     await renderSettings('/painel/configuracoes?aba=aparencia')

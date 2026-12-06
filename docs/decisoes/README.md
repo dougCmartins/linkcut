@@ -29,9 +29,9 @@ Decisões de arquitetura grandes continuam virando ADR em `docs/adr/`. O arquivo
 ## Decisões
 | # | Decisão | Status | Branch / PR |
 |---|---|---|---|
-| [0001](0001-filiais-e-equipe.md) | Filiais e equipe: estrutura completa (organização, unidades, equipe, agenda por barbeiro e comissão) | Em execução | `claude/practical-wozniak-auyi2x` (P1–P6 pelo Cursor, não revisado; P4 frontend pendente) |
+| [0001](0001-filiais-e-equipe.md) | Filiais e equipe: estrutura completa (organização, unidades, equipe, agenda por barbeiro e comissão) | Aplicado | `claude/practical-wozniak-auyi2x` (P1–P6 pelo Cursor, revisado em 24/11); P4 frontend pela 0002; LGPD e trava das contas em `claude/charming-euler-dh3nfa` (02/12) |
 | [0002](0002-filiais-e-equipe-telas.md) | Filiais e equipe de ponta a ponta: telas que faltam (P4 frontend e "Nova filial") | Aplicado | `claude/decision-0002-branch-screens`, mergeado na `main` em 25/11 (sem PR) |
-| [0003](0003-transferencia-e-emprestimo-de-barbeiro.md) | Transferência e empréstimo de barbeiro entre filiais (horário novo no destino, estender, encerrar, tornar definitivo) | Decidido | depois da 0002 |
+| [0003](0003-transferencia-e-emprestimo-de-barbeiro.md) | Transferência e empréstimo de barbeiro entre filiais (horário novo no destino, estender, encerrar, tornar definitivo) | Aplicado (P1 a P4, notas e pedidos de 30/11) | `claude/charming-euler-dh3nfa` (PR #72), mergeado na `main` pela rotina em 06/12 |
 | — | Correção: o barbeiro vê só a própria agenda (achado de privacidade de 05/12) | Rascunho | aguarda P2 em [`docs/planos/README.md`](../planos/README.md) |
 | — | [Bloqueios e disponibilidade](../planos/bloqueios-e-disponibilidade/02-spec.md) (F05, F49, F55) | Rascunho | aguarda P3 e as Dn da spec |
 | — | [Preço e tempo por profissional](../planos/preco-e-tempo-por-profissional/02-spec.md) (F25, F26, F27) | Rascunho | aguarda D1 e D2 de preço |
