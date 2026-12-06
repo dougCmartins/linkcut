@@ -116,6 +116,17 @@ Ordem: P1 → P2 → P3 → P4. P1 e P2 são backend; P3 é a tela; P4 é o rela
 ## 7. Execução
 <!-- Preenchido pelo executor. Uma entrada por execução, a mais nova em cima. -->
 
+### 2026-12-06 — execução 7 (rotina)
+- **Feito:** a decisão entrou na `main` (merge `--no-ff` da branch `claude/rotina-linkcut`, que traz a PR #72).
+  - Conflitos com a `main` resolvidos sem mudar regra: a redação de valores ficou com a lista por rota da `main` e ganhou a opção "Tudo" da "Comissão que ele vê" e a rota "Filial anterior"; a exportação e a exclusão da conta ficaram com a versão da `main` (só a dona; recusa excluir unidade de marca com outras) e a exportação ganhou `team_moves`.
+  - O teste de exclusão de filial com movimentos saiu: a `main` agora recusa excluir uma unidade enquanto a marca tem outras.
+  - `laravel/framework` 12.72 → 12.75 para os 17 alertas novos do `composer audit`.
+  - **Evidência:** backend 370 testes, frontend 484 testes, typecheck, build, pint e `composer audit` limpos. Commit `8ec8058`.
+- **Pendente:** nada.
+- **Perguntas para o dono/arquiteto:** a pergunta 2 da seção 6 continua aberta e não bloqueia.
+- **Riscos ou desvios:** nenhum.
+- **Branch / PR:** `claude/rotina-linkcut` → `main`. A PR #72 fica com os commits já na `main`.
+
 ### 2026-12-01 — execução 6
 - **Feito: as notas que faltavam (seção 4, "Notas para todos os passos" e o push do P1).**
   - **Push do movimento:** além do e-mail, o barbeiro movido recebe um push ("Você agora atende em {filial}", "A partir de dd/mm…"). Vai para os aparelhos que ele ativou na filial de origem, onde estavam cadastrados.

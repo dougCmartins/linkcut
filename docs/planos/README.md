@@ -10,14 +10,14 @@ Planos, tarefas e registros do projeto, versionados para a rotina diária execut
 - **Material bruto de concorrência:** fica só no PC do dev (`~/Documentos/linkcut-plans/concorrencias/`); aqui está o
   catálogo (`concorrencia/00-catalogo.md`) e as lacunas (`concorrencia/01-lacunas.md`).
 
-Atualizado: 2026-12-05 · Meta: **2027-03-31** (flexível, decisão do dono) · Dias úteis de 07/12 a 31/03: 83 (sem feriados)
+Atualizado: 2026-12-06 · Meta: **2027-03-31** (flexível, decisão do dono) · Dias úteis de 07/12 a 31/03: 83 (sem feriados)
 Backlog do foco: **55 dias** · cabe, com folga para revisão e correções
 
 **Foco:** fechar as lacunas da concorrência (`concorrencias/01-lacunas.md`). Esforço = estimativa do orquestrador
 (P 1-2, M 3-5, G 6-10 dias), confirmada na spec de cada módulo. A ordem segue dependência e valor, não uma data.
 
 ## Em andamento
-- Nada em execução. 3 specs em rascunho esperando decisões do dono. Executável sem pergunta: decisão 0003.
+- Nada em execução. **0003 aplicada e na `main` (06/12, rotina).** 3 specs em rascunho e a correção 0 esperam decisões do dono; nada executável sem resposta.
 
 ## Perguntas para o dono
 | Desde | Item | Pergunta | Bloqueia |
@@ -26,12 +26,14 @@ Backlog do foco: **55 dias** · cabe, com folga para revisão e correções
 | 2026-12-05 | 2, 4 | P3: o barbeiro pode bloquear a própria agenda (contraria 0002:34)? | bloqueios e agenda em grade |
 | 2026-12-05 | 3 | Preço D1: qual preço o cliente vê ao escolher "qualquer barbeiro"? | preço por profissional |
 | 2026-12-05 | 3 | Preço D2: a página pública mostra o preço por barbeiro? | preço por profissional |
+| 2026-12-02 | 0001 | O barbeiro pode alterar a página e os horários da barbearia (`/api/settings/*`), os produtos, as avaliações em destaque e as despesas? Hoje a API deixa (0001, execução 8) | trava das telas da dona |
+| 2026-11-30 | 1 | 0003, pergunta 2: durante um empréstimo, a origem oferece o barbeiro para datas depois da volta? | não bloqueia |
 
 ## Backlog do foco
 | # | Módulo | Cobre | Valor | Esforço | Depende de | Status | Pasta |
 |---|---|---|---|---|---|---|---|
 | 0 | **Correção: barbeiro vê só a própria agenda** | 0002:62,155; `ListBookingRequests.php:24-29`, `ShowTodayAgenda.php:21-25` sem filtro | crítico: privacidade (LGPD) | P 1 | — | achado, [DECIDIR P2] | — |
-| 1 | Transferência e empréstimo de barbeiro | docs/decisoes/0003 | alto: fecha filiais e equipe | M 4 | — | decidido | docs/decisoes/0003 |
+| 1 | Transferência e empréstimo de barbeiro | docs/decisoes/0003 | alto: fecha filiais e equipe | M 4 | — | ✅ aplicado (main, 06/12) | docs/decisoes/0003 |
 | 2 | Bloqueios e disponibilidade | F05 F49 F55 | médio | P 2 | P3 | spec rascunho | bloqueios-e-disponibilidade/ |
 | 3 | Preço e tempo por profissional | F25 F26 F27 | alto: muda o agendamento público | M 4 | — | spec rascunho | preco-e-tempo-por-profissional/ |
 | 4 | Agenda em grade | F01 F04 F06 F07 F10 F12 | alto: tela do dia da barbearia | G 8 | 0, 2 | spec rascunho | agenda-em-grade/ |
@@ -53,4 +55,4 @@ Backlog do foco: **55 dias** · cabe, com folga para revisão e correções
 - **Privacidade:** a API do painel (`/schedule/requests`, `/schedule/today`) devolve ao barbeiro os agendamentos de todos da unidade; `see_unit_agenda` não tem efeito; nenhum teste cobre (explorador, 2026-12-05).
 - **P3:** a decisão 0002:34 diz que o barbeiro não bloqueia a própria agenda; a spec de bloqueios propõe o contrário. As specs de bloqueios e de agenda dependem da resposta.
 - Comanda e caixa é domínio novo: passa por `arquiteto-software` antes da rodada 1.
-- 0001 consta "Em execução" no `docs/decisoes/README.md`; conferir no modo Módulo se falta algo além da 0002 e 0003.
+- 0001 está `Aplicado` desde 02/12 (execução 8: P4 fechado pela 0002 e a nota LGPD feita).
