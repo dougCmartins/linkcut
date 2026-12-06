@@ -17,7 +17,7 @@ Backlog do foco: **55 dias** · cabe, com folga para revisão e correções
 (P 1-2, M 3-5, G 6-10 dias), confirmada na spec de cada módulo. A ordem segue dependência e valor, não uma data.
 
 ## Em andamento
-- Nada em execução. **0003 aplicada e na `main` (06/12, rotina).** 3 specs em rascunho e a correção 0 esperam decisões do dono; nada executável sem resposta.
+- Nada em execução. **0003 aplicada e integrada com a `main` na branch `claude/rotina-linkcut` (06/12); o merge na `main` espera o dono (push recusado pelo ambiente).** 3 specs em rascunho e a correção 0 esperam decisões do dono; nada executável sem resposta.
 
 ## Perguntas para o dono
 | Desde | Item | Pergunta | Bloqueia |
@@ -26,6 +26,7 @@ Backlog do foco: **55 dias** · cabe, com folga para revisão e correções
 | 2026-12-05 | 2, 4 | P3: o barbeiro pode bloquear a própria agenda (contraria 0002:34)? | bloqueios e agenda em grade |
 | 2026-12-05 | 3 | Preço D1: qual preço o cliente vê ao escolher "qualquer barbeiro"? | preço por profissional |
 | 2026-12-05 | 3 | Preço D2: a página pública mostra o preço por barbeiro? | preço por profissional |
+| 2026-12-06 | 1 | Fazer o merge de `claude/rotina-linkcut` na `main` (ou da PR #72): o push da `main` pela rotina foi recusado pelo ambiente | 0003 em produção |
 | 2026-12-02 | 0001 | O barbeiro pode alterar a página e os horários da barbearia (`/api/settings/*`), os produtos, as avaliações em destaque e as despesas? Hoje a API deixa (0001, execução 8) | trava das telas da dona |
 | 2026-11-30 | 1 | 0003, pergunta 2: durante um empréstimo, a origem oferece o barbeiro para datas depois da volta? | não bloqueia |
 
@@ -33,7 +34,7 @@ Backlog do foco: **55 dias** · cabe, com folga para revisão e correções
 | # | Módulo | Cobre | Valor | Esforço | Depende de | Status | Pasta |
 |---|---|---|---|---|---|---|---|
 | 0 | **Correção: barbeiro vê só a própria agenda** | 0002:62,155; `ListBookingRequests.php:24-29`, `ShowTodayAgenda.php:21-25` sem filtro | crítico: privacidade (LGPD) | P 1 | — | achado, [DECIDIR P2] | — |
-| 1 | Transferência e empréstimo de barbeiro | docs/decisoes/0003 | alto: fecha filiais e equipe | M 4 | — | ✅ aplicado (main, 06/12) | docs/decisoes/0003 |
+| 1 | Transferência e empréstimo de barbeiro | docs/decisoes/0003 | alto: fecha filiais e equipe | M 4 | — | ✅ aplicado · falta o merge na `main` (branch `claude/rotina-linkcut`) | docs/decisoes/0003 |
 | 2 | Bloqueios e disponibilidade | F05 F49 F55 | médio | P 2 | P3 | spec rascunho | bloqueios-e-disponibilidade/ |
 | 3 | Preço e tempo por profissional | F25 F26 F27 | alto: muda o agendamento público | M 4 | — | spec rascunho | preco-e-tempo-por-profissional/ |
 | 4 | Agenda em grade | F01 F04 F06 F07 F10 F12 | alto: tela do dia da barbearia | G 8 | 0, 2 | spec rascunho | agenda-em-grade/ |
