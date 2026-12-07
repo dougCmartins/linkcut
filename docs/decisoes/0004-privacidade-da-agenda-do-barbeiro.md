@@ -1,6 +1,6 @@
 # 0004. Privacidade da agenda do barbeiro
 
-- **Status:** Em execução
+- **Status:** Aplicado (07/12; smoke no navegador com o dono)
   <!-- Decidido → Em execução → Aplicado. Bloqueado: o executor parou por uma pergunta aberta (ver "Execução"). -->
 - **Data da decisão:** 2026-12-05 (P4 acrescentada em 2026-12-07)
 - **Origem:** chat do arquiteto (P2 do dono, 2026-12-05, registrada em `docs/planos/_registros/decisoes.md`; P4 do dono, 2026-12-07)
@@ -42,9 +42,9 @@ Passos em ordem de execução: P1 → P2 → P4 → P3 (P3 é o fechamento com s
   - **Aceite:** `AgendaScopeTest` verde (`test_scope_of_one_staff_lists_only_that_staff`, `test_whole_unit_scope_lists_every_staff_of_the_current_unit_only`, `test_empty_scope_lists_nothing`, `test_the_filter_comes_before_the_200_cap`); `BookingRequestsTest` e `ArchitectureTest` verdes sem edição; `vendor/bin/pint --test` limpo.
 - [x] **P2 (T2) — `Orchestrator/StaffAgenda` assume as duas rotas.** `ResolveAgendaScope` (dona → unidade toda; barbeiro → próprio, ou unidade toda com `see_unit_agenda`; sem staff ou staff de outra unidade → vazio), controller fino e rotas `GET schedule/requests` e `GET schedule/today` movidas de `Schedule/Routes/api.php`; remover `ScheduleController`.
   - **Aceite:** `StaffAgendaTest` (`Orchestrator/StaffAgenda`) verde nos casos de AC1, AC2, AC3, AC4, AC5, AC7, AC8, AC9 e 401 sem sessão; `php artisan route:list --path=schedule` mostra as duas rotas uma vez cada, no `StaffAgendaController`; `BookingRequestsTest`, `CommissionReportTest`, `CompleteAppointmentTest` e `ArchitectureTest` verdes sem edição.
-- [ ] **P4 (T4) — Aceitar/recusar só o que é do barbeiro.** Criar `Orchestrator\StaffAgenda\Actions\AssertCanActOnBooking` (dona: qualquer da unidade; barbeiro: só `staff_id` igual ao dele; sem staff ou staff de outra unidade: `BookingForbiddenException`; pedido de outra unidade/barbearia: `BookingRequestNotFoundException`) e chamá-la como primeira instrução de `AcceptBooking` e `RejectBooking`, antes de mudar o status e de enviar e-mail. `complete`, `reopen` e `reassign` já conferem e não mudam; só ganham teste. A chave `see_unit_agenda` não abre a escrita.
+- [x] **P4 (T4) — Aceitar/recusar só o que é do barbeiro.** Criar `Orchestrator\StaffAgenda\Actions\AssertCanActOnBooking` (dona: qualquer da unidade; barbeiro: só `staff_id` igual ao dele; sem staff ou staff de outra unidade: `BookingForbiddenException`; pedido de outra unidade/barbearia: `BookingRequestNotFoundException`) e chamá-la como primeira instrução de `AcceptBooking` e `RejectBooking`, antes de mudar o status e de enviar e-mail. `complete`, `reopen` e `reassign` já conferem e não mudam; só ganham teste. A chave `see_unit_agenda` não abre a escrita.
   - **Aceite:** `BookingOwnershipTest` verde (`test_barber_accepts_and_rejects_own_requests`, `test_barber_cannot_accept_or_reject_a_colleagues_request`, `test_the_ownership_check_comes_before_the_status_check`, `test_the_see_unit_agenda_key_does_not_allow_acting_on_a_colleagues_request`, `test_owner_accepts_and_rejects_any_request_of_the_unit`, `test_barber_without_a_staff_record_in_the_unit_cannot_answer_requests`, `test_a_barber_never_answers_a_request_of_another_unit_or_tenant`, `test_barber_cannot_reopen_or_reassign`); `BookingRequestsTest`, `BookingEmailsTest`, `CompleteAppointmentTest` e `ArchitectureTest` verdes sem edição; `php artisan test` completo e `vendor/bin/pint --test` verdes.
-- [ ] **P3 (T3) — Chave e isolamento ponta a ponta, smoke final.** Testes de que a chave nunca abre outra unidade/barbearia e de que ligar/desligar a chave pela API de equipe muda a resposta seguinte; smoke no navegador com `barbeiro@cortefino.app` e `dona@cortefino.app`, incluindo aceitar/recusar (próprio ok, de colega 403, dona ok).
+- [x] **P3 (T3) — Chave e isolamento ponta a ponta, smoke final.** Testes de que a chave nunca abre outra unidade/barbearia e de que ligar/desligar a chave pela API de equipe muda a resposta seguinte; smoke no navegador com `barbeiro@cortefino.app` e `dona@cortefino.app`, incluindo aceitar/recusar (próprio ok, de colega 403, dona ok).
   - **Aceite:** `test_the_key_never_opens_another_unit_or_tenant` e `test_turning_the_key_on_and_off_changes_the_next_response` verdes; `php artisan test` completo verde; smoke registrado em `docs/planos/privacidade-agenda-barbeiro/06-gates-tarefa-3.md` (ou "fechada com ressalva" se a stack estiver fora).
 
 ## 5. Fora do escopo
@@ -60,6 +60,12 @@ Passos em ordem de execução: P1 → P2 → P4 → P3 (P3 é o fechamento com s
 
 ## 7. Execução
 <!-- Preenchido pelo executor. Uma entrada por execução, a mais nova em cima. -->
+
+### Execução 2 — 2026-12-07 (rotina 18:45) — P4 e P3
+- **Feito:** P4 (`d3a9b65`, merge `9ab7933`): `Orchestrator/StaffAgenda/Actions/AssertCanActOnBooking` (dona: qualquer pedido da unidade; barbeiro: só `staff_id` dele na unidade atual; senão 403 `BOOKING_FORBIDDEN`; outra unidade/barbearia: 404), primeira instrução de `AcceptBooking` e `RejectBooking`, antes do status e do e-mail. P3 (`f5e7a6e`): dois testes ponta a ponta em `StaffAgendaTest` (a chave nunca abre outra unidade/barbearia; ligar/desligar pela API de equipe muda a resposta seguinte).
+- **Provas:** `BookingOwnershipTest` (8 testes, AC14-AC21); `StaffAgendaTest:249-301` (AC6, AC10); suíte 412 testes, 0 falhas; `ArchitectureTest` e `QueryBudgetTest` verdes. Gates em `06-gates-tarefa-4.md` e `06-gates-tarefa-3.md`, revisões em `07-revisao-tarefa-4.md` (1 ciclo de correção do teste do AC21) e `07-revisao-tarefa-3.md`.
+- **Performance (G7):** n.a.; 1 consulta extra por aceitar/recusar da dona, 2 do barbeiro.
+- **Falta:** só o smoke G8 no navegador, com o dono (roteiro em `docs/planos/privacidade-agenda-barbeiro/00-status.md`). Na tela, o 403 ao aceitar pedido de colega ainda não tem tratamento (fora do MVP).
 
 ### Execução 1 — 2026-12-07 (rotina 13:45) — P1 e P2
 - **Feito:** P1 (`ad23053`, merge `7e6ccba`): `AgendaScopeData` (construtor privado; `wholeUnit()`, `ofStaff()`, `none()`), `BookingRequest::scopeVisibleTo`, escopo obrigatório em `ListBookingRequests` e `ShowTodayAgenda`, filtro antes do teto de 200. P2 (`c57daa9`): `Orchestrator/StaffAgenda` (`ResolveAgendaScope`, `PresentBookingRequests`, `PresentTodayAgenda`, `StaffAgendaController`) assume `GET schedule/requests` e `GET schedule/today`; `ScheduleController` e `Schedule/Routes/api.php` removidos.

@@ -104,7 +104,7 @@ Comandos (Docker: prefixar com `docker compose exec backend`; sem Docker, dentro
 
 ---
 
-## T4 — Aceitar/recusar só o que é do barbeiro (P4, decisão do dono 2026-12-07) · ⏳ · 0,5 dia · depende de T1 (fixture `barberStaff`) e T2 (pasta `Orchestrator/StaffAgenda`)
+## T4 — Aceitar/recusar só o que é do barbeiro (P4, decisão do dono 2026-12-07) · ✅ (07/12, `d3a9b65`) · 0,5 dia · depende de T1 (fixture `barberStaff`) e T2 (pasta `Orchestrator/StaffAgenda`)
 Cabe em 1 dia: uma Action de ~20 linhas, duas linhas de chamada em `AcceptBooking`/`RejectBooking` e um arquivo de testes. Se o implementador passar de 1 dia, parar após as ações e abrir a T4b só com os testes de `reopen`/`reassign`.
 
 **ACs literais que entrega**
@@ -157,7 +157,7 @@ Cabe em 1 dia: uma Action de ~20 linhas, duas linhas de chamada em `AcceptBookin
 
 ---
 
-## T3 — Chave `see_unit_agenda` ponta a ponta, isolamento e smoke final · ⏳ · 0,5 dia · executa por último (depois de T1, T2 e T4)
+## T3 — Chave `see_unit_agenda` ponta a ponta, isolamento e smoke final · ✅ (07/12, `f5e7a6e`) · 0,5 dia · executa por último (depois de T1, T2 e T4)
 **ACs literais que entrega**
 - AC6: Dado um barbeiro com `see_unit_agenda = true` e agendamentos de outra unidade da mesma organização e de outra barbearia, quando chama as duas rotas, então nenhum deles aparece.
 - AC10: Dado um barbeiro, quando a dona liga e depois desliga a chave por `PATCH /api/team/staff/{id}/permissions`, então a resposta seguinte do barbeiro passa a incluir e depois a excluir os colegas.

@@ -1,12 +1,12 @@
 # privacidade-agenda-barbeiro — status
-- **Status:** em execução (T1 e T2 ✅ na `main` em 07/12); spec aprovada (2026-12-05); P4 incluída (2026-12-07)
+- **Status:** Aplicado (07/12, todas as tarefas ✅ na `main`; relatório em `09-relatorio.md`); smoke G8 no navegador fica com o dono
 - **Decisão no repo:** 0004 (rascunho em `04-decisao-rascunho.md`; vira `docs/decisoes/0004-privacidade-da-agenda-do-barbeiro.md`)
 - **Executor:** linkcut-implementador
 - **Origem:** P2 do dono, 2026-12-05 (`docs/planos/_registros/decisoes.md`, "privacidade da agenda — P2"); P4 do dono, 2026-12-07 ("Sim, incluir": barbeiro só age nos pedidos dele)
 - **Tarefas (ordem de execução T1 → T2 → T4 → T3):**
   - T1 ✅ (`ad23053`, merge `7e6ccba`; gates `06-gates-tarefa-1.md`, revisão `07-revisao-tarefa-1.md`) Escopo de leitura no `Schedule` (AgendaScopeData, filtro nas duas ações) · 0,5 dia
   - T2 ✅ (`c57daa9`; gates `06-gates-tarefa-2.md`, revisão `07-revisao-tarefa-2.md`, performance `08-performance-tarefa-2.md`) `Orchestrator/StaffAgenda`: resolve o escopo do usuário e assume as 2 rotas · 1 dia
-  - T4 ⏳ Aceitar/recusar só o que é do barbeiro (`AssertCanActOnBooking`; complete/reopen/reassign já conferem, só ganham teste) · 0,5 dia · depende de T1 e T2
-  - T3 ⏳ Prova ponta a ponta da chave `see_unit_agenda` + isolamento entre unidades + smoke final (inclui aceitar/recusar) · 0,5 dia · por último
+  - T4 ✅ (`d3a9b65`, merge `9ab7933`; gates `06-gates-tarefa-4.md`, revisão `07-revisao-tarefa-4.md`) Aceitar/recusar só o que é do barbeiro (`AssertCanActOnBooking`; complete/reopen/reassign já conferem, só ganham teste) · 0,5 dia · depende de T1 e T2
+  - T3 ✅ (`f5e7a6e`; gates `06-gates-tarefa-3.md`, revisão `07-revisao-tarefa-3.md`) Prova ponta a ponta da chave `see_unit_agenda` + isolamento entre unidades + smoke final (inclui aceitar/recusar) · 0,5 dia · por último
 - **Decisões pendentes:** nenhuma
-- **Próximo passo:** T4 (`AssertCanActOnBooking` em aceitar/recusar), depois T3 (prova ponta a ponta). Smoke G8 para o dono, na T3: `barbeiro@cortefino.app` vê só o dele em Agenda (pendentes, confirmados, hoje); `dona@cortefino.app` liga "Ver a agenda da unidade" em Equipe e o barbeiro, ao recarregar, vê a unidade; desligar volta a só os dele; a dona vê tudo.
+- **Próximo passo:** nenhum na rotina. Para o dono, smoke G8 no navegador (cobre T1, T2 e T4): `barbeiro@cortefino.app` vê só o dele em Agenda (pendentes, confirmados, hoje) e aceita/recusa um pedido dele; `dona@cortefino.app` liga "Ver a agenda da unidade" em Equipe e o barbeiro, ao recarregar, vê a unidade, mas aceitar/recusar pedido de colega dá 403 (anotar o que a tela mostra: o tratamento do 403 é fora do MVP); a dona aceita/recusa qualquer pedido; desligar a chave volta a só os dele.
