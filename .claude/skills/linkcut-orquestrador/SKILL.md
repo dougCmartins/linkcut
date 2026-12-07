@@ -123,7 +123,8 @@ roda com `model: sonnet` (override na chamada), exceto em tarefa de segurança, 
    Mudança não commitada que não é sua: não toque, registre no relatório e pare.
 2. **Escolha o trabalho**, nesta ordem:
    a. tarefa aberta (`em execução`) de um módulo → retome na fase em que parou;
-   b. próxima tarefa de módulo com spec `aprovada` e `03-tarefas.md`;
+   b. próxima tarefa de módulo com spec `aprovada` e `03-tarefas.md`, **na ordem do backlog do painel**
+      (`docs/planos/README.md`), respeitando as dependências entre módulos e tarefas;
    c. decisão `Decidido` em `docs/decisoes/` sem `03-tarefas.md` em `docs/planos/<modulo>/` → `linkcut-projetista` gera as
       tarefas a partir dela (a decisão já é do dono);
    d. nada executável → só o relatório (a rotina não cria spec nova: Panorama é com o dono).

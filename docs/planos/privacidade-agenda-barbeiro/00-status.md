@@ -1,0 +1,11 @@
+# privacidade-agenda-barbeiro — status
+- **Status:** spec aprovada (2026-12-05)
+- **Decisão no repo:** 0004 (rascunho em `04-decisao-rascunho.md`; vira `docs/decisoes/0004-privacidade-da-agenda-do-barbeiro.md`)
+- **Executor:** linkcut-implementador
+- **Origem:** P2 do dono, 2026-12-05 (`docs/planos/_registros/decisoes.md`, "privacidade da agenda — P2")
+- **Tarefas:**
+  - T1 ⏳ Escopo de leitura no `Schedule` (AgendaScopeData, filtro nas duas ações) · 0,5 dia
+  - T2 ⏳ `Orchestrator/StaffAgenda`: resolve o escopo do usuário e assume as 2 rotas · 1 dia
+  - T3 ⏳ Prova ponta a ponta da chave `see_unit_agenda` + isolamento entre unidades + smoke · 0,5 dia
+- **Decisões pendentes:** nenhuma
+- **Próximo passo:** T1

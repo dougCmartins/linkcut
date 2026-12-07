@@ -1,5 +1,28 @@
 # Decisões do projeto (a mais nova em cima)
 
+### 2026-12-05 — privacidade da agenda — P2
+- **Decisão:** o barbeiro vê só os próprios atendimentos; a dona pode liberar a agenda da unidade ligando `see_unit_agenda`.
+- **Quem:** dono
+- **Por quê:** a API devolve ao barbeiro os agendamentos de todos os colegas (`ListBookingRequests.php:24-29`, `ShowTodayAgenda.php:21-25`), contra a 0002 (:62, :155).
+- **Onde vale:** `docs/planos/privacidade-agenda-barbeiro/`, agenda em grade (D5 = B).
+
+### 2026-12-05 — bloqueios e agenda em grade — P3 (muda a 0002:34)
+- **Decisão:** o barbeiro pode bloquear a própria agenda **se a dona permitir**, por uma chave nova `manage_own_blocks` (desligada por padrão). Ele ganha a tela "Minha agenda" já no módulo de bloqueios. Na grade, o barbeiro com a chave bloqueia a própria coluna.
+- **Quem:** dono
+- **Por quê:** substitui, só neste ponto, a regra "o barbeiro não trava a agenda dele" da 0002.
+- **Onde vale:** `docs/planos/bloqueios-e-disponibilidade/` (D1 = A, D5 = B), `docs/planos/agenda-em-grade/` (D1 = B).
+
+### 2026-12-05 — preço — D1 e D2 (muda o escopo do módulo)
+- **Decisão (palavras do dono):** "Não existe corte onde cada barbeiro cobra um valor diferente, todos são iguais, valor que a dona define. Quando é corte especial aí vai estar escrito em um novo tipo 'Corte vip com Fulano' valor tanto." Ex.: corte geral R$ 65; "Corte VIP com Rafael" R$ 80. Cliente em "qualquer um" + corte normal paga o preço padrão da barbearia. Preço do barbeiro aparece só no agendamento (D2 = A).
+- **Quem:** dono
+- **Consequência:** o módulo "Preço e tempo por profissional" vira "Serviço exclusivo de barbeiro": sem preço nem duração por profissional no mesmo serviço; o especial é um serviço próprio, feito só pelos barbeiros associados.
+- **Onde vale:** `docs/planos/preco-e-tempo-por-profissional/` (spec refeita).
+
+### 2026-12-05 — agenda em grade e bloqueios — demais decisões (recomendações aceitas)
+- **Agenda:** cancelar pela equipe mostra "Avisar no WhatsApp" (`wa.me`) (D2 = C); sem arrastar para bloquear (D3 = A); só o dia (D4 = A); o barbeiro vê os colegas só com `see_unit_agenda` (D5 = B); cancelar qualquer pendente/confirmado, inclusive passado (D6 = A); extrair `BaseSheet` das 4 folhas copiadas.
+- **Bloqueios:** bloquear sobre agendamento cria e avisa a contagem (D2 = A); lote remove só bloqueios pontuais inteiros no período, máximo 366 dias (D3 = A); dias do serviço em coluna JSON `available_weekdays` (D4 = A); dia restrito só fica sem horários no link (D6, sem ajuste visual).
+- **Quem:** dono ("Aceito todas")
+
 ### 2026-12-05 — projeto — Execução contínua pela rotina diária, planos no repositório
 - **Decisão:** "nesse momento todas as execuções serão por esse chat, caso pedido o Cursor." A rotina diária na nuvem pega os planos e executa com os agentes existentes, até finalizar o projeto. Agentes, skills e planos passam a ser versionados (`.claude/`, `docs/planos/`); a rotina "trabalha numa branch e faz push e merge no projeto linkcut apenas". Módulos com suas tarefas; um módulo só fecha ao fim de todas as tarefas. Frequência: uma vez por dia, no máximo 1 tarefa por disparo (2 se pequenas). O material bruto da concorrência fica local.
 - **Quem:** dono

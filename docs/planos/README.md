@@ -11,30 +11,27 @@ Planos, tarefas e registros do projeto, versionados para a rotina diária execut
   catálogo (`concorrencia/00-catalogo.md`) e as lacunas (`concorrencia/01-lacunas.md`).
 
 Atualizado: 2026-12-05 · Meta: **2027-03-31** (flexível, decisão do dono) · Dias úteis de 07/12 a 31/03: 83 (sem feriados)
-Backlog do foco: **55 dias** · cabe, com folga para revisão e correções
+Backlog do foco: **~58 dias** · cabe, com folga para revisão e correções
 
 **Foco:** fechar as lacunas da concorrência (`concorrencias/01-lacunas.md`). Esforço = estimativa do orquestrador
 (P 1-2, M 3-5, G 6-10 dias), confirmada na spec de cada módulo. A ordem segue dependência e valor, não uma data.
 
 ## Em andamento
-- Nada em execução. 3 specs em rascunho esperando decisões do dono. Executável sem pergunta: decisão 0003.
+- Nada em execução. Fila da rotina: 0004 → 0003 → 0005 → 0007 (0006 quando a spec fechar).
 
 ## Perguntas para o dono
 | Desde | Item | Pergunta | Bloqueia |
 |---|---|---|---|
-| 2026-12-05 | 0 | P2: barbeiro vê só a própria agenda e a dona libera a unidade por `see_unit_agenda`? | correção de privacidade |
-| 2026-12-05 | 2, 4 | P3: o barbeiro pode bloquear a própria agenda (contraria 0002:34)? | bloqueios e agenda em grade |
-| 2026-12-05 | 3 | Preço D1: qual preço o cliente vê ao escolher "qualquer barbeiro"? | preço por profissional |
-| 2026-12-05 | 3 | Preço D2: a página pública mostra o preço por barbeiro? | preço por profissional |
+| 2026-12-05 | 0004 | P4: incluir na 0004 a trava "barbeiro só aceita/recusa pedido dele"? Hoje `AcceptBooking.php:21-26` não confere o dono do atendimento: quem souber o id de um pedido de colega aceita e recebe o WhatsApp do cliente. Recomendo incluir (tarefa extra de ~½ dia). | nada (fora do MVP da 0004 até a resposta) |
 
 ## Backlog do foco
-| # | Módulo | Cobre | Valor | Esforço | Depende de | Status | Pasta |
+| # | Módulo | Cobre | Valor | Esforço | Depende de | Status | Pasta / decisão |
 |---|---|---|---|---|---|---|---|
-| 0 | **Correção: barbeiro vê só a própria agenda** | 0002:62,155; `ListBookingRequests.php:24-29`, `ShowTodayAgenda.php:21-25` sem filtro | crítico: privacidade (LGPD) | P 1 | — | achado, [DECIDIR P2] | — |
-| 1 | Transferência e empréstimo de barbeiro | docs/decisoes/0003 | alto: fecha filiais e equipe | M 4 | — | decidido | docs/decisoes/0003 |
-| 2 | Bloqueios e disponibilidade | F05 F49 F55 | médio | P 2 | P3 | spec rascunho | bloqueios-e-disponibilidade/ |
-| 3 | Preço e tempo por profissional | F25 F26 F27 | alto: muda o agendamento público | M 4 | — | spec rascunho | preco-e-tempo-por-profissional/ |
-| 4 | Agenda em grade | F01 F04 F06 F07 F10 F12 | alto: tela do dia da barbearia | G 8 | 0, 2 | spec rascunho | agenda-em-grade/ |
+| 0 | Privacidade da agenda do barbeiro | P2 | crítico: privacidade (LGPD) | 2 | — | decidido, 3 tarefas | `privacidade-agenda-barbeiro/` · 0004 |
+| 1 | Transferência e empréstimo de barbeiro | — | alto: fecha filiais e equipe | 4 | — | decidido | 0003 |
+| 2 | Bloqueios e disponibilidade | F05 F49 F55 | médio | 6,5 | — | decidido, 8 tarefas | `bloqueios-e-disponibilidade/` · 0005 |
+| 3 | Serviço exclusivo de barbeiro | F27 (F25, F26 descartados) | alto: "Corte VIP com Fulano" | a definir | — | spec sendo refeita | `preco-e-tempo-por-profissional/` · 0006 |
+| 4 | Agenda em grade | F01 F04 F06 F07 F10 F12 | alto: tela do dia da barbearia | 9 | 0004, 0005 | decidido, 11 tarefas | `agenda-em-grade/` · 0007 |
 | 5 | Comanda e caixa | F37-F43 | alto; domínio novo (ATAM/CBAM/ADR) | G 9 | 3 | ideia | — |
 | 6 | Pagamento de comissão | F31 F32 F34 F36 | médio: recibo, "pago", gorjeta, salário | M 4 | 5 | ideia | — |
 | 7 | Agendamento recorrente | F08 F09 | médio | M 4 | 4 | ideia | — |
@@ -50,7 +47,6 @@ Backlog do foco: **55 dias** · cabe, com folga para revisão e correções
 | Pagamento online (F56), créditos WhatsApp (F52) | fora do produto por decisão do dono |
 
 ## Riscos
-- **Privacidade:** a API do painel (`/schedule/requests`, `/schedule/today`) devolve ao barbeiro os agendamentos de todos da unidade; `see_unit_agenda` não tem efeito; nenhum teste cobre (explorador, 2026-12-05).
-- **P3:** a decisão 0002:34 diz que o barbeiro não bloqueia a própria agenda; a spec de bloqueios propõe o contrário. As specs de bloqueios e de agenda dependem da resposta.
+- **Privacidade (além da 0004):** aceitar/recusar por id sem conferir o dono (P4); push de cancelamento vai a todos os aparelhos da unidade com o nome do cliente (`CancelClientAppointment.php:66-77`); `FindStaffByUser` usa `withoutTenantScope()->first()`, arriscado com empréstimo (0003).
 - Comanda e caixa é domínio novo: passa por `arquiteto-software` antes da rodada 1.
 - 0001 consta "Em execução" no `docs/decisoes/README.md`; conferir no modo Módulo se falta algo além da 0002 e 0003.

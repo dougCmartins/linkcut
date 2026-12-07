@@ -1,0 +1,71 @@
+# 0005. Bloqueios e disponibilidade
+
+- **Status:** Decidido
+  <!-- Decidido → Em execução → Aplicado. Bloqueado: o executor parou por uma pergunta aberta (ver "Execução"). -->
+- **Data da decisão:** 2026-12-05
+- **Origem:** chat do arquiteto (resumo da conversa com o dono; decisões D1 a D6 registradas em `docs/planos/_registros/decisoes.md`)
+- **Base:** `docs/decisoes/0002-filiais-e-equipe-telas.md` (a regra da linha 34 muda só no ponto abaixo); `docs/adr/0002-organizacao-com-filiais.md` não foi lida para este rascunho.
+
+<!--
+Seções 1 a 6: escreve o CHAT DO ARQUITETO. O executor não as altera.
+Seção 7: escreve o EXECUTOR (skill executar-decisoes). O arquiteto só lê.
+-->
+
+## 1. Contexto
+O módulo cobre três lacunas da concorrência (AppBarber e AppBeleza): o barbeiro bloquear a própria agenda pelo celular (F49), desbloquear horários em lote (F05) e restringir um serviço a certos dias da semana (F55). Hoje só a dona bloqueia a agenda de um barbeiro (`ManageStaffSchedule` exige dona nos métodos de bloqueio), não há desbloqueio em lote e o serviço não tem restrição de dia.
+
+Esta decisão **substitui, só neste ponto, a regra da 0002** (`docs/decisoes/0002-filiais-e-equipe-telas.md:34`), "o barbeiro não trava a agenda dele": a partir de agora o barbeiro pode criar e remover os PRÓPRIOS bloqueios **se a dona ligar a chave nova `manage_own_blocks`** (desligada por padrão). O restante da 0002 segue valendo: horários, intervalo e serviços do barbeiro continuam só da dona. A 0002 já previa essa chave (linha 36: "só entra como uma chave de permissão nova, desligada por padrão e ligada pela dona").
+
+Atenção de segurança: `FindStaffByUser` ignora o escopo de unidade e usa `first()`; o isolamento entre unidades precisa de teste.
+
+## 2. Decisões do dono
+Todas em 2026-12-05.
+- D1 = A: permissão nova `manage_own_blocks` (padrão false), com toggle na tela da equipe; o barbeiro com a chave cria e remove os próprios bloqueios.
+- D2 = A: bloquear sobre horário com agendamento cria o bloqueio e avisa a contagem (`conflicting_bookings`); não impede, não cancela.
+- D3 = A: o desbloqueio em lote remove só bloqueios pontuais inteiramente dentro do período; os recorrentes ficam e são contados (`recurring_untouched`); período máximo de 366 dias.
+- D4 = A: coluna JSON `available_weekdays` em `services` (nulo = todos os dias).
+- D5 = B: tela mínima "Minha agenda" para o barbeiro, em rota própria sem `requiresOwner`, reaproveitando `StaffBlocksSection.vue`, visível só com a chave.
+- D6: na página pública, dia restrito só fica sem horários (sem ajuste visual).
+- Componente de DS `WeekdayChips`: extraído do inline atual de `StaffBlocksSection.vue:80-91`, com foco visível e altura de toque de pelo menos 44 px.
+- A dona continua podendo tudo na própria unidade; nenhum acesso entre unidades.
+
+## 3. Referências
+- **Plano do módulo:** `docs/planos/bloqueios-e-disponibilidade/` (`01-concorrencia.md`, `02-spec.md` com os ACs, `03-tarefas.md` com T1 a T8, `00-status.md`).
+- **`barber-saas`:** não se aplica.
+- **Figma, telas e prints:** nenhum. Referência de design: `docs/planos/agenda-em-grade/02b-design-system.md`.
+
+## 4. Como aplicar
+Passos em ordem, um por tarefa de `03-tarefas.md` (os ACs literais estão lá e em `02-spec.md`, seção 4).
+
+- [ ] **P1 — Base: migrações, models, Data e permissão (T1).** Colunas `staff_permissions.manage_own_blocks` e `services.available_weekdays`; models, `StaffPermissionsData`, mapeadores e atualização de permissões.
+  - **Aceite:** AC1 e AC2 (`ManageOwnBlocksPermissionTest`); `php artisan test` e `vendor/bin/pint --test` verdes.
+- [ ] **P2 — Autorização dos bloqueios e isolamento (T2).** `authorizeBlocks` em listar, criar e remover; busca do staff do usuário pela unidade atual.
+  - **Aceite:** AC3 a AC10b (`StaffBlocksAuthorizationTest`, `StaffBlocksIsolationTest`), com os testes de negação provando que nada mudou no banco; `ArchitectureTest` verde.
+- [ ] **P3 — Aviso de conflito (T3).** `CreatedStaffTimeBlockData` com `conflicting_bookings`.
+  - **Aceite:** AC11 a AC13 (`CreateBlockConflictTest`).
+- [ ] **P4 — Desbloqueio em lote (T4).** `POST team/staff/{id}/blocks/clear`, período máximo de 366 dias.
+  - **Aceite:** AC14 a AC21 e AC19b (`ClearStaffTimeBlocksTest`, `ClearBlocksFreesAvailabilityTest`); chamada de lote incluída nos testes de AC3, AC6, AC8 e AC17.
+- [ ] **P5 — Serviço por dia da semana, backend (T5).** `available_weekdays` em Data, `syncServices`, `AvailableTimes`, `ShowAvailability`, `RequestBooking` e clonagem.
+  - **Aceite:** AC22 a AC32 (`ServiceWeekdaysTest`, `ServiceAvailabilityWeekdaysTest`, `CloneUnitSettingsTest`); k6 `loadtest/public.js` sem piora acima de 50% no p95 (ou fechamento com ressalva se a stack estiver fora).
+- [ ] **P6 — `WeekdayChips` e dias no serviço, front (T6).** Componente novo, `ServiceRow`, `StaffBlocksSection` usando o componente.
+  - **Aceite:** AC34, AC36, AC37 (`WeekdayChips.test.ts`, `ServiceRow.test.ts`, `StaffBlocksSection.test.ts`); `npx vitest run`, `npm run typecheck` e build verdes; passos de tela no celular e no desktop.
+- [ ] **P7 — Toggle da permissão na equipe, front (T7).**
+  - **Aceite:** AC33 (`TeamView.test.ts`, `team.api.test.ts`); passo de tela: a dona liga o toggle e o valor persiste ao recarregar.
+- [ ] **P8 — Tela "Minha agenda" do barbeiro (T8).** Rota `/painel/minha-agenda`, `MyAgendaView.vue`, `loadBlocks`, aviso de conflito, link no painel só com a chave.
+  - **Aceite:** AC38 a AC40 (`MyAgendaView.test.ts`, `staffSchedule.store.test.ts`, `StaffBlocksSection.test.ts`, `DashboardTeam.test.ts`); passo de tela com `barbeiro@cortefino.app` (com e sem a chave); `docs/proximos-passos.md` atualizado.
+
+## 5. Fora do escopo
+- Tela de grade (clique/arrasto) para bloquear: módulo "Agenda em grade".
+- Tela de desbloqueio em lote (só a API e a função no front).
+- Horários de trabalho e serviços do barbeiro na "Minha agenda" (continuam só da dona).
+- Cancelar ou remanejar agendamentos que caem num bloqueio; notificar cliente.
+- Bloqueio de dia inteiro com um clique ou de todos os profissionais de uma vez.
+- Restrição de dia por profissional; ajuste visual da página pública para dia restrito.
+- Lote sobre bloqueios recorrentes; recortar bloqueios que cruzam a borda.
+- Mexer em `see_unit_agenda` e na privacidade da agenda (outro módulo, `docs/planos/privacidade-agenda-barbeiro/`).
+
+## 6. Perguntas abertas
+- nenhuma
+
+## 7. Execução
+<!-- Preenchido pelo executor. Uma entrada por execução, a mais nova em cima. -->

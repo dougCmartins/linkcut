@@ -1,3 +1,5 @@
+> **Nota (2026-12-05):** F25 (tempo por profissional) e F26 (valor por profissional) foram descartados por decisão do dono: todos os barbeiros cobram o mesmo valor, definido pela dona; o especial é um serviço próprio ("Corte VIP com Fulano"). Só F27 segue no módulo, agora "Serviço exclusivo de barbeiro". Ver `02-spec.md`.
+
 # preco-e-tempo-por-profissional — concorrência (recorte do catálogo)
 
 Fonte: `../concorrencia/00-catalogo.md` (AppBarber/AppBeleza), conferido em 2026-12-05.

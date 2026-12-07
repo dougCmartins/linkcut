@@ -32,7 +32,7 @@ Decisões de arquitetura grandes continuam virando ADR em `docs/adr/`. O arquivo
 | [0001](0001-filiais-e-equipe.md) | Filiais e equipe: estrutura completa (organização, unidades, equipe, agenda por barbeiro e comissão) | Em execução | `claude/practical-wozniak-auyi2x` (P1–P6 pelo Cursor, não revisado; P4 frontend pendente) |
 | [0002](0002-filiais-e-equipe-telas.md) | Filiais e equipe de ponta a ponta: telas que faltam (P4 frontend e "Nova filial") | Aplicado | `claude/decision-0002-branch-screens`, mergeado na `main` em 25/11 (sem PR) |
 | [0003](0003-transferencia-e-emprestimo-de-barbeiro.md) | Transferência e empréstimo de barbeiro entre filiais (horário novo no destino, estender, encerrar, tornar definitivo) | Decidido | depois da 0002 |
-| — | Correção: o barbeiro vê só a própria agenda (achado de privacidade de 05/12) | Rascunho | aguarda P2 em [`docs/planos/README.md`](../planos/README.md) |
-| — | [Bloqueios e disponibilidade](../planos/bloqueios-e-disponibilidade/02-spec.md) (F05, F49, F55) | Rascunho | aguarda P3 e as Dn da spec |
-| — | [Preço e tempo por profissional](../planos/preco-e-tempo-por-profissional/02-spec.md) (F25, F26, F27) | Rascunho | aguarda D1 e D2 de preço |
-| — | [Agenda em grade](../planos/agenda-em-grade/02-spec.md) (F01, F04, F06, F07, F10, F12) | Rascunho | aguarda P2, P3 e as Dn da spec |
+| [0004](0004-privacidade-da-agenda-do-barbeiro.md) | Privacidade da agenda do barbeiro: só os próprios atendimentos; a dona libera a unidade por `see_unit_agenda` ([plano](../planos/privacidade-agenda-barbeiro/03-tarefas.md), 3 tarefas) | Decidido | **primeira da fila** (rotina) |
+| [0005](0005-bloqueios-e-disponibilidade.md) | Bloqueios e disponibilidade: barbeiro bloqueia a própria agenda com a chave da dona, desbloqueio em lote, serviço por dia da semana ([plano](../planos/bloqueios-e-disponibilidade/03-tarefas.md), 8 tarefas) | Decidido | depois da 0004 e da 0003 (rotina) |
+| — | [Serviço exclusivo de barbeiro](../planos/preco-e-tempo-por-profissional/02-spec.md) (F27; F25 e F26 descartados pelo dono) | Rascunho | spec sendo refeita após a decisão do dono de 05/12; vira 0006 |
+| [0007](0007-agenda-em-grade.md) | Agenda em grade: o dia em colunas por barbeiro, cores, bloquear e cancelar pela grade ([plano](../planos/agenda-em-grade/03-tarefas.md), 11 tarefas) | Decidido | depois da 0004 e da 0005 (rotina) |
