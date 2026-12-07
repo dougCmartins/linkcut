@@ -10,7 +10,7 @@ Comandos (Docker: prefixar com `docker compose exec backend`; sem Docker, dentro
 
 ---
 
-## T1 — Escopo de leitura no `Schedule` · ⏳ · 0,5 dia
+## T1 — Escopo de leitura no `Schedule` · ✅ (07/12, `ad23053`) · 0,5 dia
 **ACs literais que entrega**
 - AC11: Dado as ações do `Schedule` com um escopo "só profissional X", "unidade toda" ou "nenhum", quando listam, então devolvem respectivamente só X, toda a unidade atual, ou vazio; e o teto de 200 e a ordem cronológica se mantêm depois do filtro.
 - AC12 (parte): o corpo de `GET /api/schedule/requests` e `GET /api/schedule/today` continua o mesmo para a dona; `BookingRequestsTest` existente passa sem alteração.
@@ -50,7 +50,7 @@ Comandos (Docker: prefixar com `docker compose exec backend`; sem Docker, dentro
 
 ---
 
-## T2 — `Orchestrator/StaffAgenda`: escopo por usuário nas duas rotas · ⏳ · 1 dia
+## T2 — `Orchestrator/StaffAgenda`: escopo por usuário nas duas rotas · ✅ (07/12, `c57daa9`) · 1 dia
 **ACs literais que entrega**
 - AC1: Dado um barbeiro sem `see_unit_agenda` e um pendente do dono e um pendente dele, quando chama `GET /api/schedule/requests?status=pending`, então recebe só o dele.
 - AC2: Dado o mesmo barbeiro e confirmados de dois profissionais, quando chama `GET /api/schedule/requests?status=confirmed`, então recebe só os dele.

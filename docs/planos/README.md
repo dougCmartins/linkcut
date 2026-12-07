@@ -11,7 +11,7 @@ Planos, tarefas e registros do projeto, versionados para a rotina diária execut
   relatórios por módulo no Drive do dono); aqui estão o catálogo (`concorrencia/00-catalogo.md`, F01-F232), as lacunas
   (`concorrencia/01-lacunas.md`) e o agrupamento em módulos e ondas (`concorrencia/02-modulos.md`).
 
-Atualizado: 2026-12-07 · **Sem data-alvo** (decisão do dono de 07/12): a rotina roda **3 vezes por dia** (08:45, 13:45, 18:45)
+Atualizado: 2026-12-07 (rotina 13:45) · **Sem data-alvo** (decisão do dono de 07/12): a rotina roda **3 vezes por dia** (08:45, 13:45, 18:45)
 e o painel mostra a previsão pelo ritmo real, com **margem de 30%**.
 Backlog do foco: **~136 dias de tarefa** em 3 ondas (onda 1 ~57 · onda 2 ~41 · onda 3 ~38 + estudo de pagamento).
 Previsão inicial: com ~2 tarefas fechadas por dia útil, ~68 dias úteis + 30% ≈ **88 dias úteis (meados de abr/2027)**.
@@ -21,7 +21,8 @@ Gargalo real: specs e decisões do dono, que precisam ficar ao menos 2 módulos 
 (P 1-2, M 3-5, G 6-10 dias), confirmada na spec de cada módulo. A ordem segue dependência e valor, não uma data.
 
 ## Em andamento
-- Nada em execução. A 0003 está na `main` desde 07/12. Fila da rotina: 0004 → 0008 → 0009 → 0005 → 0006 → 0007.
+- **0004 em execução:** T1 e T2 ✅ na `main` (07/12, `7e6ccba`, `c57daa9`); faltam T4 e T3 (1 dia). Fila da rotina depois: 0008 → 0009 → 0005 → 0006 → 0007.
+- Ritmo real: 2 tarefas em 1 disparo (07/12, 1,5 dia de tarefa). Previsão do foco já decidido (0004-0009, ~26 dias de tarefa) mantida pelo ritmo de ~2 tarefas/dia útil + 30%; histórico ainda curto (1 disparo com execução).
 
 ## Perguntas para o dono
 Nenhuma pergunta aberta (07/12). Q1 (clube e pacotes) e Q2 (ritmo) respondidas: `_registros/decisoes.md`.
@@ -32,7 +33,7 @@ Nenhuma pergunta aberta (07/12). Q1 (clube e pacotes) e Q2 (ritmo) respondidas: 
 ## Backlog do foco
 | # | Módulo | Cobre | Valor | Esforço | Depende de | Status | Pasta / decisão |
 |---|---|---|---|---|---|---|---|
-| 0 | Privacidade da agenda do barbeiro | P2 | crítico: privacidade (LGPD) | 2,5 | — | decidido, 4 tarefas | `privacidade-agenda-barbeiro/` · 0004 |
+| 0 | Privacidade da agenda do barbeiro | P2 | crítico: privacidade (LGPD) | 2,5 | — | em execução, T1 e T2 ✅ (faltam T4, T3) | `privacidade-agenda-barbeiro/` · 0004 |
 | 1 | Transferência e empréstimo de barbeiro | — | alto: fecha filiais e equipe | 4 | — | ✅ aplicado, na `main` desde 07/12 | 0003 |
 | 2 | Bloqueios e disponibilidade | F05 F49 F55 | médio | 6,5 | — | decidido, 8 tarefas | `bloqueios-e-disponibilidade/` · 0005 |
 | 3 | Serviço exclusivo de barbeiro | F27 (F25, F26 descartados) | alto: "Corte VIP com Fulano" | 3,5 | — | decidido, 5 tarefas | `preco-e-tempo-por-profissional/` · 0006 |

@@ -1,6 +1,6 @@
 # 0004. Privacidade da agenda do barbeiro
 
-- **Status:** Decidido
+- **Status:** Em execução
   <!-- Decidido → Em execução → Aplicado. Bloqueado: o executor parou por uma pergunta aberta (ver "Execução"). -->
 - **Data da decisão:** 2026-12-05 (P4 acrescentada em 2026-12-07)
 - **Origem:** chat do arquiteto (P2 do dono, 2026-12-05, registrada em `docs/planos/_registros/decisoes.md`; P4 do dono, 2026-12-07)
@@ -38,9 +38,9 @@ Decisão do dono (P2, 2026-12-05): o barbeiro vê só os próprios atendimentos;
 ## 4. Como aplicar
 Passos em ordem de execução: P1 → P2 → P4 → P3 (P3 é o fechamento com smoke e vem por último; o número P4 vem da ordem em que o dono decidiu). Cada passo é uma entrega verificável, com o critério de aceite. Detalhe, arquivos permitidos e "não tocar" em `docs/planos/privacidade-agenda-barbeiro/03-tarefas.md`.
 
-- [ ] **P1 (T1) — Escopo de leitura no `Schedule`.** Criar `Schedule\Data\AgendaScopeData` (`wholeUnit()`, `ofStaff(int)`, `none()`), `BookingRequest::scopeVisibleTo`, e fazer `ListBookingRequests` e `ShowTodayAgenda` receberem o escopo (obrigatório) e filtrá-lo antes do teto de 200. O controller atual passa `wholeUnit()` só para fechar verde. Fixture `barberStaff` em `ScheduleFixtures`.
+- [x] **P1 (T1) — Escopo de leitura no `Schedule`.** Criar `Schedule\Data\AgendaScopeData` (`wholeUnit()`, `ofStaff(int)`, `none()`), `BookingRequest::scopeVisibleTo`, e fazer `ListBookingRequests` e `ShowTodayAgenda` receberem o escopo (obrigatório) e filtrá-lo antes do teto de 200. O controller atual passa `wholeUnit()` só para fechar verde. Fixture `barberStaff` em `ScheduleFixtures`.
   - **Aceite:** `AgendaScopeTest` verde (`test_scope_of_one_staff_lists_only_that_staff`, `test_whole_unit_scope_lists_every_staff_of_the_current_unit_only`, `test_empty_scope_lists_nothing`, `test_the_filter_comes_before_the_200_cap`); `BookingRequestsTest` e `ArchitectureTest` verdes sem edição; `vendor/bin/pint --test` limpo.
-- [ ] **P2 (T2) — `Orchestrator/StaffAgenda` assume as duas rotas.** `ResolveAgendaScope` (dona → unidade toda; barbeiro → próprio, ou unidade toda com `see_unit_agenda`; sem staff ou staff de outra unidade → vazio), controller fino e rotas `GET schedule/requests` e `GET schedule/today` movidas de `Schedule/Routes/api.php`; remover `ScheduleController`.
+- [x] **P2 (T2) — `Orchestrator/StaffAgenda` assume as duas rotas.** `ResolveAgendaScope` (dona → unidade toda; barbeiro → próprio, ou unidade toda com `see_unit_agenda`; sem staff ou staff de outra unidade → vazio), controller fino e rotas `GET schedule/requests` e `GET schedule/today` movidas de `Schedule/Routes/api.php`; remover `ScheduleController`.
   - **Aceite:** `StaffAgendaTest` (`Orchestrator/StaffAgenda`) verde nos casos de AC1, AC2, AC3, AC4, AC5, AC7, AC8, AC9 e 401 sem sessão; `php artisan route:list --path=schedule` mostra as duas rotas uma vez cada, no `StaffAgendaController`; `BookingRequestsTest`, `CommissionReportTest`, `CompleteAppointmentTest` e `ArchitectureTest` verdes sem edição.
 - [ ] **P4 (T4) — Aceitar/recusar só o que é do barbeiro.** Criar `Orchestrator\StaffAgenda\Actions\AssertCanActOnBooking` (dona: qualquer da unidade; barbeiro: só `staff_id` igual ao dele; sem staff ou staff de outra unidade: `BookingForbiddenException`; pedido de outra unidade/barbearia: `BookingRequestNotFoundException`) e chamá-la como primeira instrução de `AcceptBooking` e `RejectBooking`, antes de mudar o status e de enviar e-mail. `complete`, `reopen` e `reassign` já conferem e não mudam; só ganham teste. A chave `see_unit_agenda` não abre a escrita.
   - **Aceite:** `BookingOwnershipTest` verde (`test_barber_accepts_and_rejects_own_requests`, `test_barber_cannot_accept_or_reject_a_colleagues_request`, `test_the_ownership_check_comes_before_the_status_check`, `test_the_see_unit_agenda_key_does_not_allow_acting_on_a_colleagues_request`, `test_owner_accepts_and_rejects_any_request_of_the_unit`, `test_barber_without_a_staff_record_in_the_unit_cannot_answer_requests`, `test_a_barber_never_answers_a_request_of_another_unit_or_tenant`, `test_barber_cannot_reopen_or_reassign`); `BookingRequestsTest`, `BookingEmailsTest`, `CompleteAppointmentTest` e `ArchitectureTest` verdes sem edição; `php artisan test` completo e `vendor/bin/pint --test` verdes.
@@ -60,3 +60,9 @@ Passos em ordem de execução: P1 → P2 → P4 → P3 (P3 é o fechamento com s
 
 ## 7. Execução
 <!-- Preenchido pelo executor. Uma entrada por execução, a mais nova em cima. -->
+
+### Execução 1 — 2026-12-07 (rotina 13:45) — P1 e P2
+- **Feito:** P1 (`ad23053`, merge `7e6ccba`): `AgendaScopeData` (construtor privado; `wholeUnit()`, `ofStaff()`, `none()`), `BookingRequest::scopeVisibleTo`, escopo obrigatório em `ListBookingRequests` e `ShowTodayAgenda`, filtro antes do teto de 200. P2 (`c57daa9`): `Orchestrator/StaffAgenda` (`ResolveAgendaScope`, `PresentBookingRequests`, `PresentTodayAgenda`, `StaffAgendaController`) assume `GET schedule/requests` e `GET schedule/today`; `ScheduleController` e `Schedule/Routes/api.php` removidos.
+- **Provas:** `AgendaScopeTest` (5 testes) e `Orchestrator/StaffAgenda/Tests/Feature/StaffAgendaTest.php` (10 testes, AC1-AC5, AC7-AC9, AC12); suíte 385 passed; `ArchitectureTest` e `QueryBudgetTest` verdes. Gates em `docs/planos/privacidade-agenda-barbeiro/06-gates-tarefa-1.md` e `06-gates-tarefa-2.md`.
+- **Performance (G7):** consultas constantes; dona 3, barbeiro 7 (2 da P2 + 2 pré-existentes do middleware `RedactMoneyForStaff.php:57`), `08-performance-tarefa-2.md`.
+- **Falta:** P4 (T4) e P3 (T3, com o smoke no navegador para o dono).
