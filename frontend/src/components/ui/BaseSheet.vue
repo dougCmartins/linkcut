@@ -1,3 +1,9 @@
+<script lang="ts">
+// Open sheets, oldest first: only the top one answers Esc/Tab, and the body stays locked until the last one closes.
+const openSheets: symbol[] = []
+let bodyOverflowBeforeSheets = ''
+</script>
+
 <script setup lang="ts">
 import { nextTick, onBeforeUnmount, onMounted, ref, useId } from 'vue'
 import { useI18n } from 'vue-i18n'
@@ -13,8 +19,8 @@ const { t } = useI18n()
 
 const titleId = useId()
 const dialog = ref<HTMLElement | null>(null)
+const token = Symbol('sheet')
 let opener: HTMLElement | null = null
-let previousOverflow = ''
 
 const FOCUSABLE =
   'a[href],button:not([disabled]),textarea:not([disabled]),input:not([disabled]),select:not([disabled]),[tabindex]:not([tabindex="-1"])'
@@ -27,8 +33,9 @@ function focusables(): HTMLElement[] {
 }
 
 function onKeydown(event: KeyboardEvent): void {
+  if (openSheets[openSheets.length - 1] !== token) return
   if (event.key === 'Escape') {
-    event.stopPropagation()
+    event.stopImmediatePropagation()
     emit('close')
     return
   }
@@ -59,8 +66,16 @@ function onKeydown(event: KeyboardEvent): void {
   }
 }
 
+function lockBody(): void {
+  if (openSheets.length === 0) bodyOverflowBeforeSheets = document.body.style.overflow
+  openSheets.push(token)
+  document.body.style.overflow = 'hidden'
+}
+
 function unlockBody(): void {
-  document.body.style.overflow = previousOverflow
+  const index = openSheets.indexOf(token)
+  if (index !== -1) openSheets.splice(index, 1)
+  if (openSheets.length === 0) document.body.style.overflow = bodyOverflowBeforeSheets
 }
 
 function restoreFocus(): void {
@@ -70,8 +85,7 @@ function restoreFocus(): void {
 
 onMounted(async () => {
   opener = document.activeElement instanceof HTMLElement ? document.activeElement : null
-  previousOverflow = document.body.style.overflow
-  document.body.style.overflow = 'hidden'
+  lockBody()
   window.addEventListener('keydown', onKeydown, true)
   await nextTick()
   dialog.value?.focus()

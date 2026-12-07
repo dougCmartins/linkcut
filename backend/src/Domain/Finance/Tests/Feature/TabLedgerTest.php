@@ -7,6 +7,7 @@ namespace Domain\Finance\Tests\Feature;
 use Domain\Finance\Actions\AssertAppointmentNotInClosedPeriod;
 use Domain\Finance\Actions\CloseCommissionPeriod;
 use Domain\Finance\Actions\ListCommissionReport;
+use Domain\Finance\Actions\ListOpenCommissionEntries;
 use Domain\Finance\Actions\RecordCommissionEntry;
 use Domain\Finance\Actions\RecordServiceRevenue;
 use Domain\Finance\Actions\RemoveCommissionEntry;
@@ -267,6 +268,7 @@ final class TabLedgerTest extends TestCase
         });
 
         // Act
+        $open = app(ListOpenCommissionEntries::class)->handle([$staffId]);
         $report = app(CurrentTenant::class)->run($tenantId, function (): CommissionReportData {
             return app(ListCommissionReport::class)->handle(new CommissionReportQueryData(
                 from: '2026-12-01',
@@ -288,7 +290,9 @@ final class TabLedgerTest extends TestCase
             fn () => CommissionEntry::query()->where('booking_request_id', 77)->value('closing_id'),
         );
 
-        // Assert — ListOpenCommissionEntries does not exist; report + closing cover AC46
+        // Assert
+        $this->assertCount(2, $open);
+        $this->assertSame([$bookingAmount, $bookingAmount], array_map(fn ($entry) => $entry->amount_in_cents, $open));
         $this->assertCount(2, $report->entries);
         $this->assertSame($bookingAmount * 2, $report->total_amount_in_cents);
         $this->assertNotNull($closedTab);

@@ -117,6 +117,30 @@ describe('BaseSheet', () => {
     window.removeEventListener('keydown', underneath)
   })
 
+  it('closes only the top sheet with Escape when two are stacked', async () => {
+    // Arrange
+    const onBottom = vi.fn()
+    const onTop = vi.fn()
+    const Stacked = defineComponent({
+      setup() {
+        return () =>
+          h('div', [
+            h(BaseSheet, { title: 'Baixo', onClose: onBottom }, () => 'baixo'),
+            h(BaseSheet, { title: 'Cima', onClose: onTop }, () => 'cima'),
+          ])
+      },
+    })
+    renderWithPlugins(Stacked)
+    await nextTick()
+
+    // Act
+    await fireEvent.keyDown(window, { key: 'Escape' })
+
+    // Assert
+    expect(onTop).toHaveBeenCalledTimes(1)
+    expect(onBottom).not.toHaveBeenCalled()
+  })
+
   it('locks body scroll while open and unlocks on unmount', async () => {
     // Arrange
     document.body.style.overflow = ''

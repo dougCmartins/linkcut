@@ -28,12 +28,12 @@ final class AllocateCents
             $weightSum = $count;
         }
 
+        // Integer math only: floor share and its remainder, so ties compare exactly.
         $parts = [];
         $fractions = [];
         foreach ($normalized as $index => $weight) {
-            $exact = ($total * $weight) / $weightSum;
-            $parts[$index] = (int) floor($exact);
-            $fractions[$index] = $exact - $parts[$index];
+            $parts[$index] = intdiv($total * $weight, $weightSum);
+            $fractions[$index] = ($total * $weight) % $weightSum;
         }
 
         $remainder = $total - array_sum($parts);
