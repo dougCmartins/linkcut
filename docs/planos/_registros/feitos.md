@@ -15,3 +15,8 @@
 - **Catálogo:** F59-F232 (174 novas, 22 fusões entre lotes), 5 `linkcut-analista-concorrencia` em paralelo + 1 consolidação; conferência de 8 linhas sorteadas: 8 conferem.
 - **Lacunas:** 6 `linkcut-explorador`; F59-F232: tem 3 · parcial 29 · falta 119 · fora 18 · fora? 4 · fora do foco 1.
 - **Backlog:** `concorrencia/02-modulos.md` (19 módulos em 3 ondas, toda lacuna aberta em exatamente um módulo) e painel atualizado; perguntas Q1 (clube/pacote sem cobrança online) e Q2 (prazo das ondas) para o dono.
+
+## 2026-12-07 · Specs rascunho dos módulos 5, 6 e 7
+- **Conta e acesso:** `conta-e-acesso/02-spec.md`, 9 tarefas, D1-D13 (`linkcut-explorador` + `linkcut-projetista`).
+- **Agenda (criar pelo painel, recorrente, encaixe, exceções):** `agenda-recorrente-e-encaixe/02-spec.md`, 17 tarefas em 3 cortes, D1-D10. Achado: a dona não cria agendamento pelo painel hoje.
+- **Comanda:** `comanda/05-atam.md`, `06-cbam.md`, `07-adr-rascunho.md` (domínio novo `Sales`, ADR 0004 proposto), D1-D9; spec depois do ADR.

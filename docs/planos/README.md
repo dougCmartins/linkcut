@@ -13,8 +13,8 @@ Planos, tarefas e registros do projeto, versionados para a rotina diária execut
 
 Atualizado: 2026-12-07 · **Sem data-alvo** (decisão do dono de 07/12): a rotina roda **3 vezes por dia** (08:45, 13:45, 18:45)
 e o painel mostra a previsão pelo ritmo real, com **margem de 30%**.
-Backlog do foco: **~136 dias de tarefa** em 3 ondas (onda 1 ~57 · onda 2 ~41 · onda 3 ~38 + estudo de pagamento).
-Previsão inicial: com ~2 tarefas fechadas por dia útil, ~68 dias úteis + 30% ≈ **88 dias úteis (meados de abr/2027)**.
+Backlog do foco: **~150 dias de tarefa** em 3 ondas (onda 1 ~71 · onda 2 ~41 · onda 3 ~38 + estudo de pagamento); as specs de 07/12 subiram os módulos 5 (2→9) e 6 (5→13).
+Previsão inicial: com ~2 tarefas fechadas por dia útil, ~75 dias úteis + 30% ≈ **98 dias úteis (fim de abr/2027)**.
 Gargalo real: specs e decisões do dono, que precisam ficar ao menos 2 módulos à frente da rotina.
 
 **Foco:** fechar as lacunas da concorrência (`concorrencia/01-lacunas.md`: tem 17 · parcial 48 · falta 142 · fora 21 · fora? 4 de 232). Esforço = estimativa do orquestrador
@@ -24,10 +24,13 @@ Gargalo real: specs e decisões do dono, que precisam ficar ao menos 2 módulos 
 - Nada em execução. A 0003 está na `main` desde 07/12. Fila da rotina: 0004 → 0008 → 0009 → 0005 → 0006 → 0007.
 
 ## Perguntas para o dono
-Nenhuma pergunta aberta (07/12). Q1 (clube e pacotes) e Q2 (ritmo) respondidas: `_registros/decisoes.md`.
+32 perguntas de 3 specs (07/12), cada uma com recomendação. Respostas aceitas: "aceito as recomendações" + exceções.
 
 | Desde | Item | Pergunta | Bloqueia |
 |---|---|---|---|
+| 07/12 | Conta e acesso D1-D13 | `conta-e-acesso/02-spec.md` | tarefas do módulo 5 |
+| 07/12 | Agenda D1-D10 | `agenda-recorrente-e-encaixe/02-spec.md` | tarefas do módulo 6 |
+| 07/12 | Comanda: ADR `Sales` + D1-D9 | `comanda/07-adr-rascunho.md` | spec e tarefas do módulo 7 |
 
 ## Backlog do foco
 | # | Módulo | Cobre | Valor | Esforço | Depende de | Status | Pasta / decisão |
@@ -37,9 +40,9 @@ Nenhuma pergunta aberta (07/12). Q1 (clube e pacotes) e Q2 (ritmo) respondidas: 
 | 2 | Bloqueios e disponibilidade | F05 F49 F55 | médio | 6,5 | — | decidido, 8 tarefas | `bloqueios-e-disponibilidade/` · 0005 |
 | 3 | Serviço exclusivo de barbeiro | F27 (F25, F26 descartados) | alto: "Corte VIP com Fulano" | 3,5 | — | decidido, 5 tarefas | `preco-e-tempo-por-profissional/` · 0006 |
 | 4 | Agenda em grade | F01 F04 F06 F07 F10 F12 | alto: tela do dia da barbearia | 9 | 0004, 0005 | decidido, 11 tarefas | `agenda-em-grade/` · 0007 |
-| 5 | Conta e acesso | F13 F65 F123 F124 F169 F231 | médio: trocar senha, trocar o dono, lixeira | P 2 | — | ideia · onda 1 | — |
-| 6 | Agenda: recorrente, encaixe e exceções | F08 F09 F59 F60 F61 | alto | M 5 | 0005, 0007 | ideia · onda 1 | — |
-| 7 | Comanda | F36 F37 F41 F64 F80 F81 F84-F89 F95 F98 | alto; domínio novo (ATAM/CBAM/ADR) | G 10 | 0007 | ideia · onda 1 | — |
+| 5 | Conta e acesso | F13 F65 F123 F169 F231 | médio: trocar senha, trocar o dono, lixeira | 9 (9 tarefas) | — | spec rascunho, D1-D13 | `conta-e-acesso/` |
+| 6 | Agenda: criar pelo painel, recorrente, encaixe e exceções | F08 F09 F59 F60 F61 F124 | alto: hoje a dona não cria agendamento | 13 (17 tarefas, 3 cortes) | 0004, 0005; só a tela na grade espera a 0007 | spec rascunho, D1-D10 | `agenda-recorrente-e-encaixe/` |
+| 7 | Comanda | F36 F37 F41 F64 F80 F81 F84-F89 F95 F98 | alto; domínio novo `Sales` (ADR 0004 proposto) | 10 (MVP F1+F2 = 6,5) | 0007 | ATAM/CBAM/ADR rascunho, D1-D9; spec depois do ADR | `comanda/` |
 | 8 | Caixa diário | F38-F40 F42 F43 F69 F79 F83 F161 | alto | M 5 | 7 | ideia · onda 1 | — |
 | 9 | Pagamento de comissão | F31 F32 F34 F66 F68 F70-F72 F77 F91 | alto: recibo, "pago", vale, salário, caixinha | G 7 | 7, 8 | ideia · onda 1 | — |
 | 10 | Produtos e estoque | F135-F144 | médio | G 6 | 7 | ideia · onda 1 | — |
@@ -71,6 +74,8 @@ vira spec (rascunho → perguntas → aprovada) com o dono, na ordem acima, até
 | Trava fiscal da comanda (F82), app de loja com marca própria (F117), planos do linkcut (F230) | dependem de fiscal, app nativo e billing, já fora do foco |
 
 ## Riscos
+- **Segurança (07/12):** barbeiro desativado talvez continue entrando: sem checagem de `staff.active` no login nem no middleware `tenant` (spec conta-e-acesso, D5; não verificado em produção).
+- **Comissão (07/12):** `CompleteAppointment.php:39-85` conclui atendimento dentro de período de comissão já fechado; só a reabertura confere (`ReopenAppointment.php:42`). Comanda D8.
 - **Privacidade (além da 0004):** push de cancelamento vai a todos os aparelhos da unidade com o nome do cliente (`CancelClientAppointment.php:66-77`); `FindStaffByUser` usa `withoutTenantScope()->first()`, arriscado com empréstimo (0003).
 - Comanda e caixa é domínio novo: passa por `arquiteto-software` antes da rodada 1.
 - 0001 está `Aplicado` desde 02/12 (execução 8: P4 fechado pela 0002 e a nota LGPD feita).

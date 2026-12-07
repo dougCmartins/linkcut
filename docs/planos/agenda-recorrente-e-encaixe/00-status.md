@@ -1,0 +1,19 @@
+# agenda-recorrente-e-encaixe — status
+- **Módulo:** "Agenda: criar pelo painel, recorrente, encaixe e exceções" (F08, F09, F59, F60, F61, F124 e a criação de agendamento pela dona, hoje inexistente)
+- **Status:** spec em rascunho (2026-12-07); nada aprovado, nada executado. Arquivos: `00-mapa-codigo.md`, `01-concorrencia.md`, `02-spec.md`
+- **Esforço estimado:** cerca de 13 dias, 17 tarefas (B1 a B10, F1 a F5, F6a, F6b), em 3 cortes: 1) criar pelo painel + encaixe + F124 (6 d); 2) série e cancelar série (2,75 d); 3) exceção por período, tempo padrão e integração com a grade (4,5 d)
+- **Dependências:** 0004 (privacidade da agenda) antes de B2, B3, B5, B7; 0005 (bloqueios) antes de B2 e B8; 0007 (grade) só para F5, não bloqueia o resto. 0008 e 0009 sem conflito (0009 pede reconferir os testes de empréstimo, R12)
+- **Decisões abertas (`02-spec.md` seção 7):**
+  - D1 barbeiro cria agendamento? (recomendação B: só na própria agenda, sem chave)
+  - D2 cliente sem e-mail? (recomendação B: e-mail opcional)
+  - D3 limite da série (recomendação A: semanal e quinzenal, 2 a 12)
+  - D4 ocorrência em conflito (recomendação B: cria as livres e relata)
+  - D5 aviso ao cliente (recomendação A: e-mail "confirmado" no avulso, nenhum por ocorrência na série, mais link de WhatsApp)
+  - D6 quem faz encaixe (recomendação A: só a dona)
+  - D7 horário de hoje já iniciado (recomendação B: permitir)
+  - D8 status inicial (recomendação A: `confirmed`)
+  - D9 modelo da exceção de jornada (recomendação A: tabela com intervalo de datas)
+  - D10 encaixe ignora férias? (sem recomendação; padrão provisório: não ignora)
+- **Pendências para conferir (não verificado):** se `SendBookingEmail` respeita `emails_opted_out_at` (R4); se `TimeSlotPicker`/`DayPicker`/`StaffPicker`/`ServiceCard` servem no painel sem mudar contrato (F2); se a disponibilidade pública tem cache (AC71); ponto exato do botão "Novo agendamento" no `DashboardView` (F2)
+- **Aviso ao orquestrador:** a 0007 T2 (leituras em lote) e a B9 se tocam; quem vier depois usa `HoursForDate`. Este módulo não edita o plano da 0007
+- **Próximo passo:** o dono responde D1 a D10; depois o orquestrador pede `03-tarefas.md` e `04-decisao-rascunho.md` (próxima decisão livre: 0010) e marca a spec como aprovada
