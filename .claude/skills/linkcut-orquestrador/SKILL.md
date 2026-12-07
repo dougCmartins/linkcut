@@ -129,7 +129,9 @@ roda com `model: sonnet` (override na chamada), exceto em tarefa de segurança, 
    Mudança não commitada que não é sua: não toque, registre no relatório e pare.
    **Ao parar sem fechar a tarefa** (teto, erro, ❌): commit `wip(<domínio>): <tarefa> stopped at <fase>` na branch, push
    **só da branch** (nunca na `main`) e anote no `00-status.md` a fase, o commit e o próximo passo concreto.
-2. **Escolha o trabalho**, nesta ordem:
+2. **Escolha o trabalho**, nesta ordem. Tarefa com `· 🤖 Cursor (<branch>)` no título é do Cursor (delegada pelo dono,
+   `docs/delegacao/`): **pule**, não retome e não toque nos arquivos dela; tarefa que depende dela espera, como qualquer
+   dependência. Ela só volta para a rotina depois de revisada (`linkcut-delegar-tarefas`, modo B), já `✅`.
    a. tarefa aberta (`em execução`) de um módulo → retome na fase em que parou;
    b. próxima tarefa de módulo com spec `aprovada` e `03-tarefas.md`, **na ordem do backlog do painel**
       (`docs/planos/README.md`), respeitando as dependências entre módulos e tarefas;

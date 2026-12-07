@@ -10,5 +10,8 @@ Tarefas preparadas pela skill `linkcut-delegar-tarefas` para o Cursor executar e
 | [2026-11-20-0001-P4](2026-11-20-0001-P4.md) | 0001 / P4 Agenda por barbeiro (só backend) | Revisada, com ressalvas (ver [revisao-2026-11-24](revisao-2026-11-24.md)) |
 | [2026-11-21-0001-P5](2026-11-21-0001-P5.md) | 0001 / P5 Comissão configurável | Revisada, com ressalvas (ver [revisao-2026-11-24](revisao-2026-11-24.md)) |
 | [2026-11-23-0001-P6](2026-11-23-0001-P6.md) | 0001 / P6 Relatórios da marca | Revisada, com ressalvas (ver [revisao-2026-11-24](revisao-2026-11-24.md)) |
+| [2026-12-07-cursor-aceleracao](2026-12-07-cursor-aceleracao.md) | 0007 / T1 `BaseSheet` · 0012 / T1, T3, T2 (F1 do `Sales`, sem a T4) | Delegada (branch `cursor/aceleracao`) |
 
 Status: `Delegada` → `Feita pelo Cursor (não revisada)` → `Revisada`.
+
+**Convivência com a rotina (desde 07/12):** a tarefa delegada leva `· 🤖 Cursor (<branch>)` no título do `03-tarefas.md`; a rotina pula essas tarefas. O Cursor trabalha só na branch `cursor/aceleracao` (criada da `main`), commita nela e não faz push nem merge. Na revisão (modo B) o Claude confere, faz o merge na `main` e troca a marca por `✅`.

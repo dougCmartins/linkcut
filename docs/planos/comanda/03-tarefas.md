@@ -10,9 +10,9 @@ Em todas: G9 (`git status --short`, `git diff --stat`: só arquivos da tarefa) e
 ## Ordem, esforço e dependências
 | Fase | # | Tarefa | Dias | Depende de | Status |
 |---|---|---|---|---|---|
-| F1 | T1 | Migrations e models | 1 | — | ⏳ |
-| F1 | T2 | `Finance` aceita `tab_id` | 0,5 | T1 | ⏳ |
-| F1 | T3 | Domínio `Sales`: Support e Actions | 1 | T1 | ⏳ |
+| F1 | T1 | Migrations e models | 1 | — | 🤖 Cursor |
+| F1 | T2 | `Finance` aceita `tab_id` | 0,5 | T1 | 🤖 Cursor |
+| F1 | T3 | Domínio `Sales`: Support e Actions | 1 | T1 | 🤖 Cursor |
 | F1 | T4 | `Orchestrator/Tab` e "Concluir/Reabrir" por dentro, com paridade | 1 | T2, T3 | ⏳ |
 | F1 | T5 | LGPD, concorrência, desempenho e docs | 0,5 | T4 | ⏳ |
 | F2 | T6 | Venda avulsa e itens (backend) | 1 | T5 | ⏳ |
@@ -34,7 +34,7 @@ ACs extras da F1 (seção 4 da spec, bloco "ACs complementares") estão repetido
 
 ## F1 — Fundação e paridade
 
-## T1 — Migrations e models (backend, ~1 dia)
+## T1 — Migrations e models (backend, ~1 dia) · 🤖 Cursor (cursor/aceleracao)
 Status: ⏳
 ACs literais:
 - AC11: Migration: linhas existentes de `revenue_entries` e `commission_entries` sobrevivem com `tab_id` NULL; `commission_entries.booking_request_id` aceita NULL; a única `(tenant_id, booking_request_id)` segue valendo.
@@ -49,7 +49,7 @@ Não tocar: Actions e Data do `Finance`, `Orchestrator`, `frontend/`, migrations
 Testes exigidos (AAA): AC11 `MigrationTest::test_existing_rows_survive_with_null_tab_id`, `::test_commission_accepts_null_booking_and_keeps_unique_booking_key`; AC13 `TabModelTenantTest::test_models_are_scoped_by_tenant`. `ArchitectureTest` verde.
 Gates: G1, G2, G4 (n.a., sem dependência), G5, G6 (isolamento: `TabModelTenantTest`), G7 (n.a., sem endpoint), G9, G10.
 
-## T2 — `Finance` aceita `tab_id` (backend, ~0,5 dia)
+## T2 — `Finance` aceita `tab_id` (backend, ~0,5 dia) · 🤖 Cursor (cursor/aceleracao)
 Status: ⏳
 Antes de codar: ler `B/Finance/Actions/ReopenCommissionPeriod.php:23`, `B/Finance/Controllers/CommissionController.php:88`, `ListOpenCommissionEntries.php`, `ListCommissionReport.php`, `CloseCommissionPeriod.php` e anotar em comentário de PR se leem `booking_request_id` (o ADR deixou isto sem conferir). Se algum depender de `booking_request_id` não nulo, ajustar só esse ponto e dizer ao orquestrador.
 ACs literais:
@@ -64,7 +64,7 @@ Não tocar: `Orchestrator/*`, `Sales/*`, `RevenueEntryData.php` (contrato de lei
 Testes exigidos (AAA): AC43 `TabLedgerTest::test_revenue_by_tab_id_is_idempotent` e `::test_legacy_booking_key_still_works`; AC44 `::test_remove_by_tab_id_only_touches_that_tab`; AC45 `::test_closed_period_by_tab_id_is_refused`; AC46 `::test_tab_commission_without_booking_enters_report_and_closing`. Testes existentes de `Finance/Tests/Feature/*` e `CompleteAppointmentTest` passam sem mudar asserts.
 Gates: G1, G2, G4 (n.a.), G5, G6 (isolamento: casos de `TabLedgerTest` com 2 tenants), G7 (n.a., sem endpoint novo), G9, G10.
 
-## T3 — Domínio `Sales`: Support e Actions (backend, ~1 dia)
+## T3 — Domínio `Sales`: Support e Actions (backend, ~1 dia) · 🤖 Cursor (cursor/aceleracao)
 Status: ⏳
 ACs literais:
 - AC17: O rateio em centavos inteiros soma exatamente o total e é determinístico (resto aos maiores pesos, empate pela ordem).

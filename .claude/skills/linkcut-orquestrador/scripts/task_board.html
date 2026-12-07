@@ -99,13 +99,13 @@ document.getElementById('lede').textContent=`Atualizado em ${B.generated} (Bras�
 document.getElementById('figs').innerHTML=[['A fazer',n('todo'),''],['Em execução',n('doing'),'hot'],['Bloqueadas',n('blocked'),''],['Feitas',n('done'),'hot']].map(([l,v,c])=>`<div class="${c}"><span class="fig">${v}</span><span>${l}</span></div>`).join('');
 const queued=B.decisions.filter(d=>d.queue>=0&&d.queue<99);
 document.getElementById('track').innerHTML=queued.map(d=>{const done=d.tasks.filter(t=>t.status==='done').length,tot=d.tasks.length||1;const cur=B.next&&B.next.decision===d.number;return `<button class="stn${cur?' next':''}" style="--n:${tot}" data-d="${esc(d.number)}" aria-pressed="false" title="${esc(d.number+' · '+d.title)}"><div class="bar"><i style="width:${Math.round(done/tot*100)}%"></i></div><b>${esc(d.number)}<em style="font-style:normal"> · ${done}/${tot}</em></b><small>${esc(d.title)}</small></button>`}).join('');
-const card=t=>`<div class="card${isNext(t)?' next':''}"><span class="id">${esc(t.id)}</span>${esc(t.title)}${isNext(t)?' <span class="tag">próxima</span>':''}${t.status==='blocked'?' <span class="tag">bloqueada</span>':''}<span class="meta">${[t.days?String(t.days).replace('.',',')+' dia'+(t.days>1?'s':''):'',t.info].filter(Boolean).map(esc).join(' · ')}</span></div>`;
+const card=t=>`<div class="card${isNext(t)?' next':''}"><span class="id">${esc(t.id)}</span>${esc(t.title)}${isNext(t)?' <span class="tag">próxima</span>':''}${t.status==='blocked'?' <span class="tag">bloqueada</span>':''}${t.status==='cursor'?' <span class="tag">com o Cursor</span>':''}<span class="meta">${[t.days?String(t.days).replace('.',',')+' dia'+(t.days>1?'s':''):'',t.info].filter(Boolean).map(esc).join(' · ')}</span></div>`;
 const groups=(list,limit)=>{const by=new Map();for(const t of list){if(!by.has(t.d.number))by.set(t.d.number,[]);by.get(t.d.number).push(t)}const out=[...by.values()].map(ts=>`<div class="grp"><h3>${esc(ts[0].d.number)} · ${esc(ts[0].d.title)}</h3>${ts.map(card).join('')}</div>`);return out.length?out.join(''):'<p class="empty">Nada aqui.</p>'};
 const render=()=>{
   const pick=t=>!focus||t.d.number===focus;
   const order=(a,b)=>(a.d.queue-b.d.queue)||0;
   const todo=all.filter(t=>pick(t)&&(t.status==='todo')).sort(order);
-  const doing=all.filter(t=>pick(t)&&(t.status==='doing'||t.status==='blocked'));
+  const doing=all.filter(t=>pick(t)&&(t.status==='doing'||t.status==='blocked'||t.status==='cursor'));
   const done=all.filter(t=>pick(t)&&t.status==='done').sort((a,b)=>b.d.queue-a.d.queue||0);
   document.getElementById('cols').innerHTML=
     `<div class="col"><h2>Em execução<small>${doing.length}</small></h2>${groups(doing)}</div>`+

@@ -35,7 +35,8 @@ DONE_INFO = re.compile(r"✅\s*\(([^)]*)\)")
 
 def clean(text: str) -> str:
     text = DONE_INFO.sub("", text)
-    text = re.sub(r"[✅🔄⛔⏳]", "", text)
+    text = re.sub(r"\s*·?\s*🤖\s*Cursor(?:\s*\([^)]*\))?", "", text)
+    text = re.sub(r"[✅🔄⛔⏳🤖]", "", text)
     text = re.sub(r"\s*·\s*~?\d+(?:,\d+)? dias?\b.*$", "", text)
     text = re.sub(r"\s*\((?:backend|frontend|orquestrador)[^)]*\)\s*$", "", text)
     text = text.replace("`", "").strip(" ·.-—")
@@ -49,6 +50,8 @@ def status_of(text: str) -> str:
         return "doing"
     if "⛔" in text:
         return "blocked"
+    if "🤖" in text:
+        return "cursor"
     return "todo"
 
 
@@ -138,7 +141,7 @@ def load() -> dict:
 
 def to_markdown(board: dict) -> str:
     tasks = [(d, t) for d in board["decisions"] for t in d["tasks"]]
-    count = {s: sum(1 for _, t in tasks if t["status"] == s) for s in ("todo", "doing", "blocked", "done")}
+    count = {s: sum(1 for _, t in tasks if t["status"] == s) for s in ("todo", "doing", "blocked", "cursor", "done")}
     nxt = board["next"]
     out = [
         "# Quadro de tarefas",
@@ -146,14 +149,14 @@ def to_markdown(board: dict) -> str:
         f"Gerado em {board['generated']} (Brasília) a partir dos `03-tarefas.md` e das decisões. Não edite à mão: a rotina",
         "regenera a cada disparo com `python3 .claude/skills/linkcut-orquestrador/scripts/task_board.py`.",
         "",
-        f"**A fazer {count['todo']} · em execução {count['doing']} · bloqueadas {count['blocked']} · feitas {count['done']}**",
+        f"**A fazer {count['todo']} · em execução {count['doing']} · bloqueadas {count['blocked']} · com o Cursor {count['cursor']} · feitas {count['done']}**",
         f"Próxima: **{nxt['decision']} {nxt['id']}**" if nxt else "Próxima: nada executável na fila.",
         f"Fila da rotina: {' → '.join(board['queue'])}",
         "",
-        "| Decisão | Status | Feitas | Tarefas (✅ feita · 🔄 em execução · ⛔ bloqueada · ⏳ a fazer) |",
+        "| Decisão | Status | Feitas | Tarefas (✅ feita · 🔄 em execução · ⛔ bloqueada · 🤖 com o Cursor · ⏳ a fazer) |",
         "|---|---|---|---|",
     ]
-    mark = {"done": "✅", "doing": "🔄", "blocked": "⛔", "todo": "⏳"}
+    mark = {"done": "✅", "doing": "🔄", "blocked": "⛔", "cursor": "🤖", "todo": "⏳"}
     for d in board["decisions"]:
         done = sum(1 for t in d["tasks"] if t["status"] == "done")
         items = " · ".join(f"{mark[t['status']]} {t['id']} {t['title']}" for t in d["tasks"])
