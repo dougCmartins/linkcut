@@ -17,12 +17,13 @@ Backlog do foco: **~58 dias** · cabe, com folga para revisão e correções
 (P 1-2, M 3-5, G 6-10 dias), confirmada na spec de cada módulo. A ordem segue dependência e valor, não uma data.
 
 ## Em andamento
-- Nada em execução. Fila da rotina: 0004 → 0003 → 0005 → 0007 (0006 quando a spec fechar).
+- Nada em execução. Fila da rotina: 0004 → 0003 → 0005 → 0006 → 0007.
 
 ## Perguntas para o dono
 | Desde | Item | Pergunta | Bloqueia |
 |---|---|---|---|
 | 2026-12-05 | 0004 | P4: incluir na 0004 a trava "barbeiro só aceita/recusa pedido dele"? Hoje `AcceptBooking.php:21-26` não confere o dono do atendimento: quem souber o id de um pedido de colega aceita e recebe o WhatsApp do cliente. Recomendo incluir (tarefa extra de ~½ dia). | nada (fora do MVP da 0004 até a resposta) |
+| 2026-12-07 | 0006 | P5: barbeiro ativo precisa ter pelo menos um serviço? Sem isso, barbeiro sem ligação "faz tudo" e entra no serviço exclusivo. A T1 da 0006 já assume **sim** (barbeiro parado = desativar). Diga se não quiser. | T1 da 0006 |
 
 ## Backlog do foco
 | # | Módulo | Cobre | Valor | Esforço | Depende de | Status | Pasta / decisão |
@@ -30,7 +31,7 @@ Backlog do foco: **~58 dias** · cabe, com folga para revisão e correções
 | 0 | Privacidade da agenda do barbeiro | P2 | crítico: privacidade (LGPD) | 2 | — | decidido, 3 tarefas | `privacidade-agenda-barbeiro/` · 0004 |
 | 1 | Transferência e empréstimo de barbeiro | — | alto: fecha filiais e equipe | 4 | — | decidido | 0003 |
 | 2 | Bloqueios e disponibilidade | F05 F49 F55 | médio | 6,5 | — | decidido, 8 tarefas | `bloqueios-e-disponibilidade/` · 0005 |
-| 3 | Serviço exclusivo de barbeiro | F27 (F25, F26 descartados) | alto: "Corte VIP com Fulano" | a definir | — | spec sendo refeita | `preco-e-tempo-por-profissional/` · 0006 |
+| 3 | Serviço exclusivo de barbeiro | F27 (F25, F26 descartados) | alto: "Corte VIP com Fulano" | 3,5 | — | decidido, 5 tarefas | `preco-e-tempo-por-profissional/` · 0006 |
 | 4 | Agenda em grade | F01 F04 F06 F07 F10 F12 | alto: tela do dia da barbearia | 9 | 0004, 0005 | decidido, 11 tarefas | `agenda-em-grade/` · 0007 |
 | 5 | Comanda e caixa | F37-F43 | alto; domínio novo (ATAM/CBAM/ADR) | G 9 | 3 | ideia | — |
 | 6 | Pagamento de comissão | F31 F32 F34 F36 | médio: recibo, "pago", gorjeta, salário | M 4 | 5 | ideia | — |

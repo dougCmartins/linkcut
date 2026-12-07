@@ -1,0 +1,59 @@
+# 0006. Serviço exclusivo de barbeiro
+
+- **Status:** Decidido
+  <!-- Decidido → Em execução → Aplicado. Bloqueado: o executor parou por uma pergunta aberta (ver "Execução"). -->
+- **Data da decisão:** 2026-12-05
+- **Origem:** chat do arquiteto (resumo da conversa com o dono)
+- **Base:** nenhum (relacionadas: `docs/decisoes/0001-filiais-e-equipe.md`, `docs/decisoes/0002-filiais-e-equipe-telas.md`)
+
+<!--
+Seções 1 a 6: escreve o CHAT DO ARQUITETO. O executor não as altera.
+Seção 7: escreve o EXECUTOR (skill executar-decisoes). O arquiteto só lê.
+-->
+
+## 1. Contexto
+O módulo nasceu como "Preço e tempo por profissional" (mesmo serviço com preço e duração diferentes por barbeiro, como o concorrente F25/F26). O dono descartou isso, nas palavras dele: "Não existe corte onde cada barbeiro cobra um valor diferente, todos são iguais, valor que a dona define. Quando é corte especial aí vai estar escrito em um novo tipo 'Corte vip com Fulano' valor tanto."
+
+Exemplo dele: corte geral R$ 65; "Corte VIP com Rafael" R$ 80, que só o Rafael faz. Cliente em "qualquer um" + corte normal paga o preço padrão da barbearia. O preço do barbeiro aparece só no agendamento (no especial, é o preço do próprio serviço).
+
+O módulo vira "Serviço exclusivo de barbeiro": um serviço comum (nome, preço e duração definidos pela dona) que só os barbeiros associados fazem. A associação serviço × barbeiro já existe (`staff_services`); faltam a edição pela tela do serviço (F27), as travas do agendamento e o atalho no link da bio.
+
+## 2. Decisões do dono
+- Não existe preço nem duração por barbeiro dentro do mesmo serviço (F25 e F26 descartados). Nenhuma coluna nova em `staff_services`.
+- O serviço especial é um serviço próprio, com nome, preço e duração da dona (ex.: "Corte VIP com Rafael", R$ 80); só os barbeiros associados o fazem.
+- O cliente em "Qualquer um" com serviço normal paga o preço padrão da barbearia.
+- O serviço exclusivo é identificado na página pública pelo próprio nome; sem selo nem preço por barbeiro.
+- Verificável: com o VIP ligado só ao Rafael, a lista pública de barbeiros do VIP traz só o Rafael; pedido do VIP com outro barbeiro recebe 409 `STAFF_SERVICE_UNAVAILABLE`; barbeiro novo não entra no VIP; a tela do serviço mostra "Quem faz este serviço".
+
+## 3. Referências
+- **`barber-saas`:** não se aplica.
+- **Planos:** `docs/planos/preco-e-tempo-por-profissional/` (`02-spec.md` com os 34 ACs e as evidências `arquivo:linha`, `03-tarefas.md` com T1 a T5, `01-concorrencia.md`). Registro da decisão: `docs/planos/_registros/decisoes.md:15-19`.
+- **Figma, telas e prints:** nenhum. Telas: bloco "Quem faz este serviço" no card do serviço na aba Agenda (interruptores por barbeiro, botão "Salvar barbeiros"); seletor de barbeiro do modal de agendamento sem "Qualquer um" quando só um barbeiro faz o serviço.
+
+## 4. Como aplicar
+Passos em ordem. Detalhes, arquivos, "não tocar" e comandos em `docs/planos/preco-e-tempo-por-profissional/03-tarefas.md`.
+
+- [ ] **P1 — Regras do agendamento e da equipe (T1).** `RequestBooking` e `ShowAvailability` recusam barbeiro que não faz o serviço; `SeedStaffSchedule::forStaff` não liga barbeiro novo aos serviços exclusivos; `PUT team/staff/{id}/services` recusa lista vazia.
+  - **Aceite:** AC1 a AC9 com os testes `StaffAgendaTest`, `NewStaffServicesTest` e `StaffServicesTest`; `php artisan test` e `vendor/bin/pint --test` verdes.
+- [ ] **P2 — API da tela do serviço (T2).** `GET team/service-staff` e `PUT team/service-staff/{serviceId}` (só dona), com Actions em `Team` e orquestração em `Orchestrator/ServiceStaff`.
+  - **Aceite:** AC10 a AC18 com `ServiceStaffTest` e o caso novo do `QueryBudgetTest` (inclui isolamento entre unidades); `ArchitectureTest` verde.
+- [ ] **P3 — Tela do serviço (T3).** Bloco "Quem faz este serviço" em `ServiceRow` via `ServiceStaffPicker`, com estados vazio, carregando, erro e sucesso e textos em `pt-BR.ts`.
+  - **Aceite:** AC19 a AC26 com `ServiceStaffPicker.test.ts`; `npm run typecheck`, `npx vitest run` e `npm run build` verdes; conferência no navegador em 375 px e desktop.
+- [ ] **P4 — Link da bio (T4).** Serviço com um só barbeiro leva direto a ele (sem "Qualquer um"); com vários, "Qualquer um" sorteia só entre eles; nenhum preço por barbeiro.
+  - **Aceite:** AC27 a AC32 com `BookingModalStaff.test.ts`; casos existentes sem alteração.
+- [ ] **P5 — Fechamento (T5).** Suítes completas e smoke de ponta a ponta.
+  - **Aceite:** AC33 e AC34; `06-gates-tarefa-5.md` com os gates G1 a G10.
+
+## 5. Fora do escopo
+- Preço ou duração por barbeiro; custo ou comissão por barbeiro nesta frente.
+- Selo "só com Rafael" na lista pública de serviços (mexeria no cache `booking-options`).
+- Aviso ou migração de atendimentos já agendados quando um barbeiro sai de um serviço.
+- Criar o serviço já com a lista de barbeiros (hoje salva a Agenda e depois restringe).
+- Conferir na API da equipe que `service_ids` são da unidade (achado em `UpdateStaffServices.php:23-28`, a tratar à parte).
+- Mudar a regra "barbeiro sem ligação faz tudo" (`StaffServiceCoverage.php:34`); só se impede chegar a esse estado.
+
+## 6. Perguntas abertas
+- Nenhuma. Hipótese técnica registrada na spec (R3): a API passa a recusar barbeiro ativo sem nenhum serviço; quem quiser um barbeiro parado o desativa.
+
+## 7. Execução
+<!-- Preenchido pelo executor. Uma entrada por execução, a mais nova em cima. -->
