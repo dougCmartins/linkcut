@@ -1,0 +1,368 @@
+# Agenda: criar pelo painel, recorrente, encaixe e exceções — tarefas
+Spec: `docs/planos/agenda-recorrente-e-encaixe/02-spec.md` (aprovada, 2026-12-07). Decisão: `docs/decisoes/0011-agenda-criar-pelo-painel-serie-encaixe-excecoes.md` (rascunho em `04-decisao-rascunho.md`). Executor: `linkcut-implementador`. Gates: `.claude/skills/linkcut-orquestrador/references/gates.md`. Cada tarefa pára ao terminar e só segue após revisão (G10).
+
+Todos os caminhos são relativos a `/home/douglas/Documentos/Projeto/linkcut`. Siglas: `B/` = `backend/src/Domain/`, `F/` = `frontend/src/`. Código em inglês; texto de tela só em `F/i18n/pt-BR.ts` (G6). Os ACs são literais da spec (seção 4); o número do AC é o da spec.
+
+Comandos de pronto (sem Docker; com Docker use os alvos do `Makefile`):
+- Backend: `cd backend && vendor/bin/pint --test && php artisan test` (G1, G2). Para iterar: `php artisan test --filter=<Classe>`.
+- Frontend: `cd frontend && npm run typecheck && npx vitest run && VITE_API_URL=/api npm run build` (G3).
+- G4 só se a tarefa adicionar dependência (nenhuma prevista).
+- Em todas: G9 (`git status --short`, `git diff --stat`: só arquivos da tarefa), G10. Testes em AAA. Todo teste de leitura ou escrita por tenant/unidade inclui o caso "outro tenant/unidade não vê e não altera" (G6). Privacidade 0004: todo teste de barbeiro cobre "sem `see_unit_agenda` não enxerga o colega" quando houver leitura, e "não age no colega" quando houver escrita.
+
+## Ordem e dependências
+| # | Spec | Tarefa | Esforço | Depende de | Corte | Status |
+|---|---|---|---|---|---|---|
+| T1 | B1 | Migrations, Data e `CreateBookingRequest` estendidos, exceções novas | 0,75 d | nada | 1 | ⏳ |
+| T2 | B2 | `StaffSlotCheck` extraído + `GET schedule/free-times` | 1 d | T1, **0004 aplicada**, **0005 aplicada** | 1 | ⏳ |
+| T3 | B3 | `POST schedule/appointments` (cliente, status, avisos, push) | 1 d | T2 (0004 e 0005 por herança) | 1 | ⏳ |
+| T4 | B4 | Encaixe (`fit_in`) e flag nas listas | 0,5 d | T3 | 1 | ⏳ |
+| T5 | B5 | `GET schedule/clients` (busca no escopo da 0004) | 0,5 d | T1, **0004 aplicada** | 1 | ⏳ |
+| T6 | F1 | Front base: rota, api/store/model, i18n | 0,75 d | contrato de T2, T3, T4, T5 | 1 | ⏳ |
+| T7 | F2 | `AppointmentNewView` e entrada no painel | 1 d | T6, T3, T4, T5 | 1 | ⏳ |
+| T8 | F6a | G8 do corte 1 e rótulo "Encaixe" no cartão de hoje | 0,5 d | T7 | 1 | ⏳ |
+| T9 | B6 | `POST schedule/appointments/series` | 1 d | T3 (T4 para AC38) | 2 | ⏳ |
+| T10 | B7 | `POST schedule/series/{id}/cancel` | 0,75 d | T9, **0004 aplicada** | 2 | ⏳ |
+| T11 | F3 | Front da série | 1 d | T7, T9 (T10 só para o contrato de cancelar, se a tela mostrar) | 2 | ⏳ |
+| T12 | B8 | Exceção de jornada: backend (tabela, Actions, rotas) | 1 d | **0005 aplicada** (mesmo `ManageStaffSchedule`) | 3 | ⏳ |
+| T13 | B9 | `HoursForDate` ligado à disponibilidade, pedido público e painel | 1 d | T12, T2 | 3 | ⏳ |
+| T14 | F4 | Seção "Horário por período" | 0,75 d | T12 | 3 | ⏳ |
+| T15 | B10 | F60: `services_off_grid` e aviso | 0,5 d | nada | 3 | ⏳ |
+| T16 | F5 | Integração com a grade da 0007 | 0,75 d | **0007 T8, T9 e T10 aplicadas**, T10, T4 | 3 | ⏳ |
+| T17 | F6b | Acabamento, G8 completo, a11y | 0,5 d | todas as anteriores (T16 só se a 0007 existir) | 3 | ⏳ |
+
+Total cerca de 13,25 dias. Cortes: 1 (T1 a T8: 6 d), 2 (T9 a T11: 2,75 d), 3 (T12 a T17: 4,5 d). Cada corte funciona sozinho: ao fim do corte 1 a dona agenda e faz encaixe; ao fim do 2, repete e cancela série; ao fim do 3, exceção por período, aviso F60 e a grade.
+
+Regras duras de dependência (parar e avisar o orquestrador se a condição faltar; não improvisar):
+- **0004** (`docs/decisoes/0004-privacidade-da-agenda-do-barbeiro.md`, `docs/planos/privacidade-agenda-barbeiro/`): antes de T2, T3, T5 e T10. Se `ResolveAgendaScope`/`AgendaScopeData`/`AssertCanActOnBooking` não existirem no código, parar. T1 pode andar sem ela.
+- **0005** (`docs/planos/bloqueios-e-disponibilidade/`): antes de T2 (`available_weekdays` do serviço na checagem de horário, e a chave `manage_own_blocks`) e de T12 (mesmo arquivo `ManageStaffSchedule.php`). Se a pasta ou o código da 0005 não existir, só T1 e as telas puras de T6 andam.
+- **0007** (`docs/planos/agenda-em-grade/`): não bloqueia nada, exceto T16. Se a 0007 T2 (`ListStaffDayScheduleForStaff`) existir antes de T13, a T13 a troca para `HoursForDate`; se vier depois, quem a executar usa `HoursForDate` (R1 da spec). Este módulo não edita o plano da 0007. Se a 0007 T8 a T10 não estiverem aplicadas, T16 fica "aguardando 0007" e o módulo fecha sem ela (T17 sem os passos da grade).
+- 0008 e 0009: sem dependência. Reconferir os testes de AC14 e AC47 quando a 0009 for aplicada (R12).
+- Paralelo possível: T15 com qualquer outra; T6 com T3 depois do contrato; T12 com T9.
+
+---
+
+## T1. Migrations, Data e `CreateBookingRequest` estendidos
+Esforço 0,75 d. Dependência: nenhuma. Status ⏳.
+Objetivo: base de dados e de tipos para criar agendamento com status, encaixe, série e autor, sem mudar o link público.
+ACs literais (da spec; os testes de endpoint vêm nas T3, T4 e T9):
+- AC-T1a (técnico, deriva de R8): "Dado o pedido público, quando `RequestBooking` cria, então a linha nasce `pending`, `is_fit_in = false`, `series_id` e `created_by_user_id` nulos." Teste: `B/Schedule/Tests/Feature/CreateBookingRequestTest::test_default_is_pending_and_not_a_fit_in` e os testes atuais do público passam sem alteração.
+- AC-T1b (técnico): "Dado `NewBookingRequestData` com `client_id = null` e `status = confirmed`, então `CreateBookingRequest` grava `client_id` nulo e `status = confirmed`; `series_id`, `is_fit_in` e `created_by_user_id` são gravados quando informados." Teste: `CreateBookingRequestTest::test_accepts_status_fit_in_series_and_author`.
+- AC37 (base, parte de dados): "um encaixe ... o item traz `is_fit_in = true` (campo novo e aditivo em `BookingRequestData`) e agendamentos comuns trazem `false`." Aqui só o campo existe no Data (`is_fit_in = false`, `series_id = null` por padrão); a listagem é provada na T4. Teste: `B/Schedule/Tests/Feature/BookingRequestDataTest::test_new_fields_are_additive` (os campos antigos continuam com os mesmos valores).
+- AC-T1c (isolamento): "Dado `booking_series` de outra unidade, quando a unidade A lê, então não vê (TenantScope)." Teste: `B/Schedule/Tests/Feature/BookingSeriesTest::test_series_of_another_tenant_is_invisible`.
+Arquivos:
+- Criar `backend/database/migrations/2026_12_<dd>_<hhmmss>_create_booking_series_and_booking_request_flags.php` (`booking_series` e colunas `series_id`, `is_fit_in`, `created_by_user_id` em `booking_requests`, índices; definição na spec seção 5).
+- Criar `B/Schedule/Models/BookingSeries.php` (`BelongsToTenant`), e sua factory se o padrão do domínio tiver.
+- Editar `B/Schedule/Models/BookingRequest.php` (`fillable`, `casts`; linhas 17-37), `B/Schedule/Data/NewBookingRequestData.php`, `B/Schedule/Data/BookingRequestData.php`, `B/Schedule/Actions/CreateBookingRequest.php` (linhas 26-45).
+- Criar `B/Schedule/Exceptions/DateInThePastException.php`, `FitInNotAllowedException.php`, `SeriesNotFoundException.php` (códigos `DATE_IN_THE_PAST` 422, `FIT_IN_NOT_ALLOWED` 403, `SERIES_NOT_FOUND` 404; padrão de `BookingForbiddenException`).
+- Criar os testes acima em `B/Schedule/Tests/Feature/`.
+- Conferir (R5): os testes da 0004 AC12 e de listagem existentes usam subconjunto do corpo ou igualdade exata de `BookingRequestData`? Se igualdade exata, ajustar só esses testes e registrar `arquivo:linha` no relatório.
+- Conferir e registrar: a `lang` do envelope tem a mensagem dos três códigos novos (como as exceções existentes têm); criar as chaves se o padrão exigir.
+Não tocar: `B/Orchestrator/PublicBooking/**` (`RequestBooking` segue chamando com argumentos nomeados), controllers, rotas, frontend, qualquer arquivo da 0004/0005.
+Testes exigidos (PHPUnit, AAA): os acima; `ArchitectureTest` verde; testes atuais de `PublicBooking` verdes sem edição (regressão R8).
+Gates: G1, G2, G5, G6, G9, G10; G3 n.a. (sem front); G7 n.a. (sem endpoint); G8 n.a.
+Pronto: `cd backend && vendor/bin/pint --test && php artisan test`.
+
+## T2. `StaffSlotCheck` extraído + `GET schedule/free-times`
+Esforço 1 d. Dependência: T1, **0004 aplicada** e **0005 aplicada** (parar e avisar se faltarem). Status ⏳.
+Objetivo: uma única regra de "este horário é livre" para o público e o painel, e a consulta de horários do painel (sem janela, sem corte de "agora").
+ACs literais:
+- AC39: "Dado profissional, data e serviços, quando a dona chama `GET schedule/free-times`, então vem a lista de horários livres pela mesma regra do público (jornada do dia, intervalo, bloqueios, agendamentos, férias, `available_weekdays`) e `is_open`." Teste: `B/Orchestrator/CreateAppointment/Tests/Feature/PanelFreeTimesTest::test_returns_the_free_times_of_the_day`.
+- AC40: "Dado data futura dentro da janela do público e a mesma regra, quando se compara com `GET public/{slug}/availability` do mesmo profissional, então os horários coincidem (a única diferença é janela e "agora")." Teste: `PanelFreeTimesTest::test_matches_the_public_availability`.
+- AC41: "Dado dia fechado, quando consultado, então `times = []` e `is_open = false`." Teste: `PanelFreeTimesTest::test_closed_day_has_no_times`.
+- AC42: "Dado barbeiro consultando outro profissional, então 403 `BOOKING_FORBIDDEN`; profissional de outra unidade, 404." Teste: `PanelFreeTimesTest::test_scope_and_tenant`.
+- AC43: "Dado a chamada com 1 e com 5 profissionais na unidade, quando contadas as consultas, então o número é igual (a rota lê um profissional por vez; o orçamento é por chamada)." Teste: `backend/tests/Feature/QueryBudgetTest.php::test_panel_free_times_query_count_is_constant`.
+- AC6 (base, horário de hoje): "Dado hoje com hora já iniciada (D7 = B), quando se cria um horário livre dentro da jornada, então é criado." Aqui: a lista de hoje inclui horários já iniciados dentro da jornada. Teste: `PanelFreeTimesTest::test_started_times_of_today_are_listed` (a criação é provada na T3).
+- AC7 (base): a lista não aplica `booking_window_days`. Teste: `PanelFreeTimesTest::test_ignores_the_public_booking_window`.
+- AC15 (parte): "Dado sem login, quando chama a rota nova, então 401." Teste: `PanelFreeTimesTest::test_requires_authentication`.
+- Regressão (AC-T2a): "Dado a extração, então todos os testes atuais de disponibilidade e de pedido público passam sem alteração." Rodar `php artisan test --filter=PublicBooking` antes e depois da extração e anotar as duas saídas.
+Arquivos:
+- Criar `B/Orchestrator/PublicBooking/Support/StaffSlotCheck.php` (regra hoje privada em `RequestBooking::candidate`, `RequestBooking.php:152-198`) e fazer `RequestBooking` usá-la sem mudar o comportamento.
+- Criar `B/Orchestrator/CreateAppointment/Actions/ListPanelFreeTimes.php`, `Data/PanelFreeTimesQueryData.php`, `Data/PanelFreeTimesData.php`, `Controllers/CreateAppointmentController.php` (fino), `Routes/api.php` (`GET schedule/free-times`, `auth:api` + `tenant`); conferir como os `Routes/api.php` do Orchestrator são carregados (`B/Orchestrator/CompleteAppointment/Routes/api.php:8` é o molde) e se a pasta nova entra sem registrar.
+- Autorização: dona qualquer profissional; barbeiro só o próprio (critério de `B/Orchestrator/CompleteAppointment/Actions/CompleteAppointment.php:87-101` + tenant do `StaffData`; falha fechada sem registro de equipe).
+- Editar `backend/tests/Feature/QueryBudgetTest.php` (um caso novo).
+- Criar os testes em `B/Orchestrator/CreateAppointment/Tests/Feature/` e, se a fixture de barbeiro com usuário da 0004 (`ScheduleFixtures::barberStaff`) existir, usá-la.
+Não tocar: `ShowAvailability.php` (T13), `HoursForDate`/exceções (T12 e T13), `CreateBookingRequest` além do que a T1 fez, frontend, arquivos da 0004/0005.
+Testes exigidos (PHPUnit, AAA): os acima; isolamento por tenant (AC42); privacidade 0004 (barbeiro não consulta colega); `ArchitectureTest` e `QueryBudgetTest` verdes.
+Gates: G1, G2, G5, G6, G7, G9, G10. G7: endpoint novo no `QueryBudgetTest` (AC43) e, como a rota pública `RequestBooking` foi tocada pela extração, k6 `loadtest/public.js` contra `docs/performance.md` (p95 21 ms página, 15 ms horários); stack fora = tarefa fecha "com ressalva" e registra o comando. G3 n.a.; G8 n.a.
+Pronto: `cd backend && vendor/bin/pint --test && php artisan test`.
+
+## T3. `POST schedule/appointments`
+Esforço 1 d. Dependência: T2 (e, por herança, 0004 e 0005). Status ⏳.
+Objetivo: a dona (e o barbeiro, na própria agenda) cria agendamento `confirmed` com cliente, com os avisos de F124 e D5. Sem encaixe (T4).
+ACs literais:
+- AC1: "Dado a dona e um profissional ativo com horário livre dentro da jornada, quando ela chama `POST schedule/appointments` com serviços, data, hora e cliente, então 201 com `BookingRequestData` em `status = confirmed`, `staff_id`, duração e `ends_at` calculados pelo catálogo, `tenant_id` da unidade e `created_by_user_id` dela." Teste: `B/Orchestrator/CreateAppointment/Tests/Feature/CreateAppointmentByStaffTest::test_owner_creates_a_confirmed_appointment`.
+- AC2: "Dado um horário que já tem agendamento bloqueante (pendente, confirmado ou concluído) do mesmo profissional, quando se tenta criar sem encaixe, então erro `SLOT_UNAVAILABLE` e nada é gravado." Teste: `::test_overlapping_booking_is_refused`.
+- AC3: "Dado horário fora da jornada, dia fechado, dentro do intervalo (break), dentro de um bloqueio ou em dia não permitido do serviço (`available_weekdays`, 0005), quando se tenta criar sem encaixe, então `SLOT_UNAVAILABLE`." Teste: `::test_outside_availability_is_refused` (provider com os cinco casos).
+- AC4: "Dado férias da barbearia ativas na data, quando se tenta criar (com ou sem encaixe, D10 = A), então `SLOT_UNAVAILABLE`." Teste: `::test_vacation_blocks_creation` (a parte com encaixe é provada na T4).
+- AC5: "Dado uma data anterior a hoje na hora da unidade (`TenantClock`), quando se cria, então 422 `DATE_IN_THE_PAST` e nada é gravado." Teste: `::test_past_date_is_refused`.
+- AC6: "Dado hoje com hora já iniciada (D7 = B), quando se cria um horário livre dentro da jornada, então é criado." Teste: `::test_started_time_of_today_is_allowed`.
+- AC7: "Dado `booking_window_days = 7` e data a 60 dias, quando a dona cria, então é criado (a janela é do link público, `RequestBooking.php:161`)." Teste: `::test_panel_ignores_the_public_booking_window`.
+- AC8: "Dado um barbeiro com registro de equipe na unidade (D1 = B), quando cria para o próprio `staff_id`, então 201." Teste: `::test_barber_creates_on_own_agenda`.
+- AC9: "Dado um barbeiro, quando cria para o `staff_id` de um colega da unidade, então 403 `BOOKING_FORBIDDEN` ... e nada é gravado." Teste: `::test_barber_cannot_create_for_a_colleague`.
+- AC10: "Dado um barbeiro sem registro de equipe na unidade atual, ou com registro de outra unidade, quando cria, então 403 `BOOKING_FORBIDDEN` (falha fechada)." Teste: `::test_barber_without_staff_in_the_unit_is_refused`.
+- AC11: "Dado `staff_id` ou `service_ids` de outra unidade/barbearia, quando se cria, então 404 (`StaffNotFoundException` / serviço não encontrado) e nada é gravado." Teste: `::test_never_uses_staff_or_service_of_another_tenant`.
+- AC12: "Dado dois serviços escolhidos, quando se cria, então a duração e o preço somam e `service_ids`/`service_name` seguem o padrão do público." Teste: `::test_multiple_services_add_up`.
+- AC13: "Dado dois pedidos para o mesmo horário e profissional, quando o segundo roda depois do primeiro, então recebe `SLOT_UNAVAILABLE`." Teste: `::test_second_request_for_the_same_slot_is_refused`.
+- AC14: "Dado profissional emprestado cujo empréstimo termina antes da data, quando se cria para depois do fim, então 404 (`FindStaffById` com `bookableOn`)." Teste: `::test_loaned_staff_is_not_bookable_after_the_loan_ends`.
+- AC15: "Dado sem login, quando chama qualquer rota nova, então 401." Teste: `::test_routes_require_authentication` (provider; as rotas das T2, T3, T4, T5 e T9 entram no provider quando existirem).
+- AC16: "Dado o horário criado, quando a disponibilidade pública é consultada, então esse horário não é mais oferecido." Teste: `::test_created_booking_blocks_the_public_availability`.
+- AC17: "Dado nome, WhatsApp válido e e-mail novo, quando a dona cria, então nasce um `Client` global sem senha e a linha guarda `client_id`, `client_email`, `client_name`, `client_whatsapp` (dígitos)." Teste: `::test_new_email_creates_a_global_client_without_password`.
+- AC18: "Dado e-mail de um cliente que já existe (de outra barbearia), quando a dona cria com nome e WhatsApp diferentes, então o `Client` não é alterado, a linha guarda o nome digitado e a resposta não traz nenhum dado da conta do cliente além do que foi enviado." Teste: `::test_existing_global_client_is_linked_not_changed`.
+- AC19: "Dado nome e WhatsApp sem e-mail (D2 = B), quando a dona cria, então 201 com `client_id = null` e `client_email = ''`, e nenhum e-mail é enviado." Teste: `::test_client_without_email_is_allowed_and_gets_no_email`.
+- AC20: "Dado nome com menos de 2 caracteres, WhatsApp inválido (`WhatsappNumberRule`) ou e-mail inválido, quando se cria, então 422 com o erro no campo e nada é gravado." Teste: `::test_validates_client_fields` (provider).
+- AC26: "Dado a dona criando para um barbeiro com usuário, quando a criação conclui, então o push vai ao `user_id` do barbeiro e não à dona (autor)." Teste: `::test_owner_author_is_not_notified_but_the_barber_is`.
+- AC27: "Dado um barbeiro criando na própria agenda, quando conclui, então o push vai à dona da organização e não ao próprio barbeiro." Teste: `::test_barber_author_is_not_notified_but_the_owner_is`.
+- AC28: "Dado um profissional sem `user_id` (barbeiro individual = dona), quando a dona cria, então nenhum push sai e não há erro." Teste: `::test_no_push_when_the_only_recipient_is_the_author`.
+- AC29: "Dado o push, quando montado, então vai só para os `user_ids` calculados, com cliente, serviço, data e hora, e `url = /painel` (nunca para todos os aparelhos da unidade)." Teste: `::test_push_targets_only_the_computed_users`.
+- AC30: "Dado cliente com e-mail e agendamento avulso, quando criado, então recebe o e-mail "confirmado" (`BookingEmailKind::Accepted`); sem e-mail, nada." Teste: `::test_single_booking_sends_the_accepted_email_when_the_client_has_one`.
+- AC30b: "Dado cliente global com `emails_opted_out_at` preenchido, quando a dona o agenda por esse e-mail, então o agendamento é criado e nenhum e-mail nem push ao cliente sai." Teste: `::test_opted_out_client_gets_no_email`.
+- AC31: "Dado um agendamento criado pelo painel com e-mail, quando chega a janela de lembrete, então entra em `ListRemindableBookings`." Teste: `::test_created_booking_is_reminded`.
+Arquivos:
+- Criar `B/Orchestrator/CreateAppointment/Actions/CreateAppointmentByStaff.php`, `Actions/NotifyStaffOfPanelBooking.php`, `Data/CreateAppointmentData.php` (campos e validação da spec seção 5); estender `Controllers/CreateAppointmentController.php` e `Routes/api.php` (`POST schedule/appointments`, 201).
+- Usar sem editar: `FindStaffById` (com `bookableOn`), `AvailableTimes::services`, `FindOrCreateClient` (só com e-mail), `CreateBookingRequest`, `StaffSlotCheck` (T2), `TenantClock`, `NotifyUsers`, `BookingEmails`, `ListOptedOutClients` (`B/Client/Actions/ListOptedOutClients.php:16`, chamada pelo Orchestrator).
+- Criar as chaves de push em `backend/lang/pt_BR/` (arquivo: conferir; a chave atual é `notification.new_booking.*`, `RequestBooking.php:216-217`).
+- Criar `B/Orchestrator/CreateAppointment/Tests/Feature/CreateAppointmentByStaffTest.php`.
+- Conferir e registrar: (a) R9, se a 0006 já mudou a regra de serviço por barbeiro e usar a mesma; (b) se `Notification` enfileira internamente (o log `notification_booking_email_queued` sugere); (c) a consulta de destinatários do push (`RequestBooking.php:202-205`): extrair ou duplicar em 6 linhas.
+Não tocar: `RequestBooking.php` além do que a T2 fez, `NotifyTenant.php` (não usar), `ShowAvailability.php`, `FindOrCreateClient.php`, `BookingEmails.php` (o descadastro é checado no chamador novo, sem mudar o fluxo público), frontend, arquivos da 0004/0005.
+Testes exigidos (PHPUnit, AAA): os acima; isolamento por tenant (AC11, AC18); privacidade 0004 (AC9, AC10, barbeiro sem `see_unit_agenda`); concorrência (AC13, nenhum caminho que fure `SLOT_UNAVAILABLE`); `ArchitectureTest` verde.
+Gates: G1, G2, G5, G6, G9, G10; G7 n.a. (rota de escrita, sem lista nova; o k6 do público já foi rodado na T2); G3 n.a.; G8 n.a.
+Pronto: `cd backend && vendor/bin/pint --test && php artisan test`.
+
+## T4. Encaixe (`fit_in`) e flag nas listas
+Esforço 0,5 d. Dependência: T3. Status ⏳.
+Objetivo: só a dona agenda por cima de choque, intervalo, bloqueio e fora da jornada; férias continuam recusando (D10 = A).
+ACs literais:
+- AC32: "Dado a dona e um horário que já tem agendamento do mesmo profissional, quando cria com `fit_in = true`, então 201, `is_fit_in = true`, `status = confirmed`, e o agendamento original não muda." Teste: `B/Orchestrator/CreateAppointment/Tests/Feature/FitInAppointmentTest::test_owner_fits_in_over_an_existing_booking`.
+- AC33: "Dado horário fora da jornada, dia fechado, intervalo, bloqueio ou dia não permitido do serviço, quando a dona cria com `fit_in = true`, então é criado." Teste: `::test_fit_in_ignores_hours_breaks_and_blocks` (provider).
+- AC34: "Dado um barbeiro (D6 = A), quando cria com `fit_in = true`, então 403 `FIT_IN_NOT_ALLOWED` e nada é gravado." Teste: `::test_barber_cannot_fit_in`.
+- AC35: "Dado `fit_in = true`, quando a data é passada, o profissional é de outra unidade, ou há férias (D10 = A), então recusa como em AC4, AC5, AC11." Teste: `::test_fit_in_keeps_the_hard_limits`.
+- AC36: "Dado um encaixe criado, quando a disponibilidade pública é consultada, então o horário do encaixe não é oferecido (reserva o horário)." Teste: `::test_fit_in_holds_the_time_for_the_public_page`.
+- AC37: "Dado um encaixe, quando `GET schedule/requests` ou `GET schedule/today` lista, então o item traz `is_fit_in = true` (campo novo e aditivo em `BookingRequestData`) e agendamentos comuns trazem `false`." Teste: `::test_listings_expose_the_fit_in_flag`.
+- AC4 (parte com encaixe): "Dado férias da barbearia ativas na data, quando se tenta criar com encaixe, então `SLOT_UNAVAILABLE`." Teste: `::test_fit_in_is_refused_during_vacation`.
+Arquivos:
+- Editar `B/Orchestrator/CreateAppointment/Actions/CreateAppointmentByStaff.php` (ramo `fit_in`: pula `StaffSlotCheck` de jornada, intervalo, bloqueio, choque e `available_weekdays`; mantém data passada, tenant, empréstimo e férias; exige dona antes de qualquer consulta), `Data/CreateAppointmentData.php` (`fit_in` já previsto).
+- Conferir e registrar se `GET schedule/requests` e `GET schedule/today` constroem `BookingRequestData` por um mapper comum (se sim, só ele muda; se há mais de um ponto, listar).
+- Criar `FitInAppointmentTest.php`.
+Não tocar: `StaffSlotCheck` (só chamar ou não chamar), listas além do campo, frontend, `RequestBooking.php`.
+Testes exigidos (PHPUnit, AAA): os acima; isolamento (AC35: staff de outra unidade); privacidade 0004 (barbeiro recusado sem gravar nada); o agendamento original não muda (AC32).
+Gates: G1, G2, G5, G6, G9, G10; G7 n.a.; G3 n.a.; G8 n.a.
+Pronto: `cd backend && vendor/bin/pint --test && php artisan test`.
+
+## T5. `GET schedule/clients`
+Esforço 0,5 d. Dependência: T1, **0004 aplicada** (`ResolveAgendaScope`, `AgendaScopeData`; parar e avisar se faltarem). Status ⏳.
+Objetivo: achar cliente anterior da unidade por nome ou WhatsApp, sem vazar dado de outra unidade nem do colega.
+ACs literais:
+- AC21: "Dado a busca `GET schedule/clients?q=` com 2 ou mais caracteres, quando há clientes anteriores da unidade, então retorna até 10 clientes distintos (por WhatsApp) com nome, WhatsApp e e-mail, achados por nome ou WhatsApp. Com menos de 2 caracteres, 422." Teste: `B/Orchestrator/CreateAppointment/Tests/Feature/SearchBookingClientsTest::test_finds_previous_clients_by_name_or_phone`.
+- AC22: "Dado o barbeiro sem `see_unit_agenda`, quando busca, então só aparecem clientes de agendamentos dele; com `see_unit_agenda` (0004), os da unidade; a dona, os da unidade." Teste: `::test_search_follows_the_agenda_scope`.
+- AC23: "Dado clientes de outra unidade/barbearia e contas na tabela global sem agendamento na unidade, quando busca, então nada disso aparece." Teste: `::test_never_returns_other_tenants_or_unbooked_global_clients`.
+- AC24: "Dado `q` com `%` ou `_`, quando busca, então tratados como texto literal." Teste: `::test_wildcards_are_escaped`.
+- AC25: "Dado a resposta da busca, quando serializada, então não contém preço, observação do cliente nem `client_id`." Teste: `::test_suggestion_has_no_money_or_notes`.
+- AC15 (parte): "Dado sem login, então 401." Teste: `::test_requires_authentication`.
+Arquivos:
+- Criar `B/Schedule/Actions/SearchBookingClients.php` (recebe `AgendaScopeData`, filtra `booking_requests` do tenant, `GROUP BY`/distinct por WhatsApp, limite 10, escape de `%` `_`), `B/Schedule/Data/ClientSuggestionData.php`, `B/Orchestrator/CreateAppointment/Actions/SearchBookingClients.php` (resolve o escopo e chama a do domínio), `Data/ClientSearchQueryData.php` (`q` `Min(2)`), rota em `Routes/api.php` e método no controller.
+- Editar `backend/tests/Feature/QueryBudgetTest.php` (a busca entra no orçamento ou justificar no relatório por que é uma consulta só).
+- Criar `SearchBookingClientsTest.php`.
+Não tocar: tabela global `clients` (nunca lida pela busca), `FindOrCreateClient`, `ResolveAgendaScope` (só usar), frontend.
+Testes exigidos (PHPUnit, AAA): os acima; isolamento por tenant (AC23); privacidade 0004 (AC22, AC25).
+Gates: G1, G2, G5, G6, G7, G9, G10. G7: lista nova no `QueryBudgetTest` (ou justificativa registrada; R11: `LIKE` sem índice, volume pequeno, não medido); G3 n.a.; G8 n.a.
+Pronto: `cd backend && vendor/bin/pint --test && php artisan test`.
+
+## T6. Front base: rota, api/store/model, i18n
+Esforço 0,75 d. Dependência: contrato das T2, T3, T4 e T5 (os Data/rotas existem). Status ⏳.
+Objetivo: camada de dados e textos da tela nova, sem a tela.
+ACs literais:
+- AC78 (parte da api): "Dado a dona e os campos preenchidos, quando toca "Agendar", então envia `POST schedule/appointments` com o corpo exato (`staff_id`, `service_ids`, `date`, `time`, `client_name`, `client_whatsapp`, `client_email`, `fit_in`) e mostra o resultado; o horário vem de `GET schedule/free-times`." Teste aqui: `F/Domain/Schedule/__tests__/appointmentNew.api.test.ts` (corpo exato em snake_case, conversão de volta para camelCase, `GET free-times` e `GET clients`).
+- AC86: "Dado qualquer texto novo, então vem de `F/i18n/pt-BR.ts` (grupos `appointmentNew.*`, `appointmentSeries.*`, `staffHours.overrides.*`; erros novos em `errors.api.*`); `npm run typecheck`, `npx vitest run`, `npm run build` passam." Nesta tarefa: grupos `appointmentNew.*` e as chaves `errors.api.*` de `DATE_IN_THE_PAST`, `FIT_IN_NOT_ALLOWED`, `SERIES_NOT_FOUND`, `HOUR_OVERRIDE_OVERLAP` (os de série e de exceção entram junto, para não tocar o arquivo de novo).
+- AC-T6a (técnico): "Dado a rota `/painel/agenda/novo` (`name: 'appointment-new'`, `requiresAuth`), quando o router é montado, então ela existe para os dois papéis." Teste: `F/__tests__/router.test.ts` (estender se existir; conferir o nome do arquivo) ou teste de rota no `appointmentNew.store.test.ts`.
+Arquivos:
+- Criar `F/Domain/Schedule/appointmentNew.api.ts`, `appointmentNew.store.ts`, `appointmentNew.model.ts` e `F/Domain/Schedule/__tests__/appointmentNew.api.test.ts`, `appointmentNew.store.test.ts` (padrão de `booking.api.ts`/`booking.store.ts` e `fakeScheduleApi.ts`).
+- Editar `F/router.ts` (rota nova; molde das linhas 50-55; a view é um stub até a T7 ou lazy import de arquivo criado na T7: preferir stub mínimo) e `F/i18n/pt-BR.ts`.
+Não tocar: `booking.api.ts`/`booking.store.ts` do link público, componentes do DS, backend.
+Testes exigidos (Vitest, AAA): os acima; o store mantém os dados quando a API erra (base do AC82).
+Gates: G3, G5, G6 (grep de string solta), G9, G10; G1 n.a.; G2 n.a.; G7 n.a.; G8 n.a. (sem tela).
+Pronto: `cd frontend && npm run typecheck && npx vitest run src/Domain/Schedule && VITE_API_URL=/api npm run build`.
+
+## T7. `AppointmentNewView` e entrada no painel
+Esforço 1 d. Dependência: T6, T3, T4, T5. Status ⏳.
+Objetivo: a tela de agendar (avulso e encaixe) no celular.
+ACs literais:
+- AC77: "Dado a rota `/painel/agenda/novo` (`name: 'appointment-new'`, `requiresAuth`, os dois papéis), quando o barbeiro abre, então o profissional vem fixo no próprio e não há opção de encaixe; a dona escolhe o profissional." Teste: `F/Domain/Schedule/__tests__/AppointmentNewView.test.ts`.
+- AC78: "Dado a dona e os campos preenchidos, quando toca "Agendar", então envia `POST schedule/appointments` com o corpo exato (...) e mostra o resultado; o horário vem de `GET schedule/free-times`." Teste: `AppointmentNewView.test.ts`.
+- AC79: "Dado a opção "Encaixe" ligada (só dona), quando ativada, então o seletor de horas livres dá lugar a um campo de hora livre (`TextField type="time"`), aparece o aviso "ignora choque e jornada" e o corpo leva `fit_in: true`." Teste: `AppointmentNewView.test.ts`.
+- AC80: "Dado a busca de cliente, quando digita 2 ou mais caracteres, então chama `GET schedule/clients?q=` (com atraso) e, ao escolher, preenche nome, WhatsApp e e-mail; digitar à mão continua possível; o e-mail mostra que é opcional e o que muda sem ele (D2 = B)." Teste: `AppointmentNewView.test.ts`.
+- AC82: "Dado erro da API (por exemplo `SLOT_UNAVAILABLE`), então a tela continua com os dados, mostra a mensagem `t('errors.api.' + messageKey)` com `role="alert"` e nada é perdido." Teste: `AppointmentNewView.test.ts`.
+- AC83: "Dado o agendamento criado, quando o cliente tem WhatsApp, então aparece "Avisar no WhatsApp" com `buildWhatsappUrl` e o primeiro nome, dia e hora." Teste: `AppointmentNewView.test.ts` e teste da função de mensagem (`F/Domain/Schedule/__tests__/appointmentMessage.test.ts`).
+- AC87 (parte): "Dado a tela nova em 375 px, então campos com rótulo, alvos de toque com 44 px, foco visível, erros com `role="alert"`." Teste: papéis e rótulos em `AppointmentNewView.test.ts`; 375 px real no G8.
+- AC-T7a (entrada): "Dado a dona ou o barbeiro no painel, então há o botão "Novo agendamento" que leva a `/painel/agenda/novo`." Teste: `F/Dashboard/__tests__/DashboardView.test.ts` (estender ou criar; conferir).
+Arquivos:
+- Criar `F/Domain/Schedule/AppointmentNewView.vue` e, se ficar grande, subcomponentes na mesma pasta (`ClientFields.vue`); mensagem de WhatsApp em `appointmentMessage.ts`.
+- Editar `F/Dashboard/DashboardView.vue` (botão; combinar com o link da grade da 0007 T8 se já existir) e `F/i18n/pt-BR.ts` se faltar chave.
+- Reusar sem alterar contrato: `TimeSlotPicker`, `DayPicker`, `ServiceCard`, `BaseButton`, `TextField`, `ToggleSwitch`, `SettingsCard`. `StaffPicker`: conferir se a opção "qualquer" (`ANY_KEY`, `StaffPicker.vue:14`) pode ser ocultada; se não, usar `ChoiceChips` para o profissional. Qualquer necessidade de mudar contrato de componente do DS: PARAR e levar ao `linkcut-evoluir-design-system`.
+Não tocar: componentes do DS, `BookingModal.vue` do link público, backend, `core.css`.
+Testes exigidos (Vitest, AAA): os acima.
+Gates: G3, G5, G6, G8, G9, G10; G1 n.a.; G2 n.a.; G7 n.a. (sem rota de servidor nova). G8: celular (375 px) e desktop, logins do `make seed` (`dona@cortefino.app`, `barbeiro@cortefino.app`): agendar avulso, erro `SLOT_UNAVAILABLE` mantendo os dados, encaixe só para a dona, barbeiro com profissional fixo; anotar o que viu.
+Pronto: `cd frontend && npm run typecheck && npx vitest run && VITE_API_URL=/api npm run build`.
+
+## T8. G8 do corte 1 e rótulo "Encaixe" no cartão de hoje
+Esforço 0,5 d. Dependência: T7. Status ⏳.
+ACs literais:
+- AC84: "Dado `isFitIn = true`, quando o cartão da agenda de hoje é renderizado, então mostra o rótulo "Encaixe" (texto, não só cor)." Teste: `F/Dashboard/__tests__/TodayAgendaCard.test.ts` (existe; estender).
+- AC-T8a (técnico): "Dado o modelo de agendamento do front, então `isFitIn` e `seriesId` chegam do campo `is_fit_in`/`series_id`." Teste: teste do mapeamento na camada api/model que alimenta o cartão (`F/Dashboard` ou `F/Domain/Schedule`; conferir onde o mapeamento vive).
+- G8 do corte 1 completo (todas as telas do corte, os dois papéis, 375 px e desktop), com o resultado por passo.
+Arquivos: editar `F/Dashboard/TodayAgendaCard.vue`, o model/api que mapeia `BookingRequestData` no front, `F/i18n/pt-BR.ts` (chave do rótulo).
+Não tocar: backend, `AppointmentNewView.vue` (salvo bug do G8: corrigir como correção da T7, não aqui), componentes do DS.
+Testes exigidos (Vitest, AAA): os acima.
+Gates: G3, G5, G6, G8, G9, G10; G1, G2, G7 n.a. (sem PHP). Fecha o corte 1; abrir a revisão do dono (corte entregável).
+Pronto: `cd frontend && npm run typecheck && npx vitest run && VITE_API_URL=/api npm run build`.
+
+## T9. `POST schedule/appointments/series`
+Esforço 1 d. Dependência: T3 (T4 para AC38). Status ⏳.
+Objetivo: série semanal ou quinzenal, atômica, que pula e relata ocorrências ocupadas (D4 = B).
+ACs literais:
+- AC44: "Dado a dona, uma data de início e `periodicity = weekly`, `occurrences = 4`, quando cria a série, então 201 com 4 agendamentos `confirmed` nos dias D, D+7, D+14, D+21, mesmo profissional, serviços e hora, todos com o mesmo `series_id`, e uma linha em `booking_series`." Teste: `B/Orchestrator/AppointmentSeries/Tests/Feature/CreateAppointmentSeriesTest::test_weekly_series_creates_every_occurrence`.
+- AC45: "Dado `periodicity = biweekly`, então as datas somam 14 dias." Teste: `::test_biweekly_series`.
+- AC46: "Dado `occurrences` menor que 2 ou maior que 12 (D3 = A), ou periodicidade fora de `weekly|biweekly`, então 422 e nada é gravado." Teste: `::test_validates_occurrences_and_periodicity` (provider).
+- AC47: "Dado que uma ocorrência bate em choque, bloqueio, dia fechado, férias ou fim de empréstimo (D4 = B), quando cria, então as demais são criadas e a resposta lista `skipped` com `date` e `code` (`SLOT_UNAVAILABLE` ou `STAFF_NOT_BOOKABLE`) por ocorrência." Teste: `::test_conflicting_occurrences_are_skipped_and_reported`.
+- AC48: "Dado que todas as ocorrências falham, quando cria, então erro `SLOT_UNAVAILABLE`, nenhuma linha de agendamento e nenhuma linha de `booking_series`." Teste: `::test_series_where_everything_fails_creates_nothing`.
+- AC49: "Dado ocorrências além de `booking_window_days`, quando cria, então são criadas (como AC7)." Teste: `::test_series_goes_beyond_the_public_window`.
+- AC50: "Dado barbeiro, quando cria série para si, então 201; para colega, 403 `BOOKING_FORBIDDEN`." Teste: `::test_barber_series_only_on_own_agenda`.
+- AC51: "Dado a série criada, quando as notificações são contadas, então sai um único push resumo (barbeiro e dona, menos o autor) e nenhum e-mail por ocorrência (D5 = A)." Teste: `::test_series_sends_one_summary_push_and_no_emails`.
+- AC52: "Dado uma ocorrência da série, quando é concluída, cancelada ou reatribuída pelos fluxos existentes, então funciona como um agendamento comum." Teste: `::test_series_occurrence_behaves_like_a_normal_booking`.
+- AC53: "Dado a criação da série, quando as ocorrências são checadas, então a checagem de choque e a escrita rodam numa transação com o lock da unidade; uma exceção no meio desfaz todas." Teste: `::test_series_is_atomic` (falha forçada na 3ª inserção).
+- AC38: "Dado `fit_in` com `series` no mesmo pedido, quando enviado, então 422 (encaixe de série fora do MVP)." Teste: `::test_fit_in_series_is_refused`.
+- AC15 (parte): rota nova sem login: 401. Teste: `::test_requires_authentication`.
+- AC-T9a (isolamento, G6): "Dado `staff_id` ou `service_ids` de outra unidade, quando cria a série, então 404 e nada é gravado." Teste: `::test_series_never_uses_staff_or_service_of_another_tenant`.
+Arquivos:
+- Criar `B/Orchestrator/AppointmentSeries/Actions/CreateAppointmentSeries.php`, `Data/CreateSeriesData.php`, `Data/SeriesResultData.php`, `Data/SkippedOccurrenceData.php`, `Controllers/AppointmentSeriesController.php`, `Routes/api.php` (`POST schedule/appointments/series`, 201), testes em `B/Orchestrator/AppointmentSeries/Tests/Feature/`.
+- Criar `B/Schedule/Actions/ListSeriesBookings.php` se a T10 precisar (senão, na T10).
+- Reusar: `StaffSlotCheck`, `CreateBookingRequest`, `FindStaffById`, `NotifyStaffOfPanelBooking` (resumo da série: parametrizar o texto sem duplicar a Action), `Log::info('schedule_series_created', ...)` (sem dados pessoais).
+- Medir (R7): registrar no relatório o tempo e o número de consultas da série de 12 ocorrências dentro do lock.
+Não tocar: `CreateAppointmentByStaff` (reuso por composição, não por edição, salvo extração mínima registrada), `RequestBooking.php`, frontend.
+Testes exigidos (PHPUnit, AAA): os acima; `ArchitectureTest` e `QueryBudgetTest` verdes (justificar no relatório se uma escrita de 12 linhas não entra no budget).
+Gates: G1, G2, G5, G6, G9, G10; G7 n.a. (escrita; sem lista nova; medição do lock registrada); G3 n.a.; G8 n.a.
+Pronto: `cd backend && vendor/bin/pint --test && php artisan test`.
+
+## T10. `POST schedule/series/{id}/cancel`
+Esforço 0,75 d. Dependência: T9, **0004 aplicada** (`AssertCanActOnBooking`/critério de dono da agenda; parar e avisar se faltar). Status ⏳.
+ACs literais:
+- AC54: "Dado uma série com ocorrências pendentes, confirmadas, concluídas e já canceladas, quando a dona chama `POST schedule/series/{id}/cancel` sem datas, então as pendentes e confirmadas de hoje em diante viram `cancelled`, as demais não mudam, e a resposta traz `cancelled` e `kept`." Teste: `B/Orchestrator/AppointmentSeries/Tests/Feature/CancelAppointmentSeriesTest::test_cancels_the_pending_and_confirmed_from_today`.
+- AC55: "Dado `from_date` e `to_date`, quando cancela, então só as ocorrências nesse intervalo (inclusive) mudam." Teste: `::test_partial_cancel_by_date_range`.
+- AC56: "Dado `to_date` anterior a `from_date` ou data inválida, então 422 e nada muda." Teste: `::test_validates_the_range`.
+- AC57: "Dado `from_date` no passado, quando cancela, então cancela as pendentes e confirmadas desse trecho." Teste: `::test_past_range_is_allowed`.
+- AC58: "Dado um barbeiro, quando cancela série própria, então ok; série de colega, 403 `BOOKING_FORBIDDEN` e nada muda; a dona cancela qualquer série da unidade." Teste: `::test_barber_cancels_only_own_series`.
+- AC59: "Dado série de outra unidade ou inexistente, então 404 `SERIES_NOT_FOUND`." Teste: `::test_series_of_another_tenant_is_not_found`.
+- AC60: "Dado o cancelamento, quando concluído, então nenhum e-mail sai e os horários voltam à disponibilidade pública." Teste: `::test_cancel_sends_no_email_and_frees_the_times`.
+- AC61: "Dado a mesma chamada repetida, então 200 com `cancelled = 0`." Teste: `::test_cancel_is_idempotent`.
+- AC62: "Dado ocorrências concluídas (receita e comissão já gravadas), quando a série é cancelada, então elas e seus lançamentos de `Finance` ficam intactos." Teste: `::test_completed_occurrences_and_revenue_are_untouched`.
+- AC15 (parte): sem login, 401. Teste: `::test_requires_authentication`.
+Arquivos:
+- Criar `B/Orchestrator/AppointmentSeries/Actions/CancelAppointmentSeries.php`, `Data/CancelSeriesData.php`, `Data/CancelSeriesResultData.php`, rota `POST schedule/series/{id}/cancel` com `whereNumber('id')`, método no controller, `CancelAppointmentSeriesTest.php`; `B/Schedule/Actions/ListSeriesBookings.php` (se não criado na T9).
+- Reusar `CancelBookingRequest` (`B/Schedule/Actions/CancelBookingRequest.php:17`). Conferir e registrar se `ChangeBookingStatus` permite um `UPDATE` em lote; se não, laço com a Action (até 12 ocorrências).
+Não tocar: `CancelClientAppointment` (cancelamento pelo cliente), `Finance`, `B/Orchestrator/CompleteAppointment/**`, e-mails (nenhum), frontend.
+Testes exigidos (PHPUnit, AAA): os acima; isolamento por tenant (AC59); privacidade 0004 (AC58).
+Gates: G1, G2, G5, G6, G9, G10; G7 n.a.; G3 n.a.; G8 n.a.
+Pronto: `cd backend && vendor/bin/pint --test && php artisan test`.
+
+## T11. Front da série
+Esforço 1 d. Dependência: T7, T9 (T10 para oferecer "Cancelar série" onde couber nesta tela, se couber; a folha da grade é a T16). Status ⏳.
+ACs literais:
+- AC81: "Dado "Repetir" ligado, quando escolhe periodicidade e quantidade (2 a 12), então o envio vai a `POST schedule/appointments/series` e o resultado lista as datas criadas e as puladas com o motivo traduzido (`errors.api.*`)." Teste: `F/Domain/Schedule/__tests__/AppointmentSeriesForm.test.ts` e `AppointmentNewView.test.ts`.
+- AC83 (parte da série): "... (na série, a lista de datas)." Teste: `AppointmentNewView.test.ts` e o teste da função de mensagem.
+- AC82 (série): erro da API com os dados mantidos. Teste: `AppointmentSeriesForm.test.ts`.
+- AC-T11a (técnico): "Dado `Repetir` com `Encaixe` ligado, então "Repetir" fica desabilitado (a API recusa, AC38)." Teste: `AppointmentNewView.test.ts`.
+Arquivos: criar `F/Domain/Schedule/AppointmentSeriesForm.vue` (`ChoiceChips` para periodicidade, `TextField`/passo para quantidade 2 a 12), estender `AppointmentNewView.vue`, `appointmentNew.api.ts` (`createSeries`; `cancelSeries` se a T10 já existir), `appointmentNew.store.ts`, `appointmentMessage.ts`, `F/i18n/pt-BR.ts` (grupo `appointmentSeries.*`).
+Não tocar: backend, componentes do DS.
+Testes exigidos (Vitest, AAA): os acima.
+Gates: G3, G5, G6, G8, G9, G10; G1, G2, G7 n.a. G8: série de 4 semanas com uma ocorrência ocupada no navegador (celular e desktop), resultado com criadas e puladas.
+Pronto: `cd frontend && npm run typecheck && npx vitest run && VITE_API_URL=/api npm run build`. Fecha o corte 2.
+
+## T12. Exceção de jornada: backend
+Esforço 1 d. Dependência: **0005 aplicada** (mesmo `ManageStaffSchedule.php`, `ensureOwner`; parar e avisar se faltar). Status ⏳.
+Objetivo: CRUD da exceção por período, só dona, com aviso de agendamentos fora do novo horário. A leitura na disponibilidade é da T13.
+ACs literais:
+- AC63: "Dado a dona, quando chama `POST team/staff/{id}/hour-overrides` com `starts_on`, `ends_on`, `is_open` e horários, então 201 e `GET team/staff/{id}/hour-overrides` lista ordenado por `starts_on`; barbeiro recebe 403 `OWNER_REQUIRED`; profissional de outra unidade, 404." Teste: `B/Orchestrator/StaffSchedule/Tests/Feature/StaffHourOverridesTest::test_owner_manages_and_barber_is_refused`.
+- AC64: "Dado `ends_on` anterior a `starts_on`, período maior que 366 dias, `opens_at` igual ou depois de `closes_at`, intervalo fora do horário, ou formato diferente de `Y-m-d` / `H:i`, então 422. Dado `is_open = false`, os horários podem faltar." Teste: `::test_validates_the_period_and_hours` (provider).
+- AC65: "Dado período que cruza outro do mesmo profissional, então 422 `HOUR_OVERRIDE_OVERLAP`; períodos adjacentes (um termina no dia anterior ao início do outro) passam." Teste: `::test_overlapping_periods_are_refused`.
+- AC69: "Dado agendamentos já marcados no período que ficam fora do novo horário, quando a exceção é criada, então é criada e a resposta traz `conflicting_bookings = n` (n = bloqueantes do profissional no período fora do novo horário; com `is_open = false`, todos)." Teste: `::test_counts_bookings_left_outside_the_new_hours`.
+- AC70: "Dado `DELETE team/staff/{id}/hour-overrides/{overrideId}`, então 204 e a data volta à jornada semanal; `id` de profissional errado ou de outra unidade, 404 e a exceção permanece." Teste: `::test_delete_restores_the_weekly_hours` (a parte "a data volta à jornada semanal" na disponibilidade é provada na T13).
+- AC73: "Dado exceções de outra unidade, quando a unidade A consulta, então não influenciam (TenantScope)." Teste: `::test_overrides_of_another_tenant_are_ignored`.
+Arquivos:
+- Criar migration `backend/database/migrations/2026_12_<dd>_<hhmmss>_create_staff_hour_overrides_table.php`, `B/Team/Models/StaffHourOverride.php` (`BelongsToTenant`), `B/Team/Actions/CreateStaffHourOverride.php`, `ListStaffHourOverrides.php`, `DeleteStaffHourOverride.php`, `B/Team/Data/StaffHourOverrideData.php`, `CreateStaffHourOverrideData.php`, `CreatedStaffHourOverrideData.php`, `B/Team/Exceptions/HourOverrideOverlapException.php` (`HOUR_OVERRIDE_OVERLAP` 422).
+- Editar `B/Orchestrator/StaffSchedule/Actions/ManageStaffSchedule.php` (métodos `listHourOverrides`, `createHourOverride`, `deleteHourOverride`; `conflicting_bookings` com `ListBusySlots::forStaff`, `B/Schedule/Actions/ListBusySlots.php:39`), `Controllers/StaffScheduleController.php`, `Routes/api.php`.
+- Criar `B/Orchestrator/StaffSchedule/Tests/Feature/StaffHourOverridesTest.php`. A checagem de sobreposição roda sob transação (sem exclusividade no banco).
+- Editar `backend/tests/Feature/QueryBudgetTest.php` (listagem de exceções) ou justificar.
+Não tocar: `ShowAvailability.php`, `RequestBooking.php`, `StaffSlotCheck` (T13), jornada semanal (`StaffBusinessHour`), arquivos da 0005 além de `ManageStaffSchedule`/controller/rotas do mesmo módulo, frontend.
+Testes exigidos (PHPUnit, AAA): os acima; isolamento por tenant (AC63 profissional de outra unidade, AC73); só dona (barbeiro 403, inclusive com `manage_own_blocks` ligada); `ArchitectureTest` verde.
+Gates: G1, G2, G5, G6, G7, G9, G10. G7: lista nova no `QueryBudgetTest` ou justificativa; G3 n.a.; G8 n.a.
+Pronto: `cd backend && vendor/bin/pint --test && php artisan test`.
+
+## T13. `HoursForDate` ligado à disponibilidade, ao pedido público e ao painel
+Esforço 1 d. Dependência: T12, T2. Status ⏳.
+Objetivo: a exceção vale em todo lugar onde a jornada vale, sem somar consultas (R1, R2). Toca a rota pública: medir.
+ACs literais:
+- AC66: "Dado uma exceção cobrindo a data, quando a disponibilidade pública é consultada, então usa o horário e o intervalo da exceção (inclusive abrir um dia que a jornada semanal fecha) e, com `is_open = false`, `times = []`. Fora do período, vale a jornada semanal." Teste: `B/Orchestrator/PublicBooking/Tests/Feature/HourOverrideAvailabilityTest::test_override_replaces_the_weekly_hours_only_inside_the_period`.
+- AC67: "Dado a exceção, quando um pedido público cai num horário dentro da exceção e fora da jornada semanal, então é aceito; no sentido inverso, recusado." Teste: `HourOverrideAvailabilityTest::test_public_request_follows_the_override`.
+- AC68: "Dado a exceção, quando `GET schedule/free-times` e a criação do painel são usados na data, então seguem a exceção." Teste: `B/Orchestrator/CreateAppointment/Tests/Feature/PanelFreeTimesTest::test_panel_follows_the_override`.
+- AC71: "Dado a exceção criada ou removida, quando a disponibilidade pública é consultada logo depois, então já reflete." Teste: `HourOverrideAvailabilityTest::test_changes_show_up_immediately`. Verificação residual: confirmar que `B/Settings/Data/BookingOptionsData.php` e `ShowBookingOptions` não leem `staff_hour_overrides`; se lerem, invalidar `PublicSettingsCache` ao criar e excluir (e ter teste).
+- AC72: "Dado `ShowAvailability` com exceções, quando contadas as consultas, então o número independe de quantos dias e profissionais têm exceção (uma leitura de exceções por profissional, fora do loop de dias de `ShowAvailability.php:56-85`)." Teste: `backend/tests/Feature/QueryBudgetTest.php::test_availability_query_count_with_overrides`.
+- AC70 (parte): "... a data volta à jornada semanal." Teste: `HourOverrideAvailabilityTest::test_delete_restores_the_weekly_availability`.
+- AC73 (leitura): exceção de outra unidade não influencia a disponibilidade. Teste: `HourOverrideAvailabilityTest::test_other_tenant_override_is_ignored`.
+- Regressão (AC-T13a): "Sem exceção cadastrada, a disponibilidade pública e o pedido público respondem exatamente como antes." Todos os testes atuais de `PublicBooking` passam sem edição; saída anotada.
+Arquivos:
+- Criar `B/Team/Support/HoursForDate.php` (puro: lista semanal + exceções + data → `?StaffBusinessHourData`; devolve a exceção com `weekday` da data e `break_*` para `breakRanges()` continuar valendo) e um teste unitário `B/Team/Tests/Unit/HoursForDateTest.php` (cobre dia dentro/fora do período, fechado, intervalo).
+- Criar uma leitura de exceções por profissional e período em `B/Team/Actions/` (ex.: `ListStaffHourOverridesInRange`), uma consulta por profissional.
+- Editar `B/Orchestrator/PublicBooking/Actions/ShowAvailability.php`, `RequestBooking.php`/`Support/StaffSlotCheck.php`, `B/Orchestrator/CreateAppointment/Actions/ListPanelFreeTimes.php` e `CreateAppointmentByStaff.php` (leitura da exceção). Se a 0007 T2 existir (`ListStaffDayScheduleForStaff`), trocar para `HoursForDate`.
+Não tocar: o comportamento sem exceção, `ListStaffBlockRangesForDate.php` (bloqueio é outra coisa), frontend, tabela e CRUD da T12.
+Testes exigidos (PHPUnit, AAA): os acima; isolamento por tenant; `ArchitectureTest`, `QueryBudgetTest` verdes.
+Gates: G1, G2, G5, G6, G7, G9, G10. G7: rota pública tocada: k6 `loadtest/public.js` contra a base de `docs/performance.md` (p95 21 ms página, 15 ms horários), piora acima de 50% = `❌`; `QueryBudgetTest` (AC72). Stack fora: fecha "com ressalva" com o comando pendente. G3 n.a.; G8 n.a.
+Pronto: `cd backend && vendor/bin/pint --test && php artisan test`; depois o k6 do G7.
+
+## T14. Seção "Horário por período"
+Esforço 0,75 d. Dependência: T12. Status ⏳.
+ACs literais:
+- AC85: "Dado a tela da agenda da equipe da dona (`/painel/equipe/:id/agenda`, `F/router.ts:93-94`), quando abre, então a seção "Horário por período" lista, cria e remove exceções e mostra o aviso de `conflicting_bookings`." Teste: `F/Domain/Team/__tests__/StaffHourOverridesSection.test.ts` e `staffSchedule.store.test.ts`.
+- AC86 (parte): textos do grupo `staffHours.overrides.*` em `F/i18n/pt-BR.ts`; erro `HOUR_OVERRIDE_OVERLAP` traduzido (chave já criada na T6). Teste: G6 + os testes acima.
+- AC-T14a: "Dado a seção, quando o barbeiro abre a própria agenda, então ela não aparece (horário é só da dona)." Teste: `StaffHourOverridesSection.test.ts` (ou da `StaffAgendaView` conforme onde mora a regra de papel).
+Arquivos: criar `F/Domain/Team/StaffHourOverridesSection.vue`; editar `F/Domain/Team/staffSchedule.api.ts` (+ `staffSchedule.store.ts`, model), `F/Domain/Team/StaffAgendaView.vue` (incluir a seção), `F/i18n/pt-BR.ts`, `F/Domain/Team/__tests__/staffSchedule.api.test.ts`.
+Não tocar: `StaffHoursSection.vue`, `StaffBlocksSection.vue` (só ler como molde), backend, componentes do DS.
+Testes exigidos (Vitest, AAA): os acima.
+Gates: G3, G5, G6, G8, G9, G10; G1, G2, G7 n.a. G8: celular e desktop com `dona@cortefino.app`: criar exceção de um dia aberto num dia fechado, ver o aviso de conflito, remover.
+Pronto: `cd frontend && npm run typecheck && npx vitest run && VITE_API_URL=/api npm run build`.
+
+## T15. F60: `services_off_grid` e aviso
+Esforço 0,5 d. Dependência: nenhuma. Status ⏳.
+ACs literais:
+- AC74: "Dado intervalo de 30 min e um serviço de 45 min, quando a dona abre a aba Agenda (`ShowScheduleSettings`), então `services_off_grid` traz o id do serviço; com todos múltiplos, `[]`. Salvar não é bloqueado." Teste: `B/Settings/Tests/Feature/ServicesOffGridTest::test_lists_services_not_multiple_of_the_interval`.
+- AC75: "Dado serviços de outra unidade, então não aparecem." Teste: `ServicesOffGridTest::test_is_tenant_scoped`.
+- AC76: "Dado `services_off_grid` não vazio, quando a aba abre, então aparece um aviso com os nomes e o intervalo; vazio, nenhum aviso." Teste: `F/Domain/Settings/__tests__/ScheduleSettingsTab.test.ts` (criar: não existe teste da aba).
+- AC86 (parte): texto em `F/i18n/pt-BR.ts`. Teste: G6.
+Arquivos: editar `B/Settings/Actions/ShowScheduleSettings.php`, `B/Settings/Data/ScheduleSettingsData.php` (linha 23: `+ list<int> services_off_grid`, somente leitura; `UpdateScheduleSettingsData` não muda), `F/Domain/Settings/settings.api.ts` (linhas 190 e 264), `settings.model.ts` (linha 170), `ScheduleSettingsTab.vue` (linha 85, abaixo de "Intervalo entre horários"), `F/i18n/pt-BR.ts`; criar `ServicesOffGridTest.php`, `ScheduleSettingsTab.test.ts`. A leitura dos serviços do tenant pelo domínio de Settings: conferir como `Settings` acessa o catálogo sem importar outro domínio (se precisar, a composição sobe ao Orchestrator; registrar a escolha).
+Não tocar: `UpdateScheduleSettingsData` (salvar não é bloqueado), a grade da 0007, backend de agenda.
+Testes exigidos (PHPUnit e Vitest, AAA): os acima; isolamento por tenant (AC75).
+Gates: G1, G2, G3, G5, G6, G7, G9, G10; G8 (aba Agenda no navegador). G7: endpoint de settings tocado, sem lista nova: `QueryBudgetTest` se o endpoint já estiver nele (conferir), senão justificar.
+Pronto: `cd backend && vendor/bin/pint --test && php artisan test` e `cd frontend && npm run typecheck && npx vitest run && VITE_API_URL=/api npm run build`.
+
+## T16. Integração com a grade da 0007
+Esforço 0,75 d. Dependência: **0007 T8, T9 e T10 aplicadas** (parar e avisar se a grade não existir: `AgendaGridView`, `AgendaActionSheet`), T10, T4. Status ⏳ (aguardando 0007).
+ACs literais:
+- AC88: "Dado a grade, quando toca num horário livre de coluna editável, então a folha oferece "Agendar aqui" (abre `/painel/agenda/novo` com `staff`, `date`, `time` na query) além de "Bloquear"; o evento de atendimento mostra o rótulo "Encaixe"; a folha do atendimento de série oferece "Cancelar esta" e "Cancelar a série…"." Teste: `AgendaActionSheet.test.ts` e `AgendaGridView.test.ts` (estender, nos caminhos da 0007).
+- AC-T16a: "Dado `/painel/agenda/novo?staff=&date=&time=`, quando a tela abre, então profissional, dia e hora vêm preenchidos (o barbeiro com `staff` de colega: o profissional continua o dele)." Teste: `AppointmentNewView.test.ts`.
+- AC-T16b: "Dado "Cancelar a série…", quando a dona escolhe total ou parcial, então envia `POST schedule/series/{id}/cancel` e mostra "Avisar no WhatsApp" (sem e-mail, 0007 D2)." Teste: `AgendaActionSheet.test.ts`.
+Arquivos: editar `AgendaActionSheet.vue`, `AgendaGridView.vue` e o evento da grade (caminhos da 0007; conferir no código), `AppointmentNewView.vue` (leitura da query), `appointmentNew.api.ts` (`cancelSeries`), `F/i18n/pt-BR.ts`. Se a grade não souber `series_id` e `is_fit_in`, o contrato `GET schedule/grid` da 0007 ganha os dois campos (aditivo): registrar como mudança de contrato e avisar o orquestrador antes de editar o backend da 0007.
+Não tocar: planos da 0007, `BaseSheet`, backend (exceto o aditivo acima, com aviso).
+Testes exigidos (Vitest, AAA): os acima.
+Gates: G3, G5, G6, G8, G9, G10; G1, G2 (só se tocar backend), G7 n.a. G8: grade no celular e desktop.
+Pronto: `cd frontend && npm run typecheck && npx vitest run && VITE_API_URL=/api npm run build`.
+
+## T17. Acabamento, G8 completo, a11y
+Esforço 0,5 d. Dependência: T1 a T15 (T16 só se a 0007 existir). Status ⏳.
+ACs literais:
+- AC87: "Dado a tela nova em 375 px, então campos com rótulo, alvos de toque com 44 px, foco visível, erros com `role="alert"` e a data/hora legíveis por leitor de tela." Teste: roteiro G8 + teste de papéis/rótulos.
+- AC86: "Dado qualquer texto novo, então vem de `F/i18n/pt-BR.ts` ...; `npm run typecheck`, `npx vitest run`, `npm run build` passam." Teste: G6 (grep por string solta nos `.vue` do diff de todo o módulo) + os testes acima.
+- Contraste do rótulo "Encaixe" e do aviso do encaixe nos temas atuais (medir; a 0007 não prevê token novo).
+- G8 completo dos três cortes, os dois papéis, 375 px e desktop, com resultado por passo.
+Arquivos: só correções de acabamento nos arquivos do módulo (listar no relatório); proibido abrir feature nova.
+Não tocar: backend, componentes do DS (se o contraste exigir token, parar e levar ao parecer do DS).
+Testes exigidos: os dos ACs acima.
+Gates: G3, G5, G6, G8, G9, G10; G1, G2, G7 n.a. (sem mudança de PHP).
+Pronto: `cd frontend && npm run typecheck && npx vitest run && VITE_API_URL=/api npm run build`. Fecha o corte 3 e o módulo; a decisão 0011 vai a "Aplicado" na Fase 6.

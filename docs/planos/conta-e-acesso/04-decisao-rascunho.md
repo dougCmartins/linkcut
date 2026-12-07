@@ -1,0 +1,68 @@
+# 0010. Conta e acesso
+
+- **Status:** Decidido
+- **Data da decisão:** 2026-12-07
+- **Origem:** chat do arquiteto (dono aceitou as 13 recomendações D1-D13 em 2026-12-07: "Aceito todas")
+- **Base:** `docs/planos/conta-e-acesso/02-spec.md`; decisões 0003 (movimento e empréstimo de barbeiro) e 0008 (telas da dona só para a dona); `docs/planos/_registros/decisoes.md` (entrada de 2026-12-07)
+
+## 1. Contexto
+A dona e o barbeiro não conseguem trocar a própria senha no painel; a ficha do profissional não tem telefone nem aniversário; desligar um profissional não o remove de verdade (sem lista "Removidos") e, pior, ele continua entrando no painel; e a dona não tem como passar a conta para outra pessoa. O módulo fecha F13, F65, F123/F169 e F231 do catálogo de concorrentes. A spec completa está em `docs/planos/conta-e-acesso/02-spec.md`; as tarefas em `docs/planos/conta-e-acesso/03-tarefas.md`.
+
+## 2. Decisões do dono
+- Telefone e aniversário ficam na ficha da unidade (`staff`), opcionais, editados só pela dona; o barbeiro vê só a própria ficha.
+- Remover = desativar, nunca apagar; aba "Removidos" com "Restaurar"; botão "Remover" no lugar do toggle.
+- Remover quem tem atendimentos pendentes/confirmados futuros é recusado com a lista.
+- Removido perde o acesso: sessões revogadas e login recusado (`STAFF_INACTIVE`) até restaurar.
+- Trocar a própria senha: só com a senha atual, 8 a 72 caracteres, encerra as outras sessões e mantém a atual.
+- Trocar o dono da conta: em dois passos (a dona pede com a senha; o barbeiro aceita com a senha dele em até 7 dias); o novo dono é barbeiro da equipe com login e ficha ativos; a dona antiga vira barbeiro ativo com as 3 chaves da equipe no padrão do convite.
+- Termos na tela: "dono da conta" e "Removidos"; o dono do produto revisa a redação final.
+
+## 3. Referências
+- **`barber-saas`:** nenhuma.
+- **Concorrência:** `docs/planos/conta-e-acesso/01-concorrencia.md` (AppBarber/AppBeleza: lixeira "Removidos", Alterar Senha, Troca de Titularidade, ficha com celular e aniversário).
+- **Código existente a reaproveitar:** `Client/Actions/ChangeClientPassword.php` (modelo da troca de senha), `Orchestrator/StaffMove/Actions/MoveStaff.php` (lista de atendimentos futuros), `Team/Actions/UpdateStaffActive.php`, `Orchestrator/StaffInvite/Actions/UpdateTeamStaffActive.php`, `EnsureUserPassword`, `PlaceStaffInUnit`.
+- **Telas:** `Domain/Settings/SecuritySettingsTab.vue`, `Domain/Team/TeamView.vue`; sem Figma.
+
+## 4. Como aplicar
+Detalhe de cada passo (ACs literais, arquivos, testes, gates, comandos) em `docs/planos/conta-e-acesso/03-tarefas.md`. Um passo por tarefa, na ordem; o primeiro é correção de segurança.
+
+- [ ] **P1 — T1: removido perde o acesso.** `RevokeUserSessions`, recusa de login/refresh com `STAFF_INACTIVE`.
+  - **Aceite:** AC22 (`test_removed_barber_cannot_sign_in_and_can_after_restore`) e `ArchitectureTest` verdes. Ver `03-tarefas.md` T1.
+- [ ] **P2 — T2: lixeira, `removed_at` e backfill.** Migration, remover/restaurar, lista com `removed_at`.
+  - **Aceite:** AC17-AC20, AC23, AC24, AC26, AC27; `QueryBudgetTest` verde. Ver `03-tarefas.md` T2.
+- [ ] **P3 — T3: recusa com atendimentos futuros e `STAFF_ACTIVE_ELSEWHERE`.**
+  - **Aceite:** AC21 e AC25; testes de `StaffMove` da 0003 continuam verdes. Ver `03-tarefas.md` T3.
+- [ ] **P4 — T4: tela da lixeira.** Abas Ativos/Removidos, confirmação, lista do 409, restaurar.
+  - **Aceite:** AC47 (`TeamView.test.ts`) e smoke no navegador com dona e barbeiro. Ver `03-tarefas.md` T4.
+- [ ] **P5 — T5: trocar a própria senha, backend.** `POST /api/me/password`.
+  - **Aceite:** AC1-AC8 e conferência da regra de senha do cadastro (D8). Ver `03-tarefas.md` T5.
+- [ ] **P6 — T6: trocar a própria senha, tela.** Cartão "Senha" na aba "Segurança".
+  - **Aceite:** AC45 (`SecuritySettingsTab.test.ts`) e smoke. Ver `03-tarefas.md` T6.
+- [ ] **P7 — T7: ficha com telefone e aniversário, backend.**
+  - **Aceite:** AC9-AC16; `PublicStaffData` sem os campos; `QueryBudgetTest` verde. Ver `03-tarefas.md` T7.
+- [ ] **P8 — T8: ficha, tela.**
+  - **Aceite:** AC46 (`TeamView.test.ts`) e smoke. Ver `03-tarefas.md` T8.
+- [ ] **P9 — T9: dono da conta, pedido/consulta/cancelamento.**
+  - **Aceite:** AC28-AC32, AC41, AC43, AC44 e o cancelar do AC38. Ver `03-tarefas.md` T9.
+- [ ] **P10 — T10: dono da conta, aceitar e recusar.**
+  - **Aceite:** AC33-AC37, AC39, AC40, AC42 e o recusar do AC38. Ver `03-tarefas.md` T10.
+- [ ] **P11 — T11: dono da conta, tela e fechamento.**
+  - **Aceite:** AC48 (`OwnershipCard.test.ts`); `pint --test`, `php artisan test`, typecheck, vitest e build verdes; smoke de troca de dono de ponta a ponta. Ver `03-tarefas.md` T11.
+
+## 5. Fora do escopo
+- Cadastro de e-mail/senha do profissional pela dona; endereço, apelido, DDI na ficha.
+- Excluir ficha de verdade e esvaziar a lixeira.
+- Bloquear acesso sem remover.
+- Troca de e-mail do login; "esqueci minha senha" do painel; aviso por e-mail de senha alterada; lista de aparelhos.
+- 2FA na troca de senha ou de dono.
+- Titularidade por CPF/CNPJ; transferir a conta para pessoa sem conta.
+- Mudança na página pública ou aviso ao cliente.
+- F124 (módulo `agenda-recorrente-e-encaixe`).
+
+## 6. Perguntas abertas
+- Redação final dos textos longos que o cliente lê (aviso ao remover, e-mails de pedido e aceite do dono da conta): o executor usa só os termos "dono da conta" e "Removidos" e o dono do produto revisa.
+- Se a regra de senha do cadastro da dona não for 8 a 72 (T5), o dono decide se alinha o cadastro.
+- Se a recusa de login do removido não couber no `ArchitectureTest` sem edição (T1), o dono decide o desenho.
+
+## 7. Execução
+<!-- Preenchido pelo executor. Uma entrada por execução, a mais nova em cima. -->

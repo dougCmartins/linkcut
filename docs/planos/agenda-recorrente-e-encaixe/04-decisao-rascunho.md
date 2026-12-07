@@ -1,0 +1,100 @@
+# 0011. Agenda: criar pelo painel, série, encaixe e exceção de jornada
+
+- **Status:** Decidido
+  <!-- Decidido → Em execução → Aplicado. Bloqueado: o executor parou por uma pergunta aberta (ver "Execução"). -->
+- **Data da decisão:** 2026-12-07
+- **Origem:** chat do arquiteto; o dono aceitou todas as recomendações D1 a D10 da spec em 2026-12-07 (registro em `docs/planos/_registros/decisoes.md`, entrada do topo). Rascunho: `docs/planos/agenda-recorrente-e-encaixe/04-decisao-rascunho.md`; mover para `docs/decisoes/0011-agenda-criar-pelo-painel-serie-encaixe-excecoes.md` quando o dono aprovar.
+- **Base:** `docs/planos/agenda-recorrente-e-encaixe/02-spec.md` (aprovada), `00-mapa-codigo.md`, `01-concorrencia.md`; decisões `docs/decisoes/0004-privacidade-da-agenda-do-barbeiro.md`, `0005-bloqueios-e-disponibilidade.md`, `0007-agenda-em-grade.md`, `0008-telas-da-dona-so-para-a-dona.md`, `0009-agendar-na-origem-depois-do-emprestimo.md`.
+
+<!--
+Seções 1 a 6: escreve o CHAT DO ARQUITETO. O executor não as altera.
+Seção 7: escreve o EXECUTOR (skill executar-decisoes). O arquiteto só lê.
+-->
+
+## 1. Contexto
+Hoje a dona não cria agendamento pelo painel: só aceita, recusa, conclui, reabre e reatribui; o único POST de criação é o do link público. Cliente que liga, chega no balcão ou pede pelo WhatsApp não pode ser agendado, cliente fixo é marcado um a um, não existe encaixe (hora extra, cliente sem hora) e a jornada só é semanal (não dá para abrir um sábado extra nem mudar o horário de uma semana). Concorrentes cobrem isto com agenda recorrente (F08), cancelar série (F09), encaixe (F59), tempo padrão (F60), jornada por período (F61) e aviso ao profissional (F124). Spec completa e conferida no código em `docs/planos/agenda-recorrente-e-encaixe/02-spec.md`; tarefas em `03-tarefas.md` (T1 a T17, três cortes, cerca de 13 dias).
+
+## 2. Decisões do dono
+- D1: o barbeiro cria agendamento só na própria agenda, sem chave nova; a dona cria em qualquer profissional da unidade. Barbeiro sem registro de equipe na unidade: 403.
+- D2: o e-mail do cliente é opcional. Com e-mail liga ao cliente global (que não é alterado); sem e-mail guarda só nome e WhatsApp (`client_id` nulo; sem lembrete e sem área do cliente).
+- D3: série semanal ou quinzenal, de 2 a 12 ocorrências, mesmo profissional, serviços e horário.
+- D4: ocorrência da série que bate em choque, bloqueio, dia fechado, férias ou fim de empréstimo é pulada e relatada com o motivo; as livres são criadas; se todas falham, nada é gravado.
+- D5: avulso envia o e-mail "confirmado" a quem tem e-mail; série não envia e-mail por ocorrência (um push resumo ao barbeiro e à dona, menos o autor); cancelar série não envia e-mail; o front oferece "Avisar no WhatsApp" nos três casos. Padrão derivado e reversível (conferência de R4): cliente que descadastrou e-mails (`emails_opted_out_at`) não recebe e-mail nem push do cliente pelo caminho do painel.
+- D6: só a dona faz encaixe (ignora choque, intervalo, bloqueio, jornada e dia do serviço; marca `is_fit_in`; reserva o horário também no link público). Barbeiro recebe 403 `FIT_IN_NOT_ALLOWED`.
+- D7: pode agendar hoje em hora já iniciada; datas anteriores a hoje (hora da unidade) continuam recusadas; a janela de dias do link público não vale no painel.
+- D8: o agendamento criado pela dona nasce `confirmed`.
+- D9: exceção de jornada em tabela `staff_hour_overrides` com intervalo de datas (um dia = início igual ao fim), aberto/fechado, horário e intervalo; sem sobreposição por profissional; só a dona edita; vale no link público, no pedido público, nos horários livres do painel e na grade; criar não é impedido por agendamentos já marcados, mas a resposta traz `conflicting_bookings`.
+- D10 (sem recomendação; padrão provisório aceito): o encaixe NÃO ignora as férias da barbearia.
+- Aviso de tempo padrão (F60): na aba Agenda das configurações aparece aviso (não bloqueante) dos serviços cuja duração não é múltipla do intervalo entre horários.
+- Entrega em 3 cortes, cada um funcionando sozinho: 1 (criar pelo painel, encaixe, push), 2 (série e cancelar série), 3 (exceção por período, tempo padrão, grade).
+- Texto de tela só em `F/i18n/pt-BR.ts`; erros novos: `DATE_IN_THE_PAST`, `FIT_IN_NOT_ALLOWED`, `SERIES_NOT_FOUND`, `HOUR_OVERRIDE_OVERLAP`.
+
+## 3. Referências
+- **`barber-saas`:** nenhuma; o executor não precisa dele. Concorrente (AppBarber/AppBeleza e similares): `docs/planos/agenda-recorrente-e-encaixe/01-concorrencia.md` e `docs/planos/concorrencia/00-catalogo.md` (F08, F09, F59, F60, F61, F124).
+- **Código a reaproveitar (backend/src/Domain):** `Schedule/Actions/CreateBookingRequest.php` (lock e choque), `Orchestrator/PublicBooking/Actions/RequestBooking.php:152-198` (regra de horário a extrair), `Orchestrator/PublicBooking/Actions/ShowAvailability.php`, `Client/Actions/FindOrCreateClient.php`, `Client/Actions/ListOptedOutClients.php`, `Orchestrator/ClientEmails/Support/BookingEmails.php`, `Orchestrator/CompleteAppointment/Actions/CompleteAppointment.php:87-101` (critério de dono da agenda), `Orchestrator/StaffSchedule/Actions/ManageStaffSchedule.php`, `Team/Actions/FindStaffById.php`, `Schedule/Actions/ListBusySlots.php`.
+- **Código a reaproveitar (frontend/src):** `Domain/Schedule/TimeSlotPicker.vue`, `DayPicker.vue`, `ServiceCard.vue`, `StaffPicker.vue` (conferir a opção "qualquer"), `Domain/Team/StaffHoursSection.vue` e `StaffBlocksSection.vue` (molde), `Domain/Settings/ScheduleSettingsTab.vue`, `Dashboard/DashboardView.vue`, `Dashboard/TodayAgendaCard.vue`.
+- **Decisões ligadas:** 0004 (escopo de leitura e escrita da agenda do barbeiro), 0005 (bloqueios, `available_weekdays`, `manage_own_blocks`), 0007 (grade; só a T16 depende dela), 0008 (telas da dona só da dona), 0009 (empréstimo; reconferir os testes de AC14 e AC47 quando for aplicada).
+- **Figma, telas e prints:** nenhum. Tela nova `/painel/agenda/novo` mobile primeiro (375 px) com os componentes do design system existentes; nada de componente novo.
+
+## 4. Como aplicar
+Cada passo é uma tarefa de `docs/planos/agenda-recorrente-e-encaixe/03-tarefas.md` (ACs literais, arquivos, "não tocar", testes e gates lá). Cada tarefa pára ao terminar para revisão (G10). Dependências: 0004 antes de P2, P3, P5, P10; 0005 antes de P2 e P12; 0007 T8 a T10 só para P16.
+
+### Corte 1: agendar pelo painel e encaixe
+- [ ] **P1 — Base de dados e tipos (T1).** Migrations `booking_series` e colunas `series_id`, `is_fit_in`, `created_by_user_id` em `booking_requests`; `NewBookingRequestData`, `BookingRequestData` e `CreateBookingRequest` estendidos; exceções novas.
+  - **Aceite:** testes de T1 verdes; pedido público continua `pending` e `is_fit_in = false`; testes atuais do público passam sem edição. Ver `03-tarefas.md` T1.
+- [ ] **P2 — Regra de horário compartilhada e horários livres do painel (T2).** Extrair `StaffSlotCheck` sem mudar o público; `GET schedule/free-times`.
+  - **Aceite:** AC39 a AC43, AC6 e AC7 (lista), AC15; testes de disponibilidade pública idênticos antes e depois; k6 do público sem piora acima de 50% (ou "com ressalva"). Ver T2.
+- [ ] **P3 — Criar agendamento pelo painel (T3).** `POST schedule/appointments` com autorização D1, cliente D2, `confirmed` D8, aviso D5 (respeitando descadastro) e push F124.
+  - **Aceite:** AC1 a AC20, AC26 a AC31 incluindo AC30b; nenhum caminho fura `SLOT_UNAVAILABLE`. Ver T3.
+- [ ] **P4 — Encaixe (T4).** `fit_in` só da dona, férias recusam, flag `is_fit_in` nas listas.
+  - **Aceite:** AC32 a AC37 e AC4 com encaixe. Ver T4.
+- [ ] **P5 — Busca de cliente (T5).** `GET schedule/clients` no escopo da 0004, sem dado de outra unidade nem preço.
+  - **Aceite:** AC21 a AC25. Ver T5.
+- [ ] **P6 — Front base (T6).** Rota, api/store/model, i18n.
+  - **Aceite:** AC78 (api), AC86 parcial; typecheck, vitest e build verdes. Ver T6.
+- [ ] **P7 — Tela de agendar (T7).** `AppointmentNewView` e botão "Novo agendamento" no painel.
+  - **Aceite:** AC77 a AC80, AC82, AC83, AC87 parcial; smoke G8 no celular e no desktop. Ver T7.
+- [ ] **P8 — Fecho do corte 1 (T8).** Rótulo "Encaixe" no cartão de hoje e G8 do corte.
+  - **Aceite:** AC84 e G8 do corte 1. Ver T8. Fim do corte 1 (entregável).
+
+### Corte 2: série
+- [ ] **P9 — Criar série (T9).** `POST schedule/appointments/series`, atômica, pula e relata (D3, D4), push resumo, sem e-mail por ocorrência.
+  - **Aceite:** AC38, AC44 a AC53; tempo e consultas da série de 12 medidos e registrados. Ver T9.
+- [ ] **P10 — Cancelar série (T10).** `POST schedule/series/{id}/cancel`, total ou parcial, sem e-mail.
+  - **Aceite:** AC54 a AC62. Ver T10.
+- [ ] **P11 — Front da série (T11).** "Repetir", resultado com criadas e puladas, WhatsApp.
+  - **Aceite:** AC81, AC82 e AC83 (série); G8. Ver T11. Fim do corte 2.
+
+### Corte 3: exceção por período, tempo padrão, grade
+- [ ] **P12 — Exceção de jornada, backend (T12).** Tabela, Actions, rotas em `StaffSchedule`, `conflicting_bookings`.
+  - **Aceite:** AC63 a AC65, AC69, AC70, AC73. Ver T12.
+- [ ] **P13 — Exceção vale na disponibilidade (T13).** `HoursForDate` em `ShowAvailability`, pedido público e painel.
+  - **Aceite:** AC66 a AC68, AC71, AC72; sem exceção, o público responde como antes; k6 do público. Ver T13.
+- [ ] **P14 — Seção "Horário por período" (T14).**
+  - **Aceite:** AC85; G8. Ver T14.
+- [ ] **P15 — Aviso de tempo padrão (T15).** `services_off_grid` e aviso na aba Agenda.
+  - **Aceite:** AC74 a AC76. Ver T15.
+- [ ] **P16 — Integração com a grade (T16), só com a 0007 T8 a T10 aplicadas.** "Agendar aqui", rótulo "Encaixe", cancelar esta/série.
+  - **Aceite:** AC88. Ver T16. Sem a 0007, este passo é pulado e avisado; o módulo fecha sem ele.
+- [ ] **P17 — Acabamento (T17).** G8 completo, contraste, a11y, G6 do diff inteiro.
+  - **Aceite:** AC86 e AC87 completos. Ver T17. Fim do corte 3 e do módulo.
+
+## 5. Fora do escopo
+- Editar ou remarcar agendamento criado; editar série (mudar hora de todas).
+- Periodicidade mensal ou personalizada, mais de 12 ocorrências, série com encaixe, prévia da série.
+- Encaixe pelo barbeiro ou por chave nova; encaixe que ignora férias.
+- Motivo de cancelamento obrigatório; e-mail de cancelamento ao cliente.
+- Encaixe pela comanda, lista de espera, equipamentos, tempo de serviço por cliente (F62, F63, F64, F103).
+- Preço ou duração livres, desconto, cortesia.
+- Exceção de jornada por dia da semana dentro do período; barbeiro editando exceção; copiar exceção entre profissionais.
+- Grade da 0007 passar a usar o passo do tempo padrão.
+- Telefone como chave do cliente global; lembrete manual com antecedência escolhida (F126).
+- Mudar a 0004, a 0005 ou o plano da 0007; componente novo no design system.
+
+## 6. Perguntas abertas
+- Nenhuma de produto: D1 a D10 estão fechadas.
+- Verificações que ficam dentro das tarefas (o executor confere e registra; não precisam do dono): se a 0006 mudou a regra de serviço por barbeiro (T3, R9); se `Notification` enfileira internamente (T3); se os testes da 0004 AC12 usam igualdade exata de `BookingRequestData` (T1, R5); se `StaffPicker` esconde a opção "qualquer" (T7); se `BookingOptionsData` lê exceções (T13); se `ChangeBookingStatus` permite `UPDATE` em lote (T10).
+- Padrão derivado, aceito até o dono dizer o contrário: cliente descadastrado de e-mails não recebe o "confirmado" quando agendado pela dona (D5). Alternativa: enviar mesmo assim como aviso transacional.
+
+## 7. Execução
+<!-- Preenchido pelo executor. Uma entrada por execução, a mais nova em cima. -->

@@ -1,19 +1,14 @@
 # agenda-recorrente-e-encaixe — status
 - **Módulo:** "Agenda: criar pelo painel, recorrente, encaixe e exceções" (F08, F09, F59, F60, F61, F124 e a criação de agendamento pela dona, hoje inexistente)
-- **Status:** spec em rascunho (2026-12-07); nada aprovado, nada executado. Arquivos: `00-mapa-codigo.md`, `01-concorrencia.md`, `02-spec.md`
-- **Esforço estimado:** cerca de 13 dias, 17 tarefas (B1 a B10, F1 a F5, F6a, F6b), em 3 cortes: 1) criar pelo painel + encaixe + F124 (6 d); 2) série e cancelar série (2,75 d); 3) exceção por período, tempo padrão e integração com a grade (4,5 d)
-- **Dependências:** 0004 (privacidade da agenda) antes de B2, B3, B5, B7; 0005 (bloqueios) antes de B2 e B8; 0007 (grade) só para F5, não bloqueia o resto. 0008 e 0009 sem conflito (0009 pede reconferir os testes de empréstimo, R12)
-- **Decisões abertas (`02-spec.md` seção 7):**
-  - D1 barbeiro cria agendamento? (recomendação B: só na própria agenda, sem chave)
-  - D2 cliente sem e-mail? (recomendação B: e-mail opcional)
-  - D3 limite da série (recomendação A: semanal e quinzenal, 2 a 12)
-  - D4 ocorrência em conflito (recomendação B: cria as livres e relata)
-  - D5 aviso ao cliente (recomendação A: e-mail "confirmado" no avulso, nenhum por ocorrência na série, mais link de WhatsApp)
-  - D6 quem faz encaixe (recomendação A: só a dona)
-  - D7 horário de hoje já iniciado (recomendação B: permitir)
-  - D8 status inicial (recomendação A: `confirmed`)
-  - D9 modelo da exceção de jornada (recomendação A: tabela com intervalo de datas)
-  - D10 encaixe ignora férias? (sem recomendação; padrão provisório: não ignora)
-- **Pendências para conferir (não verificado):** se `SendBookingEmail` respeita `emails_opted_out_at` (R4); se `TimeSlotPicker`/`DayPicker`/`StaffPicker`/`ServiceCard` servem no painel sem mudar contrato (F2); se a disponibilidade pública tem cache (AC71); ponto exato do botão "Novo agendamento" no `DashboardView` (F2)
-- **Aviso ao orquestrador:** a 0007 T2 (leituras em lote) e a B9 se tocam; quem vier depois usa `HoursForDate`. Este módulo não edita o plano da 0007
-- **Próximo passo:** o dono responde D1 a D10; depois o orquestrador pede `03-tarefas.md` e `04-decisao-rascunho.md` (próxima decisão livre: 0010) e marca a spec como aprovada
+- **Status:** spec aprovada e tarefas planejadas (2026-12-07); nada executado. Arquivos: `00-mapa-codigo.md`, `01-concorrencia.md`, `02-spec.md` (aprovada), `03-tarefas.md` (T1 a T17), `04-decisao-rascunho.md` (decisão 0011, ainda não movida para `docs/decisoes/`)
+- **Decisões do dono (2026-12-07):** D1 a D10 aceitas conforme as recomendações; D10 no padrão provisório (o encaixe NÃO ignora férias). Registro em `docs/planos/_registros/decisoes.md`
+- **Esforço:** cerca de 13,25 dias, 17 tarefas, 3 cortes: corte 1 (T1 a T8, 8 tarefas, 6 d), corte 2 (T9 a T11, 3 tarefas, 2,75 d), corte 3 (T12 a T17, 6 tarefas, 4,5 d)
+- **Dependências:** 0004 antes de T2, T3, T5, T10; 0005 antes de T2 e T12; 0007 T8 a T10 só para T16 (não bloqueia o resto); 0008 e 0009 sem conflito (0009 pede reconferir os testes de AC14 e AC47). T1 não depende de nada e pode começar já
+- **Conferido no código em 2026-12-07 (resolvido na spec):**
+  - a disponibilidade pública não tem cache (AC71); residual na T13: `BookingOptionsData` não deve ler exceções
+  - `SendBookingEmail`/`BookingEmails` NÃO respeitam `emails_opted_out_at` (só lembrete e convite respeitam): virou AC30b (o caminho do painel não envia a cliente descadastrado); padrão derivado, reversível, avisado ao dono na decisão 0011 seção 6
+  - `TimeSlotPicker`, `DayPicker`, `ServiceCard` servem sem mudar contrato; `StaffPicker` tem opção "qualquer" a conferir na T7
+  - `TodayAgendaCard.test.ts` existe (estender, T8); não há teste de `ScheduleSettingsTab` (criar, T15); botão "Novo agendamento" em `frontend/src/Dashboard/DashboardView.vue`
+- **Pendências que ficam como verificação dentro da tarefa:** R9 (0006) e fila de `Notification` na T3; R5 (testes da 0004) na T1; `ChangeBookingStatus` em lote na T10; arquivo `lang` do push na T3
+- **Aviso ao orquestrador:** a 0007 T2 (leituras em lote) e a T13 se tocam; quem vier depois usa `HoursForDate`. Este módulo não edita o plano da 0007. O rascunho 0011 usa o número pedido pelo orquestrador (a spec antiga citava 0010)
+- **Próximo passo:** o orquestrador/dono aprova a decisão 0011 (mover `04-decisao-rascunho.md` para `docs/decisoes/0011-agenda-criar-pelo-painel-serie-encaixe-excecoes.md`); depois a rotina executa T1 (sem dependências), seguindo a ordem de `03-tarefas.md`; T2 espera 0004 e 0005 aplicadas

@@ -24,13 +24,14 @@ Gargalo real: specs e decisões do dono, que precisam ficar ao menos 2 módulos 
 - Nada em execução. A 0003 está na `main` desde 07/12. Fila da rotina: 0004 → 0008 → 0009 → 0005 → 0006 → 0007.
 
 ## Perguntas para o dono
-32 perguntas de 3 specs (07/12), cada uma com recomendação. Respostas aceitas: "aceito as recomendações" + exceções.
+Abertas (07/12), cada uma com padrão provisório; nada para a rotina antes da tarefa indicada.
 
 | Desde | Item | Pergunta | Bloqueia |
 |---|---|---|---|
-| 07/12 | Conta e acesso D1-D13 | `conta-e-acesso/02-spec.md` | tarefas do módulo 5 |
-| 07/12 | Agenda D1-D10 | `agenda-recorrente-e-encaixe/02-spec.md` | tarefas do módulo 6 |
-| 07/12 | Comanda: ADR `Sales` + D1-D9 | `comanda/07-adr-rascunho.md` | spec e tarefas do módulo 7 |
+| 07/12 | Agenda AC30b | cliente que descadastrou e-mails não recebe e-mail nem push quando a dona agenda pelo painel? (padrão: não recebe) | T3 da 0011 |
+| 07/12 | Comanda D10 | barbeiro da equipe abre venda avulsa e vende produto? (padrão: não, só nas comandas dos próprios atendimentos) | T7 da 0012 |
+| 07/12 | Comanda D11 | aceitar pagamento maior que o total? (padrão: sim, o caixa confere) | T7/T9 da 0012 |
+| 07/12 | Comanda D12 | registrar pagamento em comanda fechada? (padrão: não, a dona reabre) | T7/T9 da 0012 |
 
 ## Backlog do foco
 | # | Módulo | Cobre | Valor | Esforço | Depende de | Status | Pasta / decisão |
@@ -40,9 +41,9 @@ Gargalo real: specs e decisões do dono, que precisam ficar ao menos 2 módulos 
 | 2 | Bloqueios e disponibilidade | F05 F49 F55 | médio | 6,5 | — | decidido, 8 tarefas | `bloqueios-e-disponibilidade/` · 0005 |
 | 3 | Serviço exclusivo de barbeiro | F27 (F25, F26 descartados) | alto: "Corte VIP com Fulano" | 3,5 | — | decidido, 5 tarefas | `preco-e-tempo-por-profissional/` · 0006 |
 | 4 | Agenda em grade | F01 F04 F06 F07 F10 F12 | alto: tela do dia da barbearia | 9 | 0004, 0005 | decidido, 11 tarefas | `agenda-em-grade/` · 0007 |
-| 5 | Conta e acesso | F13 F65 F123 F169 F231 | médio: trocar senha, trocar o dono, lixeira | 9 (9 tarefas) | — | spec rascunho, D1-D13 | `conta-e-acesso/` |
-| 6 | Agenda: criar pelo painel, recorrente, encaixe e exceções | F08 F09 F59 F60 F61 F124 | alto: hoje a dona não cria agendamento | 13 (17 tarefas, 3 cortes) | 0004, 0005; só a tela na grade espera a 0007 | spec rascunho, D1-D10 | `agenda-recorrente-e-encaixe/` |
-| 7 | Comanda | F36 F37 F41 F64 F80 F81 F84-F89 F95 F98 | alto; domínio novo `Sales` (ADR 0004 proposto) | 10 (MVP F1+F2 = 6,5) | 0007 | ATAM/CBAM/ADR rascunho, D1-D9; spec depois do ADR | `comanda/` |
+| 5 | Conta e acesso | F13 F65 F123 F169 F231 | médio: trocar senha, trocar o dono, lixeira | 11 (11 tarefas) | — | decidido, 11 tarefas | `conta-e-acesso/` · 0010 |
+| 6 | Agenda: criar pelo painel, recorrente, encaixe e exceções | F08 F09 F59 F60 F61 F124 | alto: hoje a dona não cria agendamento | 13 (17 tarefas, 3 cortes) | 0004, 0005; só a tela na grade espera a 0007 | decidido, 17 tarefas | `agenda-recorrente-e-encaixe/` · 0011 |
+| 7 | Comanda | F36 F37 F41 F64 F80 F81 F84-F89 F95 F98 | alto; domínio novo `Sales` (ADR 0004 aceito) | 12,5 (15 tarefas; MVP F1+F2 = 8,5) | 0007 | decidido, 15 tarefas | `comanda/` · 0012 |
 | 8 | Caixa diário | F38-F40 F42 F43 F69 F79 F83 F161 | alto | M 5 | 7 | ideia · onda 1 | — |
 | 9 | Pagamento de comissão | F31 F32 F34 F66 F68 F70-F72 F77 F91 | alto: recibo, "pago", vale, salário, caixinha | G 7 | 7, 8 | ideia · onda 1 | — |
 | 10 | Produtos e estoque | F135-F144 | médio | G 6 | 7 | ideia · onda 1 | — |

@@ -10,6 +10,9 @@
 - **Commit:** `8ec8058 Merge decision 0003 ...`
 - **Dias:** estimado M 4 · real: integração em 1 disparo (o código já existia)
 
+## 2026-12-07 · decisões 0010 a 0012
+Projetistas fecharam as specs dos módulos 5, 6 e 7 com as respostas do dono ("Aceito todas"): 0010 Conta e acesso (11 tarefas), 0011 Agenda pelo painel (17), 0012 Comanda (15, ADR 0004 aceito). Abertas para o dono: AC30b (antes da T3 da 0011) e D10-D12 (antes da T7 da 0012).
+
 ## 2026-12-07 · Concorrência ampliada com os relatórios por módulo do AppBarber
 - **Fonte:** 21 relatórios do dono em `~/Documentos/linkcut-plans/concorrencias/Modulos App Barber/` (cópia idêntica no Drive do dono).
 - **Catálogo:** F59-F232 (174 novas, 22 fusões entre lotes), 5 `linkcut-analista-concorrencia` em paralelo + 1 consolidação; conferência de 8 linhas sorteadas: 8 conferem.

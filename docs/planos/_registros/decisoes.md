@@ -1,5 +1,13 @@
 # Decisões do projeto (a mais nova em cima)
 
+### 2026-12-07 — conta e acesso, agenda pelo painel, comanda — D1 a D13, D1 a D10, ADR + D1 a D9
+- **Decisão (palavras do dono):** "Aceito todas" — as 32 recomendações apresentadas no chat em 07/12.
+- **Conta e acesso (D1-D13):** telefone e aniversário na ficha por unidade, opcionais; só a dona edita; remover com atendimentos futuros é recusado com a lista; removido perde o acesso (sessões revogadas, login recusado); trocar senha encerra as outras sessões e mantém a atual; só a senha atual, sem 2FA; senha de 8 a 72; troca de dono em dois passos com aceite em até 7 dias; a dona antiga vira barbeiro ativo; o novo dono é barbeiro da equipe com login ativo; botão "Remover" + aba "Removidos"; termos "dono da conta" e "Removidos".
+- **Agenda (D1-D10):** barbeiro cria só na própria agenda; e-mail do cliente opcional; série semanal/quinzenal de 2 a 12; ocorrência ocupada é pulada e relatada; e-mail "confirmado" no avulso, nenhum por ocorrência da série, link de WhatsApp nos dois; só a dona faz encaixe; pode agendar horário de hoje já iniciado; nasce `confirmed`; exceção de jornada em tabela com intervalo de datas; D10 (sem recomendação): fica o padrão provisório da spec, o encaixe **não** ignora férias.
+- **Comanda:** ADR 0004 aceito (domínio `Sales`, uma linha de receita por comanda fechada, colunas aditivas). D1 gorjeta fora da receita; D2 cortesia sem comissão; D3 desconto reduz a base da comissão; D4 só a dona dá desconto e cortesia; D5 pagamento não obrigatório para fechar no MVP; D6 bandeiras em lista fixa; D7 cliente opcional na venda avulsa; D8 bloquear fechar comanda em período de comissão fechado; D9 (sem recomendação): consumo do profissional fica fora do MVP e é decidido no módulo 9.
+- **Quem:** dono
+- **Onde vale:** `docs/planos/conta-e-acesso/`, `docs/planos/agenda-recorrente-e-encaixe/`, `docs/planos/comanda/`, `docs/adr/0004-comanda-dominio-sales.md`, decisões 0010, 0011, 0012.
+
 ### 2026-12-07 — projeto — Q2: ritmo da rotina e prazo
 - **Decisão (palavras do dono):** "vamos aumentar a rotina de implementação, não só rodar uma vez ao dia, mais 2 pelo menos, pra tentar acelerar, não precisa colocar o prazo pra março e nem setembro, deixa rodando, mas temos que ter uma margem. Pq já vai dar 1 ano de projeto é muito tempo."
 - **Quem:** dono

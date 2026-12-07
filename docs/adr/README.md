@@ -14,3 +14,4 @@ qualidade), depois o CBAM (custo, benefício e ROI) e, por fim, o ADR.
 | [0001](0001-monolito-modular-e-fronteiras.md) | Monólito modular: fronteiras entre domínios guardadas por teste | Aceito | — |
 | [0002](0002-organizacao-com-filiais.md) | Barbeiro individual e barbearia com filiais: organização acima do tenant | Aceito (implementação em fases) | [ATAM](../arquitetura/contas-e-filiais-atam.md), [CBAM](../arquitetura/contas-e-filiais-cbam.md) |
 | [0003](0003-visagismo-ia.md) | Visagismo com IA: análise no aparelho e contrato `FaceAnalyzer` | Proposto (provedor a decidir) | no próprio ADR |
+| [0004](0004-comanda-dominio-sales.md) | Comanda: domínio `Sales`, razão financeiro com uma linha por comanda fechada e colunas aditivas | Aceito | [ATAM](../planos/comanda/05-atam.md), [CBAM](../planos/comanda/06-cbam.md) |

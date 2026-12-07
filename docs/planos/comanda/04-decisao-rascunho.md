@@ -1,0 +1,86 @@
+# 0012. Comanda: venda, produtos e conta completa em um domínio `Sales`
+
+- **Status:** Decidido
+  <!-- Decidido → Em execução → Aplicado. Bloqueado: o executor parou por uma pergunta aberta (ver "Execução"). -->
+- **Data da decisão:** 2026-12-07
+- **Origem:** chat do arquiteto (resumo da conversa com o dono); resposta do dono: "Aceito todas" (ADR 0004 e D1 a D9)
+- **Base:** `docs/adr/0004-comanda-dominio-sales.md` (Aceito). Análises: `docs/planos/comanda/05-atam.md`, `06-cbam.md`. Relacionadas: `docs/adr/0001-monolito-modular-e-fronteiras.md` (fronteiras). D10 a D12 (venda avulsa pelo barbeiro, pagamento acima do total, pagamento em comanda fechada) esperam o dono antes da T7.
+
+<!--
+Seções 1 a 6: escreve o CHAT DO ARQUITETO. O executor não as altera.
+Seção 7: escreve o EXECUTOR (skill executar-decisoes). O arquiteto só lê.
+-->
+
+## 1. Contexto
+Hoje o "Concluir" do atendimento grava receita e comissão direto do agendamento, uma linha de cada (`Orchestrator/CompleteAppointment/Actions/CompleteAppointment.php:39-85`). Não existe comanda: nem produto, desconto, cortesia, gorjeta, forma de pagamento nem venda sem agendamento. O módulo 7 do plano de concorrência cria isso e cinco módulos dependem dele (caixa, pagamento de comissão, estoque, pacotes, clube).
+O dono aceitou o ADR 0004 e as decisões D1 a D9 como recomendado (registro em `docs/planos/_registros/decisoes.md`, entrada de 2026-12-07). O barbeiro individual não pode piorar: "Concluir" segue em um toque, e histórico, faturamento, ticket médio e comissão já gravados não mudam.
+Spec aprovada: `docs/planos/comanda/02-spec.md`. Tarefas: `docs/planos/comanda/03-tarefas.md` (T1 a T15). MVP = fases F1 + F2 (P1 a P10); F3 (P11 a P15) vem depois.
+
+## 2. Decisões do dono
+- Domínio novo `Sales` (`backend/src/Domain/Sales`) dono da comanda, dos itens e dos pagamentos; o `Finance` continua dono do razão; quem cruza domínios é o `Orchestrator/Tab`.
+- Uma linha de receita por comanda fechada, com as mesmas colunas de hoje; só se acrescenta `tab_id` (nullable) em `revenue_entries` e `commission_entries`; `commission_entries.booking_request_id` passa a nullable. Sem migração de dados: linhas antigas ficam com `tab_id` NULL.
+- `CompleteAppointment` e `ReopenAppointment` mantêm assinatura e retorno e passam pela comanda por dentro; o teste de paridade com ≥ 20 fixtures é a porta da F1.
+- D1: gorjeta fora da receita. D2: cortesia sem comissão. D3: desconto reduz a base da comissão. D4: só a dona dá desconto, cortesia e altera valor. D5: fechar a comanda não exige pagamento no MVP. D6: bandeiras em lista fixa (visa, mastercard, elo, amex, hipercard, other). D7: cliente opcional na venda avulsa ("Avulso"). D8: bloquear fechar comanda em período de comissão fechado (entra na F3). D9: consumo do profissional fora do MVP, decidido no módulo 9.
+- Pagamento é só registro (`cash`, `pix`, `card` com bandeira e tipo); pagamento dividido = várias linhas; sem `PaymentGateway` agora.
+- Exclusão de conta do cliente anonimiza também `tabs.client_name`.
+- Verificável: `ArchitectureTest` verde com `Sales` importando só `Sales`, `Tenant`, `Shared`; fechar a mesma comanda 10 vezes gera 1 linha de receita e 1 de comissão; fechar comanda de 20 itens ≤ 15 consultas; reabrir em período fechado devolve `PERIOD_CLOSED` sem alterar linhas.
+
+## 3. Referências
+- **`barber-saas`:** não se aplica.
+- **Planos:** `docs/planos/comanda/` (`02-spec.md` com os ACs, `03-tarefas.md`, `01-concorrencia.md`, `00-mapa-codigo.md`). Catálogo: `docs/planos/concorrencia/00-catalogo.md` (F36, F37, F41, F64, F80, F81, F84 a F89, F95, F98). Módulo 7 em `docs/planos/concorrencia/02-modulos.md:19`.
+- **Figma, telas e prints:** nenhum. Telas novas (painel): `/painel/comandas` (abas Abertas e Fechadas hoje, "Nova venda") e `/painel/comandas/:id` (itens, produto, pagamentos, total e restante, fechar, reabrir), compostas só de componentes do design system existentes; botão opcional "Comanda" no atendimento de hoje da agenda.
+
+## 4. Como aplicar
+Passos em ordem; detalhes, arquivos, "não tocar" e comandos em `docs/planos/comanda/03-tarefas.md`. Cada passo pára ao terminar e só segue após revisão.
+
+**Fase F1 — Fundação e paridade (sem tela nova)**
+- [ ] **P1 — Migrations e models (T1).** Tabelas `tabs`, `tab_items`, `tab_payments`; `tab_id` em `revenue_entries` e `commission_entries`; `commission_entries.booking_request_id` nullable.
+  - **Aceite:** AC11 e AC13 (modelos) com `MigrationTest` e `TabModelTenantTest`; `php artisan test` e `vendor/bin/pint --test` verdes.
+- [ ] **P2 — `Finance` aceita `tab_id` (T2).** As Actions de receita e comissão e a trava de período aceitam `tab_id` além de `booking_request_id`.
+  - **Aceite:** AC43 a AC46 e AC15 com `TabLedgerTest`; testes existentes de `Finance` sem alterar asserts.
+- [ ] **P3 — Domínio `Sales` (T3).** `AllocateCents`, `TabTotals`, Actions de comanda, item, pagamento, selar e desselar.
+  - **Aceite:** AC17, AC47, AC13 e AC15 com `AllocateCentsTest`, `TabLifecycleTest`, `TabIsolationTest`.
+- [ ] **P4 — `Orchestrator/Tab` e paridade (T4).** `OpenTabForBooking`, `CloseTab`, `ReopenTab`; `CompleteAppointment` e `ReopenAppointment` passam por ela.
+  - **Aceite:** AC1 a AC5, AC7 a AC10, AC12 com `CompleteParityTest` (≥ 20 fixtures), `CompleteThroughTabTest`, `ReopenThroughTabTest`, `LedgerConsumersParityTest`; testes existentes sem alterar asserts.
+- [ ] **P5 — LGPD, concorrência, desempenho e docs (T5).** Anonimização de `tabs` no fluxo de exclusão de conta; teste de 10 fechamentos; `QueryBudgetTest`; linha de `Sales` em `docs/arquitetura.md`.
+  - **Aceite:** AC6, AC14, AC16; conferência em produção do dono (soma e contagem do histórico de um tenant antes e depois, diferença 0) antes de abrir o P6.
+
+**Fase F2 — Venda avulsa e produtos (fecha o MVP)**
+- [ ] **P6 — Venda avulsa e itens (T6).** `OpenWalkInTab`, `AddTabItem`, `RemoveTabItem`, `Catalog\ShowActiveProduct`; `CloseTab` para comanda sem agendamento.
+  - **Aceite:** AC18 a AC23 e AC27 com `WalkInTabTest` e `CompleteThroughTabTest`.
+- [ ] **P7 — Pagamentos, API e permissões (T7).** `RecordTabPayment`, `RemoveTabPayment`, `ListTabs`, `ShowTab`, rotas `sales/tabs/*`, regra de quem pode.
+  - **Aceite:** AC24 a AC26, AC28 a AC30 e AC13 (por API) com `TabPaymentTest`, `TabPermissionTest`, `TabApiIsolationTest` e o caso novo do `QueryBudgetTest`.
+- [ ] **P8 — Front base e lista (T8).** Model, API, store, rota e `TabListView` com estados.
+  - **Aceite:** AC31 e AC34 (parte) com `TabListView.test.ts`; `npm run typecheck`, `npx vitest run`, `npm run build` verdes; conferência no navegador em 375 px e desktop.
+- [ ] **P9 — Tela da comanda (T9).** `TabView` com produto, pagamentos, total, restante, fechar e reabrir.
+  - **Aceite:** AC32 e AC34 (parte) com `TabView.test.ts`; conferência no navegador do fluxo completo.
+- [ ] **P10 — Entrada pela agenda e fechamento da F2 (T10).** Botão "Comanda" no atendimento de hoje; suítes completas; smoke.
+  - **Aceite:** AC33 e AC34; `06-gates-tarefa-10.md` com G1 a G10; o barbeiro individual conclui em um toque e vê o mesmo valor.
+
+**Fase F3 — Conta completa (depois do MVP)**
+- [ ] **P11 — `Sales`: cortesia, desconto, valor, gorjeta (T11).**
+  - **Aceite:** AC35 a AC39 (parte `Sales`) com `TabItemPricingTest`.
+- [ ] **P12 — `Orchestrator/Tab`: conta completa (T12).** Ações e rotas de item e desconto, só a dona; regras de receita e comissão.
+  - **Aceite:** AC35, AC37, AC39, AC40 com `TabPermissionTest`, `TabCommissionRulesTest`, `FullTabTest`; paridade da F1 segue verde.
+- [ ] **P13 — Período fechado ao fechar a comanda, D8 (T13).**
+  - **Aceite:** AC41 com `ClosedPeriodOnCloseTest`.
+- [ ] **P14 — Front: controles da conta completa (T14).**
+  - **Aceite:** AC42 e AC34 com `TabView.test.ts`; conferência no navegador.
+- [ ] **P15 — Fechamento da F3 (T15).**
+  - **Aceite:** `06-gates-tarefa-15.md` com G1 a G10; AC40 no navegador; paridade, `ArchitectureTest` e `QueryBudgetTest` verdes.
+
+## 5. Fora do escopo
+- Consumo do profissional (F81, D9); caixa e sessão de caixa (módulo 8); comissão paga, comissão de produto e de gorjeta (módulo 9); estoque e "Para uso" (módulo 10); pacotes (16) e clube (17); cobrança online e `PaymentGateway` (módulo 24, sem interface agora).
+- Backfill de itens do histórico antigo; Nº card; encaixe criado pela comanda (F64); desconto por tipo de pagamento (F95); taxa e prazo da bandeira (módulo 11); parâmetro de comissão de cortesia e de desconto (a comanda já guarda o preço de catálogo para isso).
+- Mudar `RevenueEntryData`, histórico, relatório da marca ou comissão (contrato de leitura não muda).
+- Editar `.env*`, tokens ou configuração.
+
+## 6. Perguntas abertas
+Padrão provisório para o executor não parar; o dono confirma ou troca (spec, seção 7).
+- **D10 — Barbeiro da equipe abre venda avulsa e vende produto?** Padrão provisório A: não; só a dona e o barbeiro individual; o barbeiro da equipe age só nas comandas dos próprios agendamentos. Afeta P7 (regra de quem pode).
+- **D11 — Pagamento maior que o total.** Padrão provisório A: aceita (conferir é do caixa). Afeta P7 e P9.
+- **D12 — Pagamento em comanda já fechada.** Padrão provisório A: não; a dona reabre. Afeta P7 e P9.
+- O executor não decide por ele: se a resposta do dono for B em alguma delas, o passo correspondente é reaberto pelo arquiteto antes de seguir.
+
+## 7. Execução
+<!-- Preenchido pelo executor. Uma entrada por execução, a mais nova em cima. -->
