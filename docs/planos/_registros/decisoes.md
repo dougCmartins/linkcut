@@ -1,5 +1,11 @@
 # Decisões do projeto (a mais nova em cima)
 
+### 2026-12-07 — privacidade da agenda — P4
+- **Decisão:** "Sim, incluir" — o barbeiro só age (aceitar, recusar e demais ações por id) sobre os próprios pedidos; a dona sobre qualquer um da unidade. Entra na 0004 como tarefa nova.
+- **Quem:** dono
+- **Por quê:** `AcceptBooking.php:21-26` não confere o dono do atendimento; o barbeiro que souber o id de um pedido de colega recebe o WhatsApp do cliente.
+- **Onde vale:** `docs/planos/privacidade-agenda-barbeiro/`, `docs/decisoes/0004-privacidade-da-agenda-do-barbeiro.md`.
+
 ### 2026-12-05 — privacidade da agenda — P2
 - **Decisão:** o barbeiro vê só os próprios atendimentos; a dona pode liberar a agenda da unidade ligando `see_unit_agenda`.
 - **Quem:** dono

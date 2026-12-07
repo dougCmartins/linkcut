@@ -1,11 +1,12 @@
 # privacidade-agenda-barbeiro — status
-- **Status:** spec aprovada (2026-12-05)
+- **Status:** spec aprovada (2026-12-05); P4 incluída (2026-12-07)
 - **Decisão no repo:** 0004 (rascunho em `04-decisao-rascunho.md`; vira `docs/decisoes/0004-privacidade-da-agenda-do-barbeiro.md`)
 - **Executor:** linkcut-implementador
-- **Origem:** P2 do dono, 2026-12-05 (`docs/planos/_registros/decisoes.md`, "privacidade da agenda — P2")
-- **Tarefas:**
+- **Origem:** P2 do dono, 2026-12-05 (`docs/planos/_registros/decisoes.md`, "privacidade da agenda — P2"); P4 do dono, 2026-12-07 ("Sim, incluir": barbeiro só age nos pedidos dele)
+- **Tarefas (ordem de execução T1 → T2 → T4 → T3):**
   - T1 ⏳ Escopo de leitura no `Schedule` (AgendaScopeData, filtro nas duas ações) · 0,5 dia
   - T2 ⏳ `Orchestrator/StaffAgenda`: resolve o escopo do usuário e assume as 2 rotas · 1 dia
-  - T3 ⏳ Prova ponta a ponta da chave `see_unit_agenda` + isolamento entre unidades + smoke · 0,5 dia
+  - T4 ⏳ Aceitar/recusar só o que é do barbeiro (`AssertCanActOnBooking`; complete/reopen/reassign já conferem, só ganham teste) · 0,5 dia · depende de T1 e T2
+  - T3 ⏳ Prova ponta a ponta da chave `see_unit_agenda` + isolamento entre unidades + smoke final (inclui aceitar/recusar) · 0,5 dia · por último
 - **Decisões pendentes:** nenhuma
 - **Próximo passo:** T1

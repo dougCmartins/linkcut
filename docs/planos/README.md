@@ -22,13 +22,12 @@ Backlog do foco: **~58 dias** · cabe, com folga para revisão e correções
 ## Perguntas para o dono
 | Desde | Item | Pergunta | Bloqueia |
 |---|---|---|---|
-| 2026-12-05 | 0004 | P4: incluir na 0004 a trava "barbeiro só aceita/recusa pedido dele"? Hoje `AcceptBooking.php:21-26` não confere o dono do atendimento: quem souber o id de um pedido de colega aceita e recebe o WhatsApp do cliente. Recomendo incluir (tarefa extra de ~½ dia). | nada (fora do MVP da 0004 até a resposta) |
 | 2026-12-07 | 0006 | P5: barbeiro ativo precisa ter pelo menos um serviço? Sem isso, barbeiro sem ligação "faz tudo" e entra no serviço exclusivo. A T1 da 0006 já assume **sim** (barbeiro parado = desativar). Diga se não quiser. | T1 da 0006 |
 
 ## Backlog do foco
 | # | Módulo | Cobre | Valor | Esforço | Depende de | Status | Pasta / decisão |
 |---|---|---|---|---|---|---|---|
-| 0 | Privacidade da agenda do barbeiro | P2 | crítico: privacidade (LGPD) | 2 | — | decidido, 3 tarefas | `privacidade-agenda-barbeiro/` · 0004 |
+| 0 | Privacidade da agenda do barbeiro | P2 | crítico: privacidade (LGPD) | 2,5 | — | decidido, 4 tarefas | `privacidade-agenda-barbeiro/` · 0004 |
 | 1 | Transferência e empréstimo de barbeiro | — | alto: fecha filiais e equipe | 4 | — | decidido | 0003 |
 | 2 | Bloqueios e disponibilidade | F05 F49 F55 | médio | 6,5 | — | decidido, 8 tarefas | `bloqueios-e-disponibilidade/` · 0005 |
 | 3 | Serviço exclusivo de barbeiro | F27 (F25, F26 descartados) | alto: "Corte VIP com Fulano" | 3,5 | — | decidido, 5 tarefas | `preco-e-tempo-por-profissional/` · 0006 |
@@ -48,6 +47,6 @@ Backlog do foco: **~58 dias** · cabe, com folga para revisão e correções
 | Pagamento online (F56), créditos WhatsApp (F52) | fora do produto por decisão do dono |
 
 ## Riscos
-- **Privacidade (além da 0004):** aceitar/recusar por id sem conferir o dono (P4); push de cancelamento vai a todos os aparelhos da unidade com o nome do cliente (`CancelClientAppointment.php:66-77`); `FindStaffByUser` usa `withoutTenantScope()->first()`, arriscado com empréstimo (0003).
+- **Privacidade (além da 0004):** push de cancelamento vai a todos os aparelhos da unidade com o nome do cliente (`CancelClientAppointment.php:66-77`); `FindStaffByUser` usa `withoutTenantScope()->first()`, arriscado com empréstimo (0003).
 - Comanda e caixa é domínio novo: passa por `arquiteto-software` antes da rodada 1.
 - 0001 consta "Em execução" no `docs/decisoes/README.md`; conferir no modo Módulo se falta algo além da 0002 e 0003.
