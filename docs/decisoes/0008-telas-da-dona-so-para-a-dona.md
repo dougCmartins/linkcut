@@ -1,0 +1,73 @@
+# 0008. Telas da dona: só quem é dono da conta altera
+
+- **Status:** Decidido
+  <!-- Decidido → Em execução → Aplicado. Bloqueado: o executor parou por uma pergunta aberta (ver "Execução"). -->
+- **Data da decisão:** 2026-12-07
+- **Origem:** chat do arquiteto (resposta do dono à pergunta 1 da 0001, execução 8)
+- **Base:** nenhum (relacionadas: `docs/decisoes/0001-filiais-e-equipe.md`, `docs/decisoes/0002-filiais-e-equipe-telas.md`)
+
+<!--
+Seções 1 a 6: escreve o CHAT DO ARQUITETO. O executor não as altera.
+Seção 7: escreve o EXECUTOR (skill executar-decisoes). O arquiteto só lê.
+-->
+
+## 1. Contexto
+A execução 8 da 0001 mostrou que a API deixa o barbeiro da equipe **alterar** a página e os horários da barbearia
+(`/api/settings/*`), os produtos, as avaliações em destaque e as despesas, e concluir o onboarding. O app também deixa
+ele abrir "Configurações" (abas da barbearia) e "Despesas".
+
+Pergunta: "O barbeiro pode alterar a página da barbearia, os produtos e as despesas?" Resposta do dono: "Não se ele
+estiver no modo de filiais, se ele for barbeiro individual aí sim."
+
+No código, o barbeiro individual é o dono da conta (`UserRole::Owner`, "the barber who signed up"); o barbeiro que
+entrou pela equipe (filiais e equipe) é `UserRole::Barber` (`backend/src/Domain/Identity/Enums/UserRole.php`). Logo a
+regra é pelo papel: `owner` altera, `barber` não.
+
+## 2. Decisões do dono
+- O dono da conta (`owner`), inclusive o barbeiro individual, continua alterando tudo como hoje.
+- O barbeiro da equipe (`barber`) **não altera**: página e horários da barbearia, tema, imagens e portfólio
+  (`/api/settings/*` de escrita), produtos (criar, editar, ordenar, excluir), avaliações (destacar e ocultar), despesas
+  fixas e avulsas (criar, editar, excluir, restaurar) e a conclusão do onboarding.
+- O barbeiro da equipe não vê a tela "Despesas" nem a lista de despesas (`GET finance/expenses`): são valores da dona.
+- Verificável: com `barber`, cada escrita acima devolve 403 no envelope de erro e nada muda; com `owner`, segue 200.
+  No app, o barbeiro não vê o item "Despesas" nem as abas da barbearia em "Configurações"; a aba "Segurança" (a conta
+  dele) continua.
+
+## 3. Referências
+- **`barber-saas`:** não se aplica.
+- **Rotas (evidência de 07/12):**
+  - `backend/src/Domain/Settings/Routes/api.php:13-17` (`profile`, `portfolio`, `schedule`, `theme`, `images`);
+  - `backend/src/Domain/Orchestrator/Catalog/Routes/api.php:10-15` (produtos);
+  - `backend/src/Domain/Orchestrator/Review/Routes/api.php:10-11` (ocultar e destacar avaliação);
+  - `backend/src/Domain/Finance/Routes/api.php:14-24` (despesas);
+  - `backend/src/Domain/Tenant/Routes/api.php:10` (`tenant/onboarding/complete`).
+- **Padrão existente:** `Domain/Finance/Support/AssertOwner.php` + `OwnerRequiredException` (sem importar Identity, por
+  causa do `ArchitectureTest`); as Actions do Orchestrator que já travam a dona (ex.: `CreateUnit`, `InviteStaff`).
+  Reaproveitar o mesmo código de erro em vez de criar outro.
+- **Frontend:** `auth.user?.role === 'owner'` já é usado em `DashboardView.vue:47`, `UnitsCard.vue:14`,
+  `CommissionView.vue:24`.
+- **Figma, telas e prints:** nenhum.
+
+## 4. Como aplicar
+- [ ] **P1 — Travar as escritas na API.** Cada rota de escrita da seção 2 recusa `barber` com 403 (código de erro do
+  dono já existente). As leituras públicas e o `GET settings` continuam como estão (o app do barbeiro usa).
+  - **Aceite:** um teste Feature por grupo (settings, produtos, avaliações, despesas, onboarding), AAA, com `barber` →
+    403 e banco inalterado, e `owner` → sucesso; `php artisan test`, `vendor/bin/pint --test` e `ArchitectureTest`
+    verdes.
+- [ ] **P2 — Esconder as telas no app.** Para `barber`: sem o item "Despesas" no menu e com a rota redirecionando ao
+  painel; em "Configurações", só a aba "Segurança". Textos em `pt-BR.ts` se algum novo for preciso.
+  - **Aceite:** testes vitest do menu e de `SettingsView` com `barber` e `owner`; `npm run typecheck`,
+    `npx vitest run` e `npm run build` verdes.
+- [ ] **P3 — Fechamento.** Atualizar a pergunta 1 da 0001 (execução 8) como respondida por esta decisão.
+  - **Aceite:** suítes completas verdes; smoke: entrar como barbeiro da conta demo da marca e não conseguir abrir
+    Despesas nem as abas da barbearia; entrar como dona e alterar normalmente.
+
+## 5. Fora do escopo
+- Permissão nova para liberar alguma dessas telas a um barbeiro da equipe (o dono não pediu).
+- Mudar o que o barbeiro vê da própria agenda, horários e bloqueios (0004 e 0005 cuidam disso).
+
+## 6. Perguntas abertas
+- Nenhuma.
+
+## 7. Execução
+<!-- Preenchido pelo executor. Uma entrada por execução, a mais nova em cima. -->

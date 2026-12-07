@@ -17,12 +17,11 @@ Backlog do foco: **~54 dias** (sem a 0003, já na `main`) · cabe, com folga par
 (P 1-2, M 3-5, G 6-10 dias), confirmada na spec de cada módulo. A ordem segue dependência e valor, não uma data.
 
 ## Em andamento
-- Nada em execução. A 0003 está na `main` desde 07/12. Fila da rotina: 0004 → 0005 → 0006 → 0007.
+- Nada em execução. A 0003 está na `main` desde 07/12. Fila da rotina: 0004 → 0008 → 0005 → 0006 → 0007.
 
 ## Perguntas para o dono
 | Desde | Item | Pergunta | Bloqueia |
 |---|---|---|---|
-| 2026-12-02 | 0001 | O barbeiro pode alterar a página e os horários da barbearia (`/api/settings/*`), os produtos, as avaliações em destaque e as despesas? Hoje a API deixa (0001, execução 8) | trava das telas da dona |
 | 2026-11-30 | 1 | 0003, pergunta 2: durante um empréstimo, a origem oferece o barbeiro para datas depois da volta? | não bloqueia |
 
 ## Backlog do foco

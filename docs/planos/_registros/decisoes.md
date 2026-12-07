@@ -1,5 +1,11 @@
 # Decisões do projeto (a mais nova em cima)
 
+### 2026-12-07 — telas da dona — pergunta 1 da 0001 (execução 8)
+- **Decisão (palavras do dono):** "Não se ele estiver no modo de filiais, se ele for barbeiro individual aí sim." O barbeiro da equipe (`barber`) não altera página, horários, produtos, avaliações, despesas nem onboarding; o dono da conta (`owner`, inclusive o barbeiro individual) continua.
+- **Quem:** dono
+- **Por quê:** a API e o app deixavam o barbeiro da equipe mexer nas telas da dona.
+- **Onde vale:** `docs/decisoes/0008-telas-da-dona-so-para-a-dona.md`.
+
 ### 2026-12-07 — serviço exclusivo — P5
 - **Decisão:** "Sim, barbeiro ativo precisa ter pelo menos um serviço." A API recusa deixar um barbeiro ativo sem serviço; quem quiser um barbeiro parado o desativa.
 - **Quem:** dono

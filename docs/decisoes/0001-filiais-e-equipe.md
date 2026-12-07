@@ -250,7 +250,7 @@ Ordem obrigatória: P1 → P2 → P3 → P4 → P5 → P6. P1 e P3 deixam a **es
 - **Já estava aplicado:** P1 a P3, P5 e P6 (execuções anteriores e revisão de 24/11); P4 pela 0002.
 - **Pendente:** nada desta decisão.
 - **Perguntas para o dono/arquiteto:**
-  1. **O barbeiro mexe em telas da dona?** Hoje a API deixa o barbeiro **alterar** a página e os horários da barbearia (`/api/settings/*`), os produtos, as avaliações em destaque e as **despesas** (`/api/finance/fixed-expenses`, `one-off-expenses`), e concluir o onboarding. O app também deixa o barbeiro abrir "Configurações" e "Despesas". Nenhuma das 3 permissões fala disso, então não travei: diga quais dessas telas são só da dona.
+  1. ~~**O barbeiro mexe em telas da dona?**~~ Respondido em 07/12: vira a [0008](0008-telas-da-dona-so-para-a-dona.md). Hoje a API deixa o barbeiro **alterar** a página e os horários da barbearia (`/api/settings/*`), os produtos, as avaliações em destaque e as **despesas** (`/api/finance/fixed-expenses`, `one-off-expenses`), e concluir o onboarding. O app também deixa o barbeiro abrir "Configurações" e "Despesas". Nenhuma das 3 permissões fala disso, então não travei: diga quais dessas telas são só da dona.
   2. ~~**Excluir a matriz**~~: respondido na `main` (`d5728ad`): a exclusão é recusada enquanto a marca tiver outra unidade (`OrganizationHasOtherUnitsException`). A trava da dona na exportação e na exclusão também entrou por esse commit; no merge de 06/12 ficou a versão da `main`.
   3. As perguntas da seção 6 continuam abertas e não bloqueiam.
 - **Riscos ou desvios:** nenhum além das perguntas.
