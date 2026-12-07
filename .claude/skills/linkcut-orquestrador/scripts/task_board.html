@@ -1,0 +1,125 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Quadro linkcut</title>
+<meta name="claude:search" content="Quadro de tarefas do projeto linkcut, no estilo kanban: o que falta fazer, o que está em execução e o que já foi feito, agrupado por decisão e na ordem da fila de execução. Uma faixa no topo mostra a fila como uma linha de estações com o progresso de cada uma; abaixo, colunas de cartões e a lista de módulos ainda sem especificação.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400;600&family=Sofia+Sans+Condensed:wght@700;800&display=swap" rel="stylesheet">
+<style>
+/* VOICE work: a status wall the team glances at between runs
+   IDEA the printed route board of a transit line: the queue is the line, each decision a station
+   PICTURE the queue as one thick track, segments sized by task count, filled in vermilion as tasks close
+   COLOUR white ground, black ink, vermilion #ff4a1c for done and next; night vermilion on #120d0b
+   TYPE Sofia Sans Condensed 800 for titles and figures + Instrument Sans for text
+   LAYOUT title and figures across the top, track full width beneath, then three columns; one column under 760px */
+:root{color-scheme:light dark;--bg:light-dark(#fff,#120d0b);--ink:light-dark(#111,#f3ece8);--mute:light-dark(#6b6461,#a99f9a);--line:light-dark(#e6e1de,#2c2421);--card:light-dark(#faf8f7,#1b1411);--red:light-dark(#ff4a1c,#ff6a3f);--redsoft:light-dark(#ffe3da,#3a1a10);--track:light-dark(#efeae7,#2a211e)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "Instrument Sans",system-ui,sans-serif;overflow-x:clip}
+.band{padding:clamp(24px,3.5vw,48px) max(4vw,16px)}
+.wrap{max-width:1240px;margin:0 auto}
+h1,h2,.fig{font-family:"Sofia Sans Condensed","Arial Narrow",sans-serif;font-weight:800;letter-spacing:-.02em;line-height:1.05}
+h1{font-size:clamp(34px,5vw,52px);margin:0}
+h2{font-size:26px;margin:0 0 12px}
+.head{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr);gap:24px;align-items:end}
+.lede{color:var(--mute);margin:8px 0 0;max-width:60ch}
+.figs{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}
+.figs div{border-top:3px solid var(--ink);padding-top:6px}
+.figs div.hot{border-color:var(--red)}
+.fig{font-size:clamp(30px,4vw,44px);font-variant-numeric:tabular-nums}
+.figs span{display:block;font-size:14px;color:var(--mute)}
+.track{display:flex;gap:4px;margin-top:28px;align-items:stretch}
+.stn{flex:var(--n) 1 0;min-width:44px;cursor:pointer;background:none;border:0;padding:0;text-align:left;color:inherit;font:inherit}
+.bar{height:34px;background:var(--track);position:relative;overflow:hidden}
+.bar i{position:absolute;inset:0 auto 0 0;background:var(--red)}
+.stn.next .bar{outline:3px solid var(--ink);outline-offset:-3px}
+.stn b{display:block;font:800 17px "Sofia Sans Condensed",sans-serif;margin-top:6px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.stn small{display:block;font-size:13px;color:var(--mute);line-height:1.25;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.stn[aria-pressed=true] b{color:var(--red)}
+.stn:focus-visible{outline:2px solid var(--red);outline-offset:3px}
+.legend{display:flex;flex-wrap:wrap;gap:16px;margin-top:14px;font-size:14px;color:var(--mute)}
+.legend i{display:inline-block;width:14px;height:14px;vertical-align:-2px;margin-right:6px;background:var(--track)}
+.legend i.d{background:var(--red)}
+.legend i.n{outline:3px solid var(--ink);outline-offset:-3px}
+.cols{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:20px;border-top:1px solid var(--line)}
+.col h2 small{font:600 15px "Instrument Sans",sans-serif;color:var(--mute);margin-left:6px}
+.grp{margin:0 0 18px}
+.grp h3{font-size:14px;margin:0 0 6px;color:var(--mute);font-weight:600}
+.card{background:var(--card);border:1px solid var(--line);padding:10px 12px;margin-bottom:6px}
+.card.next{border:2px solid var(--red);background:var(--redsoft)}
+.card .id{font:800 15px "Sofia Sans Condensed",sans-serif;margin-right:6px}
+.card .meta{display:block;font-size:13px;color:var(--mute);margin-top:2px}
+.tag{display:inline-block;font-size:13px;font-weight:600;color:var(--red)}
+.empty{color:var(--mute);font-size:15px}
+.reset{margin-left:12px;font:600 14px "Instrument Sans",sans-serif;background:none;border:1px solid var(--line);color:var(--ink);padding:8px 12px;min-height:40px;cursor:pointer}
+.reset[hidden]{display:none}
+.scroll{overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-size:15px}
+th,td{text-align:left;padding:8px 10px;border-bottom:1px solid var(--line)}
+th{font-weight:600;color:var(--mute)}
+td.n{white-space:nowrap}
+.foot{color:var(--mute);font-size:14px}
+@media(max-width:760px){.head{grid-template-columns:1fr}.cols{grid-template-columns:1fr}.figs{grid-template-columns:repeat(2,minmax(0,1fr))}.stn small,.stn b em{display:none}}
+@media(prefers-reduced-motion:no-preference){.bar i{transition:width .6s ease}}
+</style>
+</head>
+<body>
+<header class="band"><div class="wrap">
+  <div class="head">
+    <div>
+      <h1 id="title">Quadro de tarefas</h1>
+      <p class="lede" id="lede">Gerado a partir dos planos do repositório a cada disparo da rotina.</p>
+    </div>
+    <div class="figs" id="figs"></div>
+  </div>
+  <nav class="track" id="track" aria-label="Fila da rotina"></nav>
+  <div class="legend"><span><i class="d"></i>feitas</span><span><i></i>a fazer</span><span><i class="n"></i>decisão em curso</span><span>Toque numa estação para filtrar.<button class="reset" id="reset" hidden>Ver todas</button></span></div>
+</div></header>
+<main class="band" style="padding-top:0"><div class="wrap">
+  <section class="cols" id="cols"></section>
+  <section style="margin-top:32px">
+    <h2>Ainda sem spec</h2>
+    <p class="lede" style="margin:0 0 12px">Módulos do backlog que ainda não viraram decisão. Entram na fila quando você aprova a spec.</p>
+    <div class="scroll"><table><thead><tr><th>#</th><th>Módulo</th><th>Esforço</th><th>Onda</th></tr></thead><tbody id="ideas"></tbody></table></div>
+  </section>
+  <p class="foot" id="foot"></p>
+</div></main>
+<script>
+{
+const B=/*BOARD_DATA*/null;
+const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+let focus=null;
+const all=B.decisions.flatMap(d=>d.tasks.map(t=>({...t,d})));
+const n=s=>all.filter(t=>t.status===s).length;
+const isNext=t=>B.next&&t.d.number===B.next.decision&&t.id===B.next.id;
+const left=all.filter(t=>t.status!=='done').reduce((a,t)=>a+(t.days??1),0);
+document.getElementById('lede').textContent=`Atualizado em ${B.generated} (Brasília). Próxima tarefa: ${B.next?B.next.decision+' '+B.next.id:'nenhuma na fila'}. Restam cerca de ${Math.round(left)} dias de tarefa decididos.`;
+document.getElementById('figs').innerHTML=[['A fazer',n('todo'),''],['Em execução',n('doing'),'hot'],['Bloqueadas',n('blocked'),''],['Feitas',n('done'),'hot']].map(([l,v,c])=>`<div class="${c}"><span class="fig">${v}</span><span>${l}</span></div>`).join('');
+const queued=B.decisions.filter(d=>d.queue>=0&&d.queue<99);
+document.getElementById('track').innerHTML=queued.map(d=>{const done=d.tasks.filter(t=>t.status==='done').length,tot=d.tasks.length||1;const cur=B.next&&B.next.decision===d.number;return `<button class="stn${cur?' next':''}" style="--n:${tot}" data-d="${esc(d.number)}" aria-pressed="false" title="${esc(d.number+' · '+d.title)}"><div class="bar"><i style="width:${Math.round(done/tot*100)}%"></i></div><b>${esc(d.number)}<em style="font-style:normal"> · ${done}/${tot}</em></b><small>${esc(d.title)}</small></button>`}).join('');
+const card=t=>`<div class="card${isNext(t)?' next':''}"><span class="id">${esc(t.id)}</span>${esc(t.title)}${isNext(t)?' <span class="tag">próxima</span>':''}${t.status==='blocked'?' <span class="tag">bloqueada</span>':''}<span class="meta">${[t.days?String(t.days).replace('.',',')+' dia'+(t.days>1?'s':''):'',t.info].filter(Boolean).map(esc).join(' · ')}</span></div>`;
+const groups=(list,limit)=>{const by=new Map();for(const t of list){if(!by.has(t.d.number))by.set(t.d.number,[]);by.get(t.d.number).push(t)}const out=[...by.values()].map(ts=>`<div class="grp"><h3>${esc(ts[0].d.number)} · ${esc(ts[0].d.title)}</h3>${ts.map(card).join('')}</div>`);return out.length?out.join(''):'<p class="empty">Nada aqui.</p>'};
+const render=()=>{
+  const pick=t=>!focus||t.d.number===focus;
+  const order=(a,b)=>(a.d.queue-b.d.queue)||0;
+  const todo=all.filter(t=>pick(t)&&(t.status==='todo')).sort(order);
+  const doing=all.filter(t=>pick(t)&&(t.status==='doing'||t.status==='blocked'));
+  const done=all.filter(t=>pick(t)&&t.status==='done').sort((a,b)=>b.d.queue-a.d.queue||0);
+  document.getElementById('cols').innerHTML=
+    `<div class="col"><h2>Em execução<small>${doing.length}</small></h2>${groups(doing)}</div>`+
+    `<div class="col"><h2>A fazer<small>${todo.length}</small></h2>${groups(todo)}</div>`+
+    `<div class="col"><h2>Feitas<small>${done.length}</small></h2>${groups(done)}</div>`;
+  for(const b of document.querySelectorAll('.stn'))b.setAttribute('aria-pressed',String(b.dataset.d===focus));
+  document.getElementById('reset').hidden=!focus;
+};
+document.getElementById('track').addEventListener('click',e=>{const b=e.target.closest('.stn');if(!b)return;focus=focus===b.dataset.d?null:b.dataset.d;render()});
+document.getElementById('reset').addEventListener('click',()=>{focus=null;render()});
+document.getElementById('ideas').innerHTML=B.ideas.map(i=>`<tr><td class="n">${esc(i.number)}</td><td>${esc(i.title)}</td><td class="n">${esc(i.effort)}</td><td>${esc(i.wave)}</td></tr>`).join('');
+document.getElementById('foot').textContent=`Fila da rotina: ${B.queue.join(' → ')}. Cartões em execução e bloqueados aparecem na primeira coluna; bloqueado leva ⛔ no plano. Fonte: docs/planos/*/03-tarefas.md e docs/decisoes/.`;
+render();
+}
+</script>
+</body>
+</html>

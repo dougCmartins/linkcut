@@ -1,0 +1,125 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Quadro linkcut</title>
+<meta name="claude:search" content="Quadro de tarefas do projeto linkcut, no estilo kanban: o que falta fazer, o que está em execução e o que já foi feito, agrupado por decisão e na ordem da fila de execução. Uma faixa no topo mostra a fila como uma linha de estações com o progresso de cada uma; abaixo, colunas de cartões e a lista de módulos ainda sem especificação.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400;600&family=Sofia+Sans+Condensed:wght@700;800&display=swap" rel="stylesheet">
+<style>
+/* VOICE work: a status wall the team glances at between runs
+   IDEA the printed route board of a transit line: the queue is the line, each decision a station
+   PICTURE the queue as one thick track, segments sized by task count, filled in vermilion as tasks close
+   COLOUR white ground, black ink, vermilion #ff4a1c for done and next; night vermilion on #120d0b
+   TYPE Sofia Sans Condensed 800 for titles and figures + Instrument Sans for text
+   LAYOUT title and figures across the top, track full width beneath, then three columns; one column under 760px */
+:root{color-scheme:light dark;--bg:light-dark(#fff,#120d0b);--ink:light-dark(#111,#f3ece8);--mute:light-dark(#6b6461,#a99f9a);--line:light-dark(#e6e1de,#2c2421);--card:light-dark(#faf8f7,#1b1411);--red:light-dark(#ff4a1c,#ff6a3f);--redsoft:light-dark(#ffe3da,#3a1a10);--track:light-dark(#efeae7,#2a211e)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "Instrument Sans",system-ui,sans-serif;overflow-x:clip}
+.band{padding:clamp(24px,3.5vw,48px) max(4vw,16px)}
+.wrap{max-width:1240px;margin:0 auto}
+h1,h2,.fig{font-family:"Sofia Sans Condensed","Arial Narrow",sans-serif;font-weight:800;letter-spacing:-.02em;line-height:1.05}
+h1{font-size:clamp(34px,5vw,52px);margin:0}
+h2{font-size:26px;margin:0 0 12px}
+.head{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr);gap:24px;align-items:end}
+.lede{color:var(--mute);margin:8px 0 0;max-width:60ch}
+.figs{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}
+.figs div{border-top:3px solid var(--ink);padding-top:6px}
+.figs div.hot{border-color:var(--red)}
+.fig{font-size:clamp(30px,4vw,44px);font-variant-numeric:tabular-nums}
+.figs span{display:block;font-size:14px;color:var(--mute)}
+.track{display:flex;gap:4px;margin-top:28px;align-items:stretch}
+.stn{flex:var(--n) 1 0;min-width:44px;cursor:pointer;background:none;border:0;padding:0;text-align:left;color:inherit;font:inherit}
+.bar{height:34px;background:var(--track);position:relative;overflow:hidden}
+.bar i{position:absolute;inset:0 auto 0 0;background:var(--red)}
+.stn.next .bar{outline:3px solid var(--ink);outline-offset:-3px}
+.stn b{display:block;font:800 17px "Sofia Sans Condensed",sans-serif;margin-top:6px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.stn small{display:block;font-size:13px;color:var(--mute);line-height:1.25;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.stn[aria-pressed=true] b{color:var(--red)}
+.stn:focus-visible{outline:2px solid var(--red);outline-offset:3px}
+.legend{display:flex;flex-wrap:wrap;gap:16px;margin-top:14px;font-size:14px;color:var(--mute)}
+.legend i{display:inline-block;width:14px;height:14px;vertical-align:-2px;margin-right:6px;background:var(--track)}
+.legend i.d{background:var(--red)}
+.legend i.n{outline:3px solid var(--ink);outline-offset:-3px}
+.cols{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:20px;border-top:1px solid var(--line)}
+.col h2 small{font:600 15px "Instrument Sans",sans-serif;color:var(--mute);margin-left:6px}
+.grp{margin:0 0 18px}
+.grp h3{font-size:14px;margin:0 0 6px;color:var(--mute);font-weight:600}
+.card{background:var(--card);border:1px solid var(--line);padding:10px 12px;margin-bottom:6px}
+.card.next{border:2px solid var(--red);background:var(--redsoft)}
+.card .id{font:800 15px "Sofia Sans Condensed",sans-serif;margin-right:6px}
+.card .meta{display:block;font-size:13px;color:var(--mute);margin-top:2px}
+.tag{display:inline-block;font-size:13px;font-weight:600;color:var(--red)}
+.empty{color:var(--mute);font-size:15px}
+.reset{margin-left:12px;font:600 14px "Instrument Sans",sans-serif;background:none;border:1px solid var(--line);color:var(--ink);padding:8px 12px;min-height:40px;cursor:pointer}
+.reset[hidden]{display:none}
+.scroll{overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-size:15px}
+th,td{text-align:left;padding:8px 10px;border-bottom:1px solid var(--line)}
+th{font-weight:600;color:var(--mute)}
+td.n{white-space:nowrap}
+.foot{color:var(--mute);font-size:14px}
+@media(max-width:760px){.head{grid-template-columns:1fr}.cols{grid-template-columns:1fr}.figs{grid-template-columns:repeat(2,minmax(0,1fr))}.stn small,.stn b em{display:none}}
+@media(prefers-reduced-motion:no-preference){.bar i{transition:width .6s ease}}
+</style>
+</head>
+<body>
+<header class="band"><div class="wrap">
+  <div class="head">
+    <div>
+      <h1 id="title">Quadro de tarefas</h1>
+      <p class="lede" id="lede">Gerado a partir dos planos do repositório a cada disparo da rotina.</p>
+    </div>
+    <div class="figs" id="figs"></div>
+  </div>
+  <nav class="track" id="track" aria-label="Fila da rotina"></nav>
+  <div class="legend"><span><i class="d"></i>feitas</span><span><i></i>a fazer</span><span><i class="n"></i>decisão em curso</span><span>Toque numa estação para filtrar.<button class="reset" id="reset" hidden>Ver todas</button></span></div>
+</div></header>
+<main class="band" style="padding-top:0"><div class="wrap">
+  <section class="cols" id="cols"></section>
+  <section style="margin-top:32px">
+    <h2>Ainda sem spec</h2>
+    <p class="lede" style="margin:0 0 12px">Módulos do backlog que ainda não viraram decisão. Entram na fila quando você aprova a spec.</p>
+    <div class="scroll"><table><thead><tr><th>#</th><th>Módulo</th><th>Esforço</th><th>Onda</th></tr></thead><tbody id="ideas"></tbody></table></div>
+  </section>
+  <p class="foot" id="foot"></p>
+</div></main>
+<script>
+{
+const B={"generated": "07/12/2026 15:28", "queue": ["0004", "0008", "0009", "0005", "0010", "0006", "0011", "0007", "0012"], "decisions": [{"number": "0001", "title": "Filiais e equipe", "status": "Aplicado", "source": "docs/decisoes/0001-filiais-e-equipe.md", "queue": -1, "tasks": [{"id": "P1", "title": "Organização e unidades", "status": "done", "days": null, "info": ""}, {"id": "P2", "title": "Link da marca com select", "status": "done", "days": null, "info": ""}, {"id": "P3", "title": "Equipe: cadastro, papéis e permissões", "status": "done", "days": null, "info": ""}, {"id": "P4", "title": "Agenda por barbeiro", "status": "done", "days": null, "info": ""}, {"id": "P5", "title": "Comissão configurável", "status": "done", "days": null, "info": ""}, {"id": "P6", "title": "Relatórios da marca", "status": "done", "days": null, "info": ""}]}, {"number": "0002", "title": "Filiais e equipe de ponta a ponta", "status": "Aplicado", "source": "docs/decisoes/0002-filiais-e-equipe-telas.md", "queue": -1, "tasks": [{"id": "P0", "title": "Trava de papel ao criar filial (backend)", "status": "done", "days": null, "info": ""}, {"id": "P1", "title": "Tela \"Nova filial\"", "status": "done", "days": null, "info": ""}, {"id": "P2", "title": "O cliente escolhe o barbeiro ou \"qualquer um\" (agendamento)", "status": "done", "days": null, "info": ""}, {"id": "P3", "title": "Horários, serviços e bloqueios do barbeiro (dona)", "status": "done", "days": null, "info": ""}, {"id": "P4", "title": "Passar um atendimento para outro barbeiro e ver quem atende", "status": "done", "days": null, "info": ""}]}, {"number": "0003", "title": "Transferência e empréstimo de barbeiro entre filiais", "status": "Aplicado", "source": "docs/decisoes/0003-transferencia-e-emprestimo-de-barbeiro.md", "queue": -1, "tasks": [{"id": "P1", "title": "Dados e transferência definitiva (backend)", "status": "done", "days": null, "info": ""}, {"id": "P2", "title": "Empréstimo (backend)", "status": "done", "days": null, "info": ""}, {"id": "P3", "title": "Tela do movimento (frontend)", "status": "done", "days": null, "info": ""}, {"id": "P4", "title": "Ganhos por pessoa e por unidade", "status": "done", "days": null, "info": ""}]}, {"number": "0004", "title": "Privacidade da agenda do barbeiro", "status": "Em execução", "source": "docs/planos/privacidade-agenda-barbeiro/03-tarefas.md", "queue": 0, "tasks": [{"id": "T1", "title": "Escopo de leitura no Schedule", "status": "done", "days": 0.5, "info": "07/12, ad23053"}, {"id": "T2", "title": "Orchestrator/StaffAgenda: escopo por usuário nas duas rotas", "status": "done", "days": 1.0, "info": "07/12, c57daa9"}, {"id": "T4", "title": "Aceitar/recusar só o que é do barbeiro (P4, decisão do dono 2026-12-07)", "status": "todo", "days": 0.5, "info": ""}, {"id": "T3", "title": "Chave see_unit_agenda ponta a ponta, isolamento e smoke final", "status": "todo", "days": 0.5, "info": ""}]}, {"number": "0008", "title": "Telas da dona só para o dono da conta", "status": "Decidido", "source": "docs/decisoes/0008-telas-da-dona-so-para-a-dona.md", "queue": 1, "tasks": [{"id": "P1", "title": "Travar as escritas na API", "status": "todo", "days": null, "info": ""}, {"id": "P2", "title": "Esconder as telas no app", "status": "todo", "days": null, "info": ""}, {"id": "P3", "title": "Fechamento", "status": "todo", "days": null, "info": ""}]}, {"number": "0009", "title": "Durante um empréstimo, a origem aceita clientes com o…", "status": "Decidido", "source": "docs/decisoes/0009-agendar-na-origem-depois-do-emprestimo.md", "queue": 2, "tasks": [{"id": "P1", "title": "Origem oferece depois da volta", "status": "todo", "days": null, "info": ""}, {"id": "P2", "title": "Travas de estender e tornar definitivo", "status": "todo", "days": null, "info": ""}, {"id": "P3", "title": "Aviso na tela", "status": "todo", "days": null, "info": ""}, {"id": "P4", "title": "Fechamento", "status": "todo", "days": null, "info": ""}]}, {"number": "0005", "title": "Bloqueios e disponibilidade", "status": "Decidido", "source": "docs/planos/bloqueios-e-disponibilidade/03-tarefas.md", "queue": 3, "tasks": [{"id": "T1", "title": "Base: migrações, models, Data, permissão", "status": "todo", "days": null, "info": ""}, {"id": "T2", "title": "Autorização dos bloqueios e isolamento", "status": "todo", "days": null, "info": ""}, {"id": "T3", "title": "Aviso de conflito ao criar bloqueio", "status": "todo", "days": null, "info": ""}, {"id": "T4", "title": "Desbloqueio em lote", "status": "todo", "days": null, "info": ""}, {"id": "T5", "title": "Serviço por dia da semana", "status": "todo", "days": null, "info": ""}, {"id": "T6", "title": "Componente WeekdayChips e dias no serviço (front)", "status": "todo", "days": null, "info": ""}, {"id": "T7", "title": "Toggle da permissão na equipe (front)", "status": "todo", "days": null, "info": ""}, {"id": "T8", "title": "Tela \"Minha agenda\" do barbeiro (front)", "status": "todo", "days": null, "info": ""}]}, {"number": "0010", "title": "Conta e acesso", "status": "Decidido", "source": "docs/planos/conta-e-acesso/03-tarefas.md", "queue": 4, "tasks": [{"id": "T1", "title": "Removido/desativado perde o acesso (D5, segurança)", "status": "todo", "days": null, "info": ""}, {"id": "T2", "title": "Lixeira: removed_at, backfill, remover e restaurar", "status": "todo", "days": null, "info": ""}, {"id": "T3", "title": "Lixeira: recusa com atendimentos futuros e restaurar bloqueado em outra unidade", "status": "todo", "days": null, "info": ""}, {"id": "T4", "title": "Lixeira: tela", "status": "todo", "days": null, "info": ""}, {"id": "T5", "title": "Trocar a própria senha: backend", "status": "todo", "days": null, "info": ""}, {"id": "T6", "title": "Trocar a própria senha: tela", "status": "todo", "days": null, "info": ""}, {"id": "T7", "title": "Ficha: telefone e aniversário", "status": "todo", "days": null, "info": ""}, {"id": "T8", "title": "Ficha: tela", "status": "todo", "days": null, "info": ""}, {"id": "T9", "title": "Dono da conta: pedido, consulta e cancelamento", "status": "todo", "days": null, "info": ""}, {"id": "T10", "title": "Dono da conta: aceitar e recusar", "status": "todo", "days": null, "info": ""}, {"id": "T11", "title": "Dono da conta: tela e fechamento do módulo", "status": "todo", "days": null, "info": ""}]}, {"number": "0006", "title": "Serviço exclusivo de barbeiro", "status": "Decidido", "source": "docs/planos/preco-e-tempo-por-profissional/03-tarefas.md", "queue": 5, "tasks": [{"id": "T1", "title": "Regras do agendamento e da equipe", "status": "todo", "days": 1.0, "info": ""}, {"id": "T2", "title": "API da tela do serviço", "status": "todo", "days": 1.0, "info": ""}, {"id": "T3", "title": "Tela do serviço", "status": "todo", "days": 1.0, "info": ""}, {"id": "T4", "title": "Link da bio", "status": "todo", "days": 0.5, "info": ""}, {"id": "T5", "title": "Fechamento: smoke e gates", "status": "todo", "days": 0.5, "info": ""}]}, {"number": "0011", "title": "Agenda", "status": "Decidido", "source": "docs/planos/agenda-recorrente-e-encaixe/03-tarefas.md", "queue": 6, "tasks": [{"id": "T1", "title": "Migrations, Data e CreateBookingRequest estendidos", "status": "todo", "days": null, "info": ""}, {"id": "T2", "title": "StaffSlotCheck extraído + GET schedule/free-times", "status": "todo", "days": null, "info": ""}, {"id": "T3", "title": "POST schedule/appointments", "status": "todo", "days": null, "info": ""}, {"id": "T4", "title": "Encaixe (fit_in) e flag nas listas", "status": "todo", "days": null, "info": ""}, {"id": "T5", "title": "GET schedule/clients", "status": "todo", "days": null, "info": ""}, {"id": "T6", "title": "Front base: rota, api/store/model, i18n", "status": "todo", "days": null, "info": ""}, {"id": "T7", "title": "AppointmentNewView e entrada no painel", "status": "todo", "days": null, "info": ""}, {"id": "T8", "title": "G8 do corte 1 e rótulo \"Encaixe\" no cartão de hoje", "status": "todo", "days": null, "info": ""}, {"id": "T9", "title": "POST schedule/appointments/series", "status": "todo", "days": null, "info": ""}, {"id": "T10", "title": "POST schedule/series/{id}/cancel", "status": "todo", "days": null, "info": ""}, {"id": "T11", "title": "Front da série", "status": "todo", "days": null, "info": ""}, {"id": "T12", "title": "Exceção de jornada: backend", "status": "todo", "days": null, "info": ""}, {"id": "T13", "title": "HoursForDate ligado à disponibilidade, ao pedido público e ao painel", "status": "todo", "days": null, "info": ""}, {"id": "T14", "title": "Seção \"Horário por período\"", "status": "todo", "days": null, "info": ""}, {"id": "T15", "title": "F60: services_off_grid e aviso", "status": "todo", "days": null, "info": ""}, {"id": "T16", "title": "Integração com a grade da 0007", "status": "todo", "days": null, "info": ""}, {"id": "T17", "title": "Acabamento, G8 completo, a11y", "status": "todo", "days": null, "info": ""}]}, {"number": "0007", "title": "Agenda em grade", "status": "Decidido", "source": "docs/planos/agenda-em-grade/03-tarefas.md", "queue": 7, "tasks": [{"id": "T1", "title": "BaseSheet (extração da casca de folha)", "status": "todo", "days": null, "info": ""}, {"id": "T2", "title": "Backend: leituras em lote", "status": "todo", "days": null, "info": ""}, {"id": "T3", "title": "Backend: GET schedule/grid", "status": "todo", "days": null, "info": ""}, {"id": "T4", "title": "Backend: cancelar pela equipe", "status": "todo", "days": null, "info": ""}, {"id": "T5", "title": "Front base: rota, api/store/model, layout puro, i18n", "status": "todo", "days": null, "info": ""}, {"id": "T6", "title": "AgendaGrid: estrutura", "status": "todo", "days": null, "info": ""}, {"id": "T7", "title": "AgendaGrid: eventos, cores e acessibilidade", "status": "todo", "days": null, "info": ""}, {"id": "T8", "title": "AgendaGridView + AgendaDayNav + estados + legenda + link", "status": "todo", "days": null, "info": ""}, {"id": "T9", "title": "AgendaActionSheet: bloquear e desbloquear", "status": "todo", "days": null, "info": ""}, {"id": "T10", "title": "AgendaActionSheet: atendimento, cancelar e \"Avisar no WhatsApp\"", "status": "todo", "days": null, "info": ""}, {"id": "T11", "title": "Acabamento: 375 px real, contraste e acessibilidade", "status": "todo", "days": null, "info": ""}]}, {"number": "0012", "title": "Comanda no domínio novo Sales", "status": "Decidido", "source": "docs/planos/comanda/03-tarefas.md", "queue": 8, "tasks": [{"id": "T1", "title": "Migrations e models", "status": "todo", "days": 1.0, "info": ""}, {"id": "T2", "title": "Finance aceita tab_id", "status": "todo", "days": 0.5, "info": ""}, {"id": "T3", "title": "Domínio Sales: Support e Actions", "status": "todo", "days": 1.0, "info": ""}, {"id": "T4", "title": "Orchestrator/Tab e \"Concluir/Reabrir\" por dentro, com paridade", "status": "todo", "days": 1.0, "info": ""}, {"id": "T5", "title": "LGPD, concorrência, desempenho e docs", "status": "todo", "days": 0.5, "info": ""}, {"id": "T6", "title": "Venda avulsa e itens", "status": "todo", "days": 1.0, "info": ""}, {"id": "T7", "title": "Pagamentos, API e permissões", "status": "todo", "days": 1.0, "info": ""}, {"id": "T8", "title": "Front base e lista de comandas", "status": "todo", "days": 1.0, "info": ""}, {"id": "T9", "title": "Tela da comanda", "status": "todo", "days": 1.0, "info": ""}, {"id": "T10", "title": "Entrada pela agenda e fechamento da F2", "status": "todo", "days": 0.5, "info": ""}, {"id": "T11", "title": "Sales: cortesia, desconto, valor e gorjeta", "status": "todo", "days": 1.0, "info": ""}, {"id": "T12", "title": "Orchestrator/Tab: conta completa", "status": "todo", "days": 1.0, "info": ""}, {"id": "T13", "title": "Período fechado ao fechar a comanda, D8", "status": "todo", "days": 0.5, "info": ""}, {"id": "T14", "title": "Front: controles da conta completa", "status": "todo", "days": 1.0, "info": ""}, {"id": "T15", "title": "Fechamento da F3", "status": "todo", "days": 0.5, "info": ""}]}], "ideas": [{"number": "8", "title": "Caixa diário", "effort": "M 5", "wave": "onda 1"}, {"number": "9", "title": "Pagamento de comissão", "effort": "G 7", "wave": "onda 1"}, {"number": "10", "title": "Produtos e estoque", "effort": "G 6", "wave": "onda 1"}, {"number": "11", "title": "Financeiro", "effort": "M 5", "wave": "onda 2"}, {"number": "12", "title": "Relatórios gerenciais", "effort": "G 8", "wave": "onda 2"}, {"number": "13", "title": "CRM: ficha e clientes", "effort": "G 7", "wave": "onda 2"}, {"number": "14", "title": "Mensagens e campanhas", "effort": "G 6", "wave": "onda 2"}, {"number": "15", "title": "Equipe: recepção, perfis, rodízio e fila", "effort": "G 8", "wave": "onda 2"}, {"number": "16", "title": "Pacotes de serviços", "effort": "G 7", "wave": "onda 2"}, {"number": "17", "title": "Clube de assinatura", "effort": "G 10", "wave": "onda 3"}, {"number": "18", "title": "Clube multi-unidades", "effort": "M 4", "wave": "onda 3"}, {"number": "19", "title": "Fidelidade", "effort": "M 5", "wave": "onda 3"}, {"number": "20", "title": "Vitrine e catálogo", "effort": "G 7", "wave": "onda 3"}, {"number": "21", "title": "App do profissional", "effort": "P 2", "wave": "onda 3"}, {"number": "22", "title": "Importação de dados", "effort": "M 5", "wave": "onda 3"}, {"number": "23", "title": "Integrações", "effort": "M 5", "wave": "onda 3"}, {"number": "24", "title": "Estudo: cobrança online (Mercado Pago)", "effort": "M 3 (estudo + ADR)", "wave": "antes de cobrar online"}], "next": {"decision": "0004", "id": "T4"}};
+const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+let focus=null;
+const all=B.decisions.flatMap(d=>d.tasks.map(t=>({...t,d})));
+const n=s=>all.filter(t=>t.status===s).length;
+const isNext=t=>B.next&&t.d.number===B.next.decision&&t.id===B.next.id;
+const left=all.filter(t=>t.status!=='done').reduce((a,t)=>a+(t.days??1),0);
+document.getElementById('lede').textContent=`Atualizado em ${B.generated} (Brasília). Próxima tarefa: ${B.next?B.next.decision+' '+B.next.id:'nenhuma na fila'}. Restam cerca de ${Math.round(left)} dias de tarefa decididos.`;
+document.getElementById('figs').innerHTML=[['A fazer',n('todo'),''],['Em execução',n('doing'),'hot'],['Bloqueadas',n('blocked'),''],['Feitas',n('done'),'hot']].map(([l,v,c])=>`<div class="${c}"><span class="fig">${v}</span><span>${l}</span></div>`).join('');
+const queued=B.decisions.filter(d=>d.queue>=0&&d.queue<99);
+document.getElementById('track').innerHTML=queued.map(d=>{const done=d.tasks.filter(t=>t.status==='done').length,tot=d.tasks.length||1;const cur=B.next&&B.next.decision===d.number;return `<button class="stn${cur?' next':''}" style="--n:${tot}" data-d="${esc(d.number)}" aria-pressed="false" title="${esc(d.number+' · '+d.title)}"><div class="bar"><i style="width:${Math.round(done/tot*100)}%"></i></div><b>${esc(d.number)}<em style="font-style:normal"> · ${done}/${tot}</em></b><small>${esc(d.title)}</small></button>`}).join('');
+const card=t=>`<div class="card${isNext(t)?' next':''}"><span class="id">${esc(t.id)}</span>${esc(t.title)}${isNext(t)?' <span class="tag">próxima</span>':''}${t.status==='blocked'?' <span class="tag">bloqueada</span>':''}<span class="meta">${[t.days?String(t.days).replace('.',',')+' dia'+(t.days>1?'s':''):'',t.info].filter(Boolean).map(esc).join(' · ')}</span></div>`;
+const groups=(list,limit)=>{const by=new Map();for(const t of list){if(!by.has(t.d.number))by.set(t.d.number,[]);by.get(t.d.number).push(t)}const out=[...by.values()].map(ts=>`<div class="grp"><h3>${esc(ts[0].d.number)} · ${esc(ts[0].d.title)}</h3>${ts.map(card).join('')}</div>`);return out.length?out.join(''):'<p class="empty">Nada aqui.</p>'};
+const render=()=>{
+  const pick=t=>!focus||t.d.number===focus;
+  const order=(a,b)=>(a.d.queue-b.d.queue)||0;
+  const todo=all.filter(t=>pick(t)&&(t.status==='todo')).sort(order);
+  const doing=all.filter(t=>pick(t)&&(t.status==='doing'||t.status==='blocked'));
+  const done=all.filter(t=>pick(t)&&t.status==='done').sort((a,b)=>b.d.queue-a.d.queue||0);
+  document.getElementById('cols').innerHTML=
+    `<div class="col"><h2>Em execução<small>${doing.length}</small></h2>${groups(doing)}</div>`+
+    `<div class="col"><h2>A fazer<small>${todo.length}</small></h2>${groups(todo)}</div>`+
+    `<div class="col"><h2>Feitas<small>${done.length}</small></h2>${groups(done)}</div>`;
+  for(const b of document.querySelectorAll('.stn'))b.setAttribute('aria-pressed',String(b.dataset.d===focus));
+  document.getElementById('reset').hidden=!focus;
+};
+document.getElementById('track').addEventListener('click',e=>{const b=e.target.closest('.stn');if(!b)return;focus=focus===b.dataset.d?null:b.dataset.d;render()});
+document.getElementById('reset').addEventListener('click',()=>{focus=null;render()});
+document.getElementById('ideas').innerHTML=B.ideas.map(i=>`<tr><td class="n">${esc(i.number)}</td><td>${esc(i.title)}</td><td class="n">${esc(i.effort)}</td><td>${esc(i.wave)}</td></tr>`).join('');
+document.getElementById('foot').textContent=`Fila da rotina: ${B.queue.join(' → ')}. Cartões em execução e bloqueados aparecem na primeira coluna; bloqueado leva ⛔ no plano. Fonte: docs/planos/*/03-tarefas.md e docs/decisoes/.`;
+render();
+}
+</script>
+</body>
+</html>

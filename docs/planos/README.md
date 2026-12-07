@@ -21,7 +21,8 @@ Gargalo real: specs e decisões do dono, que precisam ficar ao menos 2 módulos 
 (P 1-2, M 3-5, G 6-10 dias), confirmada na spec de cada módulo. A ordem segue dependência e valor, não uma data.
 
 ## Em andamento
-- **0004 em execução:** T1 e T2 ✅ na `main` (07/12, `7e6ccba`, `c57daa9`); faltam T4 e T3 (1 dia). Fila da rotina depois: 0008 → 0009 → 0005 → 0006 → 0007.
+- **0004 em execução:** T1 e T2 ✅ na `main` (07/12, `7e6ccba`, `c57daa9`); faltam T4 e T3 (1 dia). Depois vem a fila abaixo.
+- **Fila da rotina:** 0004 → 0008 → 0009 → 0005 → 0010 → 0006 → 0011 → 0007 → 0012 (a T1 da 0010, segurança, pode furar a fila). Quadro de tarefas: [`quadro.md`](quadro.md).
 - Ritmo real: 2 tarefas em 1 disparo (07/12, 1,5 dia de tarefa). Previsão do foco já decidido (0004-0009, ~26 dias de tarefa) mantida pelo ritmo de ~2 tarefas/dia útil + 30%; histórico ainda curto (1 disparo com execução).
 
 ## Perguntas para o dono

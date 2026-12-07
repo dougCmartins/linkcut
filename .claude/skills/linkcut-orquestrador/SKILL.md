@@ -145,6 +145,12 @@ roda com `model: sonnet` (override na chamada), exceto em tarefa de segurança, 
    ciclos: pule o item, anote a pergunta em `docs/planos/README.md` ("Perguntas para o dono") e siga para o próximo.
 6. **Atualize os artefatos** a cada tarefa fechada: `docs/planos/README.md` (painel), `00-status.md` do módulo, seção 7 da
    decisão, `docs/decisoes/README.md`, `docs/proximos-passos.md`, `_registros/feitos.md` e `_registros/alucinacoes.md`.
+   **Quadro de tarefas (todo disparo, mesmo sem tarefa fechada):** marque o título da tarefa em `03-tarefas.md` com
+   `· ✅ (DD/MM, <commit>)` ao fechar, `· 🔄` ao parar no meio e `· ⛔` quando bloqueada (decisão sem `03-tarefas.md`:
+   `- [x]` no passo); a ordem vem da linha **Fila da rotina** do painel, que você mantém. Depois rode
+   `python3 .claude/skills/linkcut-orquestrador/scripts/task_board.py`, que regenera `docs/planos/quadro.md` e
+   `docs/planos/quadro.html`, e inclua os dois no commit de registros. Se a ferramenta de artefatos estiver disponível,
+   republique `docs/planos/quadro.html` no artefato "Quadro linkcut" (slug `9379f355-bd9c-45f4-af79-5db9c8eef3c8`).
 7. **Relatório** em `docs/planos/_registros/rotina/AAAA-MM-DD.md` e no fim do disparo, no formato da "Saída no chat", mais as
    perguntas pendentes. Nada novo feito e nada novo a perguntar: relatório de uma linha.
 
@@ -221,7 +227,8 @@ roda com `model: sonnet` (override na chamada), exceto em tarefa de segurança, 
    (`feat(<domínio>): ...`), `git log -1 --stat`. Uma tarefa = um ou mais commits; o módulo só fecha com todas as tarefas.
 2. Seção 7 da decisão em `docs/decisoes/` (formato da `executar-decisoes`, passo 5), `[x]` dos passos provados e uma
    linha em `docs/proximos-passos.md`. Commit `docs(decisions): ...`.
-3. `docs/planos/_registros/feitos.md`, `docs/planos/_registros/alucinacoes.md`, painel, `00-status.md`.
+3. `docs/planos/_registros/feitos.md`, `docs/planos/_registros/alucinacoes.md`, painel, `00-status.md`, marca da tarefa
+   no `03-tarefas.md` e o quadro regenerado (`scripts/task_board.py`; Modo Rotina, passo 6).
 4. Última tarefa do módulo → `09-relatorio.md` e status `Aplicado`. Antes disso o módulo fica `em execução`.
 5. No chat: merge local pode; push só se o dono pedir. Na rotina: merge e push (Modo Rotina, passo 3). PR nunca sem pedido.
 
