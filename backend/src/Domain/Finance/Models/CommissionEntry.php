@@ -14,7 +14,7 @@ final class CommissionEntry extends Model
     use BelongsToTenant;
 
     protected $fillable = [
-        'tenant_id', 'booking_request_id', 'staff_id', 'date', 'base_in_cents', 'percent',
+        'tenant_id', 'booking_request_id', 'tab_id', 'staff_id', 'date', 'base_in_cents', 'percent',
         'adjustments_json', 'amount_in_cents', 'closing_id',
     ];
 
@@ -22,6 +22,7 @@ final class CommissionEntry extends Model
     {
         return [
             'booking_request_id' => 'integer',
+            'tab_id' => 'integer',
             'staff_id' => 'integer',
             'base_in_cents' => 'integer',
             'percent' => 'integer',
