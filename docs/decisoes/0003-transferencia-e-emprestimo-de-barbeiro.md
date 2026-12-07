@@ -111,7 +111,7 @@ Ordem: P1 → P2 → P3 → P4. P1 e P2 são backend; P3 é a tela; P4 é o rela
 
 ## 6. Perguntas abertas
 1. ~~O barbeiro vê os ganhos da filial antiga?~~ Respondido em 25/11: sim, só leitura, até o fechamento do período (seção 2).
-2. **Agendar na origem para depois da volta?** Durante um empréstimo, a origem não oferece o barbeiro, nem para datas depois de `ends_on`. Padrão: não oferece (mais simples). Se a dona quiser, a origem passa a oferecer só datas depois da volta. Não bloqueia.
+2. ~~**Agendar na origem para depois da volta?**~~ Respondido em 07/12: sim, com aviso de folga no formulário; vira a [0009](0009-agendar-na-origem-depois-do-emprestimo.md). Durante um empréstimo, a origem não oferece o barbeiro, nem para datas depois de `ends_on`. Padrão: não oferece (mais simples). Se a dona quiser, a origem passa a oferecer só datas depois da volta. Não bloqueia.
 
 ## 7. Execução
 <!-- Preenchido pelo executor. Uma entrada por execução, a mais nova em cima. -->

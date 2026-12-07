@@ -1,5 +1,11 @@
 # Decisões do projeto (a mais nova em cima)
 
+### 2026-12-07 — empréstimo — pergunta 2 da 0003
+- **Decisão (palavras do dono):** "Sim aceitar, mas deve mostrar na configuração da etapa de empréstimo que quando a opção de volta for ativada, atingindo a data a agenda dele na filial principal já é retornada, por isso sempre adicionar um tempo de espaço para o retorno dele." A origem oferece o barbeiro para depois do último dia; o formulário avisa para deixar folga; estender e tornar definitivo recusam por cima de atendimentos já marcados na origem.
+- **Quem:** dono
+- **Por quê:** o cliente fiel da origem não fica sem marcar com ele durante o empréstimo.
+- **Onde vale:** `docs/decisoes/0009-agendar-na-origem-depois-do-emprestimo.md`.
+
 ### 2026-12-07 — telas da dona — pergunta 1 da 0001 (execução 8)
 - **Decisão (palavras do dono):** "Não se ele estiver no modo de filiais, se ele for barbeiro individual aí sim." O barbeiro da equipe (`barber`) não altera página, horários, produtos, avaliações, despesas nem onboarding; o dono da conta (`owner`, inclusive o barbeiro individual) continua.
 - **Quem:** dono
