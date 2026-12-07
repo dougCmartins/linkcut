@@ -1,12 +1,12 @@
 # privacidade-agenda-barbeiro — status
-- **Status:** spec aprovada (2026-12-05); P4 incluída (2026-12-07)
+- **Status:** em execução (T1 e T2 ✅ na `main` em 07/12); spec aprovada (2026-12-05); P4 incluída (2026-12-07)
 - **Decisão no repo:** 0004 (rascunho em `04-decisao-rascunho.md`; vira `docs/decisoes/0004-privacidade-da-agenda-do-barbeiro.md`)
 - **Executor:** linkcut-implementador
 - **Origem:** P2 do dono, 2026-12-05 (`docs/planos/_registros/decisoes.md`, "privacidade da agenda — P2"); P4 do dono, 2026-12-07 ("Sim, incluir": barbeiro só age nos pedidos dele)
 - **Tarefas (ordem de execução T1 → T2 → T4 → T3):**
-  - T1 ⏳ Escopo de leitura no `Schedule` (AgendaScopeData, filtro nas duas ações) · 0,5 dia
-  - T2 ⏳ `Orchestrator/StaffAgenda`: resolve o escopo do usuário e assume as 2 rotas · 1 dia
+  - T1 ✅ (`ad23053`, merge `7e6ccba`; gates `06-gates-tarefa-1.md`, revisão `07-revisao-tarefa-1.md`) Escopo de leitura no `Schedule` (AgendaScopeData, filtro nas duas ações) · 0,5 dia
+  - T2 ✅ (`c57daa9`; gates `06-gates-tarefa-2.md`, revisão `07-revisao-tarefa-2.md`, performance `08-performance-tarefa-2.md`) `Orchestrator/StaffAgenda`: resolve o escopo do usuário e assume as 2 rotas · 1 dia
   - T4 ⏳ Aceitar/recusar só o que é do barbeiro (`AssertCanActOnBooking`; complete/reopen/reassign já conferem, só ganham teste) · 0,5 dia · depende de T1 e T2
   - T3 ⏳ Prova ponta a ponta da chave `see_unit_agenda` + isolamento entre unidades + smoke final (inclui aceitar/recusar) · 0,5 dia · por último
 - **Decisões pendentes:** nenhuma
-- **Próximo passo:** T1
+- **Próximo passo:** T4 (`AssertCanActOnBooking` em aceitar/recusar), depois T3 (prova ponta a ponta). Smoke G8 para o dono, na T3: `barbeiro@cortefino.app` vê só o dele em Agenda (pendentes, confirmados, hoje); `dona@cortefino.app` liga "Ver a agenda da unidade" em Equipe e o barbeiro, ao recarregar, vê a unidade; desligar volta a só os dele; a dona vê tudo.

@@ -13,7 +13,7 @@ require base_path('src/Domain/Settings/Routes/api.php');
 require base_path('src/Domain/Orchestrator/PublicBrand/Routes/api.php');
 require base_path('src/Domain/Orchestrator/PublicPage/Routes/api.php');
 require base_path('src/Domain/Finance/Routes/api.php');
-require base_path('src/Domain/Schedule/Routes/api.php');
+require base_path('src/Domain/Orchestrator/StaffAgenda/Routes/api.php');
 require base_path('src/Domain/Orchestrator/PublicBooking/Routes/api.php');
 require base_path('src/Domain/Orchestrator/CompleteAppointment/Routes/api.php');
 require base_path('src/Domain/Orchestrator/AnswerBookingRequest/Routes/api.php');

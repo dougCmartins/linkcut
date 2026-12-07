@@ -2,6 +2,13 @@
 
 <!-- uma entrada por rodada fechada; modelo em .claude/skills/linkcut-orquestrador/references/registros.md -->
 
+### 2026-12-07 — privacidade da agenda (0004) — T1 e T2 (rotina 13:45, branch `claude/rotina-linkcut`)
+- **Executor:** `linkcut-implementador` (1 correção por tarefa, pedida pelo `linkcut-revisor`: faltava provar teto/ordem na T1; na T2, o caso "staff de outra unidade" não provava a checagem de tenant e faltava o AC9 em `/today`).
+- **ACs provados:** AC11, AC12 (T1, `AgendaScopeTest`); AC1-AC5, AC7-AC9, AC12, AC13 (T2, `Orchestrator/StaffAgenda/.../StaffAgendaTest`).
+- **Gates:** G1 ✅ · G2 ✅ (385 testes, `ArchitectureTest` e `QueryBudgetTest`) · G3/G4 n.a. · G5/G6/G10 ✅ após 1 ciclo · G7 n.a. (T1) / ✅ (T2, consultas constantes) · G8 n.a. (smoke na T3) · G9 ✅.
+- **Commits:** `ad23053` (merge `7e6ccba`), `c57daa9`.
+- **Dias:** estimado 1,5 · real: 1 disparo.
+
 ### 2026-12-06 — transferência e empréstimo (0003) — integração com a main (branch `claude/rotina-linkcut`)
 - **Executor:** orquestrador (rotina). A 0003 já estava pronta e verde na PR #72 (`claude/charming-euler-dh3nfa`, execuções 1 a 6 da seção 7); faltava entrar na `main`. Merge feito na branch; o push da `main` foi recusado pelo ambiente e espera o dono.
 - **ACs provados:** os da 0003, pelos testes `MoveStaffTest`, `LoanTest`, `MoveOptionsTest`, `EarningsAcrossUnitsTest`, `CommissionViewTest`, `StaffMovePrivacyTest`, `MoveStaff.test.ts`, `TeamView.test.ts`.
