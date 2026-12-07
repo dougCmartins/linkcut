@@ -117,11 +117,18 @@ A porta de entrada é `docs/decisoes/README.md`; o detalhe de cada módulo está
 
 **Teto por disparo (para não estourar o limite de uso):** no máximo **1 tarefa** completa (implementar → gates →
 revisão → merge). Se ela fechar e for pequena (P, ≤ ½ dia), pode puxar **mais 1** do mesmo módulo. Tarefa que não fechar
-fica `em execução` no `00-status.md`, com a fase em que parou, e o próximo disparo retoma. Na rotina o `linkcut-revisor`
+fica `em execução` no `00-status.md`, com a fase em que parou **e o commit WIP**, e o próximo disparo retoma. Cada
+disparo é uma sessão nova, sem memória do anterior: tudo o que o próximo precisa fica no repositório. Na rotina o `linkcut-revisor`
 roda com `model: sonnet` (override na chamada), exceto em tarefa de segurança, LGPD ou migração com dado existente.
 
-1. **Fase 0.** `git fetch origin` e parta da `main` atualizada. Trabalhe na branch `claude/rotina-AAAA-MM-DD`.
+1. **Fase 0 (retomada).** `git fetch origin`. Leia a última seção do relatório mais recente em
+   `docs/planos/_registros/rotina/` e os `00-status.md` com tarefa `em execução`.
+   - Há tarefa `em execução` e `origin/claude/rotina-linkcut` tem commits dela fora da `main` → continue nessa branch
+     (traga a `main` com `git merge origin/main`, sem rebase) e retome na fase anotada.
+   - Senão → recrie `claude/rotina-linkcut` a partir de `origin/main`.
    Mudança não commitada que não é sua: não toque, registre no relatório e pare.
+   **Ao parar sem fechar a tarefa** (teto, erro, ❌): commit `wip(<domínio>): <tarefa> stopped at <fase>` na branch, push
+   **só da branch** (nunca na `main`) e anote no `00-status.md` a fase, o commit e o próximo passo concreto.
 2. **Escolha o trabalho**, nesta ordem:
    a. tarefa aberta (`em execução`) de um módulo → retome na fase em que parou;
    b. próxima tarefa de módulo com spec `aprovada` e `03-tarefas.md`, **na ordem do backlog do painel**
