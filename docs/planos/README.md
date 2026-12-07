@@ -11,7 +11,7 @@ Planos, tarefas e registros do projeto, versionados para a rotina diária execut
   relatórios por módulo no Drive do dono); aqui estão o catálogo (`concorrencia/00-catalogo.md`, F01-F232), as lacunas
   (`concorrencia/01-lacunas.md`) e o agrupamento em módulos e ondas (`concorrencia/02-modulos.md`).
 
-Atualizado: 2026-12-07 (rotina 13:45) · **Sem data-alvo** (decisão do dono de 07/12): a rotina roda **3 vezes por dia** (08:45, 13:45, 18:45)
+Atualizado: 2026-12-07 (rotina 18:45) · **Sem data-alvo** (decisão do dono de 07/12): a rotina roda **3 vezes por dia** (08:45, 13:45, 18:45)
 e o painel mostra a previsão pelo ritmo real, com **margem de 30%**.
 Backlog do foco: **~150 dias de tarefa** em 3 ondas (onda 1 ~71 · onda 2 ~41 · onda 3 ~38 + estudo de pagamento); as specs de 07/12 subiram os módulos 5 (2→9) e 6 (5→13).
 Previsão inicial: com ~2 tarefas fechadas por dia útil, ~75 dias úteis + 30% ≈ **98 dias úteis (fim de abr/2027)**.
@@ -21,9 +21,10 @@ Gargalo real: specs e decisões do dono, que precisam ficar ao menos 2 módulos 
 (P 1-2, M 3-5, G 6-10 dias), confirmada na spec de cada módulo. A ordem segue dependência e valor, não uma data.
 
 ## Em andamento
-- **0004 em execução:** T1 e T2 ✅ na `main` (07/12, `7e6ccba`, `c57daa9`); faltam T4 e T3 (1 dia). Depois vem a fila abaixo.
-- **Fila da rotina:** 0004 → 0008 → 0009 → 0005 → 0010 → 0006 → 0011 → 0007 → 0012 (a T1 da 0010, segurança, pode furar a fila). Quadro de tarefas: [`quadro.md`](quadro.md).
-- Ritmo real: 2 tarefas em 1 disparo (07/12, 1,5 dia de tarefa). Previsão do foco já decidido (0004-0009, ~26 dias de tarefa) mantida pelo ritmo de ~2 tarefas/dia útil + 30%; histórico ainda curto (1 disparo com execução).
+- **0004 aplicada** (07/12, 18:45): T1-T4 ✅ na `main` (`7e6ccba`, `c57daa9`, `9ab7933`, `f5e7a6e`); só o smoke no navegador fica com o dono.
+- **Próximo:** 0008 ainda não tem `docs/planos/<modulo>/03-tarefas.md`: o próximo disparo pede ao `linkcut-projetista` as tarefas a partir da decisão (já do dono) e começa a P1.
+- **Fila da rotina:** 0008 → 0009 → 0005 → 0010 → 0006 → 0011 → 0007 → 0012 (a T1 da 0010, segurança, pode furar a fila). Quadro de tarefas: [`quadro.md`](quadro.md).
+- Ritmo real: 4 tarefas em 2 disparos no mesmo dia (07/12, 2,5 dias de tarefa). Restam ~23,5 dias de tarefa no foco já decidido (0005-0009). Pelo ritmo conservador de ~2 tarefas/dia útil, ~12 dias úteis + 30% ≈ **16 dias úteis (fim de dez/2026)**. O histórico ainda é curto: 2 disparos com execução. Specs à frente: 7 módulos decididos (0005-0012).
 
 ## Perguntas para o dono
 Nenhuma aberta. AC30b (0011) e D10-D12 (0012) aceitos pelo dono em 07/12 com os padrões propostos.
@@ -31,7 +32,7 @@ Nenhuma aberta. AC30b (0011) e D10-D12 (0012) aceitos pelo dono em 07/12 com os 
 ## Backlog do foco
 | # | Módulo | Cobre | Valor | Esforço | Depende de | Status | Pasta / decisão |
 |---|---|---|---|---|---|---|---|
-| 0 | Privacidade da agenda do barbeiro | P2 | crítico: privacidade (LGPD) | 2,5 | — | em execução, T1 e T2 ✅ (faltam T4, T3) | `privacidade-agenda-barbeiro/` · 0004 |
+| 0 | Privacidade da agenda do barbeiro | P2 | crítico: privacidade (LGPD) | 2,5 | — | ✅ aplicado, na `main` desde 07/12 (smoke com o dono) | `privacidade-agenda-barbeiro/` · 0004 |
 | 1 | Transferência e empréstimo de barbeiro | — | alto: fecha filiais e equipe | 4 | — | ✅ aplicado, na `main` desde 07/12 | 0003 |
 | 2 | Bloqueios e disponibilidade | F05 F49 F55 | médio | 6,5 | — | decidido, 8 tarefas | `bloqueios-e-disponibilidade/` · 0005 |
 | 3 | Serviço exclusivo de barbeiro | F27 (F25, F26 descartados) | alto: "Corte VIP com Fulano" | 3,5 | — | decidido, 5 tarefas | `preco-e-tempo-por-profissional/` · 0006 |

@@ -2,6 +2,13 @@
 
 <!-- uma entrada por rodada fechada; modelo em .claude/skills/linkcut-orquestrador/references/registros.md -->
 
+### 2026-12-07 — privacidade da agenda (0004) — T4 e T3, módulo aplicado (rotina 18:45, branch `claude/rotina-linkcut`)
+- **Executor:** `linkcut-implementador` (1 correção na T4, pedida pelo `linkcut-revisor`: o teste do AC21 não conferia no banco que nada mudou; também o colega virou um segundo barbeiro).
+- **ACs provados:** AC14-AC22 (T4, `BookingOwnershipTest`); AC6, AC10 (T3, `StaffAgendaTest:249-301`).
+- **Gates:** G1 ✅ · G2 ✅ (412 testes, 0 falhas, `ArchitectureTest` e `QueryBudgetTest`) · G3/G4 n.a. · G5/G6/G10 ✅ (T4 após 1 ciclo) · G7 n.a. · G8 n.a. (smoke com o dono) · G9 ✅.
+- **Commits:** `d3a9b65` (merge `9ab7933`), `f5e7a6e`. Relatório: `privacidade-agenda-barbeiro/09-relatorio.md`.
+- **Dias:** estimado 1 · real: 1 disparo.
+
 ### 2026-12-07 — privacidade da agenda (0004) — T1 e T2 (rotina 13:45, branch `claude/rotina-linkcut`)
 - **Executor:** `linkcut-implementador` (1 correção por tarefa, pedida pelo `linkcut-revisor`: faltava provar teto/ordem na T1; na T2, o caso "staff de outra unidade" não provava a checagem de tenant e faltava o AC9 em `/today`).
 - **ACs provados:** AC11, AC12 (T1, `AgendaScopeTest`); AC1-AC5, AC7-AC9, AC12, AC13 (T2, `Orchestrator/StaffAgenda/.../StaffAgendaTest`).
