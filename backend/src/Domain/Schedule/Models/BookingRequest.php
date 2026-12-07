@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Domain\Schedule\Models;
 
+use Domain\Schedule\Data\AgendaScopeData;
 use Domain\Schedule\Enums\BookingStatus;
 use Domain\Tenant\Models\Concerns\BelongsToTenant;
 use Illuminate\Database\Eloquent\Builder;
@@ -44,6 +45,26 @@ final class BookingRequest extends Model
     public function scopeBlocking(Builder $query): void
     {
         $query->whereIn('status', BookingStatus::blocking());
+    }
+
+    /**
+     * Only what the scope allows: the whole unit, one professional, or nothing.
+     *
+     * @param  Builder<self>  $query
+     */
+    public function scopeVisibleTo(Builder $query, AgendaScopeData $scope): void
+    {
+        if ($scope->whole_unit) {
+            return;
+        }
+
+        if ($scope->staff_id !== null) {
+            $query->where('staff_id', $scope->staff_id);
+
+            return;
+        }
+
+        $query->whereRaw('1 = 0');
     }
 
     /** @param Builder<self> $query */
