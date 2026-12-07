@@ -9,3 +9,9 @@
 - **Gates:** G1 pint ✅ · G2 backend 370 testes ✅ (inclui `ArchitectureTest` e `QueryBudgetTest`, G7) · G3 typecheck ✅ · G4 vitest 484 ✅, build ✅, `composer audit` ✅ depois de subir o Laravel 12.72 → 12.75 (17 alertas novos) · G8 n.a. (nuvem; roteiro no relatório da rotina) · G5/G6/G10 n.a. por subagente: os `linkcut-*` não estavam carregados nesta sessão; revisão do próprio orquestrador nos arquivos em conflito.
 - **Commit:** `8ec8058 Merge decision 0003 ...`
 - **Dias:** estimado M 4 · real: integração em 1 disparo (o código já existia)
+
+## 2026-12-07 · Concorrência ampliada com os relatórios por módulo do AppBarber
+- **Fonte:** 21 relatórios do dono em `~/Documentos/linkcut-plans/concorrencias/Modulos App Barber/` (cópia idêntica no Drive do dono).
+- **Catálogo:** F59-F232 (174 novas, 22 fusões entre lotes), 5 `linkcut-analista-concorrencia` em paralelo + 1 consolidação; conferência de 8 linhas sorteadas: 8 conferem.
+- **Lacunas:** 6 `linkcut-explorador`; F59-F232: tem 3 · parcial 29 · falta 119 · fora 18 · fora? 4 · fora do foco 1.
+- **Backlog:** `concorrencia/02-modulos.md` (19 módulos em 3 ondas, toda lacuna aberta em exatamente um módulo) e painel atualizado; perguntas Q1 (clube/pacote sem cobrança online) e Q2 (prazo das ondas) para o dono.
