@@ -69,3 +69,11 @@ Cada passo corresponde a uma tarefa de `docs/planos/agenda-em-grade/03-tarefas.m
 
 ## 7. Execução
 <!-- Preenchido pelo executor. Uma entrada por execução, a mais nova em cima. -->
+
+### 2026-12-07 — execução Cursor (aceleração)
+- **Feito:** P1 / T1 `BaseSheet` (casca de folha inferior + testes AC30). Evidência: `BaseSheet.test.ts`; commit `5667bac`. Executado pelo Cursor na branch `cursor/aceleracao`, **NÃO REVISADO**, fora da main.
+- **Pendente:** P2–P11 (rotina / revisão).
+- **Perguntas:** nenhuma.
+- **Riscos ou desvios:** nenhum; folhas existentes não migradas (como pedido).
+- **Branch / PR:** `cursor/aceleracao` (sem push).
+

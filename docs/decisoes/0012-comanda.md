@@ -84,3 +84,11 @@ Padrão provisório para o executor não parar; o dono confirma ou troca (spec, 
 
 ## 7. Execução
 <!-- Preenchido pelo executor. Uma entrada por execução, a mais nova em cima. -->
+
+### 2026-12-07 — execução Cursor (aceleração)
+- **Feito:** P1 / T1 migrations+models `Sales`; P3 / T3 Support+Actions (`AllocateCents`, selar/desselar, isolamento); P2 / T2 `Finance` aceita `tab_id` (idempotência, remoção, período fechado, report/closing). Evidência: `MigrationTest`, `TabModelTenantTest`, `AllocateCentsTest`, `TabLifecycleTest`, `TabIsolationTest`, `TabLedgerTest`; commits `f20d210`, `4cbd43d`, `6ab5ec9`. Executado pelo Cursor na branch `cursor/aceleracao`, **NÃO REVISADO**, fora da main.
+- **Pendente:** P4–P15 (T4+; paridade Concluir/Reabrir e restante F1–F3).
+- **Perguntas:** nenhuma. Nota: `ListOpenCommissionEntries` não existe no código; AC46 coberto por `ListCommissionReport` + `CloseCommissionPeriod`.
+- **Riscos ou desvios:** `CommissionEntryMapper` fora da lista de arquivos da T2 — `booking_request_id` null pode aparecer como `0` no Data de leitura do relatório; números de total/fechamento ok.
+- **Branch / PR:** `cursor/aceleracao` (sem push).
+
