@@ -23,6 +23,7 @@ O módulo vira "Serviço exclusivo de barbeiro": um serviço comum (nome, preço
 - O serviço especial é um serviço próprio, com nome, preço e duração da dona (ex.: "Corte VIP com Rafael", R$ 80); só os barbeiros associados o fazem.
 - O cliente em "Qualquer um" com serviço normal paga o preço padrão da barbearia.
 - O serviço exclusivo é identificado na página pública pelo próprio nome; sem selo nem preço por barbeiro.
+- Barbeiro ativo precisa ter pelo menos um serviço (dono, 07/12): a API recusa deixá-lo sem nenhum; barbeiro parado se desativa.
 - Verificável: com o VIP ligado só ao Rafael, a lista pública de barbeiros do VIP traz só o Rafael; pedido do VIP com outro barbeiro recebe 409 `STAFF_SERVICE_UNAVAILABLE`; barbeiro novo não entra no VIP; a tela do serviço mostra "Quem faz este serviço".
 
 ## 3. Referências

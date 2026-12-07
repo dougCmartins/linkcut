@@ -162,7 +162,7 @@ Testes (vitest): `ServiceStaffPicker.test.ts` (novo), `BookingModalStaff.test.ts
 Riscos:
 - R1 Entre salvar a Agenda e restringir o serviço, o VIP vale para todos os barbeiros (`UpdateScheduleSettings.php:91`). Mitigação: a tela mostra o bloco logo após salvar; criar já restrito fica fora do MVP.
 - R2 Atendimentos já agendados de um barbeiro retirado do serviço seguem no calendário dele (nada é cancelado). A dona usa "passar para outro barbeiro" (`ReassignAppointment`).
-- R3 Hipótese técnica registrada (não é preferência de produto): barbeiro ativo sem nenhum serviço passa a ser recusado pela API (AC8, AC14). Motivo: hoje, sem nenhuma linha, ele "faz tudo" (`StaffServiceCoverage.php:34`) e apareceria no serviço exclusivo. Se a dona quiser barbeiro "parado", o caminho é desativá-lo (`active`).
+- R3 Confirmado pelo dono em 2026-12-07 (P5): barbeiro ativo sem nenhum serviço passa a ser recusado pela API (AC8, AC14). Motivo: hoje, sem nenhuma linha, ele "faz tudo" (`StaffServiceCoverage.php:34`) e apareceria no serviço exclusivo. Se a dona quiser barbeiro "parado", o caminho é desativá-lo (`active`).
 - R4 `SeedStaffSchedule::forStaff` muda o padrão para barbeiro novo; o `QueryBudgetTest.php:119-123` e `StaffAgendaTest.php:322` criam barbeiros com todos os serviços em comum e devem seguir verdes.
 - R5 Serviço removido da Agenda é apagado de forma lógica (`UpdateScheduleSettings.php:96`); as ligações ficam. Sem efeito aqui.
 - R6 `BookingModal` já é grande; a lógica de seleção automática vai em função pura testável (T4).

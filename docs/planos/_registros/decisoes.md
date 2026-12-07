@@ -1,5 +1,11 @@
 # Decisões do projeto (a mais nova em cima)
 
+### 2026-12-07 — serviço exclusivo — P5
+- **Decisão:** "Sim, barbeiro ativo precisa ter pelo menos um serviço." A API recusa deixar um barbeiro ativo sem serviço; quem quiser um barbeiro parado o desativa.
+- **Quem:** dono
+- **Por quê:** sem nenhuma ligação o barbeiro "faz tudo" (`StaffServiceCoverage.php:34`) e entraria no serviço exclusivo.
+- **Onde vale:** `docs/planos/preco-e-tempo-por-profissional/` (R3, AC8, AC14), `docs/decisoes/0006-servico-exclusivo-de-barbeiro.md` (T1).
+
 ### 2026-12-07 — privacidade da agenda — P4
 - **Decisão:** "Sim, incluir" — o barbeiro só age (aceitar, recusar e demais ações por id) sobre os próprios pedidos; a dona sobre qualquer um da unidade. Entra na 0004 como tarefa nova.
 - **Quem:** dono

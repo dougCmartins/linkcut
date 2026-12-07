@@ -22,7 +22,6 @@ Backlog do foco: **~54 dias** (sem a 0003, já na `main`) · cabe, com folga par
 ## Perguntas para o dono
 | Desde | Item | Pergunta | Bloqueia |
 |---|---|---|---|
-| 2026-12-07 | 0006 | P5: barbeiro ativo precisa ter pelo menos um serviço? Sem isso, barbeiro sem ligação "faz tudo" e entra no serviço exclusivo. A T1 da 0006 já assume **sim** (barbeiro parado = desativar). Diga se não quiser. | T1 da 0006 |
 | 2026-12-02 | 0001 | O barbeiro pode alterar a página e os horários da barbearia (`/api/settings/*`), os produtos, as avaliações em destaque e as despesas? Hoje a API deixa (0001, execução 8) | trava das telas da dona |
 | 2026-11-30 | 1 | 0003, pergunta 2: durante um empréstimo, a origem oferece o barbeiro para datas depois da volta? | não bloqueia |
 
