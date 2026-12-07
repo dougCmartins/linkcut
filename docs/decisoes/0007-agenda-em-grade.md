@@ -70,6 +70,11 @@ Cada passo corresponde a uma tarefa de `docs/planos/agenda-em-grade/03-tarefas.m
 ## 7. Execução
 <!-- Preenchido pelo executor. Uma entrada por execução, a mais nova em cima. -->
 
+### 2026-12-07 — revisão do Claude (modo B da delegação)
+- **Revisado:** T1 `BaseSheet` conferido contra o AC30. Problema: com duas folhas empilhadas, o Esc fechava as duas (os dois listeners estavam no `window`). Corrigido com uma pilha de folhas abertas (só a de cima responde ao Esc/Tab; o body só destrava quando a última fecha) e teste `closes only the top sheet with Escape when two are stacked`. Commit `d38fe77`.
+- **Checagens:** typecheck OK; vitest 92 arquivos / 491 testes OK; build OK.
+- **Status:** T1 ✅, na `main`.
+
 ### 2026-12-07 — execução Cursor (aceleração)
 - **Feito:** P1 / T1 `BaseSheet` (casca de folha inferior + testes AC30). Evidência: `BaseSheet.test.ts`; commit `5667bac`. Executado pelo Cursor na branch `cursor/aceleracao`, **NÃO REVISADO**, fora da main.
 - **Pendente:** P2–P11 (rotina / revisão).

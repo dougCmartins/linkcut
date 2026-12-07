@@ -1,5 +1,5 @@
 # Tarefa: aceleração pelo Cursor — 0007 T1 e 0012 T1, T2, T3
-- **Status:** Feita pelo Cursor (não revisada)  <!-- Delegada → Feita pelo Cursor (não revisada) → Revisada -->
+- **Status:** Revisada, com correções (07/12, `d38fe77`), na `main`
 - **Decisões:** `docs/decisoes/0007-agenda-em-grade.md` (T1) e `docs/decisoes/0012-comanda.md` (fase F1, T1 a T3)
 - **Branch:** `cursor/aceleracao` (criada de `origin/main`; commits locais, sem push e sem merge)
 
@@ -152,3 +152,9 @@ Branch: `cursor/aceleracao` (commits locais; **sem push**). Base: `origin/main` 
 
 ### Fora do escopo (não feito, de propósito)
 0012 T4+ (Orchestrator/Tab, paridade Concluir/Reabrir); migração de folhas existentes para BaseSheet; push/merge na main.
+
+## Revisão do Claude (07/12)
+- **Feito e verificado:** as 4 tarefas cumprem os ACs; `php artisan test` 402 OK, pint OK, typecheck, vitest (491) e build OK.
+- **Feito com problema (corrigido em `d38fe77`):** Esc fechava duas folhas empilhadas (`BaseSheet`); `AllocateCents` em ponto flutuante; `CommissionEntryMapper` com `booking_request_id` NULL virando `0` e sem `tab_id`; AC46 sem prova em `ListOpenCommissionEntries`.
+- **Afirmação falsa do relatório:** "`ListOpenCommissionEntries` não existe". Existe; registrado em `docs/planos/_registros/alucinacoes.md`.
+- **Para depois:** a T7 da 0012 precisa validar o pagamento no `RecordTabPaymentData` (422 do AC24); o `InvalidArgumentException` do `StoreTabPayment` é só guarda.
