@@ -1,5 +1,17 @@
 # Decisões do projeto (a mais nova em cima)
 
+### 2026-12-07 — projeto — Q2: ritmo da rotina e prazo
+- **Decisão (palavras do dono):** "vamos aumentar a rotina de implementação, não só rodar uma vez ao dia, mais 2 pelo menos, pra tentar acelerar, não precisa colocar o prazo pra março e nem setembro, deixa rodando, mas temos que ter uma margem. Pq já vai dar 1 ano de projeto é muito tempo."
+- **Quem:** dono
+- **Por quê:** acelerar; o backlog das 3 ondas soma ~136 dias de tarefa.
+- **Onde vale:** rotina na nuvem (3 disparos por dia: 08:45, 13:45, 18:45), SKILL.md do `linkcut-orquestrador`, painel. Sem data-alvo: o painel mostra a previsão pelo ritmo real com margem de 30%. Substitui a meta de 2027-03-31.
+
+### 2026-12-07 — clube e pacotes — Q1: pagamento
+- **Decisão (palavras do dono):** "Podemos estudar sobre integração de pagamento futuramente [...] mas não podemos fugir dela, pode construir o módulo, pagamento a gente vai ter que pensar como fazer, ainda não tenho integração com pagamento, mas daria pra usar mercado pago."
+- **Quem:** dono
+- **Por quê:** clube e pacotes são centrais no concorrente; a cobrança online é o caminho, mas sem integração hoje.
+- **Onde vale:** módulos 16 (Pacotes) e 17 (Clube): construir com pagamento registrado na barbearia (fatura manual) e com a cobrança atrás de uma porta (interface) que um provedor online implementa depois. Item novo no backlog: "Estudo: cobrança online (Mercado Pago)", que passa pela `arquiteto-software` (ADR), porque muda a regra "o linkcut não recebe pagamentos" (`docs/brief.md:34`). Os `fora?` F173 F184 F193 F199 e as linhas de cobrança online de clube e pacote (F179 F186 F192 F194 F208) passam de `fora` para "depende do estudo".
+
 ### 2026-12-07 — empréstimo — pergunta 2 da 0003
 - **Decisão (palavras do dono):** "Sim aceitar, mas deve mostrar na configuração da etapa de empréstimo que quando a opção de volta for ativada, atingindo a data a agenda dele na filial principal já é retornada, por isso sempre adicionar um tempo de espaço para o retorno dele." A origem oferece o barbeiro para depois do último dia; o formulário avisa para deixar folga; estender e tornar definitivo recusam por cima de atendimentos já marcados na origem.
 - **Quem:** dono

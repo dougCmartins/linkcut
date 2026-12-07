@@ -33,7 +33,7 @@ docs/planos/                      (versionado; a rotina na nuvem lê e escreve a
 
 ```markdown
 # Painel do linkcut
-Atualizado: AAAA-MM-DD · Meta: 2027-03-31 (flexível) · Dias úteis restantes: N · Backlog do foco: N dias
+Atualizado: AAAA-MM-DD · Sem data-alvo · Backlog do foco: N dias de tarefa · Ritmo: N tarefas/dia útil · Fim previsto: data (+30%)
 
 ## Em andamento
 <módulo · tarefa · executor · desde>

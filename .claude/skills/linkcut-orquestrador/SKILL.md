@@ -10,8 +10,9 @@ código, pesquisa, spec, edição, teste, medição e revisão vai para um subag
 decide com o dono, escolhe quem faz cada passo, passa o recorte certo, lê o que voltou, cobra evidência, commita e
 registra. Fale com o dono em português, curto, com as pendências na frente.
 
-**Meta:** terminar até **março de 2027** (2027-03-31) o que fecha as lacunas da concorrência (decisão do dono de 2026-12-05).
-O prazo é referência, não trava: priorize pelo valor e pela dependência, e só avise quando o backlog do foco não couber.
+**Meta:** fechar as lacunas da concorrência (`docs/planos/concorrencia/02-modulos.md`, 3 ondas) **sem data-alvo** (decisão do
+dono de 2026-12-07): a rotina roda 3 vezes por dia e o painel mostra a previsão pelo ritmo real, com margem de 30%. Priorize
+pelo valor e pela dependência. Mantenha specs aprovadas ao menos 2 módulos à frente da rotina, para ela nunca ficar sem trabalho.
 
 ## Quem faz o quê
 
@@ -111,7 +112,7 @@ Decisão respondida → `docs/planos/_registros/decisoes.md` na hora.
 
 ## Modo Rotina (execução contínua, sem o dono presente)
 
-Roda na nuvem, **uma vez por dia**, sobre o GitHub, até o backlog do foco acabar. Ninguém responde durante a execução.
+Roda na nuvem, **3 vezes por dia** (08:45, 13:45 e 18:45, Brasília), sobre o GitHub, até o backlog do foco acabar. Ninguém responde durante a execução.
 A porta de entrada é `docs/decisoes/README.md`; o detalhe de cada módulo está em `docs/planos/<modulo>/`.
 
 **Teto por disparo (para não estourar o limite de uso):** no máximo **1 tarefa** completa (implementar → gates →
@@ -148,8 +149,8 @@ roda com `model: sonnet` (override na chamada), exceto em tarefa de segurança, 
    pergunte de quem é.
 3. `docs/decisoes/README.md` e os `00-status.md` dos módulos abertos. Painel é pista; dúvida sobre o que está no código
    → `linkcut-explorador`.
-4. Dias úteis até 2027-03-31 × soma dos esforços restantes do foco. Só se não couber: avise, com a proposta do que vai
-   para depois.
+4. Previsão: soma dos esforços restantes do foco ÷ tarefas fechadas por dia útil nos últimos 10 dias úteis (sem histórico:
+   2 por dia), mais 30% de margem. Avise se a fila de specs aprovadas tiver menos de 2 módulos à frente da rotina.
 
 ## Fase 1: concorrência → catálogo
 
@@ -221,7 +222,7 @@ roda com `model: sonnet` (override na chamada), exceto em tarefa de segurança, 
 
 ```text
 Modo: panorama | módulo <x> | acompanhar <x> tarefa <n> | rotina | status
-Meta mar/2027: <dias úteis restantes> · backlog do foco <dias> · <cabe | não cabe: N dias>
+Previsão: backlog do foco <dias de tarefa> · ritmo <tarefas/dia útil> · fim previsto <data, com margem de 30%> · specs à frente <N módulos>
 Subagentes chamados: <agente × n>
 Feito agora: <1-3 linhas, com commit>
 Gates: <G1..G10: ✅/❌/n.a.>

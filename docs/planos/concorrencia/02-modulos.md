@@ -6,7 +6,7 @@ ou `fora?` cai em **um** módulo. O módulo é a unidade que vira spec em `docs/
 
 Esforço: P 1-2 · M 3-5 · G 6-10 dias úteis (estimativa do orquestrador; a spec de cada módulo confirma).
 
-## Onda 1: operação do dia a dia (meta 2027-03-31)
+## Onda 1: operação do dia a dia
 
 Fecha o ciclo **agenda → comanda → caixa → comissão → estoque**: o que a barbearia usa todo dia e o motivo mais comum
 para não trocar de sistema.
@@ -21,9 +21,9 @@ para não trocar de sistema.
 | 9 | Pagamento de comissão | F31 F32 F34 F66 F68 F70 F71 F72 F77 F91 | G 7 | 7, 8 | status "pago" e desfazer, recibo com deduções, salário fixo, vale, bônus, auxiliar, caixinha, comissão de produto |
 | 10 | Produtos e estoque | F135-F144 | G 6 | 7 | entrada e saída, reserva na comanda aberta, uso interno, consignado, combos, código de barras |
 
-Onda 1: ~22 + 35 = **~57 dias úteis** (há 83 até 31/03; sobra ~26 para revisão e correção).
+Onda 1: ~22 + 35 = **~57 dias de tarefa**.
 
-## Onda 2: gestão (abr a jun/2027)
+## Onda 2: gestão
 
 | # | Módulo | Cobre | Esforço | Depende de | Observação |
 |---|---|---|---|---|---|
@@ -34,32 +34,33 @@ Onda 1: ~22 + 35 = **~57 dias úteis** (há 83 até 31/03; sobra ~26 para revis�
 | 15 | Equipe: recepção, perfis, rodízio e fila | F11 F15 F17 F19 F20 F21 F62 F170 | G 8 | 0004, 0008 | usuário de recepção, perfil por menus, ordem de chegada, lista de espera |
 | 16 | Pacotes de serviços | F67 F122 F198 F199 F200-F205 | G 7 | 7, 11 | venda à vista, depois ou parcial, consumo na comanda, cancelamento com estorno ou crédito |
 
-Onda 2: **~41 dias úteis**.
+Onda 2: **~41 dias de tarefa**.
 
-## Onda 3: fidelização e crescimento (jul a set/2027)
+## Onda 3: fidelização e crescimento
 
 | # | Módulo | Cobre | Esforço | Depende de | Observação |
 |---|---|---|---|---|---|
-| 17 | Clube de assinatura | F73-F76 F78 F145 F172-F178 F180-F185 F187-F191 F193 F195-F197 F206 | G 10 | 7, 9, 16 | **estrutural** (`arquiteto-software`). Sem cobrança automática no cartão (fora): plano pago na barbearia, fatura manual. Depende da pergunta Q1 do painel |
+| 17 | Clube de assinatura | F73-F76 F78 F145 F172-F178 F180-F185 F187-F191 F193 F195-F197 F206 | G 10 | 7, 9, 16 | **estrutural** (`arquiteto-software`). Q1 (07/12): fatura manual paga na barbearia agora; a cobrança fica atrás de uma porta para o provedor online do item 24 |
 | 18 | Clube multi-unidades | F219-F223 | M 4 | 17 | matriz define planos, filiais atendem, rateio entre unidades |
 | 19 | Fidelidade | F210-F218 | M 5 | 7 | pontos por serviço/produto, resgate com código, expiração |
 | 20 | Vitrine e catálogo | F63 F109-F113 F115 F118 F164-F167 F171 F207 F224 F229 | G 7 | — | destaque, extras, combos, link com serviço e barbeiro, QR, categorias, preço programado, desconto por horário, cupom, pixel |
 | 21 | App do profissional | F119-F121 | P 2 | 0008 | barbeiro cadastra cliente e serviço pelo celular |
 | 22 | Importação de dados | F57 | M 5 | 13 | planilha de clientes, serviços e profissionais |
 | 23 | Integrações | F227 F228 | M 5 | — | API pública e totem; baixa prioridade |
+| 24 | Estudo: cobrança online (Mercado Pago) | F179 F186 F192 F194 F208 + parte online de F173 F184 F193 F199 | M 3 | 16, 17 | estudo + ADR (`arquiteto-software`): cada barbearia vincula a própria conta (OAuth), o dinheiro não passa pelo linkcut |
 
-Onda 3: **~38 dias úteis**.
+Onda 3: **~38 dias de tarefa** + estudo (~3).
 
-**Total do foco:** ~136 dias úteis, ou ~57 sem as ondas 2 e 3. A meta de março/2027 cobre a onda 1. As três ondas terminam por
-volta de setembro/2027.
+**Total do foco:** ~136 dias de tarefa + o estudo. Sem data-alvo (Q2, 07/12): a rotina roda 3 vezes por dia e o painel
+mostra a previsão pelo ritmo real, com margem de 30%.
 
 ## Fora (não entra no backlog)
 
 | Motivo | Linhas |
 |---|---|
 | Descartado pelo dono (05/12) | F25 F26 |
-| Receber pagamento online / conta digital | F56 F90 F94 F99 F100 F101 F114 F179 F186 F192 F194 F208 F209 F225 |
+| Receber pagamento online avulso / conta digital | F56 F90 F94 F99 F100 F101 F114 F209 F225 |
 | SMS e WhatsApp oficial | F52 F131 F132 F226 |
 | Módulo fiscal, zerar financeiro, app nativo de loja | F22 F44 F58 F82 F117 |
 | Billing do linkcut (fora do foco) | F230 |
-| `fora?`, decisão do dono (Q1) | F173 F184 F193 F199: a parte que exige cobrar online fica fora; a parte manual entra nos módulos 16 e 17 |
+| Cobrança online de clube e pacote | F179 F186 F192 F194 F208 e a parte online de F173 F184 F193 F199: **não é fora**, vai para o estudo (item 24) |

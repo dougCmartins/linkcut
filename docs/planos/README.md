@@ -11,9 +11,11 @@ Planos, tarefas e registros do projeto, versionados para a rotina diária execut
   relatórios por módulo no Drive do dono); aqui estão o catálogo (`concorrencia/00-catalogo.md`, F01-F232), as lacunas
   (`concorrencia/01-lacunas.md`) e o agrupamento em módulos e ondas (`concorrencia/02-modulos.md`).
 
-Atualizado: 2026-12-07 (relatórios por módulo incorporados) · Meta: **2027-03-31** (flexível, decisão do dono) · Dias úteis de 07/12 a 31/03: 83 (sem feriados)
-Backlog do foco (07/12, após os relatórios por módulo): **~136 dias** em 3 ondas · **não cabe** até 31/03 · a onda 1
-(~57 dias) cabe com ~26 de folga; ondas 2 e 3 vão até ~set/2027 (pergunta Q2)
+Atualizado: 2026-12-07 · **Sem data-alvo** (decisão do dono de 07/12): a rotina roda **3 vezes por dia** (08:45, 13:45, 18:45)
+e o painel mostra a previsão pelo ritmo real, com **margem de 30%**.
+Backlog do foco: **~136 dias de tarefa** em 3 ondas (onda 1 ~57 · onda 2 ~41 · onda 3 ~38 + estudo de pagamento).
+Previsão inicial: com ~2 tarefas fechadas por dia útil, ~68 dias úteis + 30% ≈ **88 dias úteis (meados de abr/2027)**.
+Gargalo real: specs e decisões do dono, que precisam ficar ao menos 2 módulos à frente da rotina.
 
 **Foco:** fechar as lacunas da concorrência (`concorrencia/01-lacunas.md`: tem 17 · parcial 48 · falta 142 · fora 21 · fora? 4 de 232). Esforço = estimativa do orquestrador
 (P 1-2, M 3-5, G 6-10 dias), confirmada na spec de cada módulo. A ordem segue dependência e valor, não uma data.
@@ -22,10 +24,10 @@ Backlog do foco (07/12, após os relatórios por módulo): **~136 dias** em 3 on
 - Nada em execução. A 0003 está na `main` desde 07/12. Fila da rotina: 0004 → 0008 → 0009 → 0005 → 0006 → 0007.
 
 ## Perguntas para o dono
+Nenhuma pergunta aberta (07/12). Q1 (clube e pacotes) e Q2 (ritmo) respondidas: `_registros/decisoes.md`.
+
 | Desde | Item | Pergunta | Bloqueia |
 |---|---|---|---|
-| 07/12 | Q1 · Clube e pacotes | O AppBarber cobra assinatura e pacote no cartão, automático. O linkcut não recebe pagamentos. Opções: A) clube e pacote pagos na barbearia, com fatura manual (F173 F184 F193 F199 parte manual); B) rever a decisão e cobrar online. Recomendo A. | spec dos módulos 16, 17 e 18 (onda 2 e 3) |
-| 07/12 | Q2 · Prazo | As 3 ondas somam ~136 dias úteis. Opções: A) março/2027 cobre a onda 1 e as ondas 2 e 3 seguem até ~set/2027; B) cortar módulos para caber em março. Recomendo A. | ordem do backlog depois da onda 1 |
 
 ## Backlog do foco
 | # | Módulo | Cobre | Valor | Esforço | Depende de | Status | Pasta / decisão |
@@ -46,14 +48,15 @@ Backlog do foco (07/12, após os relatórios por módulo): **~136 dias** em 3 on
 | 13 | CRM: ficha e clientes | F45 F102-F108 F149-F153 | médio; módulo pago do roadmap | G 7 | — | ideia · onda 2 | — |
 | 14 | Mensagens e campanhas | F50 F51 F53 F54 F125-F130 F133 F134 | médio | G 6 | 13 | ideia · onda 2 | — |
 | 15 | Equipe: recepção, perfis, rodízio e fila | F11 F15 F17 F19-F21 F62 F170 | médio: barbearia de ordem de chegada | G 8 | 0004, 0008 | ideia · onda 2 | — |
-| 16 | Pacotes de serviços | F67 F122 F198-F205 | alto | G 7 | 7, 11, Q1 | ideia · onda 2 | — |
-| 17 | Clube de assinatura | F73-F76 F78 F145 F172-F197 (sem os fora) F206 | alto; estrutural | G 10 | 7, 9, 16, Q1 | ideia · onda 3 | — |
+| 16 | Pacotes de serviços | F67 F122 F198-F205 | alto; pago na barbearia, cobrança atrás de uma porta | G 7 | 7, 11 | ideia · onda 2 | — |
+| 17 | Clube de assinatura | F73-F76 F78 F145 F172-F197 F206 | alto; estrutural; fatura manual, cobrança atrás de uma porta | G 10 | 7, 9, 16 | ideia · onda 3 | — |
 | 18 | Clube multi-unidades | F219-F223 | médio | M 4 | 17 | ideia · onda 3 | — |
 | 19 | Fidelidade | F210-F218 | médio | M 5 | 7 | ideia · onda 3 | — |
 | 20 | Vitrine e catálogo | F63 F109-F113 F115 F118 F164-F167 F171 F207 F224 F229 | médio | G 7 | — | ideia · onda 3 | — |
 | 21 | App do profissional | F119-F121 | baixo | P 2 | 0008 | ideia · onda 3 | — |
 | 22 | Importação de dados | F57 | médio: trazer barbearia de outro sistema | M 5 | 13 | ideia · onda 3 | — |
 | 23 | Integrações | F227 F228 | baixo | M 5 | — | ideia · onda 3 | — |
+| 24 | Estudo: cobrança online (Mercado Pago) | F179 F186 F192 F194 F208 (+ parte online de F173 F184 F193 F199) | alto: assinatura e pacote no cartão/Pix | M 3 (estudo + ADR) | 16, 17 | ideia · antes de cobrar online | — |
 
 Detalhe de cada módulo (o que cobre e por quê) em `concorrencia/02-modulos.md`. A rotina não executa `ideia`: cada módulo
 vira spec (rascunho → perguntas → aprovada) com o dono, na ordem acima, até 3 por vez.
@@ -63,7 +66,7 @@ vira spec (rascunho → perguntas → aprovada) com o dono, na ordem acima, até
 |---|---|
 | Billing (roadmap 12), Bilíngue (13), Painel admin (14) | não vêm da concorrência; decisão do dono de 2026-12-05 |
 | Módulo fiscal (F58), zerar financeiro (F44), app nativo (F22) | baixo valor agora |
-| Pagamento online e conta digital (F56 F90 F94 F99-F101 F114 F179 F186 F192 F194 F208 F209 F225), SMS e WhatsApp oficial (F52 F131 F132 F226) | fora do produto por decisão do dono |
+| Pagamento online avulso e conta digital (F56 F90 F94 F99-F101 F114 F209 F225; a cobrança de clube e pacote foi para o estudo, item 24), SMS e WhatsApp oficial (F52 F131 F132 F226) | fora do produto por decisão do dono |
 | Preço e tempo por profissional (F25, F26) | descartados pelo dono em 05/12 |
 | Trava fiscal da comanda (F82), app de loja com marca própria (F117), planos do linkcut (F230) | dependem de fiscal, app nativo e billing, já fora do foco |
 
