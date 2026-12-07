@@ -3,7 +3,7 @@ Status: aprovada   Data: 2026-12-07
 
 Base: ADR `docs/adr/0004-comanda-dominio-sales.md` (Aceito; D1 a D9 resolvidas como recomendado). Análises: `05-atam.md`, `06-cbam.md`. Mapa do código: `00-mapa-codigo.md`. Concorrência: `01-concorrencia.md`. Tarefas: `03-tarefas.md`. Decisão: `04-decisao-rascunho.md` (0012).
 Vocabulário: comanda = `Tab` no código; razão = `revenue_entries` + `commission_entries` (`Finance`). Caminhos de backend relativos a `backend/src/Domain/`, de frontend a `frontend/src/`.
-Três perguntas novas, que o ADR não cobre, estão em [DECIDIR D10 a D12] (seção 7), cada uma com um padrão provisório. A spec está `aprovada` no que o ADR decide; as tarefas que dependem de D10 a D12 estão marcadas em `03-tarefas.md`.
+D10 a D12 (seção 7) foram aceitos pelo dono em 2026-12-07 com o padrão A. A spec está `aprovada` por inteiro.
 
 ## 1. Problema e público
 Hoje o "Concluir" grava receita e comissão direto do agendamento, uma linha de cada por `booking_request_id` (`Orchestrator/CompleteAppointment/Actions/CompleteAppointment.php:39-85`). Não existe comanda: nem produto, desconto, cortesia, gorjeta nem forma de pagamento, e não há venda sem agendamento. Cinco módulos futuros dependem disso (caixa 8, pagamento de comissão 9, estoque 10, pacotes 16, clube 17).
@@ -172,7 +172,7 @@ Riscos:
 Decisões do ADR 0004 (D1 a D9), resolvidas pelo dono em 2026-12-07 ("Aceito todas"; ver `docs/planos/_registros/decisoes.md`, entrada do topo):
 D1 gorjeta fora da receita · D2 cortesia sem comissão · D3 desconto reduz a base da comissão · D4 só a dona dá desconto, cortesia e altera valor · D5 fechar não exige pagamento no MVP · D6 bandeiras em lista fixa · D7 cliente opcional na venda avulsa · D8 bloquear fechar comanda com período de comissão fechado · D9 consumo do profissional fora do MVP.
 
-Perguntas novas (o ADR não cobre; padrão provisório para a tarefa não parar, o dono confirma ou troca):
+Perguntas novas (o ADR não cobre). **Dono aceitou A em D10, D11 e D12 em 2026-12-07 ("Aceito os 4").**
 - **[DECIDIR D10] O barbeiro da equipe pode abrir venda avulsa (balcão) e vender produto?** Opções: A) não; só a dona e o barbeiro individual abrem venda avulsa, o barbeiro da equipe age só nas comandas dos próprios agendamentos. B) sim, na comanda com o próprio `staff_id`. Sem fato de código que decida: o ADR só herda as regras do "Concluir" (dono ou barbeiro dono conclui, `CompleteAppointment.php:87-101`) e a 0008 fecha as telas da dona para o barbeiro. **Padrão provisório: A** (AC28, T6, T7). Mudar para B altera só `AssertCanManageTab`.
 - **[DECIDIR D11] Pagamento maior que o total da comanda.** Opções: A) aceita (o registro guarda o que foi recebido; conferir é do caixa, módulo 8). B) recusa com 422. Sem fato: o ADR dispensa soma = total no MVP (D5). **Padrão provisório: A**; a tela mostra o restante e, quando negativo, não bloqueia (T7, T9).
 - **[DECIDIR D12] Registrar pagamento depois de fechada a comanda.** Opções: A) não; para mexer, a dona reabre (comanda fechada é imutável). B) sim, pagamento pode ser incluído em comanda fechada (o fechamento não depende dele, D5). Sem fato: o ADR diz só que reabrir devolve itens e pagamentos. **Padrão provisório: A** (AC26); o barbeiro individual é `owner` e pode reabrir.

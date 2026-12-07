@@ -140,7 +140,7 @@ Gates: G1, G2, G4 (n.a.), G5, G6 (isolamento: produto e serviço de outro tenant
 
 ## T7 — Pagamentos, API e permissões (backend, ~1 dia)
 Status: ⏳
-Depende da resposta do dono em D10, D11 e D12 só para trocar o padrão; sem resposta, siga o padrão provisório da spec (A, A, A).
+D10, D11 e D12 decididos pelo dono em 2026-12-07: A, A, A.
 ACs literais:
 - AC24: Pagamento: `method` ∈ `cash`, `pix`, `card`; `card` exige `card_kind` (`credit`|`debit`) e `card_brand` da lista fixa (`visa`, `mastercard`, `elo`, `amex`, `hipercard`, `other`); os outros métodos recusam bandeira e tipo; valor > 0; senão 422.
 - AC25: Pagamento dividido: 2 linhas somam e a comanda mostra o restante; fechar sem nenhum pagamento é permitido.

@@ -3,7 +3,7 @@
 - **Status:** Decidido
   <!-- Decidido → Em execução → Aplicado. Bloqueado: o executor parou por uma pergunta aberta (ver "Execução"). -->
 - **Data da decisão:** 2026-12-07
-- **Origem:** chat do arquiteto; o dono aceitou todas as recomendações D1 a D10 da spec em 2026-12-07 (registro em `docs/planos/_registros/decisoes.md`, entrada do topo). Rascunho: `docs/planos/agenda-recorrente-e-encaixe/04-decisao-rascunho.md`. AC30b (cliente que descadastrou e-mails não recebe e-mail nem push do painel) espera a confirmação do dono antes da T3.
+- **Origem:** chat do arquiteto; o dono aceitou todas as recomendações D1 a D10 da spec em 2026-12-07 (registro em `docs/planos/_registros/decisoes.md`, entrada do topo). Rascunho: `docs/planos/agenda-recorrente-e-encaixe/04-decisao-rascunho.md`. AC30b (cliente que descadastrou e-mails não recebe e-mail nem push do painel) confirmado pelo dono em 2026-12-07.
 - **Base:** `docs/planos/agenda-recorrente-e-encaixe/02-spec.md` (aprovada), `00-mapa-codigo.md`, `01-concorrencia.md`; decisões `docs/decisoes/0004-privacidade-da-agenda-do-barbeiro.md`, `0005-bloqueios-e-disponibilidade.md`, `0007-agenda-em-grade.md`, `0008-telas-da-dona-so-para-a-dona.md`, `0009-agendar-na-origem-depois-do-emprestimo.md`.
 
 <!--

@@ -1,5 +1,14 @@
 # Decisões do projeto (a mais nova em cima)
 
+### 2026-12-07 — agenda pelo painel e comanda — AC30b e D10 a D12
+- **Decisão (palavras do dono):** "Aceito os 4".
+- **AC30b (0011):** cliente com e-mails descadastrados não recebe e-mail nem push quando a dona o agenda pelo painel.
+- **D10 (0012):** o barbeiro da equipe não abre venda avulsa nem vende produto; age só nas comandas dos próprios atendimentos.
+- **D11 (0012):** pagamento acima do total é aceito; o caixa confere.
+- **D12 (0012):** comanda fechada não recebe pagamento; a dona reabre.
+- **Quem:** dono
+- **Onde vale:** `docs/planos/agenda-recorrente-e-encaixe/02-spec.md` (AC30b), `docs/planos/comanda/02-spec.md` (seção 7), decisões 0011 e 0012.
+
 ### 2026-12-07 — conta e acesso, agenda pelo painel, comanda — D1 a D13, D1 a D10, ADR + D1 a D9
 - **Decisão (palavras do dono):** "Aceito todas" — as 32 recomendações apresentadas no chat em 07/12.
 - **Conta e acesso (D1-D13):** telefone e aniversário na ficha por unidade, opcionais; só a dona edita; remover com atendimentos futuros é recusado com a lista; removido perde o acesso (sessões revogadas, login recusado); trocar senha encerra as outras sessões e mantém a atual; só a senha atual, sem 2FA; senha de 8 a 72; troca de dono em dois passos com aceite em até 7 dias; a dona antiga vira barbeiro ativo; o novo dono é barbeiro da equipe com login ativo; botão "Remover" + aba "Removidos"; termos "dono da conta" e "Removidos".

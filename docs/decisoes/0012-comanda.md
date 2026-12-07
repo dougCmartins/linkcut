@@ -4,7 +4,7 @@
   <!-- Decidido → Em execução → Aplicado. Bloqueado: o executor parou por uma pergunta aberta (ver "Execução"). -->
 - **Data da decisão:** 2026-12-07
 - **Origem:** chat do arquiteto (resumo da conversa com o dono); resposta do dono: "Aceito todas" (ADR 0004 e D1 a D9)
-- **Base:** `docs/adr/0004-comanda-dominio-sales.md` (Aceito). Análises: `docs/planos/comanda/05-atam.md`, `06-cbam.md`. Relacionadas: `docs/adr/0001-monolito-modular-e-fronteiras.md` (fronteiras). D10 a D12 (venda avulsa pelo barbeiro, pagamento acima do total, pagamento em comanda fechada) esperam o dono antes da T7.
+- **Base:** `docs/adr/0004-comanda-dominio-sales.md` (Aceito). Análises: `docs/planos/comanda/05-atam.md`, `06-cbam.md`. Relacionadas: `docs/adr/0001-monolito-modular-e-fronteiras.md` (fronteiras). D10 a D12 confirmados pelo dono em 2026-12-07 com os padrões da spec: o barbeiro não abre venda avulsa (só as comandas dos próprios atendimentos); pagamento acima do total é aceito; comanda fechada não recebe pagamento (a dona reabre).
 
 <!--
 Seções 1 a 6: escreve o CHAT DO ARQUITETO. O executor não as altera.

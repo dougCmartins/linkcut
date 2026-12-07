@@ -25,14 +25,7 @@ Gargalo real: specs e decisões do dono, que precisam ficar ao menos 2 módulos 
 - Ritmo real: 2 tarefas em 1 disparo (07/12, 1,5 dia de tarefa). Previsão do foco já decidido (0004-0009, ~26 dias de tarefa) mantida pelo ritmo de ~2 tarefas/dia útil + 30%; histórico ainda curto (1 disparo com execução).
 
 ## Perguntas para o dono
-Abertas (07/12), cada uma com padrão provisório; nada para a rotina antes da tarefa indicada.
-
-| Desde | Item | Pergunta | Bloqueia |
-|---|---|---|---|
-| 07/12 | Agenda AC30b | cliente que descadastrou e-mails não recebe e-mail nem push quando a dona agenda pelo painel? (padrão: não recebe) | T3 da 0011 |
-| 07/12 | Comanda D10 | barbeiro da equipe abre venda avulsa e vende produto? (padrão: não, só nas comandas dos próprios atendimentos) | T7 da 0012 |
-| 07/12 | Comanda D11 | aceitar pagamento maior que o total? (padrão: sim, o caixa confere) | T7/T9 da 0012 |
-| 07/12 | Comanda D12 | registrar pagamento em comanda fechada? (padrão: não, a dona reabre) | T7/T9 da 0012 |
+Nenhuma aberta. AC30b (0011) e D10-D12 (0012) aceitos pelo dono em 07/12 com os padrões propostos.
 
 ## Backlog do foco
 | # | Módulo | Cobre | Valor | Esforço | Depende de | Status | Pasta / decisão |
