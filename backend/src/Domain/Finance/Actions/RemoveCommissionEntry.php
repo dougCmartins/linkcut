@@ -12,9 +12,18 @@ final class RemoveCommissionEntry
 {
     public function handle(BookingRequestIdData $data): void
     {
-        $deleted = CommissionEntry::query()->where('booking_request_id', $data->booking_request_id)->delete();
+        $query = CommissionEntry::query();
+        if ($data->tab_id !== null) {
+            $query->where('tab_id', $data->tab_id);
+        } else {
+            $query->where('booking_request_id', $data->booking_request_id);
+        }
+        $deleted = $query->delete();
         if ($deleted > 0) {
-            Log::info('finance_commission_removed', ['booking_request_id' => $data->booking_request_id]);
+            Log::info('finance_commission_removed', [
+                'booking_request_id' => $data->booking_request_id,
+                'tab_id' => $data->tab_id,
+            ]);
         }
     }
 }
