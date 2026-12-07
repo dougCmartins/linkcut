@@ -17,6 +17,11 @@ return [
         'title' => 'Lembrete: amanhã às :time',
         'body' => ':service na :barbershop, :date às :time.',
     ],
+    // Push to the barber moved to another unit of the brand (docs/decisoes/0003).
+    'staff_moved' => [
+        'title' => 'Você agora atende em :unit',
+        'body' => 'A partir de :date sua agenda é a de :unit. Seu login continua o mesmo.',
+    ],
     'new_booking' => [
         'title' => 'Novo pedido de agendamento',
         'body' => ':client · :service · :date às :time',

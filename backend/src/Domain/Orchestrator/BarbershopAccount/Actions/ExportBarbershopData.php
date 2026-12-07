@@ -18,6 +18,7 @@ use Domain\Schedule\Actions\ListAllBookings;
 use Domain\Settings\Actions\ShowSettings;
 use Domain\Team\Actions\ListStaff;
 use Domain\Team\Actions\ListStaffInvites;
+use Domain\Team\Actions\ListUnitStaffMoves;
 use Domain\Team\Exceptions\OwnerRequiredException;
 use Domain\Tenant\Actions\ShowCurrentTenant;
 use Domain\Tenant\Actions\ShowTenantOrganization;
@@ -28,7 +29,7 @@ use Illuminate\Support\Facades\Log;
 /**
  * "Baixar meus dados" (LGPD portability): everything of the barbershop in one JSON file: account, settings,
  * every booking and every finance record, the team (barbers, permissions and invites), commissions (rules,
- * adjustments, entries and closings) and the brand with its units. Images are listed by their address.
+ * adjustments, entries and closings), the barbers' moves between units and the brand with its units. Images are listed by their address.
  * Owner only: the file carries every client's data and every barber's earnings.
  */
 final class ExportBarbershopData
@@ -48,6 +49,7 @@ final class ExportBarbershopData
         private readonly ListAllCommissionEntries $listCommissionEntries,
         private readonly ListCommissionClosings $listCommissionClosings,
         private readonly ShowTenantOrganization $showOrganization,
+        private readonly ListUnitStaffMoves $listMoves,
     ) {}
 
     /** @return array<string, mixed> */
@@ -80,6 +82,8 @@ final class ExportBarbershopData
                 'entries' => array_map(fn ($e) => $e->toArray(), $this->listCommissionEntries->handle()),
                 'closings' => array_map(fn ($c) => $c->toArray(), $this->listCommissionClosings->handle()),
             ],
+            // Transfers and loans in or out of this unit (docs/decisoes/0003).
+            'team_moves' => array_map(fn ($move) => $move->toArray(), $this->listMoves->handle()),
             'organization' => $this->showOrganization->handle(new TenantIdData(tenant_id: $tenant->id))->toArray(),
         ];
     }

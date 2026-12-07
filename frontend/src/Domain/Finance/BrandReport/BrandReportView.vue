@@ -116,6 +116,18 @@ onMounted(() => void load())
           </p>
         </li>
       </ul>
+
+      <section v-if="report.people.length" class="rounded-card bg-surface p-4 ring-1 ring-line" :aria-label="t('brandReport.peopleLabel')">
+        <h2 class="text-lg">{{ t('brandReport.peopleTitle') }}</h2>
+        <ul class="mt-2 space-y-2">
+          <li v-for="person in report.people" :key="person.userId ?? person.name" class="text-sm">
+            <p class="font-semibold">{{ person.name }}: {{ formatBRL(person.commissionInCents) }}</p>
+            <p v-if="person.units.length > 1" class="text-xs text-muted">
+              {{ person.units.map((unit) => `${unit.name}: ${formatBRL(unit.commissionInCents)}`).join(' · ') }}
+            </p>
+          </li>
+        </ul>
+      </section>
     </div>
   </div>
 </template>

@@ -7,6 +7,7 @@ namespace Domain\Team\Actions;
 use Domain\Team\Data\StaffData;
 use Domain\Team\Data\StaffIdData;
 use Domain\Team\Data\StaffPermissionsData;
+use Domain\Team\Enums\CommissionView;
 use Domain\Team\Exceptions\StaffNotFoundException;
 use Domain\Team\Models\Staff;
 use Domain\Team\Models\StaffPermission;
@@ -25,7 +26,9 @@ final class UpdateStaffPermissions
             ['staff_id' => $staff->id],
             [
                 'see_prices' => $data->see_prices,
-                'see_own_commission' => $data->see_own_commission,
+                // Kept in step with the 3-way choice, for the code that only asks "may they see it at all?".
+                'see_own_commission' => $data->commissionView() !== CommissionView::None,
+                'commission_view' => $data->commissionView()->value,
                 'see_unit_agenda' => $data->see_unit_agenda,
             ],
         );

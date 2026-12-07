@@ -22,7 +22,26 @@ const body = {
   ],
 }
 
+const people = [
+  { user_id: 8, name: 'João', commission_in_cents: 6000, units: [
+    { unit_id: 10, name: 'Matriz', commission_in_cents: 2500 },
+    { unit_id: 11, name: 'Centro', commission_in_cents: 3500 },
+  ] },
+]
+
 describe('BrandReportView', () => {
+  it('shows each person once, with the split by unit when they worked at more than one', async () => {
+    // Arrange
+    installFakeApi({ 'GET /finance/brand/report': () => ({ status: 200, body: { ...body, people } }) })
+
+    // Act
+    renderWithPlugins(BrandReportView)
+
+    // Assert
+    expect(await screen.findByText(/João: R\$\s60,00/)).toBeTruthy()
+    expect(screen.getByText(/Matriz: R\$\s25,00 · Centro: R\$\s35,00/)).toBeTruthy()
+  })
+
   it('shows the brand total and the breakdown by unit', async () => {
     // Arrange
     installFakeApi({ 'GET /finance/brand/report': () => ({ status: 200, body }) })
