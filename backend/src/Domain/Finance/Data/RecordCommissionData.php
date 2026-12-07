@@ -12,11 +12,12 @@ use Spatie\LaravelData\Data;
 final class RecordCommissionData extends Data
 {
     public function __construct(
-        public readonly int $booking_request_id,
+        public readonly ?int $booking_request_id,
         public readonly int $staff_id,
         public readonly string $date,
         public readonly int $price_in_cents,
         public readonly int $cost_in_cents,
         public readonly array $service_lines,
+        public readonly ?int $tab_id = null,
     ) {}
 }

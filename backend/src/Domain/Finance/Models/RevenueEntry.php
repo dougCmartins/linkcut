@@ -14,7 +14,7 @@ final class RevenueEntry extends Model
     use BelongsToTenant;
 
     protected $fillable = [
-        'tenant_id', 'booking_request_id', 'date', 'time', 'client_name', 'service_name', 'price_in_cents', 'cost_in_cents',
+        'tenant_id', 'booking_request_id', 'tab_id', 'date', 'time', 'client_name', 'service_name', 'price_in_cents', 'cost_in_cents',
     ];
 
     /** `date` stays a plain "Y-m-d" string (no time part, so date ranges compare correctly everywhere). */
@@ -22,6 +22,7 @@ final class RevenueEntry extends Model
     {
         return [
             'booking_request_id' => 'integer',
+            'tab_id' => 'integer',
             'price_in_cents' => 'integer',
             'cost_in_cents' => 'integer',
         ];

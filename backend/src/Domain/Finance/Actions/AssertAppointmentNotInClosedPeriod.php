@@ -8,12 +8,18 @@ use Domain\Finance\Exceptions\PeriodClosedException;
 use Domain\Finance\Models\CommissionClosing;
 use Domain\Finance\Models\CommissionEntry;
 
-/** Blocks undoing a completed appointment that sits in an active (not reopened) closing. */
+/** Blocks undoing a completed appointment (or tab) that sits in an active (not reopened) closing. */
 final class AssertAppointmentNotInClosedPeriod
 {
-    public function handle(int $bookingRequestId, string $appointmentDate): void
+    public function handle(int $bookingRequestId, string $appointmentDate, ?int $tabId = null): void
     {
-        $entry = CommissionEntry::query()->where('booking_request_id', $bookingRequestId)->first();
+        $entryQuery = CommissionEntry::query();
+        if ($tabId !== null) {
+            $entryQuery->where('tab_id', $tabId);
+        } else {
+            $entryQuery->where('booking_request_id', $bookingRequestId);
+        }
+        $entry = $entryQuery->first();
         if ($entry?->closing_id !== null) {
             $closing = CommissionClosing::query()->find($entry->closing_id);
             if ($closing !== null && $closing->reopened_at === null) {

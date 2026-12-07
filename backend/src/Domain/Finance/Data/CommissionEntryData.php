@@ -13,7 +13,7 @@ final class CommissionEntryData extends Data
      */
     public function __construct(
         public readonly int $id,
-        public readonly int $booking_request_id,
+        public readonly ?int $booking_request_id,
         public readonly int $staff_id,
         public readonly string $date,
         public readonly int $base_in_cents,
@@ -21,5 +21,6 @@ final class CommissionEntryData extends Data
         public readonly array $adjustments,
         public readonly int $amount_in_cents,
         public readonly ?int $closing_id,
+        public readonly ?int $tab_id = null,
     ) {}
 }

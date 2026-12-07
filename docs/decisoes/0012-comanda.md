@@ -84,3 +84,18 @@ Padrão provisório para o executor não parar; o dono confirma ou troca (spec, 
 
 ## 7. Execução
 <!-- Preenchido pelo executor. Uma entrada por execução, a mais nova em cima. -->
+
+### 2026-12-07 — revisão do Claude (modo B da delegação)
+- **Revisado:** T1, T2 e T3 conferidos no código contra AC11, AC13, AC15, AC17, AC43-AC47. Tudo na `main` (merge de `cursor/aceleracao` + correções em `d38fe77`).
+- **Corrigido:** (1) a nota do Cursor estava errada: `ListOpenCommissionEntries` existe (`Finance/Actions/ListOpenCommissionEntries.php`); o `TabLedgerTest` agora prova o AC46 também nela. (2) `CommissionEntryMapper` devolvia `booking_request_id` NULL como `0` e não levava `tab_id`; agora passa `null` e `tab_id`. (3) `AllocateCents` usava divisão em ponto flutuante; passou a usar só inteiros (`intdiv` e resto), para o AC17 ficar exato em qualquer valor.
+- **Para a T7:** `StoreTabPayment` lança `InvalidArgumentException` (500) como guarda; o 422 do AC24 tem de vir do `RecordTabPaymentData` no `Orchestrator`, antes de chegar aqui.
+- **Checagens:** pint OK; `php artisan test` 402 testes OK.
+- **Status:** T1, T2, T3 ✅. Próxima da 0012 é a T4 (paridade), pela rotina, na vez da 0012.
+
+### 2026-12-07 — execução Cursor (aceleração)
+- **Feito:** P1 / T1 migrations+models `Sales`; P3 / T3 Support+Actions (`AllocateCents`, selar/desselar, isolamento); P2 / T2 `Finance` aceita `tab_id` (idempotência, remoção, período fechado, report/closing). Evidência: `MigrationTest`, `TabModelTenantTest`, `AllocateCentsTest`, `TabLifecycleTest`, `TabIsolationTest`, `TabLedgerTest`; commits `f20d210`, `4cbd43d`, `6ab5ec9`. Executado pelo Cursor na branch `cursor/aceleracao`, **NÃO REVISADO**, fora da main.
+- **Pendente:** P4–P15 (T4+; paridade Concluir/Reabrir e restante F1–F3).
+- **Perguntas:** nenhuma. Nota: `ListOpenCommissionEntries` não existe no código; AC46 coberto por `ListCommissionReport` + `CloseCommissionPeriod`.
+- **Riscos ou desvios:** `CommissionEntryMapper` fora da lista de arquivos da T2 — `booking_request_id` null pode aparecer como `0` no Data de leitura do relatório; números de total/fechamento ok.
+- **Branch / PR:** `cursor/aceleracao` (sem push).
+

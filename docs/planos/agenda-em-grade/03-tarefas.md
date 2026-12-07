@@ -10,7 +10,7 @@ Em todas: G9 (`git status --short`, `git diff --stat`: só arquivos da tarefa) e
 ## Ordem e dependências
 | # | Tarefa | Esforço | Depende de | Status |
 |---|---|---|---|---|
-| T1 | `BaseSheet` (extração da casca de folha) | 0,5 d | nada | 🤖 Cursor |
+| T1 | `BaseSheet` (extração da casca de folha) | 0,5 d | nada | ✅ |
 | T2 | Backend: leituras em lote (agendamentos do dia e horário/bloqueios por lote) | 1 d | **0004 aplicada** | ⏳ |
 | T3 | Backend: `GET schedule/grid` (ação, Data, rota, permissões) | 1 d | T2, 0004, **0005 aplicada** (chave `manage_own_blocks`) | ⏳ |
 | T4 | Backend: `POST schedule/requests/{id}/cancel` | 0,75 d | nada de código (T3 só para o `can_cancel` usar a mesma regra) | ⏳ |
@@ -26,8 +26,8 @@ Total ~9 dias. Paralelo possível: T1 com qualquer backend; T4 com T2/T3. Regra 
 
 ---
 
-## T1. `BaseSheet` (extração da casca de folha) · 🤖 Cursor (cursor/aceleracao)
-Esforço 0,5 d. Dependência: nenhuma. Status ⏳.
+## T1. `BaseSheet` (extração da casca de folha) · ✅ (07/12, 5667bac+d38fe77)
+Esforço 0,5 d. Dependência: nenhuma. Status ✅ (07/12, revisada).
 Objetivo: componente único de folha inferior, extraído das cópias existentes, para o `AgendaActionSheet` (T9) não ser a 5ª cópia.
 ACs literais:
 - AC30: "Dado `BaseSheet` aberta, então tem `role="dialog" aria-modal="true"` com `aria-labelledby` de id único por instância, recebe o foco ao abrir e o devolve ao elemento que abriu ao fechar, prende o Tab dentro da folha, fecha com Esc (só a folha, sem fechar outra aberta por baixo), trava a rolagem do `body` enquanto aberta e a destrava ao fechar/desmontar, tem botão fechar rotulado e `pb-[max(1.25rem,env(safe-area-inset-bottom))]`." Teste: `BaseSheet.test.ts`.

@@ -9,7 +9,7 @@ use Domain\Finance\Data\RecordCommissionData;
 use Domain\Finance\Models\CommissionEntry;
 use Illuminate\Support\Facades\Log;
 
-/** Idempotent snapshot on appointment completion. */
+/** Idempotent snapshot on appointment (or tab) completion. */
 final class RecordCommissionEntry
 {
     public function __construct(private readonly CalculateCommission $calculate) {}
@@ -30,8 +30,10 @@ final class RecordCommissionEntry
         );
 
         $entry = CommissionEntry::query()->updateOrCreate(
-            ['booking_request_id' => $data->booking_request_id],
+            $this->uniqueKey($data),
             [
+                'booking_request_id' => $data->booking_request_id,
+                'tab_id' => $data->tab_id,
                 'staff_id' => $data->staff_id,
                 'date' => $data->date,
                 'base_in_cents' => $calc->base_in_cents,
@@ -42,13 +44,14 @@ final class RecordCommissionEntry
         );
         Log::info('finance_commission_recorded', [
             'booking_request_id' => $data->booking_request_id,
+            'tab_id' => $data->tab_id,
             'entry_id' => $entry->id,
             'amount_in_cents' => $entry->amount_in_cents,
         ]);
 
         return new CommissionEntryData(
             id: $entry->id,
-            booking_request_id: (int) $entry->booking_request_id,
+            booking_request_id: $entry->booking_request_id !== null ? (int) $entry->booking_request_id : null,
             staff_id: (int) $entry->staff_id,
             date: (string) $entry->date,
             base_in_cents: (int) $entry->base_in_cents,
@@ -56,6 +59,17 @@ final class RecordCommissionEntry
             adjustments: $entry->adjustments_json ?? [],
             amount_in_cents: (int) $entry->amount_in_cents,
             closing_id: $entry->closing_id !== null ? (int) $entry->closing_id : null,
+            tab_id: $entry->tab_id !== null ? (int) $entry->tab_id : null,
         );
+    }
+
+    /** @return array<string, int> */
+    private function uniqueKey(RecordCommissionData $data): array
+    {
+        if ($data->tab_id !== null) {
+            return ['tab_id' => $data->tab_id];
+        }
+
+        return ['booking_request_id' => (int) $data->booking_request_id];
     }
 }
