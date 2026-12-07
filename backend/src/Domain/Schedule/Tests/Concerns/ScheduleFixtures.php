@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Domain\Schedule\Tests\Concerns;
 
 use Carbon\CarbonImmutable;
+use Domain\Identity\Enums\UserRole;
 use Domain\Identity\Models\User;
 use Domain\Schedule\Enums\BookingStatus;
 use Domain\Schedule\Models\BookingRequest;
@@ -15,6 +16,7 @@ use Domain\Settings\Models\Service;
 use Domain\Team\Actions\CreateOwnerStaff;
 use Domain\Team\Data\NewOwnerStaffData;
 use Domain\Team\Models\Staff;
+use Domain\Team\Models\StaffPermission;
 use Domain\Tenant\Context\CurrentTenant;
 use Domain\Tenant\Models\Organization;
 use Domain\Tenant\Models\Tenant;
@@ -61,6 +63,39 @@ trait ScheduleFixtures
         ));
 
         return $owner;
+    }
+
+    /**
+     * A barber on the owner's unit.
+     *
+     * @return array{0: User, 1: int} the barber user and their staff id
+     */
+    protected function barberStaff(User $owner, bool $seeUnitAgenda = false): array
+    {
+        $barber = User::factory()->create([
+            'tenant_id' => $owner->tenant_id,
+            'organization_id' => $owner->organization_id,
+            'role' => UserRole::Barber,
+            'name' => 'Barber',
+            'email' => 'barber'.uniqid().'@example.com',
+        ]);
+        $staffId = app(CurrentTenant::class)->run($owner->tenant_id, function () use ($barber, $seeUnitAgenda): int {
+            $staff = Staff::query()->create([
+                'user_id' => $barber->id,
+                'name' => $barber->name,
+                'active' => true,
+            ]);
+            StaffPermission::query()->create([
+                'staff_id' => $staff->id,
+                'see_prices' => false,
+                'see_own_commission' => false,
+                'see_unit_agenda' => $seeUnitAgenda,
+            ]);
+
+            return (int) $staff->id;
+        });
+
+        return [$barber, $staffId];
     }
 
     protected function actingAsOwner(User $owner): void

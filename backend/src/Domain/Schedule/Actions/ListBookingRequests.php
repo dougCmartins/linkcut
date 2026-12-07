@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Domain\Schedule\Actions;
 
+use Domain\Schedule\Data\AgendaScopeData;
 use Domain\Schedule\Data\BookingRequestData;
 use Domain\Schedule\Data\BookingRequestQueryData;
 use Domain\Schedule\Models\BookingRequest;
@@ -19,11 +20,12 @@ final class ListBookingRequests
     public function __construct(private readonly TenantClock $clock) {}
 
     /** @return DataCollection<int, BookingRequestData> */
-    public function handle(BookingRequestQueryData $data): DataCollection
+    public function handle(BookingRequestQueryData $data, AgendaScopeData $scope): DataCollection
     {
         $requests = BookingRequest::query()
             ->where('status', $data->status)
             ->where('date', '>=', $this->clock->today()->toDateString())
+            ->visibleTo($scope)
             ->chronological()
             ->limit(self::LIMIT)
             ->get();
