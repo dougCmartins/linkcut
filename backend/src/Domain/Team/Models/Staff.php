@@ -24,6 +24,7 @@ final class Staff extends Model
         'user_id',
         'name',
         'avatar',
+        'avatar_image_id',
         'active',
     ];
 
@@ -31,6 +32,7 @@ final class Staff extends Model
     {
         return [
             'active' => 'boolean',
+            'avatar_image_id' => 'integer',
         ];
     }
 

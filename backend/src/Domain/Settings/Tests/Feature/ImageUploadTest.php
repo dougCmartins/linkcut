@@ -9,6 +9,8 @@ use Domain\Settings\Actions\PruneUnusedImages;
 use Domain\Settings\Data\PruneImagesData;
 use Domain\Settings\Models\Image;
 use Domain\Settings\Tests\Concerns\SettingsPayloads;
+use Domain\Team\Models\Staff;
+use Domain\Tenant\Context\CurrentTenant;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Storage;
@@ -144,5 +146,56 @@ final class ImageUploadTest extends TestCase
         // Assert
         $response->assertUnprocessable();
         $this->assertSame(0, Image::withoutTenantScope()->count());
+    }
+
+    public function test_prune_keeps_an_image_used_as_barber_photo(): void
+    {
+        // Arrange
+        $owner = User::factory()->create();
+        Passport::actingAs($owner);
+        $imageId = $this->post('/api/settings/images', ['file' => $this->pngFile(10, 10)], ['Accept' => 'application/json'])->json('id');
+        app(CurrentTenant::class)->run((int) $owner->tenant_id, function () use ($imageId): void {
+            Staff::query()->create([
+                'user_id' => null,
+                'name' => 'Barbeiro Foto',
+                'active' => true,
+                'avatar_image_id' => $imageId,
+            ]);
+        });
+        $this->travel(25)->hours();
+
+        // Act
+        $pruned = app(PruneUnusedImages::class)->handle(new PruneImagesData);
+
+        // Assert
+        $this->assertSame(0, $pruned);
+        $this->assertTrue(Image::withoutTenantScope()->whereKey($imageId)->exists());
+    }
+
+    public function test_prune_removes_it_once_unused(): void
+    {
+        // Arrange
+        $owner = User::factory()->create();
+        Passport::actingAs($owner);
+        $imageId = $this->post('/api/settings/images', ['file' => $this->pngFile(10, 10)], ['Accept' => 'application/json'])->json('id');
+        $staff = app(CurrentTenant::class)->run((int) $owner->tenant_id, function () use ($imageId) {
+            return Staff::query()->create([
+                'user_id' => null,
+                'name' => 'Barbeiro Foto',
+                'active' => true,
+                'avatar_image_id' => $imageId,
+            ]);
+        });
+        $imagePath = Image::withoutTenantScope()->findOrFail($imageId)->path;
+        app(CurrentTenant::class)->run((int) $owner->tenant_id, fn () => $staff->update(['avatar_image_id' => null]));
+        $this->travel(25)->hours();
+
+        // Act
+        $pruned = app(PruneUnusedImages::class)->handle(new PruneImagesData);
+
+        // Assert
+        $this->assertSame(1, $pruned);
+        $this->assertFalse(Image::withoutTenantScope()->whereKey($imageId)->exists());
+        Storage::disk(Image::DISK)->assertMissing($imagePath);
     }
 }
