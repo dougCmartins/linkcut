@@ -231,6 +231,9 @@ Ordem obrigatória: P1 → P2 → P3 → P4 → P5 → P6. P1 e P3 deixam a **es
 ## 7. Execução
 <!-- Preenchido pelo executor. Uma entrada por execução, a mais nova em cima. -->
 
+### 2026-12-08 — nota (rotina 13:45)
+- A pergunta 1 da execução 8 (o barbeiro altera as telas da dona?) foi respondida pelo dono e aplicada na decisão [0008](0008-telas-da-dona-so-para-a-dona.md): só o dono da conta altera; o barbeiro individual continua.
+
 ### 2026-12-02 — execução 8 (Claude)
 - **Feito:**
   - **Falha de segurança corrigida (LGPD, contas):** um barbeiro da equipe conseguia **baixar todos os dados da barbearia** (`GET /api/account/export`, com clientes, agendamentos e financeiro) e **excluir a barbearia inteira** (`DELETE /api/account`, com a própria senha e o link). Agora as duas rotas são só da dona: o barbeiro recebe 403 `OWNER_REQUIRED` e nada muda. O cartão "Seus dados" some da aba Segurança para o barbeiro. Isso vinha da P3 (papéis sem verificação nessas rotas).

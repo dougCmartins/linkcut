@@ -123,7 +123,7 @@ Alternativa (mais simples, 1 arquivo, mas fora do padrão de Actions): middlewar
 
 ---
 
-## T3 — App: sem Despesas e só "Segurança" em Configurações para o barbeiro · 0,5 dia · depois da T2
+## T3 — App: sem Despesas e só "Segurança" em Configurações para o barbeiro · ✅ (08/12, `6aa678b`) · 0,5 dia · depois da T2
 **ACs literais que entrega**
 - AC18: Dado um barbeiro da equipe (`role: 'barber'`), quando abre `/painel/despesas` (digitando o endereço), então o guarda de rota o leva a `/painel` (mesmo caminho de `/painel/unidades/nova`, `auth.guard.ts:47-48`).
 - AC19: Dado a dona, quando abre `/painel/despesas`, então a tela abre.
@@ -165,7 +165,7 @@ Alternativa (mais simples, 1 arquivo, mas fora do padrão de Actions): middlewar
 
 ---
 
-## T4 — Fechamento: regressão completa, registros e roteiro de smoke · 0,25 dia · por último (só testes e registros)
+## T4 — Fechamento: regressão completa, registros e roteiro de smoke · ✅ (08/12, registros) · 0,25 dia · por último (só testes e registros)
 **ACs literais que entrega**
 - AC25: Dado T1-T3 na `main`, quando roda a suíte completa do backend e do front, então tudo verde (`php artisan test`, `vendor/bin/pint --test`, `ArchitectureTest`, `npm run typecheck`, `npx vitest run`, `npm run build`).
 - AC26: Dado a decisão 0008, quando fecha, então a pergunta 1 da 0001 (execução 8) está anotada como respondida pela 0008 (seção 7 da 0008 e nota em `docs/decisoes/0001-filiais-e-equipe.md` só na seção 7 dela, sem tocar nas seções 1-6).

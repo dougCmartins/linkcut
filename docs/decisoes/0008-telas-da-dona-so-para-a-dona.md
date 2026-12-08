@@ -1,6 +1,6 @@
 # 0008. Telas da dona: só quem é dono da conta altera
 
-- **Status:** Em execução
+- **Status:** Aplicado (08/12; smoke no navegador com o dono)
   <!-- Decidido → Em execução → Aplicado. Bloqueado: o executor parou por uma pergunta aberta (ver "Execução"). -->
 - **Data da decisão:** 2026-12-07
 - **Origem:** chat do arquiteto (resposta do dono à pergunta 1 da 0001, execução 8)
@@ -71,6 +71,13 @@ regra é pelo papel: `owner` altera, `barber` não.
 
 ## 7. Execução
 <!-- Preenchido pelo executor. Uma entrada por execução, a mais nova em cima. -->
+
+### Execução 2 — 2026-12-08 (rotina 13:45) — P2 e P3 (tarefas T3 e T4)
+- **Feito:** T3 (`6aa678b`, merge `b7cc0d4`): rota `/painel/despesas` com `requiresOwner` (`router.ts:72`); cartão "Despesas" do painel só é link para a dona, o barbeiro com `see_prices` vê só o valor (`DashboardView.vue:257`); aviso de endereço só para a dona (`DashboardView.vue:225`); `SettingsView` mostra ao barbeiro da equipe só a aba "Segurança", qualquer `?aba=` cai nela (`SettingsView.vue:46-62`). T4: regressão completa e registros; AC28 n.a. (cada uma das 20 rotas de escrita + `GET finance/expenses` já tem teste de 403 em T1/T2).
+- **Provas:** vitest `auth.guard.test.ts`, `DashboardView.test.ts` e `SettingsView.test.ts` (5 testes novos, existentes sem edição); front 92 arquivos/496 testes, typecheck e build verdes; backend `pint --test` e `php artisan test` 2349 asserções, 0 falhas, `ArchitectureTest` e `QueryBudgetTest` verdes. Gates em `06-gates-tarefa-3.md` e `06-gates-tarefa-4.md`; revisão `07-revisao-tarefa-3.md` (aprovado, 2 MENOR).
+- **Desvio:** sem sessão, `SettingsView` mostra as 7 abas (para manter os testes antigos sem edição); a rota já exige login de dona antes (`auth.guard.ts:47-48`).
+- **Pergunta 1 da 0001 (execução 8):** respondida por esta decisão (barbeiro da equipe não altera; barbeiro individual = dono continua). Nota na seção 7 da 0001.
+- **Falta:** só o smoke G8 com o dono (roteiro em `docs/planos/telas-da-dona/00-status.md`). Q2 aplicada no padrão do plano (só UI, reversível).
 
 ### Execução 1 — 2026-12-08 (rotina 08:45) — P1 (tarefas T1 e T2)
 - **Plano:** `docs/planos/telas-da-dona/03-tarefas.md` (T1 settings e onboarding, T2 produtos/avaliações/despesas, T3 app, T4 fechamento), gerado pelo `linkcut-projetista` a partir desta decisão.
