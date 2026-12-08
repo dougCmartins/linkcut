@@ -131,6 +131,37 @@ final class QueryBudgetTest extends TestCase
         $this->assertSame($forOne, $forFive, "1 barber: {$forOne} queries; 5 barbers: {$forFive}");
     }
 
+    public function test_availability_with_returning_barbers_takes_the_same_queries_for_one_or_three(): void
+    {
+        // Arrange
+        $owner = $this->barbershop();
+        $cutId = $this->serviceId($owner, 'Corte');
+        $lend = function (int $index) use ($owner): void {
+            app(CurrentTenant::class)->run($owner->tenant_id, function () use ($owner, $index): void {
+                $staff = Staff::query()->create(['user_id' => null, 'name' => "Emprestado {$index}", 'active' => false]);
+                SeedStaffSchedule::forStaff($owner->tenant_id, $staff->id);
+                DB::table('staff_moves')->insert([
+                    'organization_id' => Tenant::query()->whereKey($owner->tenant_id)->value('organization_id'),
+                    'user_id' => $owner->id, 'from_staff_id' => $staff->id, 'to_staff_id' => $staff->id,
+                    'kind' => 'loan', 'status' => 'active', 'starts_on' => '2026-10-19', 'ends_on' => '2027-12-31',
+                    'created_by' => $owner->id, 'created_at' => now(), 'updated_at' => now(),
+                ]);
+            });
+        };
+        // The loans end beyond the booking window, so only the lookup of who is back (not the per-day hours) is measured.
+        $lend(1);
+        $this->getJson("/api/public/rafael/availability?service_ids[]={$cutId}")->assertOk();
+        $forOne = $this->countQueries(fn () => $this->getJson("/api/public/rafael/availability?service_ids[]={$cutId}")->assertOk());
+        $lend(2);
+        $lend(3);
+
+        // Act
+        $forThree = $this->countQueries(fn () => $this->getJson("/api/public/rafael/availability?service_ids[]={$cutId}")->assertOk());
+
+        // Assert
+        $this->assertSame($forOne, $forThree, "1 returning barber: {$forOne} queries; 3: {$forThree}");
+    }
+
     public function test_the_slug_check_takes_one_query_even_when_many_links_are_taken(): void
     {
         // Arrange
