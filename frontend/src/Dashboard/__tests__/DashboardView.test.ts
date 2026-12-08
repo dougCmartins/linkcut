@@ -287,4 +287,80 @@ describe('DashboardView', () => {
     // Assert
     await vi.waitFor(() => expect(router.currentRoute.value.path).toBe('/rafael/panel/login'))
   })
+
+  function signInAsBarber(): void {
+    const now = Date.now()
+    useAuthStore().session = {
+      accessToken: 'access',
+      refreshToken: 'refresh',
+      accessExpiresAt: now + 60_000,
+      refreshExpiresAt: now + 120_000,
+      user: { id: 8, tenantId: 3, name: 'Bruno', email: 'bruno@linkcut.app', phoneMasked: null, role: 'barber', twoFactorChannel: null },
+    }
+  }
+
+  const barberStaffRoute = {
+    'GET /team/staff': () => ({
+      status: 200,
+      body: [
+        {
+          id: 2,
+          tenant_id: 3,
+          user_id: 8,
+          name: 'Bruno',
+          avatar: null,
+          active: true,
+          pending_invite: false,
+          permissions: { see_prices: true, see_own_commission: true, see_unit_agenda: true },
+        },
+      ],
+    }),
+  }
+
+  it('the expenses card links to the expenses screen only for the owner', async () => {
+    // Arrange
+    const { expenses } = await fetchMonthToDateFinances()
+    const expenseLinks = () => screen.queryAllByRole('link').filter((link) => link.getAttribute('href') === '/painel/despesas')
+    installFakeSettingsApi(undefined, {
+      ...createFinanceRoutes({ today: TODAY }).routes,
+      ...createScheduleRoutes({ today: TODAY }).routes,
+      ...barberStaffRoute,
+    })
+
+    // Act
+    const barber = renderWithPlugins(DashboardView, {}, signInAsBarber)
+    await screen.findByText((_, el) => el?.children.length === 0 && el.textContent?.replace(/\s/g, ' ') === formatBRL(expenses.totalInCents).replace(/\s/g, ' '))
+    const barberLinks = expenseLinks().length
+    barber.unmount()
+    renderWithPlugins(DashboardView, {}, signInAsOwner)
+    await screen.findByRole('link', { name: (name) => name.startsWith('Despesas do mês até hoje') })
+
+    // Assert
+    expect(barberLinks).toBe(0)
+    expect(expenseLinks().map((link) => link.getAttribute('href'))).toEqual(['/painel/despesas'])
+  })
+
+  it('the missing-address notice is for the owner only', async () => {
+    // Arrange
+    const settings = createTestSettings()
+    settings.profile.address = emptyAddress()
+    installFakeSettingsApi(settings, {
+      ...createFinanceRoutes({ today: TODAY }).routes,
+      ...createScheduleRoutes({ today: TODAY }).routes,
+      ...barberStaffRoute,
+    })
+
+    // Act
+    const barber = renderWithPlugins(DashboardView, {}, signInAsBarber)
+    await useSettingsStore().ensureLoaded()
+    await screen.findByRole('button', { name: 'Sair' })
+    const barberNotice = screen.queryByText(/Cadastre o endereço da barbearia/)
+    barber.unmount()
+    renderWithPlugins(DashboardView, {}, signInAsOwner)
+    await useSettingsStore().ensureLoaded()
+
+    // Assert
+    expect(barberNotice).toBeNull()
+    expect(await screen.findByText(/Cadastre o endereço da barbearia/)).toBeTruthy()
+  })
 })
