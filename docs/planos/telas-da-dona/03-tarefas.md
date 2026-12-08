@@ -34,7 +34,7 @@ Alternativa (mais simples, 1 arquivo, mas fora do padrão de Actions): middlewar
 
 ---
 
-## T1 — Settings (página, horários, tema, imagens, portfólio) e onboarding só da dona · 0,5 dia
+## T1 — Settings (página, horários, tema, imagens, portfólio) e onboarding só da dona · ✅ (08/12, `dcbab5e`) · 0,5 dia
 **ACs literais que entrega**
 - AC1: Dado um barbeiro da equipe (`UserRole::Barber`) com corpo válido, quando chama `PUT /api/settings/profile`, `PUT /api/settings/portfolio`, `PUT /api/settings/schedule`, `PUT /api/settings/theme` ou `POST /api/settings/images`, então 403 com `code = OWNER_REQUIRED` no envelope de erro e nada muda no banco (perfil, portfólio, serviços/horários, tema e imagens iguais; nenhuma linha em `images`).
 - AC2: Dado a dona (`UserRole::Owner`), quando chama as mesmas cinco rotas com corpo válido, então segue 200 (201 na imagem, conforme hoje) e grava.
@@ -76,7 +76,7 @@ Alternativa (mais simples, 1 arquivo, mas fora do padrão de Actions): middlewar
 
 ---
 
-## T2 — Produtos, avaliações e despesas só da dona · 1 dia · depois da T1
+## T2 — Produtos, avaliações e despesas só da dona · ✅ (08/12, `b64fa93`) · 1 dia · depois da T1
 **ACs literais que entrega**
 - AC8: Dado um barbeiro da equipe com corpo válido, quando chama `POST /api/products`, `PUT /api/products/{id}`, `PUT /api/products/order` ou `DELETE /api/products/{id}`, então 403 `OWNER_REQUIRED` e a lista de produtos (nomes, ordem, ativos, contagem) continua igual no banco.
 - AC9: Dado a dona, quando chama as quatro rotas de produto, então segue 201/200/200/204 e grava (comportamento atual).

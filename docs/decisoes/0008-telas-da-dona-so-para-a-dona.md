@@ -1,6 +1,6 @@
 # 0008. Telas da dona: só quem é dono da conta altera
 
-- **Status:** Decidido
+- **Status:** Em execução
   <!-- Decidido → Em execução → Aplicado. Bloqueado: o executor parou por uma pergunta aberta (ver "Execução"). -->
 - **Data da decisão:** 2026-12-07
 - **Origem:** chat do arquiteto (resposta do dono à pergunta 1 da 0001, execução 8)
@@ -49,7 +49,7 @@ regra é pelo papel: `owner` altera, `barber` não.
 - **Figma, telas e prints:** nenhum.
 
 ## 4. Como aplicar
-- [ ] **P1 — Travar as escritas na API.** Cada rota de escrita da seção 2 recusa `barber` com 403 (código de erro do
+- [x] **P1 — Travar as escritas na API.** Cada rota de escrita da seção 2 recusa `barber` com 403 (código de erro do
   dono já existente). As leituras públicas e o `GET settings` continuam como estão (o app do barbeiro usa).
   - **Aceite:** um teste Feature por grupo (settings, produtos, avaliações, despesas, onboarding), AAA, com `barber` →
     403 e banco inalterado, e `owner` → sucesso; `php artisan test`, `vendor/bin/pint --test` e `ArchitectureTest`
@@ -71,3 +71,11 @@ regra é pelo papel: `owner` altera, `barber` não.
 
 ## 7. Execução
 <!-- Preenchido pelo executor. Uma entrada por execução, a mais nova em cima. -->
+
+### Execução 1 — 2026-12-08 (rotina 08:45) — P1 (tarefas T1 e T2)
+- **Plano:** `docs/planos/telas-da-dona/03-tarefas.md` (T1 settings e onboarding, T2 produtos/avaliações/despesas, T3 app, T4 fechamento), gerado pelo `linkcut-projetista` a partir desta decisão.
+- **Feito:** T1 (`dcbab5e`, merge `5f45a56`): `Settings/Support/AssertOwner` e `Tenant/Support/AssertOwner` (exceções próprias, mesmo código `OWNER_REQUIRED`, 403) como 1ª instrução de `UpdateProfileSettings`, `UpdatePortfolioSettings`, `UpdateScheduleSettings`, `UpdateThemeSettings`, `UploadImage` e `CompleteOnboarding`. T2 (`b64fa93`, merge `88d26c0`): `Finance/Support/AssertOwner` nas 9 Actions de despesas (inclui `ListExpenses`, o `GET finance/expenses`); bloco de dono (`Team\Exceptions\OwnerRequiredException`) nas 4 Actions de produtos e nas 2 de avaliações. Leituras (`GET settings`, `GET products`, `GET reviews`) seguem abertas.
+- **Provas:** `SettingsOwnerOnlyTest`, `OnboardingOwnerOnlyTest`, `ProductsOwnerOnlyTest`, `ReviewsOwnerOnlyTest`, `ExpensesOwnerOnlyTest` (barbeiro → 403 e banco inalterado; dona → status exato; sem sessão → 401); suíte completa 0 falhas; `ArchitectureTest` e `QueryBudgetTest` verdes. Gates em `06-gates-tarefa-1.md` e `06-gates-tarefa-2.md`; revisões em `07-revisao-tarefa-1.md` (1 ciclo de correção dos testes) e `07-revisao-tarefa-2.md`.
+- **Performance (G7):** n.a., sem consulta nova.
+- **Falta:** P2 (T3, app) e P3 (T4, fechamento e smoke do dono). Pergunta Q2 do plano (cartão "Despesas" e aviso de endereço no painel) está no painel para o dono.
+

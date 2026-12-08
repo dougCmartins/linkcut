@@ -2,6 +2,14 @@
 
 <!-- uma entrada por rodada fechada; modelo em .claude/skills/linkcut-orquestrador/references/registros.md -->
 
+### 2026-12-08 — telas da dona (0008) — plano, T1 e T2 (rotina 08:45, branch `claude/rotina-linkcut-xt5fg1`)
+- **Plano:** `linkcut-projetista` gerou `telas-da-dona/03-tarefas.md` (T1-T4, ~2,25 dias) e `00-status.md` a partir da decisão (`5f156b7`).
+- **Executor:** `linkcut-implementador` (1 correção na T1, pedida pelo `linkcut-revisor`: faltava o teste do AC7 sem sessão, status exato da dona, snapshot completo; AC5 corrigido para 201).
+- **ACs provados:** AC1-AC7 (T1, `SettingsOwnerOnlyTest`, `OnboardingOwnerOnlyTest`); AC8-AC17 (T2, `ProductsOwnerOnlyTest`, `ReviewsOwnerOnlyTest`, `ExpensesOwnerOnlyTest`).
+- **Gates:** G1 ✅ · G2 ✅ (suíte completa, 0 falhas, `ArchitectureTest` e `QueryBudgetTest`) · G3/G4 n.a. · G5/G6/G10 ✅ · G7 n.a. · G8 n.a. (smoke na T4) · G9 ✅.
+- **Commits:** `dcbab5e` (merge `5f45a56`), `b64fa93` (merge `88d26c0`).
+- **Dias:** estimado 1,5 · real: 1 disparo.
+
 ### 2026-12-07 — privacidade da agenda (0004) — T4 e T3, módulo aplicado (rotina 18:45, branch `claude/rotina-linkcut`)
 - **Executor:** `linkcut-implementador` (1 correção na T4, pedida pelo `linkcut-revisor`: o teste do AC21 não conferia no banco que nada mudou; também o colega virou um segundo barbeiro).
 - **ACs provados:** AC14-AC22 (T4, `BookingOwnershipTest`); AC6, AC10 (T3, `StaffAgendaTest:249-301`).

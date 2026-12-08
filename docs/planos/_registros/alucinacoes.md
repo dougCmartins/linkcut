@@ -5,6 +5,12 @@ uma linha em "Lições" no SKILL.md do linkcut-orquestrador.
 
 <!-- modelo em .claude/skills/linkcut-orquestrador/references/registros.md -->
 
+### 2026-12-08 — linkcut-projetista (plano da 0008)
+- **Disse:** (1) T1 AC5: concluir o onboarding devolve 200; (2) T1 AC7: o 401 sem sessão nas escritas já é provado por `SettingsEditorTest.php:202`; (3) T2: `AssertOwner` já estava importado nas Actions de despesas.
+- **Realidade:** (1) a rota responde 201 (POST com Spatie Data, `ResponsableData.php:68`), dito pelo `linkcut-implementador` e confirmado pelo `linkcut-revisor`; (2) esse teste só cobre `GET /api/settings` (revisor); (3) o import não existia, o implementador acrescentou nas 9 Actions.
+- **Efeito:** nenhum no código; 1 ciclo de correção dos testes da T1 e a redação do plano corrigida.
+- **Lição:** no plano, status HTTP e "já coberto por teste X" só com a linha do teste/do código conferida, não pela leitura da rota.
+
 ### 2026-12-06 — orquestrador (painel de 05/12) — 0003
 - **Afirmou:** "Executável sem pergunta: decisão 0003" (status `decidido`, esforço M 4).
 - **Realidade:** a 0003 já estava implementada e verde na PR #72 desde 01/12 (seção 7 da decisão, execuções 1 a 6); faltava só o merge. O painel foi montado a partir do `docs/decisoes/README.md` da `main`, que não tinha a atualização do branch.
