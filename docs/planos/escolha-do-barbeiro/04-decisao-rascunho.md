@@ -1,0 +1,51 @@
+# 0013. Escolha do barbeiro com foto no agendamento
+
+- **Status:** Decidido
+- **Data da decisão:** 2026-12-08
+- **Origem:** chat de projeto de módulo (skill `linkcut-projetar-modulo`) com o dono
+- **Base:** `docs/adr/0001` (monólito modular; fronteiras). Gate T0 com `arquiteto-software`: aceito com ajuste, sem ADR novo (2026-12-08).
+
+## 1. Contexto
+No modal "Agendar horário" do link da bio, o seletor de barbeiro é uma fileira de chips com o nome e uma inicial. O dono: "fica difícil até mesmo localizar que ali é um bloco de seleção de profissionais"; pediu fotos dos barbeiros, não apenas o nome. Hoje não há como cadastrar foto de barbeiro: `staff.avatar` existe, mas nada grava nele (upload adiado em `docs/decisoes/0002-filiais-e-equipe-telas.md:175`).
+O dono adotou o Figma "Barber app (Community) (Copy)" como referência de fluxo e visual do produto daqui em diante.
+
+## 2. Decisões do dono
+- O seletor do agendamento vira cards com foto, em retrato 3:4, cerca de 2 visíveis, nome sobre a foto (como no Figma); "Qualquer um disponível" é o primeiro card, mesmo tamanho, com ícone de grupo.
+- Sem foto, o card mantém o formato e mostra a inicial.
+- A foto do barbeiro usa o mecanismo `Image` já existente: coluna `staff.avatar_image_id`, upload por `POST /api/settings/images`, limpeza por `PruneUnusedImages` (D1 = A).
+- Só o dono sobe ou remove a foto, no painel de equipe (D2 = A).
+- O barbeiro-dono não herda a foto de perfil da barbearia (D3 = B).
+- A coluna `staff.avatar` fica sem uso e sai em migration futura (D5 = A).
+
+## 3. Referências
+- **Spec:** `docs/planos/escolha-do-barbeiro/02-spec.md` (aprovada; 21 ACs). **Tarefas:** `docs/planos/escolha-do-barbeiro/03-tarefas.md` (T0–T5).
+- **Figma (referência do produto):** https://www.figma.com/design/hSoYi7zoSMQMkWGhP3nToJ/Barber-app--Community---Copy-?node-id=1003-8056 — frame "Início-carregado", bloco "Conheça os barbeiros": cards em retrato, foto inteira, nome embaixo à esquerda. Nota, favoritar e "Ver mais" do Figma não entram. Resumo em `docs/planos/escolha-do-barbeiro/01-concorrencia.md`.
+- **Código:** `frontend/src/Domain/Schedule/StaffPicker.vue`, `BookingModal.vue:391-393`; `backend/src/Domain/Team/Actions/ListPublicStaff.php`; `Settings/Actions/UploadImage.php`, `PruneUnusedImages.php`.
+- **Resultado do gate T0 (arquiteto-software, 2026-12-08):** aceito com ajuste, sem ADR novo. Aplica o ADR 0001 como o `Orchestrator/Catalog` faz com `products.image_id`: validar a imagem com `Settings\Actions\EnsureImagesExist` (`Orchestrator/Catalog/Actions/CreateCatalogProduct.php:40`), resolver URLs com `Settings\Actions\ListImageUrls` (`PresentCatalogProducts.php:56`), Prune consultando a tabela por nome (`PruneUnusedImages.php:35`). O `Orchestrator/StaffPhoto` não lê o Model `Image`; o `Team` só guarda o inteiro.
+
+## 4. Como aplicar
+- [x] **P1 — Gate de arquitetura (T0).** Confirmar com `arquiteto-software` a fronteira Team↔Settings (`Orchestrator/StaffPhoto`, Prune conhecendo `staff`).
+  - **Aceite:** resultado escrito na seção 3; se recusado, parar e marcar Bloqueado.
+- [ ] **P2 — Coluna e Prune (T1).** Migration `staff.avatar_image_id`, `SetStaffAvatarImage`, Prune considera a coluna.
+  - **Aceite:** testes do Prune (mantém imagem em uso como foto; apaga quando sem uso) verdes; `php artisan test` e `pint --test` verdes.
+- [ ] **P3 — API da foto e rotas de leitura (T2).** `PUT /api/team/staff/{id}/photo` (só dono); `GET /api/public/{slug}/staff` e `GET /api/team/staff` com URL resolvida.
+  - **Aceite:** `StaffPhotoTest` (AC10–AC16) e caso novo do `QueryBudgetTest` (AC18) verdes; `ArchitectureTest` verde.
+- [ ] **P4 — Foto no painel de equipe (T3).** `TeamView` mostra foto ou inicial; dono troca/remove com `ImageUploader`.
+  - **Aceite:** `TeamView.test.ts` (AC19, AC20) e `team.api.test.ts` verdes; typecheck e build verdes.
+- [ ] **P5 — Seletor em cards (T4).** `StaffCard` + `StaffPicker` em radiogroup. Roda antes da T4 da 0006; se ela já estiver aplicada, preservar `showAny`.
+  - **Aceite:** `StaffPicker.test.ts` (AC1–AC8) e `BookingModalStaff.test.ts` verdes; nenhum texto solto (AC9); smoke em 375 px.
+- [ ] **P6 — Fechamento (T5).** Registrar na seção 7 e atualizar o índice.
+  - **Aceite:** seção 7 preenchida; `docs/decisoes/README.md` com status atualizado.
+
+## 5. Fora do escopo
+- Nota/estrela por barbeiro, favoritar, "Ver mais", perfil do barbeiro com foto grande.
+- Avatar no resumo da reserva; foto em agenda, e-mails ou painel do cliente.
+- Barbeiro subir a própria foto; recorte da foto no navegador.
+- Foto acompanhar o barbeiro ao mudar de unidade (`MoveStaff.php:103`): no destino aparece a inicial.
+- Remover a coluna `staff.avatar`.
+- Aplicar o Figma em outras telas (entrada, painel do cliente): serão módulos próprios.
+
+## 6. Perguntas abertas
+- Nenhuma.
+
+## 7. Execução
