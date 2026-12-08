@@ -7,6 +7,7 @@ namespace Domain\Finance\Actions;
 use Domain\Finance\Data\OneOffExpenseData;
 use Domain\Finance\Data\OneOffExpenseInputData;
 use Domain\Finance\Models\OneOffExpense;
+use Domain\Finance\Support\AssertOwner;
 use Illuminate\Support\Facades\Log;
 
 final class CreateOneOffExpense
@@ -15,6 +16,7 @@ final class CreateOneOffExpense
 
     public function handle(OneOffExpenseInputData $data): OneOffExpenseData
     {
+        AssertOwner::handle();
         $this->ensureDate->handle($data);
         $expense = OneOffExpense::query()->create([
             'description' => trim($data->description),

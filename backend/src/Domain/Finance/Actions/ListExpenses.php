@@ -9,6 +9,7 @@ use Domain\Finance\Data\FixedExpenseData;
 use Domain\Finance\Data\OneOffExpenseData;
 use Domain\Finance\Models\FixedExpense;
 use Domain\Finance\Models\OneOffExpense;
+use Domain\Finance\Support\AssertOwner;
 use Domain\Tenant\Context\TenantClock;
 use Spatie\LaravelData\DataCollection;
 
@@ -18,6 +19,7 @@ final class ListExpenses
 
     public function handle(): ExpenseListData
     {
+        AssertOwner::handle();
         $today = $this->clock->today();
         $oneOff = OneOffExpense::query()
             ->betweenDates($today->startOfMonth()->toDateString(), $today->endOfMonth()->toDateString())
