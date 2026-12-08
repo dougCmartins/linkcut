@@ -33,7 +33,7 @@ Comandos (Docker: prefixar com `docker compose exec backend`; sem Docker, dentro
 
 ---
 
-## T1 — Origem oferece o barbeiro depois da volta (P1) · M · 1 dia
+## T1 — Origem oferece o barbeiro depois da volta (P1) · M · 1 dia · ✅ (08/12, 1507c08)
 **ACs literais que entrega**
 - AC1: Dado um empréstimo ativo de Rafael do Centro (origem) para a Shopping com `ends_on = D`, quando o cliente consulta `GET /api/public/{slug-origem}/availability` (com `staff_id` da ficha de origem), então os dias `<= D` vêm sem horários e o dia `D + 1` traz horários, com o horário de trabalho da ficha da origem.
 - AC2: Dado o mesmo empréstimo, quando o cliente consulta a disponibilidade da origem sem `staff_id` ("qualquer um"), então o Rafael entra na união de horários só nos dias `> D`, e não aparece em `<= D`.

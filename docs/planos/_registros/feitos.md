@@ -2,6 +2,14 @@
 
 <!-- uma entrada por rodada fechada; modelo em .claude/skills/linkcut-orquestrador/references/registros.md -->
 
+### 2026-12-08 — agendar na origem (0009) — plano e T1 (rotina 18:45, branch `claude/rotina-linkcut-e757xy`)
+- **Plano:** `linkcut-projetista` gerou `agendar-na-origem/03-tarefas.md` (T1-T4, ~2,25 dias) e `00-status.md` (`45bfae6`).
+- **Executor:** `linkcut-implementador` (1 correção pedida pelo `linkcut-revisor`: faltava o teste do "tornado definitivo").
+- **ACs provados:** AC1-AC9 (`LoanReturnAvailabilityTest`, `QueryBudgetTest` novo, `ArchitectureTest`); AC7 "definitivo" com ressalva pelo `staff_id` (Q2, anterior).
+- **Gates:** G1 ✅ · G2 ✅ (485 testes, 0 falhas) · G3/G4 n.a. · G5/G6/G10 ✅ · G7 ⚠️ (sem N+1; sem índice em `staff_moves.from_staff_id`; k6 n.a.) · G8 n.a. · G9 ✅.
+- **Commits:** `1507c08`.
+- **Dias:** estimado 1 · real: 1 disparo.
+
 ### 2026-12-08 — telas da dona (0008) — T3 e T4, módulo aplicado (rotina 13:45, branch `claude/rotina-linkcut-rx46tn`)
 - **Executor:** `linkcut-implementador` (T3, sem ciclo de correção).
 - **ACs provados:** AC18-AC24 (T3, vitest); AC25 (regressão completa), AC26-AC27 (registros); AC28 n.a. (cobertura por rota em T1/T2, conferida pelo `linkcut-explorador`).

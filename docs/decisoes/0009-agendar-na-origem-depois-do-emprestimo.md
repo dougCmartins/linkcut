@@ -1,6 +1,6 @@
 # 0009. Agendar na filial de origem para depois do empréstimo
 
-- **Status:** Decidido
+- **Status:** Em execução
   <!-- Decidido → Em execução → Aplicado. Bloqueado: o executor parou por uma pergunta aberta (ver "Execução"). -->
 - **Data da decisão:** 2026-12-07
 - **Origem:** chat do arquiteto (resposta do dono à pergunta 2 da 0003)
@@ -43,7 +43,7 @@ na filial principal já é retornada, por isso sempre adicionar um tempo de espa
 - **Figma, telas e prints:** nenhum.
 
 ## 4. Como aplicar
-- [ ] **P1 — Origem oferece depois da volta.** A disponibilidade e o pedido público da origem incluem a ficha desligada
+- [x] **P1 — Origem oferece depois da volta.** A disponibilidade e o pedido público da origem incluem a ficha desligada
   do barbeiro que está num empréstimo ativo saindo dessa unidade, só para datas maiores que `ends_on`, com o horário e
   os serviços da ficha da origem. "Qualquer um" também o considera nessas datas. Transferência (sem data) não muda.
   Uma consulta para todos os barbeiros (sem N+1).
@@ -72,3 +72,11 @@ na filial principal já é retornada, por isso sempre adicionar um tempo de espa
 
 ## 7. Execução
 <!-- Preenchido pelo executor. Uma entrada por execução, a mais nova em cima. -->
+
+### Execução 1 — 2026-12-08 (rotina 18:45) — P1 (tarefa T1)
+- **Plano:** `docs/planos/agendar-na-origem/03-tarefas.md` (T1 = P1, T2 = P2, T3 = P3, T4 = P4), gerado pelo `linkcut-projetista` a partir desta decisão (`45bfae6`).
+- **Feito:** T1 (`1507c08`): `Team/Actions/ListLoanReturnDates.php` devolve `from_staff_id => ends_on` dos empréstimos ativos saindo da unidade em 1 consulta (parte de `Staff`, escopo de tenant); `Staff::scopeLentOut` e `scopeBookableOn` (a ficha da origem só vale para datas > `ends_on`); `ListActiveStaffForServices` e `ShowAvailability` incluem quem volta. Com `staff_id` e "qualquer um".
+- **Provas:** `Orchestrator/StaffMove/Tests/Feature/LoanReturnAvailabilityTest.php` (8 testes: 21/10 sem horário e 22/10 com; pedido no último dia 404 e nada gravado; depois, 201 com a ficha da origem; outra marca nunca; transferência e definitivo não oferecem); `QueryBudgetTest::test_availability_with_returning_barbers_takes_the_same_queries_for_one_or_three`; suíte completa 485 testes, 0 falhas; `ArchitectureTest` verde. Gates em `06-gates-tarefa-1.md`; revisão `07-revisao-tarefa-1.md` (aprovada, 1 ciclo de correção).
+- **Ressalva (pergunta ao dono, Q2 do plano):** depois de **tornar definitivo**, a ficha da origem (inativa) ainda é aceita por `staff_id` na página pública. Já era assim antes desta decisão; a T1 não piorou. Recusar toda ficha inativa por `staff_id` fica para o dono decidir.
+- **Performance:** sem N+1; `staff_moves` não tem índice em `from_staff_id`/`to_staff_id` (já faltava para o destino); k6 não rodado (sem stack na nuvem).
+- **Falta:** P2 (T2), P3 (T3), P4 (T4 e smoke do dono).

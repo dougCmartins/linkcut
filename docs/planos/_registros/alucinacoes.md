@@ -5,6 +5,12 @@ uma linha em "Lições" no SKILL.md do linkcut-orquestrador.
 
 <!-- modelo em .claude/skills/linkcut-orquestrador/references/registros.md -->
 
+### 2026-12-08 — linkcut-projetista (plano da 0009)
+- **Disse:** T1 AC7: com transferência, empréstimo encerrado ou tornado definitivo, "a ficha da origem NÃO é oferecida (comportamento atual: nada muda)".
+- **Realidade:** (1) empréstimo encerrado religa a ficha (`CloseLoan.php:22`), que volta a ser oferecida como qualquer barbeiro (`linkcut-implementador`, confirmado pelo `linkcut-revisor`, m1); (2) depois de tornado definitivo, a ficha inativa da origem ainda é oferecida e aceita por `staff_id` (teste do implementador; revisor confirmou que já era assim antes da T1).
+- **Efeito:** nenhum no código; 1 ciclo de correção (teste do definitivo) e a Q2 vai ao dono com o caso confirmado.
+- **Lição:** "comportamento atual" num AC só com o teste ou a linha que o prova; senão, escrever como pergunta.
+
 ### 2026-12-08 — linkcut-projetista (plano da 0008)
 - **Disse:** (1) T1 AC5: concluir o onboarding devolve 200; (2) T1 AC7: o 401 sem sessão nas escritas já é provado por `SettingsEditorTest.php:202`; (3) T2: `AssertOwner` já estava importado nas Actions de despesas.
 - **Realidade:** (1) a rota responde 201 (POST com Spatie Data, `ResponsableData.php:68`), dito pelo `linkcut-implementador` e confirmado pelo `linkcut-revisor`; (2) esse teste só cobre `GET /api/settings` (revisor); (3) o import não existia, o implementador acrescentou nas 9 Actions.
