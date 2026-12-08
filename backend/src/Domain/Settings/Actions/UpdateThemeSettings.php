@@ -7,6 +7,7 @@ namespace Domain\Settings\Actions;
 use Domain\Settings\Data\DefaultSettingsData;
 use Domain\Settings\Data\ThemeSettingsData;
 use Domain\Settings\Models\ThemeSettings;
+use Domain\Settings\Support\AssertOwner;
 use Domain\Settings\Support\PublicSettingsCache;
 use Illuminate\Support\Facades\Log;
 
@@ -21,6 +22,7 @@ final class UpdateThemeSettings
 
     public function handle(ThemeSettingsData $data): ThemeSettingsData
     {
+        AssertOwner::handle();
         $this->createDefaultSettings->handle(new DefaultSettingsData);
 
         ThemeSettings::query()->firstOrFail()->update([

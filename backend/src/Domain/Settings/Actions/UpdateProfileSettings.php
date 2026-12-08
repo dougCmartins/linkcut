@@ -16,6 +16,7 @@ use Domain\Settings\Models\ProfileLink;
 use Domain\Settings\Models\ProfileSettings;
 use Domain\Settings\Models\SocialLink;
 use Domain\Settings\Support\AddressGeocoder;
+use Domain\Settings\Support\AssertOwner;
 use Domain\Settings\Support\PublicSettingsCache;
 use Domain\Tenant\Context\CurrentTenant;
 use Domain\Tenant\Models\Tenant;
@@ -38,6 +39,7 @@ final class UpdateProfileSettings
 
     public function handle(UpdateProfileSettingsData $data): ProfileSettingsData
     {
+        AssertOwner::handle();
         $this->ensureValid($data);
         $this->createDefaultSettings->handle(new DefaultSettingsData);
         $point = $this->point($data->address, ProfileSettings::query()->firstOrFail());

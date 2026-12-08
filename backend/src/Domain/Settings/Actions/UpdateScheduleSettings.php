@@ -12,6 +12,7 @@ use Domain\Settings\Data\UpdateScheduleSettingsData;
 use Domain\Settings\Models\BookingSettings;
 use Domain\Settings\Models\BusinessHour;
 use Domain\Settings\Models\Service;
+use Domain\Settings\Support\AssertOwner;
 use Domain\Settings\Support\PublicSettingsCache;
 use Domain\Tenant\Context\CurrentTenant;
 use Illuminate\Support\Facades\DB;
@@ -33,6 +34,7 @@ final class UpdateScheduleSettings
 
     public function handle(UpdateScheduleSettingsData $data): ScheduleSettingsData
     {
+        AssertOwner::handle();
         $this->ensureValidHours($data);
         $this->createDefaultSettings->handle(new DefaultSettingsData);
 

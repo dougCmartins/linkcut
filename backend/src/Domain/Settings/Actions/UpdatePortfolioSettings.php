@@ -14,6 +14,7 @@ use Domain\Settings\Models\Image;
 use Domain\Settings\Models\PortfolioHighlight;
 use Domain\Settings\Models\PortfolioPhoto;
 use Domain\Settings\Models\PortfolioSettings;
+use Domain\Settings\Support\AssertOwner;
 use Domain\Settings\Support\PublicSettingsCache;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
@@ -29,6 +30,7 @@ final class UpdatePortfolioSettings
 
     public function handle(UpdatePortfolioSettingsData $data): PortfolioSettingsData
     {
+        AssertOwner::handle();
         $photoImageIds = array_map(fn (PortfolioPhotoInputData $photo): int => $photo->image_id, $data->photos->all());
         if (Image::missingIds([...$photoImageIds, (int) $data->cover_image_id])) {
             throw new ImageNotFoundException;
