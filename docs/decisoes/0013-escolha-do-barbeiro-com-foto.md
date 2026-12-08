@@ -26,7 +26,7 @@ O dono adotou o Figma "Barber app (Community) (Copy)" como referência de fluxo 
 ## 4. Como aplicar
 - [x] **P1 — Gate de arquitetura (T0).** Confirmar com `arquiteto-software` a fronteira Team↔Settings (`Orchestrator/StaffPhoto`, Prune conhecendo `staff`).
   - **Aceite:** resultado escrito na seção 3; se recusado, parar e marcar Bloqueado.
-- [ ] **P2 — Coluna e Prune (T1).** Migration `staff.avatar_image_id`, `SetStaffAvatarImage`, Prune considera a coluna.
+- [x] **P2 — Coluna e Prune (T1).** Migration `staff.avatar_image_id`, `SetStaffAvatarImage`, Prune considera a coluna.
   - **Aceite:** testes do Prune (mantém imagem em uso como foto; apaga quando sem uso) verdes; `php artisan test` e `pint --test` verdes.
 - [ ] **P3 — API da foto e rotas de leitura (T2).** `PUT /api/team/staff/{id}/photo` (só dono); `GET /api/public/{slug}/staff` e `GET /api/team/staff` com URL resolvida.
   - **Aceite:** `StaffPhotoTest` (AC10–AC16) e caso novo do `QueryBudgetTest` (AC18) verdes; `ArchitectureTest` verde.
@@ -50,3 +50,9 @@ O dono adotou o Figma "Barber app (Community) (Copy)" como referência de fluxo 
 
 ## 7. Execução
 <!-- Executor desta decisão: Cursor, tarefa a tarefa, com revisão do Claude. A rotina agendada não a executa. -->
+
+### 2026-12-08 — T1 (P2) feita pelo Cursor, revisada pelo Claude
+- **Feito:** migration `2026_12_08_100000_add_avatar_image_id_to_staff.php` (coluna + índice; FK `nullOnDelete` para `images` só fora do SQLite), `Staff` com `avatar_image_id` (fillable, cast int), `Team/Actions/SetStaffAvatarImage.php` (não conhece `Image`), `PruneUnusedImages` considera `staff.avatar_image_id`.
+- **Testes:** `ImageUploadTest::test_prune_keeps_an_image_used_as_barber_photo` e `::test_prune_removes_it_once_unused` passam; `ArchitectureTest` verde; `pint --test` verde. Suíte completa: as mesmas 29 falhas da `main` (`171a13e`) no container de teste sem `.env`, nenhuma nova.
+- **Observação:** sem FK no SQLite (testes), a coluna não vira null se a imagem for apagada; na prática o Prune não apaga imagem referenciada. Em MySQL a FK existe.
+- **Próximo:** T2 (P3).

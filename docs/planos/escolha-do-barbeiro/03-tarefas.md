@@ -16,7 +16,7 @@ Pergunta: a foto do barbeiro guarda `staff.avatar_image_id` (Team) apontando par
 Pronto: resposta registrada na seção 3 da decisão 0013 (aceito / aceito com ajuste / recusado). Recusado: spec volta para revisão e T1+ ficam bloqueadas.
 
 ## T1 — Coluna e Prune (backend, ~0,5 dia)
-Status: ⏳
+Status: ✅ 2026-12-08 — Cursor `1cd0eef` (branch `cursor/escolha-barbeiro-t1-112a`), revisada pelo Claude e mergeada na `main`.
 ACs: AC17.
 Arquivos: migration nova `backend/database/migrations/2026_12_xx_000000_add_avatar_image_id_to_staff.php` (bigint unsigned nullable, índice, FK `nullOnDelete` para `images`); `backend/src/Domain/Team/Models/Staff.php` (fillable/cast); `backend/src/Domain/Team/Actions/SetStaffAvatarImage.php` (novo, grava id, não conhece `Image`); `backend/src/Domain/Settings/Actions/PruneUnusedImages.php` (referência `staff.avatar_image_id` por nome de tabela, como `products`).
 Não tocar: coluna `staff.avatar` (fica, sai depois — D5), `frontend/`, rotas.
