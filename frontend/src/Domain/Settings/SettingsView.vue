@@ -12,6 +12,7 @@ import SaveBar from './SaveBar.vue'
 import ScheduleSettingsTab from './ScheduleSettingsTab.vue'
 import SecuritySettingsTab from './SecuritySettingsTab.vue'
 import { useSettingsStore } from './settings.store'
+import { useAuthStore } from '@/Domain/Identity/auth.store'
 import { SaveResult, SettingsTab, TAB_SECTIONS } from './settings.model'
 import BaseButton from '@/components/ui/BaseButton.vue'
 import { useApiErrors } from '@/composables/useApiErrors'
@@ -34,20 +35,31 @@ const { t } = useI18n()
 const route = useRoute()
 const router = useRouter()
 const store = useSettingsStore()
+const authStore = useAuthStore()
 const { messageKey } = useApiErrors()
 
 function isSettingsTab(value: unknown): value is SettingsTab {
   return Object.values(SettingsTab).includes(value as SettingsTab)
 }
 
+/** A signed-in team barber only reaches the security tab; the owner keeps all of them. */
+const isTeamBarber = computed(() => authStore.user !== null && authStore.user.role !== 'owner')
+const allowedTabs = computed<SettingsTab[]>(() => (isTeamBarber.value ? [SettingsTab.Security] : Object.values(SettingsTab)))
+
 const activeTab = computed<SettingsTab>({
-  get: () => (isSettingsTab(route.query.aba) ? route.query.aba : SettingsTab.Link),
-  set: (tab) => void router.replace({ query: { ...route.query, aba: tab } }),
+  get: () => {
+    const requested = route.query.aba
+    if (isSettingsTab(requested) && allowedTabs.value.includes(requested)) return requested
+    return isTeamBarber.value ? SettingsTab.Security : SettingsTab.Link
+  },
+  set: (tab) => {
+    if (allowedTabs.value.includes(tab)) void router.replace({ query: { ...route.query, aba: tab } })
+  },
 })
 const activeSection = computed(() => TAB_SECTIONS[activeTab.value])
 
 const tabs = computed<TabItem[]>(() =>
-  Object.values(SettingsTab).map((tab) => ({
+  allowedTabs.value.map((tab) => ({
     id: tab,
     label: t(`settings.tabs.${tab}`),
     hasBadge: isTabDirty(tab),
