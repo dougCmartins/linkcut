@@ -16,6 +16,7 @@ use Domain\Settings\Actions\ShowBookingOptions;
 use Domain\Settings\Data\BusinessHourData;
 use Domain\Team\Actions\ListActiveStaffForServices;
 use Domain\Team\Actions\ListLoanEndDates;
+use Domain\Team\Actions\ListLoanReturnDates;
 use Domain\Team\Actions\ListStaffBlockRangesForDate;
 use Domain\Team\Actions\ListStaffBusinessHours;
 use Domain\Team\Data\StaffBusinessHourData;
@@ -31,6 +32,7 @@ final class ShowAvailability
         private readonly ListBusySlots $listBusySlots,
         private readonly ListActiveStaffForServices $listActiveStaff,
         private readonly ListLoanEndDates $listLoanEndDates,
+        private readonly ListLoanReturnDates $listLoanReturnDates,
         private readonly ListStaffBusinessHours $listHours,
         private readonly ListStaffBlockRangesForDate $listBlocks,
         private readonly TenantClock $clock,
@@ -51,6 +53,8 @@ final class ShowAvailability
         $last = $today->addDays($options->booking_window_days - 1);
         // A borrowed barber is offered only until the last day of the loan (docs/decisoes/0003), one query for all.
         $lastDays = $this->listLoanEndDates->handle($staffIds);
+        // A barber lent out of this unit is offered again only after the last day of the loan (docs/decisoes/0009).
+        $returnDays = $this->listLoanReturnDates->handle($staffIds);
 
         $days = [];
         for ($day = $today; $day <= $last; $day = $day->addDay()) {
@@ -58,6 +62,9 @@ final class ShowAvailability
             $times = [];
             foreach ($staffIds as $staffId) {
                 if (isset($lastDays[$staffId]) && $date > $lastDays[$staffId]) {
+                    continue;
+                }
+                if (isset($returnDays[$staffId]) && $date <= $returnDays[$staffId]) {
                     continue;
                 }
                 $staffHours = $this->staffHoursForDay($staffId, $day->dayOfWeek);

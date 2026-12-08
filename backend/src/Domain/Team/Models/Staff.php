@@ -37,8 +37,8 @@ final class Staff extends Model
     }
 
     /**
-     * Bookable on a day: not a borrowed barber whose loan ends before it (docs/decisoes/0003). A subquery, so the
-     * list of barbers stays one query.
+     * Bookable on a day: not a borrowed barber whose loan ends before it (docs/decisoes/0003), and not the origin row
+     * of a loan that has not ended by it (docs/decisoes/0009). Subqueries, so the list of barbers stays one query.
      *
      * @param  Builder<self>  $query
      */
@@ -48,7 +48,28 @@ final class Staff extends Model
             ->whereColumn('staff_moves.to_staff_id', 'staff.id')
             ->where('staff_moves.kind', StaffMoveKind::Loan->value)
             ->where('staff_moves.status', StaffMoveStatus::Active->value)
-            ->where('staff_moves.ends_on', '<', $day));
+            ->where('staff_moves.ends_on', '<', $day))
+            ->whereNotExists(fn ($loans) => $loans->selectRaw('1')->from('staff_moves')
+                ->whereColumn('staff_moves.from_staff_id', 'staff.id')
+                ->where('staff_moves.kind', StaffMoveKind::Loan->value)
+                ->where('staff_moves.status', StaffMoveStatus::Active->value)
+                ->where('staff_moves.ends_on', '>=', $day));
+    }
+
+    /**
+     * The origin row of a loan: switched off while the barber is lent. With a day, only when the loan ended before it
+     * (the barber is back, docs/decisoes/0009); without, any active loan.
+     *
+     * @param  Builder<self>  $query
+     */
+    public function scopeLentOut(Builder $query, ?string $returnedBefore = null): void
+    {
+        $query->where('staff.active', false)
+            ->whereExists(fn ($loans) => $loans->selectRaw('1')->from('staff_moves')
+                ->whereColumn('staff_moves.from_staff_id', 'staff.id')
+                ->where('staff_moves.kind', StaffMoveKind::Loan->value)
+                ->where('staff_moves.status', StaffMoveStatus::Active->value)
+                ->when($returnedBefore !== null, fn ($loan) => $loan->where('staff_moves.ends_on', '<', $returnedBefore)));
     }
 
     /** @return HasOne<StaffPermission, $this> */

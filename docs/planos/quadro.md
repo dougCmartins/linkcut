@@ -1,10 +1,10 @@
 # Quadro de tarefas
 
-Gerado em 08/12/2026 14:07 (Brasília) a partir dos `03-tarefas.md` e das decisões. Não edite à mão: a rotina
+Gerado em 08/12/2026 19:09 (Brasília) a partir dos `03-tarefas.md` e das decisões. Não edite à mão: a rotina
 regenera a cada disparo com `python3 .claude/skills/linkcut-orquestrador/scripts/task_board.py`.
 
-**A fazer 73 · em execução 0 · bloqueadas 0 · com o Cursor 0 · feitas 27**
-Próxima: **0009 P1**
+**A fazer 72 · em execução 0 · bloqueadas 0 · com o Cursor 0 · feitas 28**
+Próxima: **0009 P2**
 Fila da rotina: 0009 → 0005 → 0010 → 0006 → 0011 → 0007 → 0012
 
 | Decisão | Status | Feitas | Tarefas (✅ feita · 🔄 em execução · ⛔ bloqueada · 🤖 com o Cursor · ⏳ a fazer) |
@@ -14,7 +14,7 @@ Fila da rotina: 0009 → 0005 → 0010 → 0006 → 0011 → 0007 → 0012
 | 0003 Transferência e empréstimo de barbeiro entre filiais | Aplicado | 4/4 | ✅ P1 Dados e transferência definitiva (backend) · ✅ P2 Empréstimo (backend) · ✅ P3 Tela do movimento (frontend) · ✅ P4 Ganhos por pessoa e por unidade |
 | 0004 Privacidade da agenda do barbeiro | Aplicado | 4/4 | ✅ T1 Escopo de leitura no Schedule · ✅ T2 Orchestrator/StaffAgenda: escopo por usuário nas duas rotas · ✅ T4 Aceitar/recusar só o que é do barbeiro (P4, decisão do dono 2026-12-07) · ✅ T3 Chave see_unit_agenda ponta a ponta, isolamento e smoke final |
 | 0008 Telas da dona só para o dono da conta | Aplicado | 4/4 | ✅ T1 Settings (página, horários, tema, imagens, portfólio) e onboarding só da dona · ✅ T2 Produtos, avaliações e despesas só da dona · ✅ T3 App: sem Despesas e só "Segurança" em Configurações para o barbeiro · ✅ T4 Fechamento: regressão completa, registros e roteiro de smoke |
-| 0009 Durante um empréstimo, a origem aceita clientes com o… | Decidido | 0/4 | ⏳ P1 Origem oferece depois da volta · ⏳ P2 Travas de estender e tornar definitivo · ⏳ P3 Aviso na tela · ⏳ P4 Fechamento |
+| 0009 Durante um empréstimo, a origem aceita clientes com o… | Em execução | 1/4 | ✅ P1 Origem oferece depois da volta · ⏳ P2 Travas de estender e tornar definitivo · ⏳ P3 Aviso na tela · ⏳ P4 Fechamento |
 | 0005 Bloqueios e disponibilidade | Decidido | 0/8 | ⏳ T1 Base: migrações, models, Data, permissão · ⏳ T2 Autorização dos bloqueios e isolamento · ⏳ T3 Aviso de conflito ao criar bloqueio · ⏳ T4 Desbloqueio em lote · ⏳ T5 Serviço por dia da semana · ⏳ T6 Componente WeekdayChips e dias no serviço (front) · ⏳ T7 Toggle da permissão na equipe (front) · ⏳ T8 Tela "Minha agenda" do barbeiro (front) |
 | 0010 Conta e acesso | Decidido | 0/11 | ⏳ T1 Removido/desativado perde o acesso (D5, segurança) · ⏳ T2 Lixeira: removed_at, backfill, remover e restaurar · ⏳ T3 Lixeira: recusa com atendimentos futuros e restaurar bloqueado em outra unidade · ⏳ T4 Lixeira: tela · ⏳ T5 Trocar a própria senha: backend · ⏳ T6 Trocar a própria senha: tela · ⏳ T7 Ficha: telefone e aniversário · ⏳ T8 Ficha: tela · ⏳ T9 Dono da conta: pedido, consulta e cancelamento · ⏳ T10 Dono da conta: aceitar e recusar · ⏳ T11 Dono da conta: tela e fechamento do módulo |
 | 0006 Serviço exclusivo de barbeiro | Decidido | 0/5 | ⏳ T1 Regras do agendamento e da equipe · ⏳ T2 API da tela do serviço · ⏳ T3 Tela do serviço · ⏳ T4 Link da bio · ⏳ T5 Fechamento: smoke e gates |

@@ -12,7 +12,7 @@ use Domain\Team\Support\StaffDataMapper;
 
 final class FindStaffById
 {
-    /** With a day: a borrowed barber whose loan ends before it is not found (docs/decisoes/0003), same query. */
+    /** With a day: a borrowed barber whose loan ends before it is not found (docs/decisoes/0003), nor the origin row of a loan that has not ended by it (0009), same query. */
     public function handle(StaffIdData $data, ?string $bookableOn = null): StaffData
     {
         $staff = Staff::query()->whereKey($data->id)
