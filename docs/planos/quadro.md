@@ -1,9 +1,9 @@
 # Quadro de tarefas
 
-Gerado em 08/12/2026 14:06 (Brasília) a partir dos `03-tarefas.md` e das decisões. Não edite à mão: a rotina
+Gerado em 08/12/2026 14:07 (Brasília) a partir dos `03-tarefas.md` e das decisões. Não edite à mão: a rotina
 regenera a cada disparo com `python3 .claude/skills/linkcut-orquestrador/scripts/task_board.py`.
 
-**A fazer 67 · em execução 0 · bloqueadas 0 · com o Cursor 0 · feitas 27**
+**A fazer 73 · em execução 0 · bloqueadas 0 · com o Cursor 0 · feitas 27**
 Próxima: **0009 P1**
 Fila da rotina: 0009 → 0005 → 0010 → 0006 → 0011 → 0007 → 0012
 
@@ -21,6 +21,7 @@ Fila da rotina: 0009 → 0005 → 0010 → 0006 → 0011 → 0007 → 0012
 | 0011 Agenda | Decidido | 0/17 | ⏳ T1 Migrations, Data e CreateBookingRequest estendidos · ⏳ T2 StaffSlotCheck extraído + GET schedule/free-times · ⏳ T3 POST schedule/appointments · ⏳ T4 Encaixe (fit_in) e flag nas listas · ⏳ T5 GET schedule/clients · ⏳ T6 Front base: rota, api/store/model, i18n · ⏳ T7 AppointmentNewView e entrada no painel · ⏳ T8 G8 do corte 1 e rótulo "Encaixe" no cartão de hoje · ⏳ T9 POST schedule/appointments/series · ⏳ T10 POST schedule/series/{id}/cancel · ⏳ T11 Front da série · ⏳ T12 Exceção de jornada: backend · ⏳ T13 HoursForDate ligado à disponibilidade, ao pedido público e ao painel · ⏳ T14 Seção "Horário por período" · ⏳ T15 F60: services_off_grid e aviso · ⏳ T16 Integração com a grade da 0007 · ⏳ T17 Acabamento, G8 completo, a11y |
 | 0007 Agenda em grade | Em execução | 1/11 | ✅ T1 BaseSheet (extração da casca de folha) · ⏳ T2 Backend: leituras em lote · ⏳ T3 Backend: GET schedule/grid · ⏳ T4 Backend: cancelar pela equipe · ⏳ T5 Front base: rota, api/store/model, layout puro, i18n · ⏳ T6 AgendaGrid: estrutura · ⏳ T7 AgendaGrid: eventos, cores e acessibilidade · ⏳ T8 AgendaGridView + AgendaDayNav + estados + legenda + link · ⏳ T9 AgendaActionSheet: bloquear e desbloquear · ⏳ T10 AgendaActionSheet: atendimento, cancelar e "Avisar no WhatsApp" · ⏳ T11 Acabamento: 375 px real, contraste e acessibilidade |
 | 0012 Comanda no domínio novo Sales | Em execução | 3/15 | ✅ T1 Migrations e models (backend, ~1 dia) · ✅ T2 Finance aceita tab_id (backend, ~0,5 dia) · ✅ T3 Domínio Sales: Support e Actions (backend, ~1 dia) · ⏳ T4 Orchestrator/Tab e "Concluir/Reabrir" por dentro, com paridade · ⏳ T5 LGPD, concorrência, desempenho e docs · ⏳ T6 Venda avulsa e itens · ⏳ T7 Pagamentos, API e permissões · ⏳ T8 Front base e lista de comandas · ⏳ T9 Tela da comanda · ⏳ T10 Entrada pela agenda e fechamento da F2 · ⏳ T11 Sales: cortesia, desconto, valor e gorjeta · ⏳ T12 Orchestrator/Tab: conta completa · ⏳ T13 Período fechado ao fechar a comanda, D8 · ⏳ T14 Front: controles da conta completa · ⏳ T15 Fechamento da F3 |
+| 0013 Escolha do barbeiro com foto | Em execução | 0/6 | ⏳ T0 Gate de arquitetura (skill arquiteto-software, ~0,5 h) · ⏳ T1 Coluna e Prune · ⏳ T2 API da foto e rota pública · ⏳ T3 Foto no painel de equipe · ⏳ T4 Seletor em cards com foto no agendamento · ⏳ T5 Fechamento (~0,5 h) |
 
 ## Ainda sem spec (backlog do painel)
 
