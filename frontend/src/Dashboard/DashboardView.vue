@@ -222,7 +222,7 @@ async function undo(): Promise<void> {
     </header>
 
     <p
-      v-if="isMissingAddress"
+      v-if="isMissingAddress && isOwner"
       class="mt-6 flex flex-wrap items-center justify-between gap-2 rounded-card bg-danger/10 px-4 py-3 text-sm font-semibold text-danger ring-1 ring-danger/40"
       role="alert"
     >
@@ -254,12 +254,14 @@ async function undo(): Promise<void> {
           <MetricCard tone="accent" :label="t('dashboard.revenue')" :value="revenueLabel" :hint="t('dashboard.seeHistory')" />
         </RouterLink>
         <RouterLink
+          v-if="isOwner"
           to="/painel/despesas"
           class="rounded-card transition hover:-translate-y-0.5 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
           :aria-label="t('dashboard.expensesLink', { value: expensesLabel })"
         >
           <MetricCard class="h-full" :label="t('dashboard.expenses')" :value="expensesLabel" />
         </RouterLink>
+        <MetricCard v-else :label="t('dashboard.expenses')" :value="expensesLabel" />
         <MetricCard :label="t('dashboard.profit')" :value="summary ? formatBRL(summary.profitInCents) : PLACEHOLDER" />
         <MetricCard
           class="col-span-2"

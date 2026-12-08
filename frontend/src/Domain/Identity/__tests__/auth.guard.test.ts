@@ -191,4 +191,22 @@ describe('safeRedirect', () => {
     // Assert
     expect(results).toEqual(['/painel/configuracoes', '/painel', '/painel', '/painel'])
   })
+
+  it('sends a barber away from the expenses screen and lets the owner in', async () => {
+    // Arrange
+    installFakeApi({ 'GET /tenant': () => ({ status: 200, body: { id: 3, name: 'Rafael', slug: 'rafael', onboarded: true } }) })
+    const barberRouter = createTestRouter()
+    signIn('barber')
+
+    // Act
+    await barberRouter.push('/painel/despesas')
+    const barberPath = barberRouter.currentRoute.value.path
+    signIn('owner')
+    const ownerRouter = createTestRouter()
+    await ownerRouter.push('/painel/despesas')
+
+    // Assert
+    expect(barberPath).toBe('/painel')
+    expect(ownerRouter.currentRoute.value.name).toBe('expenses')
+  })
 })

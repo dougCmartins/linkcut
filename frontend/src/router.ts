@@ -69,7 +69,7 @@ export const routes: RouteRecordRaw[] = [
     path: '/painel/despesas',
     name: 'expenses',
     component: () => import('@/Domain/Finance/Expenses/ExpensesView.vue'),
-    meta: { requiresAuth: true },
+    meta: { requiresAuth: true, requiresOwner: true },
   },
   {
     path: '/painel/configuracoes',

@@ -256,4 +256,41 @@ describe('SettingsView', () => {
     // Assert
     expect(await screen.findByRole('tab', { name: 'Link', selected: true })).toBeTruthy()
   })
+
+  it('a team barber sees only the Segurança tab, whatever ?aba= says', async () => {
+    // Arrange
+    const signInAsBarber = () => {
+      useAuthStore().session = { ...signedInSession(), user: { ...signedInSession().user, role: 'barber' } } as never
+    }
+
+    installFakeSettingsApi(undefined, { ...identityRoutes(), 'GET /me': () => ({ status: 200, body: { ...USER, role: 'barber' } }) })
+
+    for (const path of ['/painel/configuracoes', '/painel/configuracoes?aba=link', '/painel/configuracoes?aba=produtos']) {
+      // Act
+      const rendered = renderWithPlugins(SettingsView, {}, signInAsBarber)
+      await rendered.router.push(path)
+      await rendered.router.isReady()
+
+      // Assert
+      expect(await screen.findByRole('tab', { name: 'Segurança', selected: true })).toBeTruthy()
+      expect(screen.getAllByRole('tab')).toHaveLength(1)
+      rendered.unmount()
+    }
+  })
+
+  it('the owner keeps the seven tabs', async () => {
+    // Arrange
+    const signInAsOwner = () => {
+      useAuthStore().session = signedInSession()
+    }
+    const rendered = renderWithPlugins(SettingsView, {}, signInAsOwner)
+
+    // Act
+    await rendered.router.push('/painel/configuracoes?aba=produtos')
+    await rendered.router.isReady()
+
+    // Assert
+    expect(await screen.findByRole('tab', { name: 'Produtos', selected: true })).toBeTruthy()
+    expect(screen.getAllByRole('tab')).toHaveLength(7)
+  })
 })
