@@ -5,9 +5,9 @@ declare(strict_types=1);
 namespace Domain\Orchestrator\StaffInvite\Controllers;
 
 use Domain\Orchestrator\StaffInvite\Actions\InviteStaff;
-use Domain\Orchestrator\StaffInvite\Actions\PresentStaffList;
 use Domain\Orchestrator\StaffInvite\Actions\UpdateTeamStaffActive;
 use Domain\Orchestrator\StaffInvite\Actions\UpdateTeamStaffPermissions;
+use Domain\Orchestrator\StaffPhoto\Actions\PresentStaffList;
 use Domain\Team\Data\InviteStaffData;
 use Domain\Team\Data\StaffData;
 use Domain\Team\Data\StaffIdData;

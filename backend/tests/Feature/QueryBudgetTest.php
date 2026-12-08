@@ -13,6 +13,7 @@ use Domain\Schedule\Enums\BookingStatus;
 use Domain\Schedule\Tests\Concerns\ScheduleFixtures;
 use Domain\Settings\Actions\CreateDefaultSettings;
 use Domain\Settings\Data\DefaultSettingsData;
+use Domain\Settings\Models\Image;
 use Domain\Settings\Models\ProfileSettings;
 use Domain\Team\Models\Staff;
 use Domain\Team\Support\SeedStaffSchedule;
@@ -129,6 +130,31 @@ final class QueryBudgetTest extends TestCase
         // Assert
         $this->assertSame($plain + 1, $forOne, "without services: {$plain} queries; with: {$forOne}");
         $this->assertSame($forOne, $forFive, "1 barber: {$forOne} queries; 5 barbers: {$forFive}");
+    }
+
+    public function test_public_staff_with_photos_takes_the_same_queries_whatever_the_team_size(): void
+    {
+        // Arrange
+        $owner = $this->barbershop();
+        $this->givePhotoToEveryStaff($owner);
+        $forOne = $this->countQueries(fn () => $this->getJson('/api/public/rafael/staff')->assertOk()->assertJsonCount(1));
+        app(CurrentTenant::class)->run($owner->tenant_id, function () use ($owner): void {
+            foreach (range(1, 4) as $index) {
+                $staff = Staff::query()->create([
+                    'user_id' => null,
+                    'name' => "Barbeiro {$index}",
+                    'active' => true,
+                    'avatar_image_id' => $this->seedImageId($owner),
+                ]);
+                SeedStaffSchedule::forStaff($owner->tenant_id, $staff->id);
+            }
+        });
+
+        // Act
+        $forFive = $this->countQueries(fn () => $this->getJson('/api/public/rafael/staff')->assertOk()->assertJsonCount(5));
+
+        // Assert
+        $this->assertSame($forOne, $forFive, "1 barber with photo: {$forOne} queries; 5 barbers: {$forFive}");
     }
 
     public function test_the_slug_check_takes_one_query_even_when_many_links_are_taken(): void
@@ -270,5 +296,27 @@ final class QueryBudgetTest extends TestCase
         DB::getEventDispatcher()?->forget(QueryExecuted::class);
 
         return $count;
+    }
+
+    private function givePhotoToEveryStaff(User $owner): void
+    {
+        app(CurrentTenant::class)->run($owner->tenant_id, function () use ($owner): void {
+            foreach (Staff::query()->where('active', true)->get() as $staff) {
+                $staff->update(['avatar_image_id' => $this->seedImageId($owner)]);
+            }
+        });
+    }
+
+    private function seedImageId(User $owner): int
+    {
+        return (int) app(CurrentTenant::class)->run($owner->tenant_id, function () use ($owner): int {
+            return Image::query()->create([
+                'path' => "tenants/{$owner->tenant_id}/images/barbeiro-".uniqid().'.webp',
+                'mime' => 'image/webp',
+                'size' => 10,
+                'width' => 100,
+                'height' => 100,
+            ])->id;
+        });
     }
 }
