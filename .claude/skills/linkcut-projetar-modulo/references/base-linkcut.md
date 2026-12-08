@@ -20,6 +20,7 @@ Resumo usado por todos os subagentes `linkcut-*`. Só vale para o linkcut: nada 
 - Estrutura: `frontend/src/` com `Domain/<Domínio>` (espelha o backend), `components/ui` (base), `composables`, `http`, `i18n` (`pt-BR.ts`), `styles`, `types`, `utils`, e telas em `BioLink`, `Dashboard`, `Home`, `Legal`, `Portfolio`.
 - Textos da tela só via i18n; código em inglês. A store lê `response.data` (sem `.data.data`).
 - Design system: ver `.claude/skills/linkcut-evoluir-design-system/references/base-ds.md`.
+- Referência de fluxo e visual (decisão do dono, 2026-12-08): Figma "Barber app (Community) (Copy)" https://www.figma.com/design/hSoYi7zoSMQMkWGhP3nToJ/Barber-app--Community---Copy- — vale para entrada (splash, onboarding, entrar/cadastro, recuperação de senha), painel do cliente (início, agendamentos, agendar, favoritos, perfil) e escolha do barbeiro. Seções vistas: node 691-3999 e 1003-8056. Usar como referência adaptada ao DS do linkcut, sem trazer o que o produto não tem (ex.: nota por barbeiro).
 
 ## Comandos de validação (os do CI, `.github/workflows/ci.yml`)
 - Backend (em `backend/`): `vendor/bin/pint --test`, `php artisan test`, `composer audit --no-dev`. Não há PHPStan/Larastan.
