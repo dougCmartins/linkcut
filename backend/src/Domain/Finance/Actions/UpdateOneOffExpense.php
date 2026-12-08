@@ -9,6 +9,7 @@ use Domain\Finance\Data\OneOffExpenseData;
 use Domain\Finance\Data\OneOffExpenseInputData;
 use Domain\Finance\Exceptions\ExpenseNotFoundException;
 use Domain\Finance\Models\OneOffExpense;
+use Domain\Finance\Support\AssertOwner;
 use Illuminate\Support\Facades\Log;
 
 final class UpdateOneOffExpense
@@ -17,6 +18,7 @@ final class UpdateOneOffExpense
 
     public function handle(ExpenseIdData $id, OneOffExpenseInputData $data): OneOffExpenseData
     {
+        AssertOwner::handle();
         $expense = OneOffExpense::query()->find($id->id) ?? throw new ExpenseNotFoundException;
         $this->ensureDate->handle($data);
         $expense->update([
