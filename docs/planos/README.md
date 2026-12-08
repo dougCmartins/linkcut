@@ -11,7 +11,7 @@ Planos, tarefas e registros do projeto, versionados para a rotina diária execut
   relatórios por módulo no Drive do dono); aqui estão o catálogo (`concorrencia/00-catalogo.md`, F01-F232), as lacunas
   (`concorrencia/01-lacunas.md`) e o agrupamento em módulos e ondas (`concorrencia/02-modulos.md`).
 
-Atualizado: 2026-12-08 (rotina 08:45) · **Sem data-alvo** (decisão do dono de 07/12): a rotina roda **3 vezes por dia** (08:45, 13:45, 18:45)
+Atualizado: 2026-12-08 (rotina 13:45) · **Sem data-alvo** (decisão do dono de 07/12): a rotina roda **3 vezes por dia** (08:45, 13:45, 18:45)
 e o painel mostra a previsão pelo ritmo real, com **margem de 30%**.
 Backlog do foco: **~150 dias de tarefa** em 3 ondas (onda 1 ~71 · onda 2 ~41 · onda 3 ~38 + estudo de pagamento); as specs de 07/12 subiram os módulos 5 (2→9) e 6 (5→13).
 Previsão inicial: com ~2 tarefas fechadas por dia útil, ~75 dias úteis + 30% ≈ **98 dias úteis (fim de abr/2027)**.
@@ -21,14 +21,15 @@ Gargalo real: specs e decisões do dono, que precisam ficar ao menos 2 módulos 
 (P 1-2, M 3-5, G 6-10 dias), confirmada na spec de cada módulo. A ordem segue dependência e valor, não uma data.
 
 ## Em andamento
-- **0008 em execução** (08/12, 08:45): plano em `telas-da-dona/03-tarefas.md` (4 tarefas, ~2,25 dias); T1 ✅ (`dcbab5e`) e T2 ✅ (`b64fa93`) na `main`: o barbeiro da equipe recebe 403 nas escritas de configurações, produtos, avaliações e despesas, na lista de despesas e no onboarding.
-- **Próximo:** 0008 T3 (app: sem Despesas e só "Segurança" em Configurações para o barbeiro) e T4 (fechamento + smoke do dono).
+- **0008 aplicada** (08/12, 13:45): T1-T4 ✅ na `main` (`dcbab5e`, `b64fa93`, `6aa678b`): o barbeiro da equipe recebe 403 nas escritas da dona e, no app, não abre Despesas e só vê "Segurança" em Configurações. Só o smoke no navegador fica com o dono (roteiro em `telas-da-dona/00-status.md`).
+- **Próximo:** 0009 (agendar na origem depois do empréstimo): a decisão ainda não tem `03-tarefas.md`, então o próximo disparo começa pelo `linkcut-projetista` gerando o plano e segue para a T1.
 - **0004 aplicada** (07/12): só o smoke no navegador fica com o dono.
-- **Fila da rotina:** 0008 → 0009 → 0005 → 0010 → 0006 → 0011 → 0007 → 0012 (a T1 da 0010, segurança, pode furar a fila). Quadro de tarefas: [`quadro.md`](quadro.md).
-- Ritmo real: 6 tarefas em 3 disparos com execução (07/12 e 08/12, ~4 dias de tarefa). Restam ~22 dias de tarefa no foco já decidido (0005-0012 + resto da 0008). Pelo ritmo conservador de ~2 tarefas/dia útil, ~11 dias úteis + 30% ≈ **14 dias úteis (fim de dez/2026)**. Specs à frente: 7 módulos decididos além da 0008 (0005-0007, 0009-0012).
+- **Fila da rotina:** 0009 → 0005 → 0010 → 0006 → 0011 → 0007 → 0012 (a T1 da 0010, segurança, pode furar a fila). Quadro de tarefas: [`quadro.md`](quadro.md).
+- Ritmo real: 8 tarefas em 4 disparos com execução (07/12 e 08/12, ~4,75 dias de tarefa). Restam ~21 dias de tarefa no foco já decidido (0005-0007, 0009-0012). Pelo ritmo conservador de ~2 tarefas/dia útil, ~10,5 dias úteis + 30% ≈ **14 dias úteis (fim de dez/2026)**. Specs à frente: 7 módulos decididos (0005-0007, 0009-0012).
 
 ## Perguntas para o dono
-- **0008 Q2 (telas da dona):** a decisão fala em "item Despesas no menu", mas não há menu: o caminho é o cartão "Despesas" do painel (`DashboardView.vue:256-262`, aparece com `see_prices`). A T3 vai tirar só o **link** e manter o valor do mês visível ao barbeiro com `see_prices`, e esconder do barbeiro o aviso "endereço da barbearia" (`DashboardView.vue:224-231`), cujo link leva a uma aba que ele não vê. Quer esconder também o valor? Confirma esconder o aviso? Sem resposta, a T3 segue esse padrão (só UI, reversível).
+- **0008 Q2 (telas da dona), já aplicada no padrão:** o cartão "Despesas" do painel ficou sem link para o barbeiro, mas o valor do mês segue visível a quem tem `see_prices` (`DashboardView.vue:257`); o aviso "endereço da barbearia" sumiu para o barbeiro (`DashboardView.vue:225`). Quer esconder também o valor? Só UI, reversível com uma tarefa pequena.
+- **Ambiente de teste (sugestão):** sem `.env` na nuvem o backend usa locale `en` e 29 testes falham; a rotina exporta `APP_LOCALE=pt_BR` no shell. Fixar `APP_LOCALE`/`APP_FALLBACK_LOCALE=pt_BR` no `backend/phpunit.xml`? (mudança pequena; a rotina não faz sem o seu ok).
 - **0008 Q1 (técnica) e Q3 (baixa):** em `telas-da-dona/00-status.md`; não bloqueiam.
 - AC30b (0011) e D10-D12 (0012) aceitos pelo dono em 07/12 com os padrões propostos.
 

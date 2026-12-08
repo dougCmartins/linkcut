@@ -2,6 +2,13 @@
 
 <!-- uma entrada por rodada fechada; modelo em .claude/skills/linkcut-orquestrador/references/registros.md -->
 
+### 2026-12-08 — telas da dona (0008) — T3 e T4, módulo aplicado (rotina 13:45, branch `claude/rotina-linkcut-rx46tn`)
+- **Executor:** `linkcut-implementador` (T3, sem ciclo de correção).
+- **ACs provados:** AC18-AC24 (T3, vitest); AC25 (regressão completa), AC26-AC27 (registros); AC28 n.a. (cobertura por rota em T1/T2, conferida pelo `linkcut-explorador`).
+- **Gates:** G1 ✅ · G2 ✅ (2349 asserções, 0 falhas) · G3 ✅ (496 testes, typecheck, build) · G4 n.a. · G5/G6/G10 ✅ (revisor sonnet, 2 MENOR) · G7 n.a. · G8 n.a. (smoke com o dono) · G9 ✅.
+- **Commits:** `6aa678b` (merge `b7cc0d4`).
+- **Dias:** estimado 0,75 · real: 1 disparo. Módulo inteiro: estimado 2,25 · real 2 disparos.
+
 ### 2026-12-08 — telas da dona (0008) — plano, T1 e T2 (rotina 08:45, branch `claude/rotina-linkcut-xt5fg1`)
 - **Plano:** `linkcut-projetista` gerou `telas-da-dona/03-tarefas.md` (T1-T4, ~2,25 dias) e `00-status.md` a partir da decisão (`5f156b7`).
 - **Executor:** `linkcut-implementador` (1 correção na T1, pedida pelo `linkcut-revisor`: faltava o teste do AC7 sem sessão, status exato da dona, snapshot completo; AC5 corrigido para 201).
