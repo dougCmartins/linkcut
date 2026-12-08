@@ -72,7 +72,7 @@ fazendo o trabalho de um subagente, pare e delegue.
 
 1. **Commit, merge e push:** só você (o orquestrador), no linkcut, depois dos gates verdes. Commit e merge: permissão do
    dono de 2026-11-30. Push da branch de trabalho e merge na `main` com push: permitidos na **rotina** (decisão do dono de
-   2026-12-05); no chat, push só com pedido. Subagentes e Cursor nunca commitam. **PR, deploy, force, rebase, amend de
+   2026-12-05); no chat, push só com pedido. Subagentes nunca commitam. O Cursor commita e dá push só na própria branch `cursor/*` (decisão do dono de 2026-12-08, para o Claude conseguir revisar); merge na `main` é seu, depois da revisão. **PR, deploy, force, rebase, amend de
    commit já publicado:** nunca sem pedido do dono.
 2. Nunca abrir ou citar `.env*`, tokens, senhas, chaves. Em `~/Documentos/linkcut-plans/concorrencias/`, o arquivo `acesso app barber`
    tem credenciais: **ninguém lê, cita ou repassa.**

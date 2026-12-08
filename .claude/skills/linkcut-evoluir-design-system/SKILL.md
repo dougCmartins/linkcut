@@ -42,5 +42,5 @@ Commit (você): <passos; sem executar>
 
 ## Prompt para o Cursor
 ```text
-Execute exatamente o plano em <caminho absoluto da rodada>. Não saia dos arquivos listados, não altere valor de token existente nem API pública de componente fora do plano. Não faça commit nem push. Rode os comandos do critério de pronto e pare ao terminar.
+Execute exatamente o plano em <caminho absoluto da rodada>. Não saia dos arquivos listados, não altere valor de token existente nem API pública de componente fora do plano. Rode os comandos do critério de pronto. Ao terminar, faça commit (mensagem em inglês, Conventional Commits) e git push -u origin <sua branch> só na sua própria branch cursor/*, criada a partir da main atualizada. Não faça merge na main, não abra PR, não use force, rebase nem amend de commit publicado, e nunca commite .env. Pare ao terminar, mostrando o resultado, a branch e o hash do commit.
 ```

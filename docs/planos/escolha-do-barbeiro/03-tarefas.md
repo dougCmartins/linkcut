@@ -5,6 +5,7 @@ Referência visual: `01-concorrencia.md` (Figma, frame Início-carregado, bloco 
 Gates: `.claude/skills/linkcut-orquestrador/references/gates.md`. Cada tarefa: até 1 dia, pare ao terminar.
 Ordem: T0 → T1 → T2 → T3 e T4 (T3 e T4 independentes entre si, ambas depois de T2) → T5. Esta decisão roda **antes** da T4 da 0006 (que acrescenta a prop `showAny` ao `StaffPicker.vue`); a nota foi deixada no plano da 0006. Se a 0006-T4 já tiver sido aplicada quando a T4 daqui começar, preserve `showAny`.
 Executor: Cursor (T1 a T5), com revisão do Claude por tarefa. T0 é feita no chat do Claude, antes de passar a T1 ao Cursor.
+Git do Cursor: cada tarefa numa branch própria `cursor/escolha-barbeiro-t<N>-*`, criada a partir da `main` atualizada; ao terminar, commit + `git push -u origin <branch>`. Sem merge na `main`, PR, force ou rebase: o Claude busca a branch, revisa e faz o merge.
 
 Comandos de pronto (backend): `cd backend && vendor/bin/pint --test && php artisan test`
 Comandos de pronto (frontend): `cd frontend && npm run typecheck && npx vitest run && VITE_API_URL=/api npm run build`

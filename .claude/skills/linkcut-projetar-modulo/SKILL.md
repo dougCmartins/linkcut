@@ -43,5 +43,5 @@ Próximo passo: <tarefa 1 + quem implementa>
 ## Prompt para o Cursor (quando for ele)
 ```text
 Execute exatamente a tarefa <N> do plano em <caminho absoluto de 03-tarefas.md>, seguindo a spec em <caminho absoluto de 02-spec.md>.
-Não saia dos arquivos listados. Não faça commit nem push. Rode os comandos do critério de pronto e pare ao terminar, mostrando o resultado.
+Não saia dos arquivos listados. Rode os comandos do critério de pronto. Ao terminar, faça commit (mensagem em inglês, Conventional Commits) e git push -u origin <sua branch> só na sua própria branch cursor/*, criada a partir da main atualizada. Não faça merge na main, não abra PR, não use force, rebase nem amend de commit publicado, e nunca commite .env. Pare ao terminar, mostrando o resultado dos comandos, o nome da branch e o hash do commit.
 ```
