@@ -7,6 +7,7 @@ namespace Domain\Settings\Actions;
 use Domain\Settings\Data\ImageData;
 use Domain\Settings\Data\UploadImageData;
 use Domain\Settings\Models\Image;
+use Domain\Settings\Support\AssertOwner;
 use Domain\Settings\Support\ImageProcessor;
 use Domain\Tenant\Context\CurrentTenant;
 use Illuminate\Support\Facades\Log;
@@ -21,6 +22,7 @@ final class UploadImage
 
     public function handle(UploadImageData $data): ImageData
     {
+        AssertOwner::handle();
         $stored = ImageProcessor::storeAsWebp($data->file, $this->currentTenant->id(), Image::DISK);
         $image = Image::query()->create($stored);
 

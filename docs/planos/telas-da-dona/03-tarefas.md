@@ -40,9 +40,9 @@ Alternativa (mais simples, 1 arquivo, mas fora do padrão de Actions): middlewar
 - AC2: Dado a dona (`UserRole::Owner`), quando chama as mesmas cinco rotas com corpo válido, então segue 200 (201 na imagem, conforme hoje) e grava.
 - AC3: Dado um barbeiro da equipe, quando chama `GET /api/settings`, então segue 200 (leitura intacta; o app do barbeiro usa).
 - AC4: Dado um barbeiro da equipe, quando chama `POST /api/tenant/onboarding/complete`, então 403 `OWNER_REQUIRED` e `tenants.onboarded_at` continua `null`.
-- AC5: Dado a dona, quando chama `POST /api/tenant/onboarding/complete`, então 200 e `onboarded: true`.
+- AC5: Dado a dona, quando chama `POST /api/tenant/onboarding/complete`, então 201 (resposta atual da rota; redação corrigida em 08/12 pela revisão) e `onboarded: true`.
 - AC6: Dado o código novo, quando o `ArchitectureTest` roda, então passa (Settings e Tenant não importam Team, Finance nem Identity).
-- AC7: Dado sem sessão, quando chama as rotas de escrita acima, então 401 (comportamento atual, travado por teste existente `SettingsEditorTest.php:202`).
+- AC7: Dado sem sessão, quando chama as rotas de escrita acima, então 401 (comportamento atual, provado por `SettingsOwnerOnlyTest::test_write_routes_require_a_session` e `OnboardingOwnerOnlyTest::test_onboarding_requires_a_session`; `SettingsEditorTest.php:202` só cobre o GET).
 
 **O que fazer**
 1. Settings: criar `Settings/Exceptions/OwnerRequiredException.php` (mensagem em inglês neutra, ex.: "Only the account owner can change this."; `getErrorCode()` = `OWNER_REQUIRED`, `getHttpStatus()` = 403) e `Settings/Support/AssertOwner.php` (molde `Finance/Support/AssertOwner.php:13-21`).
@@ -66,7 +66,7 @@ Alternativa (mais simples, 1 arquivo, mas fora do padrão de Actions): middlewar
 - `SettingsOwnerOnlyTest::test_barber_still_reads_the_settings` (AC3)
 - `OnboardingOwnerOnlyTest::test_barber_cannot_complete_the_onboarding` (AC4; tenant com `onboarded_at = null`; barbeiro → 403 e continua `null`)
 - `OnboardingOwnerOnlyTest::test_owner_completes_the_onboarding` (AC5)
-- Existentes verdes sem edição: `SettingsEditorTest` (inclui AC7 em `:202`), `ImageUploadTest`, `AddressTest`, `SignUpTest`, `ArchitectureTest` (AC6).
+- Existentes verdes sem edição: `SettingsEditorTest`, `ImageUploadTest`, `AddressTest`, `SignUpTest`, `ArchitectureTest` (AC6).
 
 **Gates:** G1, G2, G5, G6, G9, G10. G3 n.a. (front intocado). G4 n.a. (sem dependência nova). G7 n.a. (sem endpoint novo; nenhuma consulta nova: a checagem usa o usuário já em sessão). G8 n.a. (sem tela; smoke na T4). G6: AC1 e AC4 provam o 403 com banco inalterado; nenhum dado novo por tenant (n.a. isolamento além do já coberto em `SettingsEditorTest.php:212`).
 
