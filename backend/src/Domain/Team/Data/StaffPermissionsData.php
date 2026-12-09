@@ -22,6 +22,9 @@ final class StaffPermissionsData extends Data
         /** none | final | full (owner, 30/11). Without it, "see_own_commission" means "final". */
         #[Nullable, In(['none', 'final', 'full'])]
         public readonly ?string $commission_view = null,
+        /** null keeps the stored value (older callers do not send it). */
+        #[Nullable, BooleanType]
+        public readonly ?bool $manage_own_blocks = null,
     ) {}
 
     /** The choice, from `commission_view` or, for older callers, from `see_own_commission`. */

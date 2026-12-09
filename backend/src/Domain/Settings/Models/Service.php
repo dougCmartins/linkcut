@@ -18,7 +18,7 @@ final class Service extends Model
     use BelongsToTenant;
     use SoftDeletes;
 
-    protected $fillable = ['tenant_id', 'name', 'duration_minutes', 'price_in_cents', 'cost_in_cents', 'position'];
+    protected $fillable = ['tenant_id', 'name', 'duration_minutes', 'price_in_cents', 'cost_in_cents', 'position', 'available_weekdays'];
 
     protected function casts(): array
     {
@@ -27,6 +27,7 @@ final class Service extends Model
             'price_in_cents' => 'integer',
             'cost_in_cents' => 'integer',
             'position' => 'integer',
+            'available_weekdays' => 'array',
         ];
     }
 

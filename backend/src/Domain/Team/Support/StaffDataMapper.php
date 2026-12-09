@@ -27,6 +27,7 @@ final class StaffDataMapper
                 see_own_commission: (bool) ($permissions?->see_own_commission ?? false),
                 commission_view: $permissions?->commission_view ?? 'none',
                 see_unit_agenda: (bool) ($permissions?->see_unit_agenda ?? false),
+                manage_own_blocks: (bool) ($permissions?->manage_own_blocks ?? false),
             ),
         );
     }
