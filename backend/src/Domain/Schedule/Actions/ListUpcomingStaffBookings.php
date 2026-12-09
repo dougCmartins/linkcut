@@ -22,6 +22,7 @@ final class ListUpcomingStaffBookings
             ->where('staff_id', $data->staff_id)
             ->whereIn('status', [BookingStatus::Pending, BookingStatus::Confirmed])
             ->where('date', '>=', $this->clock->today()->toDateString())
+            ->when($data->until !== null, fn ($query) => $query->where('date', '<=', $data->until))
             ->orderBy('date')->orderBy('starts_at')
             ->get(['id', 'date', 'starts_at', 'client_name'])
             ->map(fn (BookingRequest $booking): UpcomingBookingData => new UpcomingBookingData(

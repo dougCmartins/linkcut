@@ -11,7 +11,7 @@ Planos, tarefas e registros do projeto, versionados para a rotina diária execut
   relatórios por módulo no Drive do dono); aqui estão o catálogo (`concorrencia/00-catalogo.md`, F01-F232), as lacunas
   (`concorrencia/01-lacunas.md`) e o agrupamento em módulos e ondas (`concorrencia/02-modulos.md`).
 
-Atualizado: 2026-12-08 (rotina 18:45) · **Sem data-alvo** (decisão do dono de 07/12): a rotina roda **3 vezes por dia** (08:45, 13:45, 18:45)
+Atualizado: 2026-12-09 (rotina 08:45) · **Sem data-alvo** (decisão do dono de 07/12): a rotina roda **3 vezes por dia** (08:45, 13:45, 18:45)
 e o painel mostra a previsão pelo ritmo real, com **margem de 30%**.
 Backlog do foco: **~150 dias de tarefa** em 3 ondas (onda 1 ~71 · onda 2 ~41 · onda 3 ~38 + estudo de pagamento); as specs de 07/12 subiram os módulos 5 (2→9) e 6 (5→13).
 Previsão inicial: com ~2 tarefas fechadas por dia útil, ~75 dias úteis + 30% ≈ **98 dias úteis (fim de abr/2027)**.
@@ -21,15 +21,15 @@ Gargalo real: specs e decisões do dono, que precisam ficar ao menos 2 módulos 
 (P 1-2, M 3-5, G 6-10 dias), confirmada na spec de cada módulo. A ordem segue dependência e valor, não uma data.
 
 ## Em andamento
-- **0009 em execução** (08/12, 18:45): plano `agendar-na-origem/03-tarefas.md` (T1-T4, ~2,25 dias); **T1 ✅** na `main` (`1507c08`): a página pública da origem oferece o barbeiro emprestado a partir do dia seguinte ao fim do empréstimo. Próximo disparo: T2 (estender e tornar definitivo recusam por cima dos atendimentos da origem) e, se fechar, T3.
+- **0009 em execução** (09/12, 08:45): plano `agendar-na-origem/03-tarefas.md` (T1-T4, ~2,25 dias); **T1 ✅** (`1507c08`), **T2 ✅** (`6c69d60`: estender e tornar definitivo recusam com 409 e a lista quando a origem tem atendimentos com o barbeiro) e **T3 ✅** (`0c3165e`: aviso de folga na data de fim) na `main`. Próximo disparo: T4 (fechamento e `09-relatorio.md`) e, se fechar, a T1 da 0005.
 - **0008 aplicada** (08/12, 13:45): T1-T4 ✅ na `main`. Só o smoke no navegador fica com o dono (roteiro em `telas-da-dona/00-status.md`).
 - **0004 aplicada** (07/12): só o smoke no navegador fica com o dono.
 - **Fila da rotina:** 0009 → 0005 → 0010 → 0006 → 0011 → 0007 → 0012 (a T1 da 0010, segurança, pode furar a fila). Quadro de tarefas: [`quadro.md`](quadro.md).
-- Ritmo real: 9 tarefas em 5 disparos com execução (07/12 e 08/12, ~5,75 dias de tarefa). Restam ~20 dias de tarefa no foco já decidido (0005-0007, 0009-0012). Pelo ritmo conservador de ~2 tarefas/dia útil, ~10 dias úteis + 30% ≈ **13 dias úteis (fim de dez/2026)**. Specs à frente: 7 módulos decididos (0005-0007, 0009-0012).
+- Ritmo real: 11 tarefas em 6 disparos com execução (07/12 a 09/12, ~6,75 dias de tarefa). Restam ~19 dias de tarefa no foco já decidido (0005-0007, 0009-0012). Pelo ritmo conservador de ~2 tarefas/dia útil, ~10 dias úteis + 30% ≈ **13 dias úteis (fim de dez/2026)**. Specs à frente: 7 módulos decididos (0005-0007, 0009-0012).
 
 ## Perguntas para o dono
 - **0009 Q2 (agenda pública, segurança leve):** depois de **tornar definitivo** um empréstimo, a ficha antiga do barbeiro na origem (desligada) ainda aceita pedido público se o `staff_id` dela for enviado (o seletor não a mostra; só um link ou chamada direta chega nela). Já era assim antes da 0009, confirmado por teste e revisão (`agendar-na-origem/07-revisao-tarefa-1.md`). Recusar **toda** ficha desligada por `staff_id` (recomendo: 1 tarefa pequena)? A rotina não muda sem o seu ok.
-- **0009 Q1:** o barbeiro que volta do empréstimo deve aparecer no seletor de barbeiros da página da origem (hoje só entra pelo "Qualquer um")? Q3 e Q4 (texto do 409, ordem dos erros) em `agendar-na-origem/00-status.md`; não bloqueiam.
+- **0009 Q1:** o barbeiro que volta do empréstimo deve aparecer no seletor de barbeiros da página da origem (hoje só entra pelo "Qualquer um")? Q3 (texto do 409) em `agendar-na-origem/00-status.md`; não bloqueia. Q4 aplicada no padrão do plano: data inválida (422) antes do 409, com teste. Na T3 o aviso deixou de mencionar o e-mail de retorno (o plano permitia reduzir); se quiser a frase de volta, é 1 linha em `pt-BR.ts:1019-1020`.
 - **Índice (técnica):** `staff_moves` não tem índice em `from_staff_id`/`to_staff_id`, usados nas consultas da agenda pública (0003 e 0009). Criar a migração de índice? Sem dado alterado; a rotina não faz sem o seu ok.
 - **0008 Q2 (telas da dona), já aplicada no padrão:** o cartão "Despesas" do painel ficou sem link para o barbeiro, mas o valor do mês segue visível a quem tem `see_prices` (`DashboardView.vue:257`); o aviso "endereço da barbearia" sumiu para o barbeiro (`DashboardView.vue:225`). Quer esconder também o valor? Só UI, reversível com uma tarefa pequena.
 - **Ambiente de teste (sugestão):** sem `.env` na nuvem o backend usa locale `en` e 29 testes falham; a rotina exporta `APP_LOCALE=pt_BR` no shell. Fixar `APP_LOCALE`/`APP_FALLBACK_LOCALE=pt_BR` no `backend/phpunit.xml`? (mudança pequena; a rotina não faz sem o seu ok).

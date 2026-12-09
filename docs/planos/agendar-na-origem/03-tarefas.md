@@ -79,7 +79,7 @@ Comandos (Docker: prefixar com `docker compose exec backend`; sem Docker, dentro
 
 ---
 
-## T2 — Travas de estender e tornar definitivo (P2) · P · 0,5 dia · depois da T1
+## T2 — Travas de estender e tornar definitivo (P2) · P · 0,5 dia · depois da T1 · ✅ (09/12, 6c69d60)
 **ACs literais que entrega**
 - AC1: Dado um empréstimo ativo e um atendimento pendente ou confirmado da ficha da origem com `date <= nova data de fim`, quando o dono chama `PATCH /api/team/moves/{id}/extend` com essa nova data (válida, depois de hoje e do fim atual), então 409 `STAFF_HAS_UPCOMING_APPOINTMENTS` com `data.appointments` listando esse atendimento, e `staff_moves.ends_on` continua o antigo.
 - AC2: Dado o mesmo empréstimo sem atendimento da origem até a nova data (ex.: o atendimento é depois dela), quando o dono estende, então 200 e `ends_on` novo (comportamento atual).
@@ -119,7 +119,7 @@ Comandos (Docker: prefixar com `docker compose exec backend`; sem Docker, dentro
 
 ---
 
-## T3 — Aviso na tela (P3) · P · 0,5 dia · depois da T2
+## T3 — Aviso na tela (P3) · P · 0,5 dia · depois da T2 · ✅ (09/12, 0c3165e)
 **ACs literais que entrega**
 - AC1: Dado o passo "Filial e tipo" do `MoveStaffSheet` com "Empréstimo" marcado, então o aviso diz (texto a fixar em `pt-BR.ts`, com `{unit}` = origem): no dia seguinte ao último dia ele volta para {origem}, a agenda dele lá já fica aberta para clientes a partir dessa data, então deixe uma folga na data de fim.
 - AC2: Dado o resumo (último passo) do `MoveStaffSheet` com empréstimo, então o mesmo aviso aparece.
