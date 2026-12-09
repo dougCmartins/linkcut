@@ -7,7 +7,7 @@ import { envelope, installFakeApi, type FakeCall } from '@/utils/testFetch'
 import { renderWithPlugins } from '@/utils/testRender'
 
 /** "Mover para outra filial" and the current moves in "Minha equipe" (docs/decisoes/0003 P3). */
-const permissions = { see_prices: false, see_own_commission: true, see_unit_agenda: false }
+const permissions = { see_prices: false, see_own_commission: true, see_unit_agenda: false, manage_own_blocks: false }
 const STAFF = [
   { id: 1, tenant_id: 3, user_id: 7, name: 'Rafael', avatar: null, active: true, pending_invite: false, permissions },
   { id: 2, tenant_id: 3, user_id: 8, name: 'João', avatar: null, active: true, pending_invite: false, permissions },

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { installFakeApi } from '@/utils/testFetch'
-import { acceptStaffInvite, fetchStaff, inviteStaff } from '../team.api'
+import { acceptStaffInvite, fetchStaff, inviteStaff, updateStaffPermissions } from '../team.api'
 
 describe('team api', () => {
   it('maps staff list from snake_case', async () => {
@@ -17,7 +17,7 @@ describe('team api', () => {
             avatar: null,
             active: true,
             pending_invite: false,
-            permissions: { see_prices: false, see_own_commission: false, see_unit_agenda: false },
+            permissions: { see_prices: false, see_own_commission: false, see_unit_agenda: false, manage_own_blocks: false },
           },
         ],
       }),
@@ -50,7 +50,7 @@ describe('team api', () => {
           avatar: null,
           active: true,
           pending_invite: true,
-          permissions: { see_prices: false, see_own_commission: false, see_unit_agenda: false },
+          permissions: { see_prices: false, see_own_commission: false, see_unit_agenda: false, manage_own_blocks: false },
         },
       }),
       'POST /public/staff-invites/tok': () => ({
@@ -81,5 +81,37 @@ describe('team api', () => {
     // Assert
     expect(invited.pendingInvite).toBe(true)
     expect(session.user.role).toBe('barber')
+  })
+
+  it('maps manage_own_blocks on read and sends it on permissions update', async () => {
+    // Arrange
+    const member = {
+      id: 2,
+      tenant_id: 3,
+      user_id: 8,
+      name: 'João',
+      avatar: null,
+      active: true,
+      pending_invite: false,
+    }
+    const { calls } = installFakeApi({
+      'GET /team/staff': () => ({
+        status: 200,
+        body: [{ ...member, permissions: { see_prices: false, see_own_commission: false, see_unit_agenda: false, manage_own_blocks: true } }],
+      }),
+      'PATCH /team/staff/:id/permissions': ({ body }) => ({
+        status: 200,
+        body: { ...member, permissions: { ...(body as Record<string, unknown>) } },
+      }),
+    })
+
+    // Act
+    const [read] = await fetchStaff()
+    const saved = await updateStaffPermissions(2, { ...read!.permissions, manageOwnBlocks: false })
+
+    // Assert
+    expect(read?.permissions.manageOwnBlocks).toBe(true)
+    expect(calls.find((call) => call.method === 'PATCH')?.body).toMatchObject({ manage_own_blocks: false })
+    expect(saved.permissions.manageOwnBlocks).toBe(false)
   })
 })

@@ -15,7 +15,7 @@ function installTeamApi(count: number) {
     avatar: null,
     active: true,
     pending_invite: i > 0,
-    permissions: { see_prices: false, see_own_commission: false, see_unit_agenda: false },
+    permissions: { see_prices: false, see_own_commission: false, see_unit_agenda: false, manage_own_blocks: false },
   }))
   return installFakeApi({
     'GET /team/staff': () => ({ status: 200, body: members }),
@@ -33,7 +33,7 @@ function installTeamApi(count: number) {
         avatar: null,
         active: true,
         pending_invite: true,
-        permissions: { see_prices: false, see_own_commission: false, see_unit_agenda: false },
+        permissions: { see_prices: false, see_own_commission: false, see_unit_agenda: false, manage_own_blocks: false },
       },
     }),
   })
@@ -124,5 +124,30 @@ describe('TeamView', () => {
     await waitFor(() => expect(calls.some((call) => call.method === 'PATCH')).toBe(true))
     expect(calls.find((call) => call.method === 'PATCH')?.body).toMatchObject({ commission_view: 'full', see_own_commission: true })
     await waitFor(() => expect(select.textContent).toContain('Tudo, com os descontos'))
+  })
+
+  it('the owner turns on "manage own blocks" and the toggle shows the saved value', async () => {
+    // Arrange
+    const { calls } = installTeamApi(1)
+    renderWithPlugins(TeamView, {}, () =>
+      useAuthStore().startSession({
+        accessToken: 'a',
+        refreshToken: 'r',
+        accessExpiresAt: Date.now() + 60_000,
+        refreshExpiresAt: Date.now() + 120_000,
+        user: { id: 7, tenantId: 3, name: 'Owner', email: 'owner@example.com', phoneMasked: null, role: 'owner', twoFactorChannel: null },
+      }),
+    )
+    const toggle = await screen.findByRole('switch', { name: 'Pode gerenciar os próprios bloqueios' })
+
+    // Act
+    const before = toggle.getAttribute('aria-checked')
+    await userEvent.click(toggle)
+
+    // Assert
+    expect(before).toBe('false')
+    await waitFor(() => expect(calls.some((call) => call.method === 'PATCH')).toBe(true))
+    expect(calls.find((call) => call.method === 'PATCH')?.body).toMatchObject({ manage_own_blocks: true })
+    await waitFor(() => expect(toggle.getAttribute('aria-checked')).toBe('true'))
   })
 })

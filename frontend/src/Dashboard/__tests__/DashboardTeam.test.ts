@@ -18,7 +18,7 @@ const member = (id: number, name: string, userId: number | null) => ({
   avatar: null,
   active: true,
   pending_invite: false,
-  permissions: { see_prices: true, see_own_commission: true, see_unit_agenda: true },
+  permissions: { see_prices: true, see_own_commission: true, see_unit_agenda: true, manage_own_blocks: false },
 })
 
 /** Today: Lucas with the owner (staff 1) at 18:00 and Pedro with Bruno (staff 2) at 19:00. Bruno is busy for any move. */

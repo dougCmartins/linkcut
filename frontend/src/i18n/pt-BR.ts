@@ -1057,6 +1057,7 @@ export default {
         full: 'Tudo, com os descontos',
       },
       seeUnitAgenda: 'Ver a agenda da unidade',
+      manageOwnBlocks: 'Pode gerenciar os próprios bloqueios',
     },
     loading: 'Carregando a equipe…',
     acceptTitle: 'Aceitar convite',

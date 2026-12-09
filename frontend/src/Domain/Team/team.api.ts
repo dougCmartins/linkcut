@@ -8,6 +8,7 @@ interface PermissionsBody {
   see_own_commission: boolean
   commission_view?: CommissionView
   see_unit_agenda: boolean
+  manage_own_blocks: boolean
 }
 
 interface StaffBody {
@@ -35,6 +36,7 @@ function toPermissions(body: PermissionsBody): StaffPermissions {
     seeOwnCommission: body.see_own_commission,
     commissionView: body.commission_view ?? (body.see_own_commission ? 'final' : 'none'),
     seeUnitAgenda: body.see_unit_agenda,
+    manageOwnBlocks: body.manage_own_blocks,
   }
 }
 
@@ -80,6 +82,7 @@ export async function updateStaffPermissions(id: number, permissions: StaffPermi
       see_own_commission: permissions.commissionView !== 'none',
       commission_view: permissions.commissionView,
       see_unit_agenda: permissions.seeUnitAgenda,
+      manage_own_blocks: permissions.manageOwnBlocks,
     },
   })
   return toStaff(data)
