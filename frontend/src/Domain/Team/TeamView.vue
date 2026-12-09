@@ -180,6 +180,11 @@ async function togglePermission<K extends keyof StaffPermissions>(member: StaffM
             :label="t('team.perm.seeUnitAgenda')"
             @update:model-value="(v: boolean) => togglePermission(member, 'seeUnitAgenda', v)"
           />
+          <ToggleSwitch
+            :model-value="member.permissions.manageOwnBlocks"
+            :label="t('team.perm.manageOwnBlocks')"
+            @update:model-value="(v: boolean) => togglePermission(member, 'manageOwnBlocks', v)"
+          />
         </div>
       </li>
     </ul>

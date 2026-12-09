@@ -24,13 +24,14 @@ final class UpdateStaffPermissions
 
         StaffPermission::query()->updateOrCreate(
             ['staff_id' => $staff->id],
-            [
+            array_filter([
                 'see_prices' => $data->see_prices,
                 // Kept in step with the 3-way choice, for the code that only asks "may they see it at all?".
                 'see_own_commission' => $data->commissionView() !== CommissionView::None,
                 'commission_view' => $data->commissionView()->value,
                 'see_unit_agenda' => $data->see_unit_agenda,
-            ],
+                'manage_own_blocks' => $data->manage_own_blocks,
+            ], static fn (mixed $value): bool => $value !== null),
         );
 
         return StaffDataMapper::toData($staff->fresh()->load('permissions'));

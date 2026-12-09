@@ -35,7 +35,7 @@ const staffBody = (seeOwnCommission: boolean) => [
     avatar: null,
     active: true,
     pending_invite: false,
-    permissions: { see_prices: true, see_own_commission: true, see_unit_agenda: true },
+    permissions: { see_prices: true, see_own_commission: true, see_unit_agenda: true, manage_own_blocks: false },
   },
   {
     id: 2,
@@ -45,7 +45,7 @@ const staffBody = (seeOwnCommission: boolean) => [
     avatar: null,
     active: true,
     pending_invite: false,
-    permissions: { see_prices: false, see_own_commission: seeOwnCommission, see_unit_agenda: false },
+    permissions: { see_prices: false, see_own_commission: seeOwnCommission, see_unit_agenda: false, manage_own_blocks: false },
   },
 ]
 

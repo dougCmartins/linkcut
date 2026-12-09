@@ -311,7 +311,7 @@ describe('DashboardView', () => {
           avatar: null,
           active: true,
           pending_invite: false,
-          permissions: { see_prices: true, see_own_commission: true, see_unit_agenda: true },
+          permissions: { see_prices: true, see_own_commission: true, see_unit_agenda: true, manage_own_blocks: false },
         },
       ],
     }),

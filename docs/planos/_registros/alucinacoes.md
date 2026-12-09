@@ -35,3 +35,6 @@ uma linha em "Lições" no SKILL.md do linkcut-orquestrador.
 
 ### 2026-12-09 (rotina 13:45) — 0009 T4
 - Nenhuma alucinação nova (verificador e revisor com evidência conferida).
+
+### 2026-12-09 (rotina 18:45) — 0005 T1 e T7
+- Nenhuma alucinação nova. A revisão da T1 achou um defeito real (campo omitido revogava a chave), corrigido no 1º ciclo; não foi afirmação falsa.

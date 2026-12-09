@@ -6,6 +6,7 @@ export interface StaffPermissions {
   seeOwnCommission: boolean
   commissionView: CommissionView
   seeUnitAgenda: boolean
+  manageOwnBlocks: boolean
 }
 
 export interface StaffMember {

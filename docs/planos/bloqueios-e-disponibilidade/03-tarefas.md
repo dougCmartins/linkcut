@@ -6,17 +6,17 @@ Comandos de pronto (backend, em `/home/douglas/Documentos/Projeto/linkcut/backen
 
 | Tarefa | Esforço | Depende de | Status |
 |---|---|---|---|
-| T1 Base: migrações, models, Data, permissão | 0,5 d | nenhuma | ⏳ |
+| T1 Base: migrações, models, Data, permissão | 0,5 d | nenhuma | ✅ 2538547 |
 | T2 Autorização dos bloqueios e isolamento | 1 d | T1 | ⏳ |
 | T3 Aviso de conflito ao criar bloqueio | 0,5 d | T2 | ⏳ |
 | T4 Desbloqueio em lote | 1 d | T2 | ⏳ |
 | T5 Serviço por dia da semana (backend) | 1 d | T1 | ⏳ |
 | T6 Componente `WeekdayChips` e dias no serviço (front) | 1 d | T5 | ⏳ |
-| T7 Toggle da permissão na equipe (front) | 0,5 d | T1 | ⏳ |
+| T7 Toggle da permissão na equipe (front) | 0,5 d | T1 | ✅ 45fb37c |
 | T8 Tela "Minha agenda" do barbeiro (front) | 1 d | T2, T3, T6 | ⏳ |
 
 ---
-## T1 — Base: migrações, models, Data, permissão
+## T1 — Base: migrações, models, Data, permissão · ✅ (09/12, 2538547)
 Esforço: 0,5 d. Depende: nenhuma.
 ACs literais:
 - AC1: Dado um barbeiro convidado, quando a permissão é lida, então `manage_own_blocks` é `false` (default da coluna).
@@ -105,7 +105,7 @@ Não tocar: `StaffAgendaView.vue`; `staffSchedule.store.ts`; rotas; backend.
 Testes exigidos (Vitest, AAA): `F/components/ui/__tests__/WeekdayChips.test.ts`; `F/Domain/Settings/__tests__/ServiceRow.test.ts` (novo); `settings.api.test.ts` (estender); `F/Domain/Team/__tests__/StaffBlocksSection.test.ts` (criar ou estender, AC37).
 Gates: G1 (n.a.: sem PHP; motivo registrado), G3, G5, G6 (grep de string solta nos `.vue` do diff), G8 (celular 375 px e desktop: marcar dias no serviço, tamanho do toque, foco por teclado), G9, G10.
 
-## T7 — Toggle da permissão na equipe (front)
+## T7 — Toggle da permissão na equipe (front) · ✅ (09/12, 45fb37c)
 Esforço: 0,5 d. Depende: T1.
 ACs literais:
 - AC33: Dado a dona na equipe, quando liga "Pode gerenciar os próprios bloqueios" para um barbeiro, então a store envia `manage_own_blocks` e o toggle reflete o valor salvo.
