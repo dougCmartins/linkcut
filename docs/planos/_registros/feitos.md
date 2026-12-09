@@ -2,6 +2,14 @@
 
 <!-- uma entrada por rodada fechada; modelo em .claude/skills/linkcut-orquestrador/references/registros.md -->
 
+### 2026-12-09 — agendar na origem (0009) — T4, módulo aplicado (rotina 13:45, branch `claude/rotina-linkcut-hb1j44`)
+- **Executor:** orquestrador (só docs); regressão pelo `linkcut-verificador`.
+- **ACs provados:** T4 AC1 (regressão completa), AC2 (`09-relatorio.md` e roteiro), AC3 (registros).
+- **Gates:** G1 ✅ · G2 ✅ (493 testes, 2457 asserções, 0 falhas) · G3 ✅ (498/498, typecheck, build) · G4/G6/G7 n.a. · G8 n.a. (smoke com o dono) · G9 ✅ · G5 ✅ · G10 ✅ (revisor sonnet, 4 MENOR corrigidos).
+- **Commits:** commit `docs(decisions): 0009 T4 applied...` desta rotina (merge na `main`).
+- **Alucinações:** nenhuma nova neste disparo.
+- **Dias:** estimado 0,25 · real: 1 disparo. Módulo: estimado 2,25 dias · real 3 disparos.
+
 ### 2026-12-09 — agendar na origem (0009) — T2 e T3 (rotina 08:45, branch `claude/rotina-linkcut-f0t0c2`)
 - **Executor:** `linkcut-implementador` (1 correção pedida pelo `linkcut-revisor` na T2: testes da borda inclusiva e da ordem 422 → 409).
 - **ACs provados:** T2 AC1-AC7 (`LoanOriginGuardTest`, 8 testes); T3 AC1-AC6 (`MoveStaff.test.ts`).

@@ -1,6 +1,6 @@
 # 0009. Agendar na filial de origem para depois do empréstimo
 
-- **Status:** Em execução
+- **Status:** Aplicado
   <!-- Decidido → Em execução → Aplicado. Bloqueado: o executor parou por uma pergunta aberta (ver "Execução"). -->
 - **Data da decisão:** 2026-12-07
 - **Origem:** chat do arquiteto (resposta do dono à pergunta 2 da 0003)
@@ -72,6 +72,12 @@ na filial principal já é retornada, por isso sempre adicionar um tempo de espa
 
 ## 7. Execução
 <!-- Preenchido pelo executor. Uma entrada por execução, a mais nova em cima. -->
+
+### Execução 3 — 2026-12-09 (rotina 13:45) — P4 (tarefa T4), decisão aplicada
+- **Feito:** regressão completa sobre a `main` (`a69ea35`), `09-relatorio.md`, roteiro de smoke no `00-status.md` e registros. Nenhum código.
+- **Provas:** `docs/planos/agendar-na-origem/06-gates-tarefa-4.md`: pint ok; `php artisan test` 493 testes, 2457 asserções, 0 falhas (`ArchitectureTest` e `QueryBudgetTest` verdes); `npm run typecheck` ok; vitest 498/498; build ok. Revisão `07-revisao-tarefa-4.md`.
+- **Passos:** [x] P1 · [x] P2 · [x] P3 · [x] P4.
+- **Falta:** só o smoke G8 com o dono (navegador). Perguntas Q1-Q3 e o índice em `staff_moves` no painel; nenhuma bloqueia.
 
 ### Execução 2 — 2026-12-09 (rotina 08:45) — P2 e P3 (tarefas T2 e T3)
 - **Feito:** T2 (`6c69d60`): `ManageLoan` (Orchestrator) lista os atendimentos pendentes/confirmados da ficha de origem no tenant da origem antes de estender (até a nova data, inclusive) e de tornar definitivo (qualquer futuro) e recusa com 409 `STAFF_HAS_UPCOMING_APPOINTMENTS` e a lista; data inválida segue com 422 `LOAN_END_INVALID` antes; "Encerrar agora" não muda. `StaffBookingsQueryData` ganhou `until` opcional (`ListUpcomingStaffBookings`); `ExtendLoan`/`MakeLoanPermanent` (Team) intocados. T3 (`0c3165e`): `staffMove.autoReturn` em `pt-BR.ts` passa a dizer "No dia seguinte ao último dia, ele volta sozinho para {unit} e a agenda dele lá já fica aberta para clientes a partir dessa data. Deixe uma folga na data de fim." (mesma chave nos 3 usos: passo, resumo e "Movimentos ativos"); a menção ao e-mail saiu do texto.
