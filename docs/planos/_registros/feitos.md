@@ -2,6 +2,13 @@
 
 <!-- uma entrada por rodada fechada; modelo em .claude/skills/linkcut-orquestrador/references/registros.md -->
 
+### 2026-12-09 — agendar na origem (0009) — T2 e T3 (rotina 08:45, branch `claude/rotina-linkcut-f0t0c2`)
+- **Executor:** `linkcut-implementador` (1 correção pedida pelo `linkcut-revisor` na T2: testes da borda inclusiva e da ordem 422 → 409).
+- **ACs provados:** T2 AC1-AC7 (`LoanOriginGuardTest`, 8 testes); T3 AC1-AC6 (`MoveStaff.test.ts`).
+- **Gates:** T2 G1 ✅ · G2 ✅ (493 testes, 0 falhas) · G3/G4/G7/G8 n.a. · G5/G6/G9/G10 ✅ · T3 G3 ✅ (498/498, typecheck, build) · G1/G2/G4/G7/G8 n.a. · G5/G6/G9/G10 ✅.
+- **Commits:** `6c69d60`, `0c3165e`.
+- **Dias:** estimado 1 (0,5 + 0,5) · real: 1 disparo.
+
 ### 2026-12-08 — agendar na origem (0009) — plano e T1 (rotina 18:45, branch `claude/rotina-linkcut-e757xy`)
 - **Plano:** `linkcut-projetista` gerou `agendar-na-origem/03-tarefas.md` (T1-T4, ~2,25 dias) e `00-status.md` (`45bfae6`).
 - **Executor:** `linkcut-implementador` (1 correção pedida pelo `linkcut-revisor`: faltava o teste do "tornado definitivo").

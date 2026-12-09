@@ -27,3 +27,8 @@ uma linha em "Lições" no SKILL.md do linkcut-orquestrador.
 - **Realidade:** existe em `backend/src/Domain/Finance/Actions/ListOpenCommissionEntries.php` e é usado por `Orchestrator/CommissionReport/Actions/ShowPreviousUnitsCommission.php`. O AC46 ficou sem prova nessa leitura até a revisão (`d38fe77`).
 - **Lição:** no prompt do Cursor, pedir `grep` do nome da classe antes de declarar que algo não existe.
 
+
+### 2026-12-09 — linkcut-implementador — 0009 T2
+- **Afirmou:** os warnings dos testes vêm do `file_get_contents` das chaves do Passport.
+- **Realidade:** o `linkcut-verificador` mostrou que a mensagem é `file_get_contents(backend/.env)`: é o dotenv sem `.env` na nuvem (já registrado nos relatórios de 08/12). Sem efeito no código; só a explicação estava errada.
+- **Lição:** causa de warning vem da mensagem literal da saída, não de suposição.

@@ -49,11 +49,11 @@ na filial principal já é retornada, por isso sempre adicionar um tempo de espa
   Uma consulta para todos os barbeiros (sem N+1).
   - **Aceite:** testes Feature AAA: Centro oferece o Rafael em 16/12 e não em 15/12; pedido em 15/12 com ele recusado;
     pedido em 16/12 aceito com a ficha do Centro; barbeiro de outra marca nunca aparece; `QueryBudgetTest` verde.
-- [ ] **P2 — Travas de estender e tornar definitivo.** Estender recusa quando a origem tem atendimento com ele até a
+- [x] **P2 — Travas de estender e tornar definitivo.** Estender recusa quando a origem tem atendimento com ele até a
   nova data de fim; tornar definitivo recusa quando a origem tem qualquer atendimento futuro com ele. Mesmo 409 e lista
   da 0003. Encerrar agora segue permitido.
   - **Aceite:** testes Feature AAA dos três casos; `php artisan test`, `pint --test` e `ArchitectureTest` verdes.
-- [ ] **P3 — Aviso na tela.** No passo do empréstimo e no resumo do `MoveStaffSheet`, e em cada empréstimo de
+- [x] **P3 — Aviso na tela.** No passo do empréstimo e no resumo do `MoveStaffSheet`, e em cada empréstimo de
   "Movimentos ativos", o aviso diz: no dia seguinte ao último dia ele volta para {origem}, a agenda dele lá já fica
   aberta para clientes a partir dessa data, então deixe uma folga na data de fim. As travas do P2 aparecem com a lista
   de atendimentos, como a recusa que já existe. Textos em `pt-BR.ts`.
@@ -72,6 +72,11 @@ na filial principal já é retornada, por isso sempre adicionar um tempo de espa
 
 ## 7. Execução
 <!-- Preenchido pelo executor. Uma entrada por execução, a mais nova em cima. -->
+
+### Execução 2 — 2026-12-09 (rotina 08:45) — P2 e P3 (tarefas T2 e T3)
+- **Feito:** T2 (`6c69d60`): `ManageLoan` (Orchestrator) lista os atendimentos pendentes/confirmados da ficha de origem no tenant da origem antes de estender (até a nova data, inclusive) e de tornar definitivo (qualquer futuro) e recusa com 409 `STAFF_HAS_UPCOMING_APPOINTMENTS` e a lista; data inválida segue com 422 `LOAN_END_INVALID` antes; "Encerrar agora" não muda. `StaffBookingsQueryData` ganhou `until` opcional (`ListUpcomingStaffBookings`); `ExtendLoan`/`MakeLoanPermanent` (Team) intocados. T3 (`0c3165e`): `staffMove.autoReturn` em `pt-BR.ts` passa a dizer "No dia seguinte ao último dia, ele volta sozinho para {unit} e a agenda dele lá já fica aberta para clientes a partir dessa data. Deixe uma folga na data de fim." (mesma chave nos 3 usos: passo, resumo e "Movimentos ativos"); a menção ao e-mail saiu do texto.
+- **Provas:** `Orchestrator/StaffMove/Tests/Feature/LoanOriginGuardTest.php` (8 testes, incluindo a borda `date == nova data` e a ordem 422 antes do 409); suíte backend 493 testes, 0 falhas; `MoveStaff.test.ts` 8/8 (aviso no passo/resumo/cartão e recusa com a lista); vitest 498/498; typecheck e build ok. Gates em `06-gates-tarefa-2.md` e `06-gates-tarefa-3.md`; revisões `07-revisao-tarefa-2.md` (aprovada com ressalvas, 1 ciclo: 2 testes de borda) e `07-revisao-tarefa-3.md` (aprovada).
+- **Falta:** P4 (T4: regressão completa, `09-relatorio.md`, smoke do dono).
 
 ### Execução 1 — 2026-12-08 (rotina 18:45) — P1 (tarefa T1)
 - **Plano:** `docs/planos/agendar-na-origem/03-tarefas.md` (T1 = P1, T2 = P2, T3 = P3, T4 = P4), gerado pelo `linkcut-projetista` a partir desta decisão (`45bfae6`).
