@@ -2,6 +2,14 @@
 
 <!-- uma entrada por rodada fechada; modelo em .claude/skills/linkcut-orquestrador/references/registros.md -->
 
+### 2026-12-09 — bloqueios e disponibilidade (0005) — T1 e T7 (rotina 18:45, branch `claude/rotina-linkcut-d2sdq2`)
+- **Executor:** `linkcut-implementador` (2 tarefas + 1 correção).
+- **ACs provados:** T1 AC1, AC2 e isolamento da atualização de permissões; T7 AC33 e AC35 (parte).
+- **Gates:** T1 G1 ✅ · G2 ✅ (497 testes, 2469 asserções, 0 falhas) · G5 ✅ · G6 ✅ · G9 ✅ · G10 ✅ (1 ciclo) · T7 G3 ✅ (500/500, typecheck, build) · G5 ✅ · G6 ✅ · G9 ✅ · G10 ✅ · G7/G8 n.a.
+- **Commits:** `2538547` (T1), `45fb37c` (T7), mais o commit de registros e o merge na `main`.
+- **Alucinações:** nenhuma nova neste disparo.
+- **Dias:** estimado 1 (0,5 + 0,5) · real: 1 disparo.
+
 ### 2026-12-09 — agendar na origem (0009) — T4, módulo aplicado (rotina 13:45, branch `claude/rotina-linkcut-hb1j44`)
 - **Executor:** orquestrador (só docs); regressão pelo `linkcut-verificador`.
 - **ACs provados:** T4 AC1 (regressão completa), AC2 (`09-relatorio.md` e roteiro), AC3 (registros).

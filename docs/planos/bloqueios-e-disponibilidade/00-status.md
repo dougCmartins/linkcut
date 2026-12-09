@@ -1,9 +1,11 @@
 # bloqueios-e-disponibilidade — status
-- **Status:** spec aprovada (2026-12-05); tarefas T1 a T8 planejadas, todas ⏳
-- **Decisão no repo:** 0005 "Bloqueios e disponibilidade", rascunho em `04-decisao-rascunho.md` (ainda não copiado para `docs/decisoes/`)
-- **Executor:** `linkcut-implementador` (este chat)
-- **Tarefas** (`03-tarefas.md`): T1 base 0,5 d ⏳ · T2 autorização e isolamento 1 d ⏳ (dep. T1) · T3 aviso de conflito 0,5 d ⏳ (dep. T2) · T4 lote 1 d ⏳ (dep. T2) · T5 serviço por dia, backend 1 d ⏳ (dep. T1) · T6 `WeekdayChips` e dias no serviço 1 d ⏳ (dep. T5) · T7 toggle na equipe 0,5 d ⏳ (dep. T1) · T8 "Minha agenda" 1 d ⏳ (dep. T2, T3, T6)
+- **Status:** em execução (rotina desde 09/12 18:45); spec aprovada (2026-12-05)
+- **Decisão no repo:** [0005](../../decisoes/0005-bloqueios-e-disponibilidade.md), seção 7 atualizada
+- **Executor:** `linkcut-implementador` (rotina)
+- **Tarefas** (`03-tarefas.md`): T1 base 0,5 d ✅ `2538547` · T2 autorização e isolamento 1 d ⏳ (dep. T1) · T3 aviso de conflito 0,5 d ⏳ (dep. T2) · T4 lote 1 d ⏳ (dep. T2) · T5 serviço por dia, backend 1 d ⏳ (dep. T1) · T6 `WeekdayChips` e dias no serviço 1 d ⏳ (dep. T5) · T7 toggle na equipe 0,5 d ✅ `45fb37c` · T8 "Minha agenda" 1 d ⏳ (dep. T2, T3, T6)
+- **Tarefa em execução:** nenhuma (T1 e T7 fechadas e na `main`)
 - **Dependência da 0004 (privacidade da agenda):** nenhuma; reconferir T3 se a 0004 mudar `ListBusySlots`
 - **Decisões pendentes:** nenhuma (D1 a D6 fechadas em 2026-12-05)
-- **Pendências:** nenhuma
-- **Próximo passo:** copiar o rascunho para `docs/decisoes/0005-bloqueios-e-disponibilidade.md` e iniciar a T1
+- **Notas de execução:** o PATCH de permissões mantém `manage_own_blocks` quando o campo vem omitido (correção da revisão da T1). `PlaceStaffInUnit` não copia a chave para a nova unidade (cai em `false`, lado seguro; MENOR aceito).
+- **Smoke G8 para o dono (T7):** entrar como `dona@cortefino.app` → Equipe → ligar "Pode gerenciar os próprios bloqueios" num barbeiro → recarregar a tela: o toggle continua ligado; mudar outra permissão do mesmo barbeiro e recarregar: a chave segue ligada. Celular 375 px e desktop.
+- **Próximo passo:** T2 (autorização dos bloqueios e isolamento; `ManageStaffSchedule::authorizeBlocks`) — `linkcut-implementador`; revisão em opus ou sonnet conforme a regra (tarefa de isolamento entre unidades: preferir o modelo padrão do revisor)

@@ -37,7 +37,7 @@ Todas em 2026-12-05.
 ## 4. Como aplicar
 Passos em ordem, um por tarefa de `03-tarefas.md` (os ACs literais estão lá e em `02-spec.md`, seção 4).
 
-- [ ] **P1 — Base: migrações, models, Data e permissão (T1).** Colunas `staff_permissions.manage_own_blocks` e `services.available_weekdays`; models, `StaffPermissionsData`, mapeadores e atualização de permissões.
+- [x] **P1 — Base: migrações, models, Data e permissão (T1).** Colunas `staff_permissions.manage_own_blocks` e `services.available_weekdays`; models, `StaffPermissionsData`, mapeadores e atualização de permissões.
   - **Aceite:** AC1 e AC2 (`ManageOwnBlocksPermissionTest`); `php artisan test` e `vendor/bin/pint --test` verdes.
 - [ ] **P2 — Autorização dos bloqueios e isolamento (T2).** `authorizeBlocks` em listar, criar e remover; busca do staff do usuário pela unidade atual.
   - **Aceite:** AC3 a AC10b (`StaffBlocksAuthorizationTest`, `StaffBlocksIsolationTest`), com os testes de negação provando que nada mudou no banco; `ArchitectureTest` verde.
@@ -49,7 +49,7 @@ Passos em ordem, um por tarefa de `03-tarefas.md` (os ACs literais estão lá e 
   - **Aceite:** AC22 a AC32 (`ServiceWeekdaysTest`, `ServiceAvailabilityWeekdaysTest`, `CloneUnitSettingsTest`); k6 `loadtest/public.js` sem piora acima de 50% no p95 (ou fechamento com ressalva se a stack estiver fora).
 - [ ] **P6 — `WeekdayChips` e dias no serviço, front (T6).** Componente novo, `ServiceRow`, `StaffBlocksSection` usando o componente.
   - **Aceite:** AC34, AC36, AC37 (`WeekdayChips.test.ts`, `ServiceRow.test.ts`, `StaffBlocksSection.test.ts`); `npx vitest run`, `npm run typecheck` e build verdes; passos de tela no celular e no desktop.
-- [ ] **P7 — Toggle da permissão na equipe, front (T7).**
+- [x] **P7 — Toggle da permissão na equipe, front (T7).**
   - **Aceite:** AC33 (`TeamView.test.ts`, `team.api.test.ts`); passo de tela: a dona liga o toggle e o valor persiste ao recarregar.
 - [ ] **P8 — Tela "Minha agenda" do barbeiro (T8).** Rota `/painel/minha-agenda`, `MyAgendaView.vue`, `loadBlocks`, aviso de conflito, link no painel só com a chave.
   - **Aceite:** AC38 a AC40 (`MyAgendaView.test.ts`, `staffSchedule.store.test.ts`, `StaffBlocksSection.test.ts`, `DashboardTeam.test.ts`); passo de tela com `barbeiro@cortefino.app` (com e sem a chave); `docs/proximos-passos.md` atualizado.
@@ -69,3 +69,10 @@ Passos em ordem, um por tarefa de `03-tarefas.md` (os ACs literais estão lá e 
 
 ## 7. Execução
 <!-- Preenchido pelo executor. Uma entrada por execução, a mais nova em cima. -->
+
+### 2026-12-09 (rotina 18:45) — P1 e P7
+- **Feito:** P1 (T1) `2538547`: colunas `staff_permissions.manage_own_blocks` (default `false`) e `services.available_weekdays` (json, nula); a chave volta em `StaffData.permissions`; o PATCH de permissões mantém o valor guardado quando o campo vem omitido. P7 (T7) `45fb37c`: toggle "Pode gerenciar os próprios bloqueios" na Equipe, só para a dona.
+- **Gates:** T1 G1 ✅ G2 ✅ (497 testes, 2469 asserções, 0 falhas) G5 ✅ G6 ✅ G9 ✅ G10 ✅ (1 ciclo: campo omitido revogava a chave) · T7 G3 ✅ (vitest 500/500, typecheck, build) G5 ✅ G6 ✅ G9 ✅ G10 ✅; G7 n.a.; G8 n.a. (roteiro de smoke em `docs/planos/bloqueios-e-disponibilidade/00-status.md`).
+- **Evidência:** `docs/planos/bloqueios-e-disponibilidade/06-gates-tarefa-1.md`, `06-gates-tarefa-7.md`, `07-revisao-tarefa-1.md`, `07-revisao-tarefa-7.md`.
+- **Pendências:** nenhuma que bloqueie. A chave ainda não tem efeito (a autorização dos bloqueios é a P2). Ao mudar o barbeiro de unidade (`PlaceStaffInUnit`), a chave não é copiada e volta a `false` (lado seguro).
+- **Próximo:** P2 (autorização dos bloqueios e isolamento).
