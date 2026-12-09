@@ -30,6 +30,9 @@ const LOAN = {
   from_unit_id: 3, from_unit_name: 'Rafael', to_unit_id: 4, to_unit_name: 'Rafael Centro',
 }
 
+const AUTO_RETURN =
+  'No dia seguinte ao último dia, ele volta sozinho para Rafael e a agenda dele lá já fica aberta para clientes a partir dessa data. Deixe uma folga na data de fim.'
+
 function signIn(role: 'owner' | 'barber'): void {
   useAuthStore().startSession({
     accessToken: 'a',
@@ -94,7 +97,7 @@ describe('move a barber to another unit', () => {
     // Act
     await walkToSummary({ loanUntil: '2026-10-23', reset: true })
     expect(screen.getByText('João atende em Rafael Centro até 23 de out e depois volta.')).toBeTruthy()
-    expect(screen.getByText(/No dia seguinte ao último dia, ele volta sozinho para Rafael com a agenda que tinha lá/)).toBeTruthy()
+    expect(screen.getByText(AUTO_RETURN)).toBeTruthy()
     await userEvent.click(screen.getByRole('button', { name: 'Confirmar' }))
 
     // Assert
@@ -161,16 +164,76 @@ describe('move a barber to another unit', () => {
     expect(screen.queryByRole('button', { name: 'Encerrar agora' })).toBeNull()
   })
 
-  it('a loan in "Movimentos ativos" says it comes back by itself', async () => {
+  it('the loan step and the summary warn that the origin agenda reopens the day after the last day', async () => {
     // Arrange
-    installApi({ moves: [LOAN] })
+    installApi()
+    renderWithPlugins(TeamView, {}, () => signIn('owner'))
+    await openMoveFor('João')
+    expect(screen.queryByText(AUTO_RETURN)).toBeNull()
+
+    // Act
+    await userEvent.click(screen.getByRole('radio', { name: /Empréstimo/ }))
+
+    // Assert: step 1
+    expect(screen.getByText(AUTO_RETURN)).toBeTruthy()
+
+    // Act
+    await walkToSummary({ loanUntil: '2026-10-23' })
+
+    // Assert: summary
+    expect(screen.getByText(AUTO_RETURN)).toBeTruthy()
+  })
+
+  it('a loan in "Movimentos ativos" warns about the reopened agenda', async () => {
+    // Arrange
+    installApi({ moves: [LOAN, { ...LOAN, id: 51, kind: 'transfer', ends_on: null }] })
 
     // Act
     renderWithPlugins(TeamView, {}, () => signIn('owner'))
 
     // Assert
-    await screen.findByText(/volta sozinho para Rafael com a agenda que tinha lá, e você recebe um aviso por e-mail/)
-    expect(screen.queryByRole('button', { name: /Retornar para/ })).toBeNull()
+    await screen.findByText('João: transferido para Rafael Centro')
+    expect(screen.getAllByText(AUTO_RETURN)).toHaveLength(1)
+    expect(screen.getAllByRole('button', { name: /Retornar para/ })).toHaveLength(1)
+  })
+
+  it('extending or making permanent over origin bookings shows the refusal with the list', async () => {
+    // Arrange
+    const refusal = () =>
+      envelope('STAFF_HAS_UPCOMING_APPOINTMENTS', 409, { appointments: [{ id: 90, date: '2026-10-26', starts_at: '14:00', client_name: 'Ana Souza' }] })
+    const { calls } = installFakeApi({
+      'GET /team/staff': () => ({ status: 200, body: STAFF }),
+      'GET /organization': () => ({ status: 200, body: { id: 1, type: 'multi_unit', name: 'Rafael', slug: 'rafael', units: UNITS } }),
+      'GET /team/moves': () => ({ status: 200, body: [LOAN] }),
+      'PATCH /team/moves/:id/extend': refusal,
+      'POST /team/moves/:id/make-permanent': refusal,
+    })
+    const first = renderWithPlugins(TeamView, {}, () => signIn('owner'))
+    await screen.findByText('João: emprestado para Rafael Centro até 23 de out')
+    const movesLoads = () => calls.filter((call) => call.method === 'GET' && call.path === '/team/moves').length
+    const loadsBefore = movesLoads()
+
+    // Act: extend
+    await userEvent.click(screen.getByRole('button', { name: 'Estender' }))
+    await userEvent.clear(screen.getByLabelText('Nova data de fim'))
+    await userEvent.type(screen.getByLabelText('Nova data de fim'), '2026-10-30')
+    await userEvent.click(screen.getByRole('button', { name: 'Salvar data' }))
+
+    // Assert: extend
+    const alert = await screen.findByRole('alert')
+    expect(alert.textContent).toContain('ainda tem atendimentos marcados aqui')
+    expect(alert.textContent).toContain('26 de out 14:00')
+
+    // Act: make permanent (the extend form stays open after a refusal, so start from a fresh screen)
+    first.unmount()
+    renderWithPlugins(TeamView, {}, () => signIn('owner'))
+    await userEvent.click(await screen.findByRole('button', { name: 'Tornar definitivo' }))
+
+    // Assert: make permanent
+    await waitFor(() => expect(calls.some((call) => call.path === '/team/moves/50/make-permanent')).toBe(true))
+    expect((await screen.findByRole('alert')).textContent).toContain('26 de out 14:00')
+    expect(calls.filter((call) => call.method === 'GET' && call.path === '/team/moves').length).toBe(loadsBefore + 1)
+    expect(screen.getByText('João: emprestado para Rafael Centro até 23 de out')).toBeTruthy()
   })
 
   it('a barber of the team and a barber on their own see no move at all', async () => {

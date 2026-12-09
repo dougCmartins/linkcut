@@ -1017,7 +1017,7 @@ export default {
     retry: 'Tentar de novo',
     loading: 'Carregando a filial de destino',
     autoReturn:
-      'No dia seguinte ao último dia, ele volta sozinho para {unit} com a agenda que tinha lá, e você recebe um aviso por e-mail.',
+      'No dia seguinte ao último dia, ele volta sozinho para {unit} e a agenda dele lá já fica aberta para clientes a partir dessa data. Deixe uma folga na data de fim.',
     manualReturn: 'Sem data de volta: para trazê-lo de novo, use "Retornar" em Movimentos ativos.',
     moves: {
       title: 'Movimentos ativos',
