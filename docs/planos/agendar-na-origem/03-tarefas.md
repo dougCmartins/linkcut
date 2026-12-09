@@ -155,7 +155,7 @@ Comandos (Docker: prefixar com `docker compose exec backend`; sem Docker, dentro
 
 ---
 
-## T4 — Fechamento (P4) · P · 0,25 dia · por último
+## T4 — Fechamento (P4) · P · 0,25 dia · por último · ✅ (09/12, registros)
 **ACs literais que entrega**
 - AC1: Dado T1-T3 ✅ na `main`, quando as suítes completas rodam (`php artisan test` com `ArchitectureTest` e `QueryBudgetTest`, `vendor/bin/pint --test`, `npm run typecheck`, `npx vitest run`, `VITE_API_URL=/api npm run build`), então tudo verde, com as saídas anotadas.
 - AC2: Dado o roteiro de smoke G8 (abaixo), então está escrito no `00-status.md` para o dono (G8 = n.a. na nuvem: sem navegador/stack) e `09-relatorio.md` existe com o que foi feito, commits, gates e perguntas.

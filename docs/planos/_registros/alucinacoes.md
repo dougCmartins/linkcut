@@ -32,3 +32,6 @@ uma linha em "Lições" no SKILL.md do linkcut-orquestrador.
 - **Afirmou:** os warnings dos testes vêm do `file_get_contents` das chaves do Passport.
 - **Realidade:** o `linkcut-verificador` mostrou que a mensagem é `file_get_contents(backend/.env)`: é o dotenv sem `.env` na nuvem (já registrado nos relatórios de 08/12). Sem efeito no código; só a explicação estava errada.
 - **Lição:** causa de warning vem da mensagem literal da saída, não de suposição.
+
+### 2026-12-09 (rotina 13:45) — 0009 T4
+- Nenhuma alucinação nova (verificador e revisor com evidência conferida).
