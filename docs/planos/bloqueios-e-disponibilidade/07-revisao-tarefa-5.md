@@ -34,3 +34,20 @@ Contagem: 10 ✅ / 1 ❌. Nomes dos testes exigidos: todos presentes.
 - Clone: `CloneUnitSettings.php:104`. `PublicServiceData` não tem `cost_in_cents`.
 - Invalidação: `UpdateScheduleSettings.php:67` chama `cache->forget()`.
 - Não verificado: mutação real do código, para não alterar o repo.
+
+## Ciclo 1
+
+Veredito: **APROVADA** (0 CRITICAL, 0 IMPORTANTE, 0 MENOR). G5 ✅ · G6 ✅ · G10 ✅.
+
+Testes: `ServiceAvailabilityWeekdaysTest`, `ServiceWeekdaysTest`, `CloneUnitSettingsTest` = OK (16 testes, 55 asserts). Com `ArchitectureTest` e `QueryBudgetTest`: OK (19 testes, 75 asserts). A contagem de ACs sobe para 11 ✅ / 0 ❌.
+
+| Achado anterior | Estado | Prova |
+|---|---|---|
+| 1 MAIOR, AC29 | Resolvido | `ServiceAvailabilityWeekdaysTest.php:133-159` aquece o cache de A (linha 138), lê A e B depois da restrição e afirma A vazio e B intacto. Mutação 1: chave de cache sem tenant em `PublicSettingsCache.php:52`, e o teste falha com `ErrorException: Undefined array key "2026-10-19"`. Mutação 2: `static::addGlobalScope(...)` removido de `BelongsToTenant.php:22`, e o teste falha em `ServiceAvailabilityWeekdaysTest.php:147` (`assertNotEmpty`). |
+| 2 MENOR, `allowsWeekday` no laço | Resolvido | `ShowAvailability.php:62-67` agora fica antes do `foreach` e devolve `times: []`. O comportamento é o mesmo e os testes de AC25 e AC26 continuam verdes. |
+| 3 MENOR, fuso | Resolvido | `test_weekday_uses_the_barbershop_timezone` (Auckland, 20:00 UTC = terça 09:00 local). Mutação 3: `$now = CarbonImmutable::now("UTC")` em `ShowAvailability.php:~48`, e o teste falha em `assertSame('2026-10-20', array_key_first(...))`. |
+| 4 MENOR, docblock | Resolvido | `AvailableTimes.php:69` descreve `allowsWeekday`. O texto de interseção foi para `commonWeekdays`. |
+
+Todas as mutações foram feitas no lugar, com backup no scratchpad, e desfeitas. `git status --short backend` saiu vazio depois. Também rodei um `git checkout -q --` sem caminho por engano. É um no-op e não mudou nada.
+
+Achados restantes: nenhum. Não achei regressão nova no diff da correção (`bdbf824..43a805a`).
