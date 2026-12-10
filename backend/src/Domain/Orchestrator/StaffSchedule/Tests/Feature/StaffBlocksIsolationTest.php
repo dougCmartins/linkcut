@@ -54,9 +54,10 @@ final class StaffBlocksIsolationTest extends TestCase
 
         // Assert
         foreach ($responses as $response) {
-            $response->assertNotFound();
+            $response->assertNotFound()->assertJsonPath('code', 'STAFF_NOT_FOUND');
         }
-        $this->assertSame(1, $this->blockCount($otherOwner));
+        $this->assertSame([$block->id], $this->blockIds($otherOwner));
+        $this->assertSame([], $this->blockIds($owner));
     }
 
     public function test_user_with_staff_in_two_units_uses_current_tenant(): void
@@ -66,8 +67,9 @@ final class StaffBlocksIsolationTest extends TestCase
         [$barber, $staffIdA] = $this->barberStaff($owner);
         $this->grantOwnBlocks($owner, $staffIdA);
         $otherOwner = $this->otherUnit($owner);
+        // Unit B row: inactive and without permission. A global search (active desc, id desc) would pick unit A's row.
         $staffIdB = app(CurrentTenant::class)->run($otherOwner->tenant_id, function () use ($barber): int {
-            $staff = Staff::query()->create(['user_id' => $barber->id, 'name' => $barber->name, 'active' => true]);
+            $staff = Staff::query()->create(['user_id' => $barber->id, 'name' => $barber->name, 'active' => false]);
             StaffPermission::query()->create(['staff_id' => $staff->id, 'see_prices' => false, 'see_own_commission' => false, 'see_unit_agenda' => false]);
 
             return (int) $staff->id;
@@ -82,8 +84,8 @@ final class StaffBlocksIsolationTest extends TestCase
         // Assert
         $own->assertForbidden()->assertJsonPath('code', 'OWNER_REQUIRED');
         $unitA->assertForbidden()->assertJsonPath('code', 'OWNER_REQUIRED');
-        $this->assertSame(0, $this->blockCount($owner));
-        $this->assertSame(0, $this->blockCount($otherOwner));
+        $this->assertSame([], $this->blockIds($owner));
+        $this->assertSame([], $this->blockIds($otherOwner));
     }
 
     public function test_owner_cannot_reach_other_unit_staff(): void
@@ -104,8 +106,9 @@ final class StaffBlocksIsolationTest extends TestCase
 
         // Assert
         foreach ($responses as $response) {
-            $response->assertNotFound();
+            $response->assertNotFound()->assertJsonPath('code', 'STAFF_NOT_FOUND');
         }
-        $this->assertSame(1, $this->blockCount($otherOwner));
+        $this->assertSame([$block->id], $this->blockIds($otherOwner));
+        $this->assertSame([], $this->blockIds($owner));
     }
 }

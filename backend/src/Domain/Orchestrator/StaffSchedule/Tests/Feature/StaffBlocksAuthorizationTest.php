@@ -8,6 +8,7 @@ use Domain\Orchestrator\StaffSchedule\Tests\Concerns\StaffBlocksFixtures;
 use Domain\Team\Models\StaffTimeBlock;
 use Domain\Tenant\Context\CurrentTenant;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use PHPUnit\Framework\Attributes\DataProvider;
 use Tests\TestCase;
 
 final class StaffBlocksAuthorizationTest extends TestCase
@@ -15,26 +16,32 @@ final class StaffBlocksAuthorizationTest extends TestCase
     use RefreshDatabase;
     use StaffBlocksFixtures;
 
-    public function test_barber_without_permission_is_rejected(): void
+    /** @return array<string, array{string, string}> One row per route; T4 adds the batch route here. */
+    public static function blockRoutes(): array
+    {
+        return [
+            'list' => ['GET', ''],
+            'create' => ['POST', ''],
+            'delete' => ['DELETE', '/{block}'],
+        ];
+    }
+
+    #[DataProvider('blockRoutes')]
+    public function test_barber_without_permission_is_rejected(string $method, string $suffix): void
     {
         // Arrange
         $owner = $this->barbershop();
         [$barber, $staffId] = $this->barberStaff($owner);
         $block = $this->blockFor($owner, $staffId);
         $this->actingAsOwner($barber);
+        $url = "/api/team/staff/{$staffId}/blocks".str_replace('{block}', (string) $block->id, $suffix);
 
         // Act
-        $responses = [
-            $this->getJson("/api/team/staff/{$staffId}/blocks"),
-            $this->postJson("/api/team/staff/{$staffId}/blocks", $this->payload()),
-            $this->deleteJson("/api/team/staff/{$staffId}/blocks/{$block->id}"),
-        ];
+        $response = $this->json($method, $url, $method === 'POST' ? $this->payload() : []);
 
         // Assert
-        foreach ($responses as $response) {
-            $response->assertForbidden()->assertJsonPath('code', 'OWNER_REQUIRED');
-        }
-        $this->assertSame(1, $this->blockCount($owner));
+        $response->assertForbidden()->assertJsonPath('code', 'OWNER_REQUIRED');
+        $this->assertSame([$block->id], $this->blockIds($owner));
     }
 
     public function test_barber_with_permission_creates_own_block(): void
@@ -63,7 +70,7 @@ final class StaffBlocksAuthorizationTest extends TestCase
         [, $colleagueId] = $this->barberStaff($owner);
         $this->grantOwnBlocks($owner, $staffId);
         $own = $this->blockFor($owner, $staffId);
-        $this->blockFor($owner, $colleagueId);
+        $colleagueBlock = $this->blockFor($owner, $colleagueId);
         $this->actingAsOwner($barber);
 
         // Act
@@ -73,7 +80,7 @@ final class StaffBlocksAuthorizationTest extends TestCase
         // Assert
         $list->assertOk()->assertJsonCount(1)->assertJsonPath('0.id', $own->id);
         $delete->assertNoContent();
-        $this->assertSame(1, $this->blockCount($owner));
+        $this->assertSame([$colleagueBlock->id], $this->blockIds($owner));
     }
 
     public function test_barber_cannot_touch_another_staff(): void
@@ -97,7 +104,7 @@ final class StaffBlocksAuthorizationTest extends TestCase
         foreach ($responses as $response) {
             $response->assertForbidden()->assertJsonPath('code', 'STAFF_FORBIDDEN');
         }
-        $this->assertSame(1, $this->blockCount($owner));
+        $this->assertSame([$block->id], $this->blockIds($owner));
     }
 
     public function test_owner_keeps_full_access(): void
@@ -133,7 +140,7 @@ final class StaffBlocksAuthorizationTest extends TestCase
 
         // Assert
         $response->assertNotFound();
-        $this->assertSame(1, $this->blockCount($owner));
+        $this->assertSame([$block->id], $this->blockIds($owner));
     }
 
     public function test_barber_keeps_no_access_to_hours_and_services(): void
@@ -142,6 +149,7 @@ final class StaffBlocksAuthorizationTest extends TestCase
         $owner = $this->barbershop();
         [$barber, $staffId] = $this->barberStaff($owner);
         $this->grantOwnBlocks($owner, $staffId);
+        $before = $this->staffSnapshot($owner, $staffId);
         $this->actingAsOwner($barber);
 
         // Act
@@ -156,5 +164,6 @@ final class StaffBlocksAuthorizationTest extends TestCase
         foreach ($responses as $response) {
             $response->assertForbidden()->assertJsonPath('code', 'OWNER_REQUIRED');
         }
+        $this->assertSame($before, $this->staffSnapshot($owner, $staffId));
     }
 }
