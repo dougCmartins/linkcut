@@ -161,6 +161,9 @@ final class RequestBooking
         if (! $day || $day < $today || $day > $today->addDays($options->booking_window_days - 1)) {
             return null;
         }
+        if (! AvailableTimes::allowsWeekday($service, $day->dayOfWeek)) {
+            return null;
+        }
 
         $hoursCollection = $this->listHours->handle(new StaffIdData(id: $staffId));
         /** @var StaffBusinessHourData|null $match */

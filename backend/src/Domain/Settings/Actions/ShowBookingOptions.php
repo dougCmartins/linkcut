@@ -35,6 +35,7 @@ final class ShowBookingOptions
             name: $service->name,
             duration_minutes: $service->duration_minutes,
             price_in_cents: $service->price_in_cents,
+            available_weekdays: $service->available_weekdays,
         ), $schedule->services->all());
 
         return new BookingOptionsData(

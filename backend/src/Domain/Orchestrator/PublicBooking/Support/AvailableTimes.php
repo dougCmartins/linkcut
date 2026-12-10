@@ -62,7 +62,30 @@ final class AvailableTimes
             name: $chosen->pluck('name')->implode(' + '),
             duration_minutes: (int) $chosen->sum('duration_minutes'),
             price_in_cents: (int) $chosen->sum('price_in_cents'),
+            available_weekdays: self::commonWeekdays($chosen->all()),
         );
+    }
+
+    /** Weekdays every chosen service is offered on (intersection); null when none is restricted. */
+    public static function allowsWeekday(PublicServiceData $service, int $weekday): bool
+    {
+        return $service->available_weekdays === null || in_array($weekday, $service->available_weekdays, true);
+    }
+
+    /**
+     * @param  list<PublicServiceData>  $services
+     * @return list<int>|null
+     */
+    private static function commonWeekdays(array $services): ?array
+    {
+        $common = null;
+        foreach ($services as $service) {
+            if ($service->available_weekdays !== null) {
+                $common = $common === null ? $service->available_weekdays : array_intersect($common, $service->available_weekdays);
+            }
+        }
+
+        return $common === null ? null : array_values($common);
     }
 
     /**

@@ -83,6 +83,7 @@ final class UpdateScheduleSettings
                 'duration_minutes' => $input->duration_minutes,
                 'price_in_cents' => $input->price_in_cents,
                 'cost_in_cents' => $input->cost_in_cents,
+                'available_weekdays' => $input->available_weekdays === null ? null : array_values($input->available_weekdays),
                 'position' => $position,
             ];
             $service = $input->id ? $existing->get($input->id) : null;

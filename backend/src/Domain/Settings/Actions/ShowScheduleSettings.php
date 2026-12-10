@@ -26,6 +26,7 @@ final class ShowScheduleSettings
                 duration_minutes: $service->duration_minutes,
                 price_in_cents: $service->price_in_cents,
                 cost_in_cents: $service->cost_in_cents,
+                available_weekdays: $service->available_weekdays,
             ))
             ->all();
         $hours = BusinessHour::query()->orderBy('weekday')->get()

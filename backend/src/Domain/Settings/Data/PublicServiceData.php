@@ -14,5 +14,7 @@ final class PublicServiceData extends Data
         public readonly string $name,
         public readonly int $duration_minutes,
         public readonly int $price_in_cents,
+        /** @var list<int>|null weekdays 0 (Sunday) to 6 the service is offered; null = every day */
+        public readonly ?array $available_weekdays = null,
     ) {}
 }
