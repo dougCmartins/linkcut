@@ -1,22 +1,25 @@
 <script setup lang="ts">
-import { computed, onMounted, ref } from 'vue'
+import { computed, onMounted, reactive, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { RouterLink } from 'vue-router'
 import BaseButton from '@/components/ui/BaseButton.vue'
+import ImageUploader from '@/components/ui/ImageUploader.vue'
 import SelectField from '@/components/ui/SelectField.vue'
 import TextField from '@/components/ui/TextField.vue'
 import ToggleSwitch from '@/components/ui/ToggleSwitch.vue'
 import { useApiErrors } from '@/composables/useApiErrors'
 import { useAuthStore } from '@/Domain/Identity/auth.store'
+import { uploadImage } from '@/Domain/Settings/settings.api'
 import { useQueryOverlay } from '@/composables/useQueryOverlay'
 import { useOrganizationStore } from '@/Domain/Tenant/organization.store'
+import { ApiErrorCode } from '@/types/apiErrorCode'
 import BrandMovesCard from './BrandMovesCard.vue'
 import MoveStaffSheet from './MoveStaffSheet.vue'
 import { useTeamStore } from './team.store'
 import type { CommissionView, StaffMember, StaffPermissions } from './team.model'
 
 const { t } = useI18n()
-const { messageKey } = useApiErrors()
+const { messageKey, hasErrorCode } = useApiErrors()
 const auth = useAuthStore()
 const team = useTeamStore()
 
@@ -52,6 +55,18 @@ const inviting = ref(false)
 const inviteName = ref('')
 const inviteEmail = ref('')
 const showInviteForm = ref(false)
+const photoBusyIds = reactive(new Set<number>())
+const photoErrors = reactive<Record<number, string>>({})
+
+const initial = (name: string) => name.trim().charAt(0).toUpperCase()
+
+function photoErrorMessage(caught: unknown): string {
+  if (hasErrorCode(caught, ApiErrorCode.ValidationFailed) || hasErrorCode(caught, ApiErrorCode.InvalidImage)) {
+    return t('settings.image.refused')
+  }
+  const key = messageKey(caught)
+  return key === 'unexpected' ? t('settings.image.uploadFailed') : t(`errors.api.${key}`)
+}
 
 onMounted(() => {
   void organization.ensureLoaded()
@@ -97,6 +112,31 @@ async function togglePermission<K extends keyof StaffPermissions>(member: StaffM
     error.value = t(`errors.api.${messageKey(caught)}`)
   }
 }
+
+async function onPhotoSelect(member: StaffMember, file: File): Promise<void> {
+  photoBusyIds.add(member.id)
+  delete photoErrors[member.id]
+  try {
+    const image = await uploadImage(file)
+    await team.setPhoto(member.id, image.id)
+  } catch (caught) {
+    photoErrors[member.id] = photoErrorMessage(caught)
+  } finally {
+    photoBusyIds.delete(member.id)
+  }
+}
+
+async function onPhotoRemove(member: StaffMember): Promise<void> {
+  photoBusyIds.add(member.id)
+  delete photoErrors[member.id]
+  try {
+    await team.setPhoto(member.id, null)
+  } catch (caught) {
+    photoErrors[member.id] = photoErrorMessage(caught)
+  } finally {
+    photoBusyIds.delete(member.id)
+  }
+}
 </script>
 
 <template>
@@ -138,17 +178,41 @@ async function togglePermission<K extends keyof StaffPermissions>(member: StaffM
         class="rounded-card bg-surface p-4 ring-1 ring-line"
       >
         <div class="flex items-center justify-between gap-3">
-          <div class="min-w-0">
-            <p class="font-semibold truncate">{{ member.name }}</p>
-            <p class="text-xs text-muted">
-              {{ member.pendingInvite ? t('team.pendingInvite') : member.active ? t('team.active') : t('team.inactive') }}
-            </p>
+          <div class="flex min-w-0 items-center gap-3">
+            <img
+              v-if="member.avatar"
+              :src="member.avatar"
+              alt=""
+              class="size-12 shrink-0 rounded-full object-cover ring-1 ring-line"
+            />
+            <span
+              v-else
+              class="flex size-12 shrink-0 items-center justify-center rounded-full bg-raised text-base font-bold text-ink ring-1 ring-line"
+              aria-hidden="true"
+            >{{ initial(member.name) }}</span>
+            <div class="min-w-0">
+              <p class="font-semibold truncate">{{ member.name }}</p>
+              <p class="text-xs text-muted">
+                {{ member.pendingInvite ? t('team.pendingInvite') : member.active ? t('team.active') : t('team.inactive') }}
+              </p>
+            </div>
           </div>
           <ToggleSwitch
             v-if="isOwner && !member.pendingInvite"
             :model-value="member.active"
             :label="t('team.toggleActive', { name: member.name })"
             @update:model-value="toggleActive(member, $event)"
+          />
+        </div>
+        <div v-if="isOwner" class="mt-4">
+          <ImageUploader
+            :label="t('team.photo', { name: member.name })"
+            shape="circle"
+            :src="member.avatar ?? ''"
+            :is-busy="photoBusyIds.has(member.id)"
+            :error="photoErrors[member.id]"
+            @select="onPhotoSelect(member, $event)"
+            @remove="onPhotoRemove(member)"
           />
         </div>
         <RouterLink

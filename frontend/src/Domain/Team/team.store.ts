@@ -46,5 +46,10 @@ export const useTeamStore = defineStore('team', () => {
     members.value = members.value.map((m) => (m.id === id ? updated : m))
   }
 
-  return { members, loading, loaded, count, showTeamNav, ensureLoaded, clear, invite, setActive, setPermissions }
+  async function setPhoto(id: number, imageId: number | null): Promise<void> {
+    const updated = await teamApi.setStaffPhoto(id, imageId)
+    members.value = members.value.map((m) => (m.id === id ? updated : m))
+  }
+
+  return { members, loading, loaded, count, showTeamNav, ensureLoaded, clear, invite, setActive, setPermissions, setPhoto }
 })
