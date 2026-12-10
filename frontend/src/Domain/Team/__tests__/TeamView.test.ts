@@ -1,18 +1,29 @@
 import { describe, expect, it } from 'vitest'
-import { screen, waitFor } from '@testing-library/vue'
+import { fireEvent, screen, waitFor } from '@testing-library/vue'
 import userEvent from '@testing-library/user-event'
 import { renderWithPlugins } from '@/utils/testRender'
-import { installFakeApi } from '@/utils/testFetch'
+import { envelope, installFakeApi, type FakeHandler } from '@/utils/testFetch'
 import { useAuthStore } from '@/Domain/Identity/auth.store'
 import TeamView from '../TeamView.vue'
 
-function installTeamApi(count: number) {
-  const members = Array.from({ length: count }, (_, i) => ({
+type StaffBody = {
+  id: number
+  tenant_id: number
+  user_id: number | null
+  name: string
+  avatar: string | null
+  active: boolean
+  pending_invite: boolean
+  permissions: Record<string, boolean>
+}
+
+function installTeamApi(count: number, extra: Record<string, FakeHandler> = {}, avatars: Array<string | null> = []) {
+  const members: StaffBody[] = Array.from({ length: count }, (_, i) => ({
     id: i + 1,
     tenant_id: 3,
     user_id: i === 0 ? 7 : null,
     name: i === 0 ? 'Owner' : `Barber ${i}`,
-    avatar: null,
+    avatar: avatars[i] ?? null,
     active: true,
     pending_invite: i > 0,
     permissions: { see_prices: false, see_own_commission: false, see_unit_agenda: false, manage_own_blocks: false },
@@ -36,7 +47,37 @@ function installTeamApi(count: number) {
         permissions: { see_prices: false, see_own_commission: false, see_unit_agenda: false, manage_own_blocks: false },
       },
     }),
+    'PUT /team/staff/:id/photo': ({ params, body }) => {
+      const member = members.find((item) => String(item.id) === params.id)
+      if (!member) return envelope('NOT_FOUND', 404)
+      member.avatar = (body as { image_id: number | null }).image_id === null ? null : `https://cdn.test/images/${(body as { image_id: number }).image_id}.webp`
+      return { status: 200, body: { ...member } }
+    },
+    ...extra,
   })
+}
+
+function ownerSession() {
+  return {
+    accessToken: 'a',
+    refreshToken: 'r',
+    accessExpiresAt: Date.now() + 60_000,
+    refreshExpiresAt: Date.now() + 120_000,
+    user: {
+      id: 7,
+      tenantId: 3,
+      name: 'Owner',
+      email: 'owner@example.com',
+      phoneMasked: null,
+      role: 'owner' as const,
+      twoFactorChannel: null,
+      availableChannels: [],
+    },
+  }
+}
+
+function pngFile(): File {
+  return new File([new Uint8Array([137, 80, 78, 71])], 'foto.png', { type: 'image/png' })
 }
 
 describe('TeamView', () => {
@@ -149,5 +190,63 @@ describe('TeamView', () => {
     await waitFor(() => expect(calls.some((call) => call.method === 'PATCH')).toBe(true))
     expect(calls.find((call) => call.method === 'PATCH')?.body).toMatchObject({ manage_own_blocks: true })
     await waitFor(() => expect(toggle.getAttribute('aria-checked')).toBe('true'))
+  })
+
+  it('shows each barber photo or initial', async () => {
+    // Arrange
+    const photoUrl = 'https://cdn.test/images/11.webp'
+    installTeamApi(2, {}, [photoUrl, null])
+    renderWithPlugins(TeamView, {}, () => useAuthStore().startSession(ownerSession()))
+
+    // Act
+    await waitFor(() => expect(screen.getByText('Owner')).toBeTruthy())
+
+    // Assert
+    const images = [...document.querySelectorAll('img')].map((image) => image.getAttribute('src'))
+    expect(images).toContain(photoUrl)
+    expect(screen.getByText('B')).toBeTruthy()
+  })
+
+  it('only the owner sees the change photo control', async () => {
+    // Arrange
+    installTeamApi(1)
+    const session = (role: 'owner' | 'barber') => ({
+      accessToken: 'a',
+      refreshToken: 'r',
+      accessExpiresAt: Date.now() + 60_000,
+      refreshExpiresAt: Date.now() + 120_000,
+      user: { id: 7, tenantId: 3, name: role, email: `${role}@example.com`, phoneMasked: null, role, twoFactorChannel: null },
+    })
+
+    // Act
+    const owner = renderWithPlugins(TeamView, {}, () => useAuthStore().startSession(session('owner')))
+    await screen.findByRole('button', { name: /Enviar imagem/i })
+    const ownerControls = screen.getAllByRole('button', { name: /Enviar imagem/i }).length
+    owner.unmount()
+    renderWithPlugins(TeamView, {}, () => useAuthStore().startSession(session('barber')))
+    await waitFor(() => expect(screen.getByText('Owner')).toBeTruthy())
+
+    // Assert
+    expect(ownerControls).toBe(1)
+    expect(screen.queryByRole('button', { name: /Enviar imagem/i })).toBeNull()
+  })
+
+  it('keeps the previous photo when the upload fails', async () => {
+    // Arrange
+    const previousUrl = 'https://cdn.test/images/11.webp'
+    installTeamApi(1, { 'POST /settings/images': () => envelope('VALIDATION_FAILED', 422) }, [previousUrl])
+    renderWithPlugins(TeamView, {}, () => useAuthStore().startSession(ownerSession()))
+    await waitFor(() => expect(screen.getByText('Owner')).toBeTruthy())
+    const before = [...document.querySelectorAll('img')].map((image) => image.getAttribute('src'))
+    expect(before).toContain(previousUrl)
+
+    // Act
+    const input = document.querySelector<HTMLInputElement>('input[type="file"]')!
+    await fireEvent.change(input, { target: { files: [pngFile()] } })
+
+    // Assert
+    expect(await screen.findByText('Imagem recusada. Use um arquivo JPG, PNG ou WebP de até 5 MB.')).toBeTruthy()
+    const after = [...document.querySelectorAll('img')].map((image) => image.getAttribute('src'))
+    expect(after).toContain(previousUrl)
   })
 })

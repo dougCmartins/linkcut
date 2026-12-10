@@ -1046,6 +1046,7 @@ export default {
     active: 'Ativo',
     inactive: 'Inativo',
     toggleActive: 'Ativar ou desativar {name}',
+    photo: 'Foto de {name}',
     permissions: 'O que este barbeiro vê',
     perm: {
       seePrices: 'Ver preços e valores',

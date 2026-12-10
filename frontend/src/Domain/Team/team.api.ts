@@ -88,6 +88,15 @@ export async function updateStaffPermissions(id: number, permissions: StaffPermi
   return toStaff(data)
 }
 
+/** Sets or clears the barber photo (image id from POST /settings/images, or null to remove). */
+export async function setStaffPhoto(id: number, imageId: number | null): Promise<StaffMember> {
+  const { data } = await http<StaffBody>(`/team/staff/${id}/photo`, {
+    method: 'PUT',
+    body: { image_id: imageId },
+  })
+  return toStaff(data)
+}
+
 export async function fetchStaffInvite(token: string): Promise<StaffInvitePreview> {
   const { data } = await http<InvitePreviewBody>(`/public/staff-invites/${token}`, { auth: false })
   return {
