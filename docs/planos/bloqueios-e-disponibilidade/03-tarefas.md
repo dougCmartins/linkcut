@@ -7,9 +7,9 @@ Comandos de pronto (backend, em `/home/douglas/Documentos/Projeto/linkcut/backen
 | Tarefa | Esforço | Depende de | Status |
 |---|---|---|---|
 | T1 Base: migrações, models, Data, permissão | 0,5 d | nenhuma | ✅ 2538547 |
-| T2 Autorização dos bloqueios e isolamento | 1 d | T1 | ⏳ |
-| T3 Aviso de conflito ao criar bloqueio | 0,5 d | T2 | ⏳ |
-| T4 Desbloqueio em lote | 1 d | T2 | ⏳ |
+| T2 Autorização dos bloqueios e isolamento | 1 d | T1 | ✅ e9e6285 |
+| T3 Aviso de conflito ao criar bloqueio | 0,5 d | T2 | ✅ 8a6543a |
+| T4 Desbloqueio em lote | 1 d | T2 | ✅ e27e006 |
 | T5 Serviço por dia da semana (backend) | 1 d | T1 | ⏳ |
 | T6 Componente `WeekdayChips` e dias no serviço (front) | 1 d | T5 | ⏳ |
 | T7 Toggle da permissão na equipe (front) | 0,5 d | T1 | ✅ 45fb37c |
@@ -45,7 +45,7 @@ Não tocar: rotas (nenhuma nova nesta tarefa); `CreateStaffTimeBlock`/`DeleteSta
 Testes exigidos (AAA): `StaffBlocksAuthorizationTest` (`test_barber_without_permission_is_rejected` com provider, `test_barber_with_permission_creates_own_block`, `test_barber_with_permission_lists_and_deletes_own_block`, `test_barber_cannot_touch_another_staff`, `test_owner_keeps_full_access`, `test_delete_with_wrong_staff_keeps_block`, `test_barber_keeps_no_access_to_hours_and_services`); `StaffBlocksIsolationTest` (`test_barber_cannot_reach_other_unit_staff`, `test_user_with_staff_in_two_units_uses_current_tenant`, `test_owner_cannot_reach_other_unit_staff`). Cada teste de negação verifica no banco que nada mudou.
 Gates: G1, G2 (inclui `ArchitectureTest`), G5, G6 (central: isolamento), G7 (endpoint de lista tocado: `QueryBudgetTest` ou justificativa), G9, G10.
 
-## T3 — Aviso de conflito ao criar bloqueio
+## T3 — Aviso de conflito ao criar bloqueio · ✅ (10/12, 8a6543a)
 Esforço: 0,5 d. Depende: T2.
 ACs literais:
 - AC11: Dado um agendamento bloqueante do profissional dentro do período, quando um bloqueio pontual é criado sobre ele, então o bloqueio é criado e a resposta traz `conflicting_bookings = n` com n igual ao número de agendamentos sobrepostos.
@@ -56,7 +56,7 @@ Não tocar: a listagem (`StaffTimeBlockData` continua igual); `Schedule` (só le
 Testes exigidos (AAA): `CreateBlockConflictTest::test_counts_overlapping_bookings`, `::test_ignores_other_staff_and_non_overlapping`, `::test_weekly_block_has_null_conflicts`; mais um teste de que a resposta não traz dados de cliente.
 Gates: G1, G2, G5, G6 (agendamento de outra unidade não conta), G7 (uma consulta de agendamentos, sem N+1), G9, G10.
 
-## T4 — Desbloqueio em lote
+## T4 — Desbloqueio em lote · ✅ (10/12, e27e006)
 Esforço: 1 d. Depende: T2.
 ACs literais:
 - AC14: Dado bloqueios pontuais de um profissional, quando a dona (ou o barbeiro autorizado) chama o desbloqueio de `starts_at` a `ends_at`, então só os bloqueios inteiramente dentro do período são removidos e a resposta traz `removed`.

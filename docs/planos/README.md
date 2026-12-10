@@ -11,7 +11,7 @@ Planos, tarefas e registros do projeto, versionados para a rotina diária execut
   relatórios por módulo no Drive do dono); aqui estão o catálogo (`concorrencia/00-catalogo.md`, F01-F232), as lacunas
   (`concorrencia/01-lacunas.md`) e o agrupamento em módulos e ondas (`concorrencia/02-modulos.md`).
 
-Atualizado: 2026-12-10 (rotina 08:45) · **Sem data-alvo** (decisão do dono de 07/12): a rotina roda **3 vezes por dia** (08:45, 13:45, 18:45)
+Atualizado: 2026-12-10 (rotina 13:45) · **Sem data-alvo** (decisão do dono de 07/12): a rotina roda **3 vezes por dia** (08:45, 13:45, 18:45)
 e o painel mostra a previsão pelo ritmo real, com **margem de 30%**.
 Backlog do foco: **~150 dias de tarefa** em 3 ondas (onda 1 ~71 · onda 2 ~41 · onda 3 ~38 + estudo de pagamento); as specs de 07/12 subiram os módulos 5 (2→9) e 6 (5→13).
 Previsão inicial: com ~2 tarefas fechadas por dia útil, ~75 dias úteis + 30% ≈ **98 dias úteis (fim de abr/2027)**.
@@ -22,14 +22,15 @@ Gargalo real: specs e decisões do dono, que precisam ficar ao menos 2 módulos 
 
 ## Em andamento
 - **0009 aplicada** (09/12, 13:45): T1-T4 ✅ na `main` (`1507c08`, `6c69d60`, `0c3165e`; relatório `agendar-na-origem/09-relatorio.md`). Só o smoke no navegador fica com o dono (roteiro em `agendar-na-origem/00-status.md`).
-- **0005 em execução** (10/12, 08:45): T1 (`2538547`), T2 (`e9e6285`) e T7 (`45fb37c`) ✅ na `main`; smoke do toggle com o dono (roteiro em `bloqueios-e-disponibilidade/00-status.md`).
-- **Próximo da rotina:** 0005 T3 (aviso de conflito ao criar bloqueio).
+- **0005 em execução** (10/12, 13:45): T1 (`2538547`), T2 (`e9e6285`), T3 (`8a6543a`), T4 (`e27e006`) e T7 (`45fb37c`) ✅ na `main`; smoke do toggle com o dono (roteiro em `bloqueios-e-disponibilidade/00-status.md`).
+- **Próximo da rotina:** 0005 T5 (serviço por dia da semana, backend).
 - **0008 aplicada** (08/12, 13:45): T1-T4 ✅ na `main`. Só o smoke no navegador fica com o dono (roteiro em `telas-da-dona/00-status.md`).
 - **0004 aplicada** (07/12): só o smoke no navegador fica com o dono.
 - **Fila da rotina:** 0005 → 0010 → 0006 → 0011 → 0007 → 0012 (a T1 da 0010, segurança, pode furar a fila). Quadro de tarefas: [`quadro.md`](quadro.md).
-- Ritmo real: 15 tarefas em 9 disparos com execução (07/12 a 10/12, ~3,3 dias úteis, ~9 dias de tarefa ≈ 2,7 dias de tarefa por dia útil). Restam **~53 dias de tarefa** no foco já decidido (0005 4,5 · 0006 3,5 · 0007 9 · 0010 11 · 0011 13 · 0012 12,5, pela tabela abaixo; o "~19" de 08:45 estava subestimado). ~20 dias úteis + 30% ≈ **26 dias úteis (meados de jan/2027)**. Specs à frente: 6 módulos decididos (0005-0007, 0010-0012).
+- Ritmo real: 17 tarefas em 10 disparos com execução (07/12 a 10/12, ~3,5 dias úteis, ~10,5 dias de tarefa ≈ 3 dias de tarefa por dia útil). Restam **~51,5 dias de tarefa** no foco já decidido (0005 3 · 0006 3,5 · 0007 9 · 0010 11 · 0011 13 · 0012 12,5, pela tabela abaixo; o "~19" de 08:45 estava subestimado). ~17 dias úteis + 30% ≈ **22 dias úteis (meados de jan/2027)**. Specs à frente: 6 módulos decididos (0005-0007, 0010-0012).
 
 ## Perguntas para o dono
+- **0005 I3 (lote, baixa):** no desbloqueio em lote, `recurring_untouched` conta só os bloqueios semanais cuja linha (data âncora) cai inteira dentro do período, leitura literal do AC18. Um semanal criado antes do período (ex.: almoço toda terça) conta 0, embora continue bloqueando dias do período. Contar também esses? Nenhum semanal é apagado em nenhum caso; é só o número que a tela vai mostrar (T8). Detalhe em `bloqueios-e-disponibilidade/06-gates-tarefa-4.md`.
 - **0005 (spec, baixa):** a revisão da T2 apontou que `bloqueios-e-disponibilidade/02-spec.md:104` manda achar o staff (404) antes de conferir a permissão; o código confere a permissão do barbeiro antes (exigido pelo AC7b e mais seguro). Posso corrigir o texto da spec para a ordem implementada? Não bloqueia.
 - **0009 Q2 (agenda pública, segurança leve):** depois de **tornar definitivo** um empréstimo, a ficha antiga do barbeiro na origem (desligada) ainda aceita pedido público se o `staff_id` dela for enviado (o seletor não a mostra; só um link ou chamada direta chega nela). Já era assim antes da 0009, confirmado por teste e revisão (`agendar-na-origem/07-revisao-tarefa-1.md`). Recusar **toda** ficha desligada por `staff_id` (recomendo: 1 tarefa pequena)? A rotina não muda sem o seu ok.
 - **0009 Q1:** o barbeiro que volta do empréstimo deve aparecer no seletor de barbeiros da página da origem (hoje só entra pelo "Qualquer um")? Q3 (texto do 409) em `agendar-na-origem/00-status.md`; não bloqueia. Q4 aplicada no padrão do plano: data inválida (422) antes do 409, com teste. Na T3 o aviso deixou de mencionar o e-mail de retorno (o plano permitia reduzir); se quiser a frase de volta, é 1 linha em `pt-BR.ts:1019-1020`.
@@ -44,7 +45,7 @@ Gargalo real: specs e decisões do dono, que precisam ficar ao menos 2 módulos 
 |---|---|---|---|---|---|---|---|
 | 0 | Privacidade da agenda do barbeiro | P2 | crítico: privacidade (LGPD) | 2,5 | — | ✅ aplicado, na `main` desde 07/12 (smoke com o dono) | `privacidade-agenda-barbeiro/` · 0004 |
 | 1 | Transferência e empréstimo de barbeiro | — | alto: fecha filiais e equipe | 4 | — | ✅ aplicado, na `main` desde 07/12; complemento 0009 (agendar na origem depois da volta) aplicado em 09/12 | 0003 · 0009 |
-| 2 | Bloqueios e disponibilidade | F05 F49 F55 | médio | 6,5 | — | em execução: T1, T2, T7 ✅ (3/8) | `bloqueios-e-disponibilidade/` · 0005 |
+| 2 | Bloqueios e disponibilidade | F05 F49 F55 | médio | 6,5 | — | em execução: T1-T4, T7 ✅ (5/8) | `bloqueios-e-disponibilidade/` · 0005 |
 | 3 | Serviço exclusivo de barbeiro | F27 (F25, F26 descartados) | alto: "Corte VIP com Fulano" | 3,5 | — | decidido, 5 tarefas | `preco-e-tempo-por-profissional/` · 0006 |
 | 4 | Agenda em grade | F01 F04 F06 F07 F10 F12 | alto: tela do dia da barbearia | 9 | 0004, 0005 | decidido, 11 tarefas | `agenda-em-grade/` · 0007 |
 | 5 | Conta e acesso | F13 F65 F123 F169 F231 | médio: trocar senha, trocar o dono, lixeira | 11 (11 tarefas) | — | decidido, 11 tarefas | `conta-e-acesso/` · 0010 |

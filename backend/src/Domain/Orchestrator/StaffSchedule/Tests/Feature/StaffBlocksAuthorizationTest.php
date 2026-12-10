@@ -16,13 +16,14 @@ final class StaffBlocksAuthorizationTest extends TestCase
     use RefreshDatabase;
     use StaffBlocksFixtures;
 
-    /** @return array<string, array{string, string}> One row per route; T4 adds the batch route here. */
+    /** @return array<string, array{string, string}> One row per route. */
     public static function blockRoutes(): array
     {
         return [
             'list' => ['GET', ''],
             'create' => ['POST', ''],
             'delete' => ['DELETE', '/{block}'],
+            'clear' => ['POST', '/clear'],
         ];
     }
 
@@ -37,7 +38,11 @@ final class StaffBlocksAuthorizationTest extends TestCase
         $url = "/api/team/staff/{$staffId}/blocks".str_replace('{block}', (string) $block->id, $suffix);
 
         // Act
-        $response = $this->json($method, $url, $method === 'POST' ? $this->payload() : []);
+        $response = $this->json($method, $url, match (true) {
+            $suffix === '/clear' => $this->clearPayload(),
+            $method === 'POST' => $this->payload(),
+            default => [],
+        });
 
         // Assert
         $response->assertForbidden()->assertJsonPath('code', 'OWNER_REQUIRED');
@@ -83,6 +88,25 @@ final class StaffBlocksAuthorizationTest extends TestCase
         $this->assertSame([$colleagueBlock->id], $this->blockIds($owner));
     }
 
+    public function test_barber_with_permission_clears_own_blocks(): void
+    {
+        // Arrange
+        $owner = $this->barbershop();
+        [$barber, $staffId] = $this->barberStaff($owner);
+        [, $colleagueId] = $this->barberStaff($owner);
+        $this->grantOwnBlocks($owner, $staffId);
+        $this->blockFor($owner, $staffId);
+        $colleagueBlock = $this->blockFor($owner, $colleagueId);
+        $this->actingAsOwner($barber);
+
+        // Act
+        $response = $this->postJson("/api/team/staff/{$staffId}/blocks/clear", $this->clearPayload());
+
+        // Assert
+        $response->assertOk()->assertExactJson(['removed' => 1, 'recurring_untouched' => 0]);
+        $this->assertSame([$colleagueBlock->id], $this->blockIds($owner));
+    }
+
     public function test_barber_cannot_touch_another_staff(): void
     {
         // Arrange
@@ -98,6 +122,7 @@ final class StaffBlocksAuthorizationTest extends TestCase
             $this->getJson("/api/team/staff/{$colleagueId}/blocks"),
             $this->postJson("/api/team/staff/{$colleagueId}/blocks", $this->payload()),
             $this->deleteJson("/api/team/staff/{$colleagueId}/blocks/{$block->id}"),
+            $this->postJson("/api/team/staff/{$colleagueId}/blocks/clear", $this->clearPayload()),
         ];
 
         // Assert

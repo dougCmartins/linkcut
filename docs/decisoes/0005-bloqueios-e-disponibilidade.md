@@ -41,9 +41,9 @@ Passos em ordem, um por tarefa de `03-tarefas.md` (os ACs literais estão lá e 
   - **Aceite:** AC1 e AC2 (`ManageOwnBlocksPermissionTest`); `php artisan test` e `vendor/bin/pint --test` verdes.
 - [x] **P2 — Autorização dos bloqueios e isolamento (T2).** `authorizeBlocks` em listar, criar e remover; busca do staff do usuário pela unidade atual.
   - **Aceite:** AC3 a AC10b (`StaffBlocksAuthorizationTest`, `StaffBlocksIsolationTest`), com os testes de negação provando que nada mudou no banco; `ArchitectureTest` verde.
-- [ ] **P3 — Aviso de conflito (T3).** `CreatedStaffTimeBlockData` com `conflicting_bookings`.
+- [x] **P3 — Aviso de conflito (T3).** `CreatedStaffTimeBlockData` com `conflicting_bookings`.
   - **Aceite:** AC11 a AC13 (`CreateBlockConflictTest`).
-- [ ] **P4 — Desbloqueio em lote (T4).** `POST team/staff/{id}/blocks/clear`, período máximo de 366 dias.
+- [x] **P4 — Desbloqueio em lote (T4).** `POST team/staff/{id}/blocks/clear`, período máximo de 366 dias.
   - **Aceite:** AC14 a AC21 e AC19b (`ClearStaffTimeBlocksTest`, `ClearBlocksFreesAvailabilityTest`); chamada de lote incluída nos testes de AC3, AC6, AC8 e AC17.
 - [ ] **P5 — Serviço por dia da semana, backend (T5).** `available_weekdays` em Data, `syncServices`, `AvailableTimes`, `ShowAvailability`, `RequestBooking` e clonagem.
   - **Aceite:** AC22 a AC32 (`ServiceWeekdaysTest`, `ServiceAvailabilityWeekdaysTest`, `CloneUnitSettingsTest`); k6 `loadtest/public.js` sem piora acima de 50% no p95 (ou fechamento com ressalva se a stack estiver fora).
@@ -69,6 +69,13 @@ Passos em ordem, um por tarefa de `03-tarefas.md` (os ACs literais estão lá e 
 
 ## 7. Execução
 <!-- Preenchido pelo executor. Uma entrada por execução, a mais nova em cima. -->
+
+### 2026-12-10 (rotina 13:45) — P3 e P4
+- **Feito:** P3 (T3) `1897c59` + `8a6543a`: criar bloqueio devolve `conflicting_bookings` (pontual: agendamentos bloqueantes do próprio staff sobrepostos, numa consulta só; semanal: `null`), sem dados de cliente. P4 (T4) `8516607` + `e27e006`: `POST team/staff/{id}/blocks/clear` apaga só pontuais inteiramente dentro do período (≤ 366 dias), nunca semanais (`recurring_untouched`), com a autorização da P2.
+- **Gates:** T3 G1 ✅ G2 ✅ (524 testes) G5 ✅ G6 ✅ G7 ✅ G10 ✅ (ciclo 0) · T4 G1 ✅ G2 ✅ (540 testes, 2660 asserções, 0 falhas) G5 ✅ G6 ✅ G7 ✅ G10 ✅ (1 ciclo: testes reforçados) · G3/G4/G8 n.a.
+- **Evidência:** `docs/planos/bloqueios-e-disponibilidade/06-gates-tarefa-3.md`, `06-gates-tarefa-3-g7.md`, `07-revisao-tarefa-3.md`, `06-gates-tarefa-4.md`, `06-gates-tarefa-4-g7.md`, `07-revisao-tarefa-4.md`.
+- **Pendências:** pergunta I3 ao dono (`recurring_untouched` conta só semanais cuja linha cai inteira no período); MENOR da T3 (teste de adjacência na borda).
+- **Próximo:** P5 (serviço por dia da semana, backend).
 
 ### 2026-12-10 (rotina 08:45) — P2
 - **Feito:** P2 (T2) `e9e6285` (com `ee19728`): `authorizeBlocks` em listar, criar e remover bloqueios. Dona: acesso total na própria unidade. Barbeiro com `manage_own_blocks` na unidade atual: só o próprio staff (colega → 403 `STAFF_FORBIDDEN`; outra unidade → 404 `STAFF_NOT_FOUND`). Sem a chave → 403 `OWNER_REQUIRED`. Horários e serviços seguem só da dona. Nova `FindStaffByUserInCurrentUnit` (escopo de tenant); `FindStaffByUser` intacto.

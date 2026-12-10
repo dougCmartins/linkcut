@@ -9,6 +9,7 @@ use Domain\Identity\Enums\UserRole;
 use Domain\Identity\Models\User;
 use Domain\Schedule\Actions\ListBusySlots;
 use Domain\Schedule\Data\StaffBusyRangeData;
+use Domain\Team\Actions\ClearStaffTimeBlocks;
 use Domain\Team\Actions\CreateStaffTimeBlock;
 use Domain\Team\Actions\DeleteStaffTimeBlock;
 use Domain\Team\Actions\FindStaffById;
@@ -18,6 +19,8 @@ use Domain\Team\Actions\ListStaffServiceIds;
 use Domain\Team\Actions\ListStaffTimeBlocks;
 use Domain\Team\Actions\UpdateStaffBusinessHours;
 use Domain\Team\Actions\UpdateStaffServices;
+use Domain\Team\Data\ClearStaffTimeBlocksData;
+use Domain\Team\Data\ClearStaffTimeBlocksResultData;
 use Domain\Team\Data\CreatedStaffTimeBlockData;
 use Domain\Team\Data\CreateStaffTimeBlockData;
 use Domain\Team\Data\StaffBusinessHourData;
@@ -45,6 +48,7 @@ final class ManageStaffSchedule
         private readonly CreateStaffTimeBlock $createBlockAction,
         private readonly DeleteStaffTimeBlock $deleteBlockAction,
         private readonly ListBusySlots $busySlots,
+        private readonly ClearStaffTimeBlocks $clearBlocksAction,
     ) {}
 
     /** @return DataCollection<int, StaffBusinessHourData> */
@@ -103,6 +107,13 @@ final class ManageStaffSchedule
     {
         $this->authorizeBlocks($staff);
         $this->deleteBlockAction->handle($staff, $blockId);
+    }
+
+    public function clearBlocks(StaffIdData $staff, ClearStaffTimeBlocksData $data): ClearStaffTimeBlocksResultData
+    {
+        $this->authorizeBlocks($staff);
+
+        return $this->clearBlocksAction->handle($staff, $data);
     }
 
     /** Owner: any staff of the unit. Barber with manage_own_blocks in the current unit: only their own staff. */

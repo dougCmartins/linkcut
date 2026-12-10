@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Domain\Orchestrator\StaffSchedule\Controllers;
 
 use Domain\Orchestrator\StaffSchedule\Actions\ManageStaffSchedule;
+use Domain\Team\Data\ClearStaffTimeBlocksData;
 use Domain\Team\Data\CreatedStaffTimeBlockData;
 use Domain\Team\Data\CreateStaffTimeBlockData;
 use Domain\Team\Data\StaffBusinessHourData;
@@ -12,6 +13,7 @@ use Domain\Team\Data\StaffIdData;
 use Domain\Team\Data\StaffTimeBlockData;
 use Domain\Team\Data\UpdateStaffHoursData;
 use Domain\Team\Data\UpdateStaffServicesData;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Response;
 use Spatie\LaravelData\DataCollection;
 
@@ -50,6 +52,12 @@ final class StaffScheduleController
     public function storeBlock(int $id, CreateStaffTimeBlockData $data, ManageStaffSchedule $action): CreatedStaffTimeBlockData
     {
         return $action->createBlock(self::staff($id), $data);
+    }
+
+    /** Answers 200 (not the 201 Data gives POST): nothing is created. */
+    public function clearBlocks(int $id, ClearStaffTimeBlocksData $data, ManageStaffSchedule $action): JsonResponse
+    {
+        return response()->json($action->clearBlocks(self::staff($id), $data));
     }
 
     public function destroyBlock(int $id, int $blockId, ManageStaffSchedule $action): Response
