@@ -16,13 +16,14 @@ final class StaffBlocksAuthorizationTest extends TestCase
     use RefreshDatabase;
     use StaffBlocksFixtures;
 
-    /** @return array<string, array{string, string}> One row per route; T4 adds the batch route here. */
+    /** @return array<string, array{string, string}> One row per route. */
     public static function blockRoutes(): array
     {
         return [
             'list' => ['GET', ''],
             'create' => ['POST', ''],
             'delete' => ['DELETE', '/{block}'],
+            'clear' => ['POST', '/clear'],
         ];
     }
 
@@ -98,6 +99,7 @@ final class StaffBlocksAuthorizationTest extends TestCase
             $this->getJson("/api/team/staff/{$colleagueId}/blocks"),
             $this->postJson("/api/team/staff/{$colleagueId}/blocks", $this->payload()),
             $this->deleteJson("/api/team/staff/{$colleagueId}/blocks/{$block->id}"),
+            $this->postJson("/api/team/staff/{$colleagueId}/blocks/clear", $this->clearPayload()),
         ];
 
         // Assert

@@ -55,4 +55,10 @@ trait StaffBlocksFixtures
     {
         return ['starts_at' => '2026-10-21 10:00', 'ends_at' => '2026-10-21 11:00'];
     }
+
+    /** Period that covers the block created by blockFor(). @return array{starts_at: string, ends_at: string} */
+    protected function clearPayload(): array
+    {
+        return ['starts_at' => '2026-10-20 00:00', 'ends_at' => '2026-10-21 00:00'];
+    }
 }

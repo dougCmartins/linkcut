@@ -50,6 +50,7 @@ final class StaffBlocksIsolationTest extends TestCase
             $this->getJson("/api/team/staff/{$foreignId}/blocks"),
             $this->postJson("/api/team/staff/{$foreignId}/blocks", $this->payload()),
             $this->deleteJson("/api/team/staff/{$foreignId}/blocks/{$block->id}"),
+            $this->postJson("/api/team/staff/{$foreignId}/blocks/clear", $this->clearPayload()),
         ];
 
         // Assert
@@ -102,6 +103,7 @@ final class StaffBlocksIsolationTest extends TestCase
             $this->getJson("/api/team/staff/{$foreignId}/blocks"),
             $this->postJson("/api/team/staff/{$foreignId}/blocks", $this->payload()),
             $this->deleteJson("/api/team/staff/{$foreignId}/blocks/{$block->id}"),
+            $this->postJson("/api/team/staff/{$foreignId}/blocks/clear", $this->clearPayload()),
         ];
 
         // Assert
@@ -110,5 +112,26 @@ final class StaffBlocksIsolationTest extends TestCase
         }
         $this->assertSame([$block->id], $this->blockIds($otherOwner));
         $this->assertSame([], $this->blockIds($owner));
+    }
+
+    public function test_clear_does_not_touch_other_tenant_blocks(): void
+    {
+        // Arrange
+        $owner = $this->barbershop();
+        [, $staffId] = $this->barberStaff($owner);
+        $otherOwner = $this->otherUnit($owner);
+        [, $foreignId] = $this->barberStaff($otherOwner);
+        $own = $this->blockFor($owner, $staffId);
+        $foreign = $this->blockFor($otherOwner, $foreignId);
+        $this->actingAsOwner($owner);
+
+        // Act
+        $response = $this->postJson("/api/team/staff/{$staffId}/blocks/clear", $this->clearPayload());
+
+        // Assert
+        $response->assertOk()->assertJsonPath('removed', 1);
+        $this->assertSame([], $this->blockIds($owner));
+        $this->assertSame([$foreign->id], $this->blockIds($otherOwner));
+        $this->assertNotSame($own->id, $foreign->id);
     }
 }
