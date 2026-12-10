@@ -41,3 +41,7 @@ uma linha em "Lições" no SKILL.md do linkcut-orquestrador.
 
 ### 2026-12-10 (rotina 08:45) — 0005 T2
 - Nenhuma alucinação nova. A revisão achou um teste fraco (AC7b passaria sem o escopo de tenant), corrigido no 1º ciclo; o código estava certo. O `linkcut-verificador` relatou "485 warnings, 31 passed" pelo `php artisan test` (WARN do `.env` ausente esconde o resultado); rodado de novo com `vendor/bin/phpunit`: 516/516. Lição já conhecida: na nuvem, use `vendor/bin/phpunit`.
+
+### 2026-12-10 (rotina 13:45) — 0005 T3 e T4
+- **`linkcut-implementador` (T4):** disse "Nenhum arquivo fora da lista da T4 foi alterado", mas alterou `StaffSchedule/Tests/Concerns/StaffBlocksFixtures.php` (helper `clearPayload()`), que não está na lista; ele mesmo o listou entre os alterados. Leve: é suporte de teste e necessário.
+- **Não verificado:** o implementador da T3 disse que `test_ignores_other_staff_and_non_overlapping` cobre "09:00 e 11:00 nas bordas"; a revisão da T3 (MENOR 1) diz que falta teste de adjacência exata. Fica para conferir na T8 ou numa limpeza.

@@ -58,3 +58,55 @@ Contagem: 10 ✅ / 2 ❌.
 **CORRIGIR.** G5 ❌ (AC14 e AC3 sem prova completa; I3 de semântica). G6 ❌ (o código de isolamento está correto, staff + tenant + autorização antes do delete, mas a negação de AC3 para o lote não prova "nada apagado", I2). G10 ✅ com os MENOR acima.
 
 Correções mínimas para aprovar: I1 e I2 (só testes). Para I3, corrigir a contagem ou registrar a decisão do dono na spec.
+
+## Ciclo 1
+
+Data: 2026-12-10. Revisor: `linkcut-revisor`. Diff da correção: `git diff 8516607..e27e006 -- backend` (commit e27e006, 3 arquivos de teste, +31/-11). Diff completo da tarefa reconferido: `git diff 8a6543a..HEAD -- backend` (11 arquivos). Nenhuma alteração não commitada em `backend` (`git diff HEAD` vazio). O código de produção não mudou desde o ciclo 0 (`ClearStaffTimeBlocks.php`, `ClearStaffTimeBlocksData.php`, `ManageStaffSchedule.php`, controller e rota iguais), então as conferências do ciclo 0 (fronteiras, envelope, rota autenticada, cache, N+1, i18n, migração, segredo) continuam valendo.
+
+Testes: continuo sem executar o phpunit, pela mesma restrição do ciclo 0. O ✅ vale pela leitura e depende do G1/G2 do ciclo 1 (re-rodado em paralelo pelo verificador).
+
+### Achados do ciclo 0
+
+| Achado | Status | Evidência |
+|---|---|---|
+| I1 | Resolvido | `backend/src/Domain/Orchestrator/StaffSchedule/Tests/Feature/StaffBlocksAuthorizationTest.php:91-108` › `test_barber_with_permission_clears_own_blocks`: `grantOwnBlocks` sobre o próprio staff, `actingAsOwner($barber)`, `POST blocks/clear` com `clearPayload()` → `assertExactJson removed=1, recurring_untouched=0`, e só o bloqueio do colega sobra (`assertSame([$colleagueBlock->id], …)`). |
+| I2 | Resolvido | `StaffBlocksAuthorizationTest.php:41-45`: para `'/clear'` o corpo agora é `clearPayload()` (`StaffBlocksFixtures.php:60-63`, 20/10 00:00 a 21/10 00:00), que cobre o bloqueio de `blockFor()` (`StaffBlocksFixtures.php:28-29`). Com isso, `assertSame([$block->id], …)` (`:49`) só passa se o lote não apagou nada antes do 403. |
+| I3 | Pendência do dono | Por decisão do orquestrador, `recurring_untouched` mantém a leitura literal do AC18 (`ClearStaffTimeBlocks.php:26-31`: semanais com a linha inteira dentro do período). A alternativa (contar os semanais cuja vigência cruza o período) vai como pergunta ao dono. Não há risco de dado, porque nenhum semanal é apagado em nenhuma das leituras (`ClearStaffTimeBlocks.php:32`). Não bloqueia o veredito. |
+| M1 | Resolvido | `backend/src/Domain/Orchestrator/StaffSchedule/Tests/Feature/StaffBlocksIsolationTest.php:123-125`: o bloqueio da unidade B agora usa o mesmo `staff_id` de A (`blockFor($otherOwner, $staffId)`), criado no contexto de B (`StaffBlocksFixtures.php:26`, o `BelongsToTenant` grava o `tenant_id` de B), e o comentário diz que só o escopo de tenant o protege. O FK `staff_id` só referencia `staff.id`, sem tenant, então a linha é aceita. Asserções `removed=1` (`:132`) e `[$foreign->id]` em B (`:134`). |
+| M2 | Resolvido | `backend/src/Domain/Orchestrator/StaffSchedule/Tests/Feature/ClearStaffTimeBlocksTest.php:110`: o caso `'seconds in format, covering the block'` (`2026-10-20 00:00:00` a `2026-10-21 00:00:00`) é rejeitado por `DateFormat('Y-m-d H:i')` (`backend/src/Domain/Team/Data/ClearStaffTimeBlocksData.php:21`) e cobre o bloqueio de 20/10 10:00. Então `assertSame([$block->id], …)` (`:130`) prova que nada foi apagado. |
+| M3 | Resolvido | As quatro asserções vazias foram removidas, e as variáveis sem uso também (`$edge`, `$oneOff`, `$block`, `$own`). `grep assertNotSame\|assertNotNull` nos três arquivos de teste não encontra nada. |
+
+### Mutação relatada pelo implementador (plausível)
+
+Trocar `StaffTimeBlock::query()` por `StaffTimeBlock::withoutGlobalScopes()` em `backend/src/Domain/Team/Actions/ClearStaffTimeBlocks.php:26` tira o TenantScope do count e do delete. A linha de B, que tem o mesmo `staff_id` e está no período (`StaffBlocksIsolationTest.php:125`), entraria no delete. O teste falharia duas vezes: `removed` seria 2, contra o esperado 1 (`:132`), e `blockIds($otherOwner)` seria `[]`, contra `[$foreign->id]` (`:134`). A busca do staff (`ClearStaffTimeBlocks.php:21`) usa outra query e continua escopada, então a requisição chega ao delete. A falha relatada é coerente com a leitura do teste.
+
+### ACs (ciclo 1)
+
+| AC | Status | Prova |
+|---|---|---|
+| AC14 | ✅ | Dona: `ClearStaffTimeBlocksTest.php › test_removes_blocks_fully_inside_period` (`:33-49`). Barbeiro autorizado: `StaffBlocksAuthorizationTest.php › test_barber_with_permission_clears_own_blocks` (`:91-108`). |
+| AC15 | ✅ | `ClearStaffTimeBlocksTest.php › test_keeps_blocks_crossing_the_edge`. |
+| AC16 | ✅ | `ClearStaffTimeBlocksTest.php › test_only_affects_chosen_staff`. |
+| AC17 | ✅ | `StaffBlocksIsolationTest.php › test_clear_does_not_touch_other_tenant_blocks` (`:117-135`). Agora depende do TenantScope (M1 resolvido). |
+| AC18 | ✅ | `ClearStaffTimeBlocksTest.php › test_recurring_blocks_are_untouched` (`:85-101`), pela leitura literal. A semântica alternativa fica para o dono (I3). |
+| AC19 | ✅ | `ClearStaffTimeBlocksTest.php › test_validates_period` (`:115-131`, provider `:104-113`). Um caso inválido cobre o bloqueio. |
+| AC19b | ✅ | `ClearStaffTimeBlocksTest.php › test_rejects_period_over_366_days`. |
+| AC20 | ✅ | `ClearStaffTimeBlocksTest.php › test_empty_period_returns_zero`. |
+| AC21 | ✅ | `ClearBlocksFreesAvailabilityTest.php › test_cleared_slot_is_bookable`. |
+| AC3 (lote) | ✅ | `StaffBlocksAuthorizationTest.php › test_barber_without_permission_is_rejected` [clear] (`:26`, `:41-49`), com o corpo que cobre o bloqueio. |
+| AC6 (lote) | ✅ | `StaffBlocksAuthorizationTest.php › test_barber_cannot_touch_another_staff`. |
+| AC8 (lote) | ✅ | `StaffBlocksIsolationTest.php › test_owner_cannot_reach_other_unit_staff`. |
+
+Contagem: 12 ✅ / 0 ❌.
+
+### Achados novos
+
+Nenhum. O diff da correção só mexe em testes, mantém AAA marcado e não toca `ArchitectureTest` nem `QueryBudgetTest`.
+
+### Pendência do dono
+
+- **I3** (`backend/src/Domain/Team/Actions/ClearStaffTimeBlocks.php:26-31`): confirmar se `recurring_untouched` deve contar só os semanais com a linha inteira dentro do período (implementado) ou todos os semanais do staff que continuam bloqueando dias do período. Se a resposta for a segunda, a mudança fica na contagem e no teste de AC18, e a spec (`02-spec.md:28,144`) precisa registrar a escolha.
+
+### Veredito do ciclo 1
+
+**APROVADA**, condicionada ao G1/G2 do ciclo 1 sair verde. G5 ✅ (12/12 ACs com teste; I3 registrado como pendência do dono, por decisão do orquestrador). G6 ✅ (o isolamento por tenant do lote agora é provado direto pelo TenantScope, e a negação de AC3 prova que nada foi apagado). G10 ✅ (M1, M2 e M3 resolvidos, sem achado novo).
