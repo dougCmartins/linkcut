@@ -2,6 +2,14 @@
 
 <!-- uma entrada por rodada fechada; modelo em .claude/skills/linkcut-orquestrador/references/registros.md -->
 
+### 2026-12-10 — bloqueios e disponibilidade (0005) — T2 (rotina 08:45, branch `claude/rotina-linkcut-qkas0w`)
+- **Executor:** `linkcut-implementador` (1 tarefa + 1 correção de testes pedida pelo `linkcut-revisor`).
+- **ACs provados:** T2 AC3-AC10b (`StaffBlocksAuthorizationTest`, `StaffBlocksIsolationTest`, 12 testes); lote na T4.
+- **Gates:** G1 ✅ · G2 ✅ (518 testes, 2588 asserções, 0 falhas) · G5 ✅ · G6 ✅ · G7 ✅ · G9 ✅ · G10 ✅ (1 ciclo) · G3/G4/G8 n.a.
+- **Commits:** `ee19728` (wip), `e9e6285`, mais o commit de registros e o merge na `main`.
+- **Alucinações:** nenhuma nova neste disparo.
+- **Dias:** estimado 1 · real: 1 disparo.
+
 ### 2026-12-09 — bloqueios e disponibilidade (0005) — T1 e T7 (rotina 18:45, branch `claude/rotina-linkcut-d2sdq2`)
 - **Executor:** `linkcut-implementador` (2 tarefas + 1 correção).
 - **ACs provados:** T1 AC1, AC2 e isolamento da atualização de permissões; T7 AC33 e AC35 (parte).

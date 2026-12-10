@@ -26,7 +26,7 @@ Não tocar: migrações já existentes; telas; `ManageStaffSchedule`; qualquer c
 Testes exigidos (PHPUnit, AAA): `ManageOwnBlocksPermissionTest::test_defaults_to_false`, `::test_owner_toggles_permission`; migração roda do zero (`php artisan migrate:fresh` no teste de suíte).
 Gates: G1, G2, G5, G6 (a atualização de permissão continua só da dona e por tenant: um teste de que a dona de A não altera staff de B, se ainda não houver), G9, G10.
 
-## T2 — Autorização dos bloqueios e isolamento
+## T2 — Autorização dos bloqueios e isolamento · ✅ (10/12, e9e6285)
 Esforço: 1 d. Depende: T1.
 ACs literais:
 - AC3: Dado um barbeiro sem a permissão, quando ele chama listar, criar, remover ou desbloquear em lote, então recebe 403 `OWNER_REQUIRED` e nada é gravado ou apagado.

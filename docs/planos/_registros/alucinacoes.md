@@ -38,3 +38,6 @@ uma linha em "Lições" no SKILL.md do linkcut-orquestrador.
 
 ### 2026-12-09 (rotina 18:45) — 0005 T1 e T7
 - Nenhuma alucinação nova. A revisão da T1 achou um defeito real (campo omitido revogava a chave), corrigido no 1º ciclo; não foi afirmação falsa.
+
+### 2026-12-10 (rotina 08:45) — 0005 T2
+- Nenhuma alucinação nova. A revisão achou um teste fraco (AC7b passaria sem o escopo de tenant), corrigido no 1º ciclo; o código estava certo. O `linkcut-verificador` relatou "485 warnings, 31 passed" pelo `php artisan test` (WARN do `.env` ausente esconde o resultado); rodado de novo com `vendor/bin/phpunit`: 516/516. Lição já conhecida: na nuvem, use `vendor/bin/phpunit`.
