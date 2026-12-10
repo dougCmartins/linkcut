@@ -28,7 +28,7 @@ O dono adotou o Figma "Barber app (Community) (Copy)" como referência de fluxo 
   - **Aceite:** resultado escrito na seção 3; se recusado, parar e marcar Bloqueado.
 - [x] **P2 — Coluna e Prune (T1).** Migration `staff.avatar_image_id`, `SetStaffAvatarImage`, Prune considera a coluna.
   - **Aceite:** testes do Prune (mantém imagem em uso como foto; apaga quando sem uso) verdes; `php artisan test` e `pint --test` verdes.
-- [ ] **P3 — API da foto e rotas de leitura (T2).** `PUT /api/team/staff/{id}/photo` (só dono); `GET /api/public/{slug}/staff` e `GET /api/team/staff` com URL resolvida.
+- [x] **P3 — API da foto e rotas de leitura (T2).** `PUT /api/team/staff/{id}/photo` (só dono); `GET /api/public/{slug}/staff` e `GET /api/team/staff` com URL resolvida.
   - **Aceite:** `StaffPhotoTest` (AC10–AC16) e caso novo do `QueryBudgetTest` (AC18) verdes; `ArchitectureTest` verde.
 - [ ] **P4 — Foto no painel de equipe (T3).** `TeamView` mostra foto ou inicial; dono troca/remove com `ImageUploader`.
   - **Aceite:** `TeamView.test.ts` (AC19, AC20) e `team.api.test.ts` verdes; typecheck e build verdes.
@@ -56,3 +56,9 @@ O dono adotou o Figma "Barber app (Community) (Copy)" como referência de fluxo 
 - **Testes:** `ImageUploadTest::test_prune_keeps_an_image_used_as_barber_photo` e `::test_prune_removes_it_once_unused` passam; `ArchitectureTest` verde; `pint --test` verde. Suíte completa: as mesmas 29 falhas da `main` (`171a13e`) no container de teste sem `.env`, nenhuma nova.
 - **Observação:** sem FK no SQLite (testes), a coluna não vira null se a imagem for apagada; na prática o Prune não apaga imagem referenciada. Em MySQL a FK existe.
 - **Próximo:** T2 (P3).
+
+### 2026-12-10 — T2 (P3) feita pelo Cursor, revisada pelo Claude
+- **Feito:** `PUT /api/team/staff/{id}/photo` (só dono; `Orchestrator/StaffPhoto`, usa só `EnsureImagesExist` e `ListImageUrls`); `GET /api/team/staff`, `GET /api/public/{slug}/staff` e os `PATCH .../active` e `.../permissions` devolvem `avatar` com a URL resolvida (uma chamada para a lista toda, em `StaffPhoto/Support/StaffPhotoUrls.php`). `PublicStaffData` esconde o `avatar_image_id`. O antigo `StaffInvite/Actions/PresentStaffList.php` saiu (substituído pelo de `StaffPhoto`).
+- **Revisão:** a primeira entrega (`b73d1fc`) deixava os `PATCH` sem foto (a store do front troca o barbeiro pela resposta e a foto sumiria) e tinha a resolução de URL copiada em três lugares; o Cursor corrigiu em `d046d77`, com `StaffPhotoTest::test_toggling_active_or_permissions_keeps_the_photo_url`.
+- **Testes:** `StaffPhotoTest` (AC10–AC16), `QueryBudgetTest` (AC18), `ArchitectureTest` e `ImageUploadTest` verdes; `pint --test` verde. Merge com a 0005 (T1/T7) teve conflito só no `QueryBudgetTest` (dois testes novos no mesmo ponto; ficaram os dois). Suíte completa após o merge: as mesmas 29 falhas de ambiente da `main`, nenhuma nova.
+- **Próximo:** T3 (P4, foto no painel de equipe) e T4 (P5, seletor em cards), independentes entre si.

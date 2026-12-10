@@ -24,7 +24,7 @@ Testes (AAA): `Settings/Tests/Feature/ImageUploadTest.php` (ou o teste do Prune 
 Gates: G1, G2, G5, G9, G10.
 
 ## T2 — API da foto e rota pública (backend, ~1 dia; depois de T1)
-Status: ⏳
+Status: ✅ 2026-12-10 — Cursor (`b73d1fc` + correção `d046d77`), revisada e mesclada na `main`.
 ACs: AC10, AC11, AC12, AC13, AC14, AC15, AC16, AC18, AC21.
 Arquivos (criar): `backend/src/Domain/Orchestrator/StaffPhoto/Actions/UpdateStaffPhoto.php`, `Actions/ListPublicStaffWithPhotos.php`, `Data/UpdateStaffPhotoData.php`, `Controllers/StaffPhotoController.php`, `Routes/api.php` (`PUT team/staff/{id}/photo`, `auth:sanctum` + `tenant`, só dono — `OWNER_REQUIRED`), validação da imagem por `Settings\Actions\EnsureImagesExist` como em `Orchestrator/Catalog/Actions/CreateCatalogProduct.php:40` (imagem de outro tenant/inexistente = erro de domínio 422, com chave em `frontend/src/i18n/pt-BR.ts` `errors.api.*`); `Tests/Feature/StaffPhotoTest.php`.
 Arquivos (editar): `backend/src/Domain/Team/Actions/ListPublicStaff.php` (devolve também `avatar_image_id`), `backend/src/Domain/Team/Support/StaffDataMapper.php` e `Team/Data/StaffData.php` (expõem `avatar_image_id`), `backend/src/Domain/Orchestrator/StaffInvite/Controllers/TeamStaffController.php` (só o `index`: a lista do painel `GET team/staff` passa a devolver `avatar` com a URL, resolvida por uma Action `Orchestrator/StaffPhoto/Actions/PresentStaffList.php` via `Settings\Actions\ListImageUrls` (uma chamada para a lista toda)), `backend/src/Domain/Orchestrator/PublicBooking/Controllers/PublicBookingController.php` (só o método da lista de barbeiros passa a chamar `ListPublicStaffWithPhotos`), `backend/tests/Feature/QueryBudgetTest.php` (caso novo).
