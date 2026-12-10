@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Domain\Orchestrator\PublicBooking\Tests\Feature;
 
+use Carbon\CarbonImmutable;
 use Domain\Identity\Models\User;
 use Domain\Schedule\Models\BookingRequest;
 use Domain\Schedule\Tests\Concerns\ScheduleFixtures;
@@ -11,6 +12,7 @@ use Domain\Settings\Models\Service;
 use Domain\Settings\Support\PublicSettingsCache;
 use Domain\Settings\Tests\Concerns\SettingsPayloads;
 use Domain\Tenant\Context\CurrentTenant;
+use Domain\Tenant\Models\Tenant;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
 
@@ -131,15 +133,39 @@ final class ServiceAvailabilityWeekdaysTest extends TestCase
         // Arrange
         $ownerA = $this->barbershop('rafael');
         $ownerB = $this->barbershop('outra');
+        $urlA = '/api/public/rafael/availability?service_ids[]='.$this->serviceId($ownerA, 'Corte');
+        $urlB = '/api/public/outra/availability?service_ids[]='.$this->serviceId($ownerB, 'Corte');
         $this->restrict($ownerA, 'Corte', [3]);
+        $this->timesByDate($urlA); // warms the public cache of A with the restriction
 
         // Act
-        $daysB = $this->timesByDate('/api/public/outra/availability?service_ids[]='.$this->serviceId($ownerB, 'Corte'));
+        $daysB = $this->timesByDate($urlB);
+        $daysA = $this->timesByDate($urlA);
         $booking = $this->postJson('/api/public/outra/booking-requests', $this->bookingPayload($this->serviceId($ownerB, 'Corte'), '2026-10-20'));
 
         // Assert
+        $this->assertNotEmpty($daysB['2026-10-19']);
         $this->assertNotEmpty($daysB['2026-10-20']);
+        $this->assertSame([], $daysA['2026-10-19']);
+        $this->assertSame([], $daysA['2026-10-20']);
+        $this->assertNotEmpty($daysA['2026-10-21']);
         $booking->assertCreated();
+    }
+
+    public function test_weekday_uses_the_barbershop_timezone(): void
+    {
+        // Arrange: 2026-10-19 20:00 UTC is already Tuesday 09:00 in Auckland
+        $owner = $this->barbershop();
+        Tenant::query()->whereKey($owner->tenant_id)->update(['timezone' => 'Pacific/Auckland']);
+        $this->travelTo(CarbonImmutable::parse('2026-10-19 20:00', 'UTC'));
+        $this->restrict($owner, 'Corte', [2]);
+
+        // Act
+        $days = $this->timesByDate('/api/public/rafael/availability?service_ids[]='.$this->serviceId($owner, 'Corte'));
+
+        // Assert
+        $this->assertSame('2026-10-20', array_key_first($days));
+        $this->assertNotEmpty($days['2026-10-20']);
     }
 
     public function test_cache_is_invalidated(): void

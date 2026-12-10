@@ -66,13 +66,15 @@ final class AvailableTimes
         );
     }
 
-    /** Weekdays every chosen service is offered on (intersection); null when none is restricted. */
+    /** Whether the service is offered on the weekday (0 = Sunday); a null restriction means every day. */
     public static function allowsWeekday(PublicServiceData $service, int $weekday): bool
     {
         return $service->available_weekdays === null || in_array($weekday, $service->available_weekdays, true);
     }
 
     /**
+     * Weekdays every chosen service is offered on (intersection); null when none is restricted.
+     *
      * @param  list<PublicServiceData>  $services
      * @return list<int>|null
      */
