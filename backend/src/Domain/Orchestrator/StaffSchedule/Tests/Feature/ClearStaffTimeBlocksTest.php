@@ -36,7 +36,7 @@ final class ClearStaffTimeBlocksTest extends TestCase
         $owner = $this->barbershop();
         [, $staffId] = $this->barberStaff($owner);
         $this->blockAt($owner, $staffId, '2026-10-20 10:00', '2026-10-20 11:00');
-        $edge = $this->blockAt($owner, $staffId, '2026-10-20 00:00', '2026-10-21 00:00');
+        $this->blockAt($owner, $staffId, '2026-10-20 00:00', '2026-10-21 00:00');
         $outside = $this->blockAt($owner, $staffId, '2026-10-25 10:00', '2026-10-25 11:00');
         $this->actingAsOwner($owner);
 
@@ -46,7 +46,6 @@ final class ClearStaffTimeBlocksTest extends TestCase
         // Assert
         $response->assertOk()->assertExactJson(['removed' => 2, 'recurring_untouched' => 0]);
         $this->assertSame([$outside->id], $this->blockIds($owner));
-        $this->assertNotSame($edge->id, $outside->id);
     }
 
     public function test_keeps_blocks_crossing_the_edge(): void
@@ -90,7 +89,7 @@ final class ClearStaffTimeBlocksTest extends TestCase
         $owner = $this->barbershop();
         [, $staffId] = $this->barberStaff($owner);
         $weekly = $this->blockAt($owner, $staffId, '2026-10-20 14:00', '2026-10-20 18:00', weekly: true);
-        $oneOff = $this->blockFor($owner, $staffId);
+        $this->blockFor($owner, $staffId);
         $this->actingAsOwner($owner);
 
         // Act
@@ -99,7 +98,6 @@ final class ClearStaffTimeBlocksTest extends TestCase
         // Assert
         $response->assertOk()->assertExactJson(['removed' => 1, 'recurring_untouched' => 1]);
         $this->assertSame([$weekly->id], $this->blockIds($owner));
-        $this->assertNotSame($oneOff->id, $weekly->id);
     }
 
     /** @return array<string, array{array<string, string>}> */
@@ -109,6 +107,7 @@ final class ClearStaffTimeBlocksTest extends TestCase
             'ends before start' => [['starts_at' => '2026-10-21 00:00', 'ends_at' => '2026-10-20 00:00']],
             'ends equal start' => [['starts_at' => '2026-10-20 00:00', 'ends_at' => '2026-10-20 00:00']],
             'wrong format' => [['starts_at' => '2026-10-20', 'ends_at' => '2026-10-21']],
+            'seconds in format, covering the block' => [['starts_at' => '2026-10-20 00:00:00', 'ends_at' => '2026-10-21 00:00:00']],
             'missing ends_at' => [['starts_at' => '2026-10-20 00:00']],
         ];
     }
@@ -136,7 +135,7 @@ final class ClearStaffTimeBlocksTest extends TestCase
         // Arrange
         $owner = $this->barbershop();
         [, $staffId] = $this->barberStaff($owner);
-        $block = $this->blockFor($owner, $staffId);
+        $this->blockFor($owner, $staffId);
         $this->actingAsOwner($owner);
 
         // Act
@@ -147,7 +146,6 @@ final class ClearStaffTimeBlocksTest extends TestCase
         $tooLong->assertStatus(422)->assertJsonValidationErrors('ends_at');
         $exact->assertOk()->assertJsonPath('removed', 1);
         $this->assertSame([], $this->blockIds($owner));
-        $this->assertNotNull($block->id);
     }
 
     public function test_empty_period_returns_zero(): void

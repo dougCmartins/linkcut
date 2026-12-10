@@ -38,7 +38,11 @@ final class StaffBlocksAuthorizationTest extends TestCase
         $url = "/api/team/staff/{$staffId}/blocks".str_replace('{block}', (string) $block->id, $suffix);
 
         // Act
-        $response = $this->json($method, $url, $method === 'POST' ? $this->payload() : []);
+        $response = $this->json($method, $url, match (true) {
+            $suffix === '/clear' => $this->clearPayload(),
+            $method === 'POST' => $this->payload(),
+            default => [],
+        });
 
         // Assert
         $response->assertForbidden()->assertJsonPath('code', 'OWNER_REQUIRED');
@@ -81,6 +85,25 @@ final class StaffBlocksAuthorizationTest extends TestCase
         // Assert
         $list->assertOk()->assertJsonCount(1)->assertJsonPath('0.id', $own->id);
         $delete->assertNoContent();
+        $this->assertSame([$colleagueBlock->id], $this->blockIds($owner));
+    }
+
+    public function test_barber_with_permission_clears_own_blocks(): void
+    {
+        // Arrange
+        $owner = $this->barbershop();
+        [$barber, $staffId] = $this->barberStaff($owner);
+        [, $colleagueId] = $this->barberStaff($owner);
+        $this->grantOwnBlocks($owner, $staffId);
+        $this->blockFor($owner, $staffId);
+        $colleagueBlock = $this->blockFor($owner, $colleagueId);
+        $this->actingAsOwner($barber);
+
+        // Act
+        $response = $this->postJson("/api/team/staff/{$staffId}/blocks/clear", $this->clearPayload());
+
+        // Assert
+        $response->assertOk()->assertExactJson(['removed' => 1, 'recurring_untouched' => 0]);
         $this->assertSame([$colleagueBlock->id], $this->blockIds($owner));
     }
 

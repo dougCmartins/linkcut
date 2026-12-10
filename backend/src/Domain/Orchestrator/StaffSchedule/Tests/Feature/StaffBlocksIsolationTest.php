@@ -120,9 +120,9 @@ final class StaffBlocksIsolationTest extends TestCase
         $owner = $this->barbershop();
         [, $staffId] = $this->barberStaff($owner);
         $otherOwner = $this->otherUnit($owner);
-        [, $foreignId] = $this->barberStaff($otherOwner);
-        $own = $this->blockFor($owner, $staffId);
-        $foreign = $this->blockFor($otherOwner, $foreignId);
+        $this->blockFor($owner, $staffId);
+        // Same staff_id, other unit: only the tenant scope keeps this row out of the delete.
+        $foreign = $this->blockFor($otherOwner, $staffId);
         $this->actingAsOwner($owner);
 
         // Act
@@ -132,6 +132,5 @@ final class StaffBlocksIsolationTest extends TestCase
         $response->assertOk()->assertJsonPath('removed', 1);
         $this->assertSame([], $this->blockIds($owner));
         $this->assertSame([$foreign->id], $this->blockIds($otherOwner));
-        $this->assertNotSame($own->id, $foreign->id);
     }
 }
