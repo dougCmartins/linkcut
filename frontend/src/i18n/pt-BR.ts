@@ -249,6 +249,7 @@ export default {
     staff: {
       title: 'Escolha o barbeiro',
       any: 'Qualquer um disponível',
+      anyCaption: 'Próximo livre',
     },
     vacationTitle: 'Agenda fechada',
     dayUnavailable: 'indisponível',
