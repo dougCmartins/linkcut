@@ -101,7 +101,7 @@ final class CloneUnitSettings
                 ->map(fn (PortfolioHighlight $row): array => $row->only(['label', 'value', 'position']))->all(),
             'theme' => $theme->only(['palette', 'mode', 'custom_accent', 'button_shape', 'button_style']),
             'services' => Service::query()->ordered()->get()
-                ->map(fn (Service $row): array => $row->only(['name', 'duration_minutes', 'price_in_cents', 'cost_in_cents', 'position']))->all(),
+                ->map(fn (Service $row): array => $row->only(['name', 'duration_minutes', 'price_in_cents', 'cost_in_cents', 'position', 'available_weekdays']))->all(),
             'hours' => BusinessHour::query()->orderBy('weekday')->get()
                 ->map(fn (BusinessHour $row): array => $row->only(['weekday', 'is_open', 'opens_at', 'closes_at']))->all(),
             'booking' => $booking->only([

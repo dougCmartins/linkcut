@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Domain\Settings\Data;
 
+use Spatie\LaravelData\Attributes\Validation\ArrayType;
 use Spatie\LaravelData\Attributes\Validation\Between;
 use Spatie\LaravelData\Attributes\Validation\IntegerType;
 use Spatie\LaravelData\Attributes\Validation\LessThan;
@@ -31,5 +32,16 @@ final class ServiceInputData extends Data
         public readonly int $cost_in_cents,
         #[Nullable, IntegerType, Min(1)]
         public readonly ?int $id = null,
+        /** @var list<int>|null weekdays 0 (Sunday) to 6; null = every day */
+        #[Nullable, ArrayType, Min(1)]
+        public readonly ?array $available_weekdays = null,
     ) {}
+
+    /** @return array<string, list<string>> */
+    public static function rules(): array
+    {
+        return [
+            'available_weekdays.*' => ['integer', 'between:0,6', 'distinct'],
+        ];
+    }
 }

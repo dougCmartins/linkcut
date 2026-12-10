@@ -10,7 +10,7 @@ Comandos de pronto (backend, em `/home/douglas/Documentos/Projeto/linkcut/backen
 | T2 Autorização dos bloqueios e isolamento | 1 d | T1 | ✅ e9e6285 |
 | T3 Aviso de conflito ao criar bloqueio | 0,5 d | T2 | ✅ 8a6543a |
 | T4 Desbloqueio em lote | 1 d | T2 | ✅ e27e006 |
-| T5 Serviço por dia da semana (backend) | 1 d | T1 | ⏳ |
+| T5 Serviço por dia da semana (backend) | 1 d | T1 | ✅ 6c7a2d2 |
 | T6 Componente `WeekdayChips` e dias no serviço (front) | 1 d | T5 | ⏳ |
 | T7 Toggle da permissão na equipe (front) | 0,5 d | T1 | ✅ 45fb37c |
 | T8 Tela "Minha agenda" do barbeiro (front) | 1 d | T2, T3, T6 | ⏳ |
@@ -74,7 +74,7 @@ Não tocar: bloqueios recorrentes (nunca apagar); front; `DeleteStaffTimeBlock`.
 Testes exigidos (AAA): `ClearStaffTimeBlocksTest` (`test_removes_blocks_fully_inside_period`, `test_keeps_blocks_crossing_the_edge`, `test_only_affects_chosen_staff`, `test_recurring_blocks_are_untouched`, `test_validates_period`, `test_rejects_period_over_366_days`, `test_empty_period_returns_zero`); `StaffBlocksIsolationTest::test_clear_does_not_touch_other_tenant_blocks`; `ClearBlocksFreesAvailabilityTest::test_cleared_slot_is_bookable`.
 Gates: G1, G2, G5, G6 (isolamento; rota autenticada, não pública), G7 (lote = uma consulta de delete e uma de contagem; QueryBudget ou justificativa; rota pública não tocada), G9, G10.
 
-## T5 — Serviço por dia da semana (backend)
+## T5 — Serviço por dia da semana (backend) · ✅ (10/12, 6c7a2d2)
 Esforço: 1 d. Depende: T1.
 ACs literais:
 - AC22: Dado a dona, quando ela salva um serviço com `available_weekdays=[1,3,5]`, então o valor persiste e volta na leitura da aba Agenda.

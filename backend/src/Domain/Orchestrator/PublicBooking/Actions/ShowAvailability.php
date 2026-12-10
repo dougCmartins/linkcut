@@ -59,6 +59,11 @@ final class ShowAvailability
         $days = [];
         for ($day = $today; $day <= $last; $day = $day->addDay()) {
             $date = $day->toDateString();
+            if (! AvailableTimes::allowsWeekday($service, $day->dayOfWeek)) {
+                $days[] = new AvailableDayData(date: $date, times: []);
+
+                continue;
+            }
             $times = [];
             foreach ($staffIds as $staffId) {
                 if (isset($lastDays[$staffId]) && $date > $lastDays[$staffId]) {
