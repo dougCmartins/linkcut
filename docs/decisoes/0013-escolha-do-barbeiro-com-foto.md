@@ -30,7 +30,7 @@ O dono adotou o Figma "Barber app (Community) (Copy)" como referência de fluxo 
   - **Aceite:** testes do Prune (mantém imagem em uso como foto; apaga quando sem uso) verdes; `php artisan test` e `pint --test` verdes.
 - [x] **P3 — API da foto e rotas de leitura (T2).** `PUT /api/team/staff/{id}/photo` (só dono); `GET /api/public/{slug}/staff` e `GET /api/team/staff` com URL resolvida.
   - **Aceite:** `StaffPhotoTest` (AC10–AC16) e caso novo do `QueryBudgetTest` (AC18) verdes; `ArchitectureTest` verde.
-- [ ] **P4 — Foto no painel de equipe (T3).** `TeamView` mostra foto ou inicial; dono troca/remove com `ImageUploader`.
+- [x] **P4 — Foto no painel de equipe (T3).** `TeamView` mostra foto ou inicial; dono troca/remove com `ImageUploader`.
   - **Aceite:** `TeamView.test.ts` (AC19, AC20) e `team.api.test.ts` verdes; typecheck e build verdes.
 - [ ] **P5 — Seletor em cards (T4).** `StaffCard` + `StaffPicker` em radiogroup. Roda antes da T4 da 0006; se ela já estiver aplicada, preservar `showAny`.
   - **Aceite:** `StaffPicker.test.ts` (AC1–AC8) e `BookingModalStaff.test.ts` verdes; nenhum texto solto (AC9); smoke em 375 px.
@@ -62,3 +62,9 @@ O dono adotou o Figma "Barber app (Community) (Copy)" como referência de fluxo 
 - **Revisão:** a primeira entrega (`b73d1fc`) deixava os `PATCH` sem foto (a store do front troca o barbeiro pela resposta e a foto sumiria) e tinha a resolução de URL copiada em três lugares; o Cursor corrigiu em `d046d77`, com `StaffPhotoTest::test_toggling_active_or_permissions_keeps_the_photo_url`.
 - **Testes:** `StaffPhotoTest` (AC10–AC16), `QueryBudgetTest` (AC18), `ArchitectureTest` e `ImageUploadTest` verdes; `pint --test` verde. Merge com a 0005 (T1/T7) teve conflito só no `QueryBudgetTest` (dois testes novos no mesmo ponto; ficaram os dois). Suíte completa após o merge: as mesmas 29 falhas de ambiente da `main`, nenhuma nova.
 - **Próximo:** T3 (P4, foto no painel de equipe) e T4 (P5, seletor em cards), independentes entre si.
+
+### 2026-12-10 — T3 (P4) feita pelo Cursor, revisada pelo Claude
+- **Feito:** `TeamView.vue` mostra a foto do barbeiro (ou a inicial) em cada card; o dono troca ou remove pelo `ImageUploader` (`shape="circle"`), que envia o arquivo por `uploadImage` (`Settings/settings.api.ts`, importação entre domínios já usada por Catalog, Client e outros) e grava com `PUT /team/staff/{id}/photo` (`team.api.ts` `setStaffPhoto`, `team.store.ts` `setPhoto`). Erro de envio aparece no próprio uploader e a foto anterior fica. Texto novo `team.photo` em `pt-BR.ts`.
+- **Testes:** `TeamView.test.ts` (`shows each barber photo or initial`, `only the owner sees the change photo control`, `keeps the previous photo when the upload fails`) e `team.api.test.ts` (`sends PUT team/staff/{id}/photo`). `npm run typecheck`, `npx vitest run` (504/504) e `vite build` verdes. Numa das rodadas `MoveStaff.test.ts` falhou 2 casos por carga (jsdom lento); passa isolado e na rodada seguinte, igual na `main`.
+- **Observação para a T5:** o dono vê a foto duas vezes no card (o avatar de 48 px no topo e o círculo de 96 px do uploader logo abaixo). Conferir no smoke G8 e, se incomodar, mostrar o avatar do topo só para quem não é dono.
+- **Próximo:** T4 (P5, seletor em cards), depois T5.

@@ -34,7 +34,7 @@ Testes (AAA, `StaffPhotoTest`): `test_owner_sets_a_barber_photo_and_public_list_
 Gates: G1, G2, G5, G6 (isolamento), G7 (rota pública: k6 `loadtest/public.js`), G9, G10.
 
 ## T3 — Foto no painel de equipe (frontend, ~0,5 dia; depois de T2)
-Status: ⏳
+Status: ✅ 2026-12-10 — Cursor (`276c9c9`), revisada e mesclada na `main`. Smoke G8 (375 px e desktop) fica para a T5, junto com a T4.
 ACs: AC19, AC20, AC9 (textos desta tela).
 Arquivos: `frontend/src/Domain/Team/TeamView.vue` (foto ou inicial no item; para o dono, `ImageUploader` `shape="circle"` para trocar/remover), `frontend/src/Domain/Team/team.api.ts` (`setStaffPhoto(id, imageId | null)`), `team.store.ts`, `team.model.ts`, `frontend/src/i18n/pt-BR.ts`; testes `frontend/src/Domain/Team/__tests__/TeamView.test.ts` e `team.api.test.ts`.
 Upload do arquivo: reusar `uploadImage` de `frontend/src/Domain/Settings/settings.api.ts`. Antes, conferir se o front permite `Team` importar de `Settings`; se não, mover o helper para `frontend/src/http/` sem mudar o comportamento.
