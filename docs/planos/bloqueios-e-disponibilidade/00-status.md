@@ -1,11 +1,12 @@
 # bloqueios-e-disponibilidade — status
-- **Status:** em execução (rotina desde 09/12 18:45); spec aprovada (2026-12-05)
+- **Status:** em execução (rotina desde 09/12 18:45; T2 em 10/12 08:45); spec aprovada (2026-12-05)
 - **Decisão no repo:** [0005](../../decisoes/0005-bloqueios-e-disponibilidade.md), seção 7 atualizada
 - **Executor:** `linkcut-implementador` (rotina)
-- **Tarefas** (`03-tarefas.md`): T1 base 0,5 d ✅ `2538547` · T2 autorização e isolamento 1 d ⏳ (dep. T1) · T3 aviso de conflito 0,5 d ⏳ (dep. T2) · T4 lote 1 d ⏳ (dep. T2) · T5 serviço por dia, backend 1 d ⏳ (dep. T1) · T6 `WeekdayChips` e dias no serviço 1 d ⏳ (dep. T5) · T7 toggle na equipe 0,5 d ✅ `45fb37c` · T8 "Minha agenda" 1 d ⏳ (dep. T2, T3, T6)
-- **Tarefa em execução:** nenhuma (T1 e T7 fechadas e na `main`)
+- **Tarefas** (`03-tarefas.md`): T1 base 0,5 d ✅ `2538547` · T2 autorização e isolamento 1 d ✅ `e9e6285` · T3 aviso de conflito 0,5 d ⏳ (dep. T2) · T4 lote 1 d ⏳ (dep. T2) · T5 serviço por dia, backend 1 d ⏳ (dep. T1) · T6 `WeekdayChips` e dias no serviço 1 d ⏳ (dep. T5) · T7 toggle na equipe 0,5 d ✅ `45fb37c` · T8 "Minha agenda" 1 d ⏳ (dep. T2, T3, T6)
+- **Tarefa em execução:** nenhuma (T1, T2 e T7 fechadas e na `main`)
 - **Dependência da 0004 (privacidade da agenda):** nenhuma; reconferir T3 se a 0004 mudar `ListBusySlots`
 - **Decisões pendentes:** nenhuma (D1 a D6 fechadas em 2026-12-05)
 - **Notas de execução:** o PATCH de permissões mantém `manage_own_blocks` quando o campo vem omitido (correção da revisão da T1). `PlaceStaffInUnit` não copia a chave para a nova unidade (cai em `false`, lado seguro; MENOR aceito).
 - **Smoke G8 para o dono (T7):** entrar como `dona@cortefino.app` → Equipe → ligar "Pode gerenciar os próprios bloqueios" num barbeiro → recarregar a tela: o toggle continua ligado; mudar outra permissão do mesmo barbeiro e recarregar: a chave segue ligada. Celular 375 px e desktop.
-- **Próximo passo:** T2 (autorização dos bloqueios e isolamento; `ManageStaffSchedule::authorizeBlocks`) — `linkcut-implementador`; revisão em opus ou sonnet conforme a regra (tarefa de isolamento entre unidades: preferir o modelo padrão do revisor)
+- **Notas da T2:** barbeiro com a chave só opera o próprio staff na unidade atual (`FindStaffByUserInCurrentUnit`, nova; `FindStaffByUser` intacto). Ordem: permissão do barbeiro → `findStaff` (404 entre unidades) → 403 `STAFF_FORBIDDEN` para colega. A spec (`02-spec.md:104`) descreve a ordem inversa: ajustar o texto (MENOR 4 da revisão). Rota de bloqueios fora do `QueryBudgetTest` (achado baixo).
+- **Próximo passo:** T3 (aviso de conflito ao criar bloqueio) ou T5 (serviço por dia, backend; depende só da T1) — `linkcut-implementador`

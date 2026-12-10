@@ -39,7 +39,7 @@ Passos em ordem, um por tarefa de `03-tarefas.md` (os ACs literais estão lá e 
 
 - [x] **P1 — Base: migrações, models, Data e permissão (T1).** Colunas `staff_permissions.manage_own_blocks` e `services.available_weekdays`; models, `StaffPermissionsData`, mapeadores e atualização de permissões.
   - **Aceite:** AC1 e AC2 (`ManageOwnBlocksPermissionTest`); `php artisan test` e `vendor/bin/pint --test` verdes.
-- [ ] **P2 — Autorização dos bloqueios e isolamento (T2).** `authorizeBlocks` em listar, criar e remover; busca do staff do usuário pela unidade atual.
+- [x] **P2 — Autorização dos bloqueios e isolamento (T2).** `authorizeBlocks` em listar, criar e remover; busca do staff do usuário pela unidade atual.
   - **Aceite:** AC3 a AC10b (`StaffBlocksAuthorizationTest`, `StaffBlocksIsolationTest`), com os testes de negação provando que nada mudou no banco; `ArchitectureTest` verde.
 - [ ] **P3 — Aviso de conflito (T3).** `CreatedStaffTimeBlockData` com `conflicting_bookings`.
   - **Aceite:** AC11 a AC13 (`CreateBlockConflictTest`).
@@ -69,6 +69,13 @@ Passos em ordem, um por tarefa de `03-tarefas.md` (os ACs literais estão lá e 
 
 ## 7. Execução
 <!-- Preenchido pelo executor. Uma entrada por execução, a mais nova em cima. -->
+
+### 2026-12-10 (rotina 08:45) — P2
+- **Feito:** P2 (T2) `e9e6285` (com `ee19728`): `authorizeBlocks` em listar, criar e remover bloqueios. Dona: acesso total na própria unidade. Barbeiro com `manage_own_blocks` na unidade atual: só o próprio staff (colega → 403 `STAFF_FORBIDDEN`; outra unidade → 404 `STAFF_NOT_FOUND`). Sem a chave → 403 `OWNER_REQUIRED`. Horários e serviços seguem só da dona. Nova `FindStaffByUserInCurrentUnit` (escopo de tenant); `FindStaffByUser` intacto.
+- **Gates:** G1 ✅ G2 ✅ (518 testes, 2588 asserções, 0 falhas) G5 ✅ G6 ✅ G7 ✅ (sem N+1) G9 ✅ G10 ✅ (1 ciclo: teste do AC7b passaria sem o escopo de tenant; conferências por ids exatos); G3/G4 n.a.; G8 n.a.
+- **Evidência:** `docs/planos/bloqueios-e-disponibilidade/06-gates-tarefa-2.md`, `07-performance-tarefa-2.md`, `08-revisao-tarefa-2.md`.
+- **Pendências:** texto da spec (`02-spec.md:104`) descreve a ordem inversa da implementada; rota de bloqueios fora do `QueryBudgetTest` (baixo). O lote (AC3/AC6/AC8) entra na T4 pelo mesmo provider.
+- **Próximo:** P3 (aviso de conflito) ou P5 (serviço por dia, backend).
 
 ### 2026-12-09 (rotina 18:45) — P1 e P7
 - **Feito:** P1 (T1) `2538547`: colunas `staff_permissions.manage_own_blocks` (default `false`) e `services.available_weekdays` (json, nula); a chave volta em `StaffData.permissions`; o PATCH de permissões mantém o valor guardado quando o campo vem omitido. P7 (T7) `45fb37c`: toggle "Pode gerenciar os próprios bloqueios" na Equipe, só para a dona.
