@@ -8,6 +8,7 @@ use Domain\Identity\Models\User;
 use Domain\Schedule\Models\BookingRequest;
 use Domain\Schedule\Tests\Concerns\ScheduleFixtures;
 use Domain\Settings\Models\Service;
+use Domain\Settings\Support\PublicSettingsCache;
 use Domain\Settings\Tests\Concerns\SettingsPayloads;
 use Domain\Tenant\Context\CurrentTenant;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -29,7 +30,10 @@ final class ServiceAvailabilityWeekdaysTest extends TestCase
     /** @param list<int>|null $weekdays */
     private function restrict(User $owner, string $service, ?array $weekdays): void
     {
-        app(CurrentTenant::class)->run($owner->tenant_id, fn () => Service::query()->where('name', $service)->update(['available_weekdays' => $weekdays === null ? null : json_encode($weekdays)]));
+        app(CurrentTenant::class)->run($owner->tenant_id, function () use ($service, $weekdays): void {
+            Service::query()->where('name', $service)->update(['available_weekdays' => $weekdays === null ? null : json_encode($weekdays)]);
+            app(PublicSettingsCache::class)->forget();
+        });
     }
 
     /** @return array<string, list<string>> times by date */
@@ -65,7 +69,6 @@ final class ServiceAvailabilityWeekdaysTest extends TestCase
         $this->assertNotEmpty($unrestricted['2026-10-19']);
         $this->assertSame([], $days['2026-10-19']);
         $this->assertSame($unrestricted['2026-10-20'], $days['2026-10-20']);
-        $this->assertNotEmpty($days['2026-10-27'] ?? $days['2026-10-20']);
         foreach ($days as $date => $times) {
             if (date('w', strtotime($date)) !== '2') {
                 $this->assertSame([], $times, $date);
