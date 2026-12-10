@@ -7,8 +7,8 @@ namespace Domain\Orchestrator\StaffPhoto\Actions;
 use Domain\Identity\Enums\UserRole;
 use Domain\Identity\Models\User;
 use Domain\Orchestrator\StaffPhoto\Data\UpdateStaffPhotoData;
+use Domain\Orchestrator\StaffPhoto\Support\StaffPhotoUrls;
 use Domain\Settings\Actions\EnsureImagesExist;
-use Domain\Settings\Actions\ListImageUrls;
 use Domain\Settings\Data\ImageIdData;
 use Domain\Settings\Data\ImageIdsData;
 use Domain\Team\Actions\SetStaffAvatarImage;
@@ -26,7 +26,7 @@ final class UpdateStaffPhoto
         private readonly EnsureImagesExist $ensureImages,
         private readonly SetStaffAvatarImage $setAvatar,
         private readonly ShowStaff $showStaff,
-        private readonly ListImageUrls $listImageUrls,
+        private readonly StaffPhotoUrls $photoUrls,
     ) {}
 
     public function handle(UpdateStaffPhotoData $data): StaffData
@@ -46,29 +46,6 @@ final class UpdateStaffPhoto
         $staffId = new StaffIdData(id: $data->id);
         $this->setAvatar->handle($staffId, $data->image_id);
 
-        return $this->withPhotoUrl($this->showStaff->handle($staffId));
-    }
-
-    private function withPhotoUrl(StaffData $staff): StaffData
-    {
-        $url = null;
-        if ($staff->avatar_image_id !== null) {
-            $images = $this->listImageUrls->handle(new ImageIdsData(
-                ids: new DataCollection(ImageIdData::class, [new ImageIdData(id: $staff->avatar_image_id)]),
-            ));
-            $url = $images->first()?->url;
-        }
-
-        return new StaffData(
-            id: $staff->id,
-            tenant_id: $staff->tenant_id,
-            user_id: $staff->user_id,
-            name: $staff->name,
-            avatar: $url,
-            avatar_image_id: $staff->avatar_image_id,
-            active: $staff->active,
-            pending_invite: $staff->pending_invite,
-            permissions: $staff->permissions,
-        );
+        return $this->photoUrls->forStaff($this->showStaff->handle($staffId));
     }
 }

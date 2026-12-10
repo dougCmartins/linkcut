@@ -168,6 +168,31 @@ final class StaffPhotoTest extends TestCase
         $this->assertSame($image['url'], collect($list)->firstWhere('id', $staffId)['avatar']);
     }
 
+    public function test_toggling_active_or_permissions_keeps_the_photo_url(): void
+    {
+        // Arrange
+        $owner = $this->barbershop();
+        [, $staffId] = $this->barberStaff($owner);
+        $this->actingAsOwner($owner);
+        $image = $this->uploadImage();
+        $this->putJson("/api/team/staff/{$staffId}/photo", ['image_id' => $image['id']])->assertOk();
+        $listUrl = collect($this->getJson('/api/team/staff')->assertOk()->json())->firstWhere('id', $staffId)['avatar'];
+
+        // Act
+        $active = $this->patchJson("/api/team/staff/{$staffId}/active", ['active' => false]);
+        $permissions = $this->patchJson("/api/team/staff/{$staffId}/permissions", [
+            'see_prices' => true,
+            'see_own_commission' => false,
+            'commission_view' => 'none',
+            'see_unit_agenda' => false,
+        ]);
+
+        // Assert
+        $active->assertOk()->assertJsonPath('avatar', $listUrl);
+        $permissions->assertOk()->assertJsonPath('avatar', $listUrl);
+        $this->assertSame($image['url'], $listUrl);
+    }
+
     /** @return array{id: int, url: string} */
     private function uploadImage(): array
     {
