@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Domain\Orchestrator\StaffSchedule\Controllers;
 
 use Domain\Orchestrator\StaffSchedule\Actions\ManageStaffSchedule;
+use Domain\Team\Data\CreatedStaffTimeBlockData;
 use Domain\Team\Data\CreateStaffTimeBlockData;
 use Domain\Team\Data\StaffBusinessHourData;
 use Domain\Team\Data\StaffIdData;
@@ -46,7 +47,7 @@ final class StaffScheduleController
         return $action->blocks(self::staff($id));
     }
 
-    public function storeBlock(int $id, CreateStaffTimeBlockData $data, ManageStaffSchedule $action): StaffTimeBlockData
+    public function storeBlock(int $id, CreateStaffTimeBlockData $data, ManageStaffSchedule $action): CreatedStaffTimeBlockData
     {
         return $action->createBlock(self::staff($id), $data);
     }
