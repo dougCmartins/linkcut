@@ -20,6 +20,7 @@ final class StaffDataMapper
             user_id: $staff->user_id !== null ? (int) $staff->user_id : null,
             name: $staff->name,
             avatar: $staff->avatar,
+            avatar_image_id: $staff->avatar_image_id !== null ? (int) $staff->avatar_image_id : null,
             active: (bool) $staff->active,
             pending_invite: $staff->user_id === null,
             permissions: new StaffPermissionsData(

@@ -21,7 +21,7 @@ final class ListPublicStaff
         $staff = Staff::query()
             ->where('active', true)
             ->orderBy('id')
-            ->get(['id', 'name', 'avatar']);
+            ->get(['id', 'name', 'avatar_image_id']);
         $eligible = array_flip(StaffServiceCoverage::filter(
             $staff->pluck('id')->map(fn ($id): int => (int) $id)->all(),
             $serviceIds,
@@ -33,7 +33,8 @@ final class ListPublicStaff
             ->map(fn (Staff $member): PublicStaffData => new PublicStaffData(
                 id: $member->id,
                 name: $member->name,
-                avatar: $member->avatar,
+                avatar: null,
+                avatar_image_id: $member->avatar_image_id !== null ? (int) $member->avatar_image_id : null,
             ));
 
         return PublicStaffData::collect($members, DataCollection::class);

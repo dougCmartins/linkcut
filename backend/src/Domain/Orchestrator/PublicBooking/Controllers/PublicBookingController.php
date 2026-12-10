@@ -11,7 +11,7 @@ use Domain\Orchestrator\PublicBooking\Data\AvailabilityQueryData;
 use Domain\Orchestrator\PublicBooking\Data\BookingConfirmationData;
 use Domain\Orchestrator\PublicBooking\Data\BookingRequestInputData;
 use Domain\Orchestrator\PublicBooking\Data\PublicStaffQueryData;
-use Domain\Team\Actions\ListPublicStaff;
+use Domain\Orchestrator\StaffPhoto\Actions\ListPublicStaffWithPhotos;
 use Domain\Team\Data\PublicStaffData;
 use Spatie\LaravelData\DataCollection;
 
@@ -23,7 +23,7 @@ final class PublicBookingController
     }
 
     /** @return DataCollection<int, PublicStaffData> */
-    public function staff(PublicStaffQueryData $query, ListPublicStaff $action): DataCollection
+    public function staff(PublicStaffQueryData $query, ListPublicStaffWithPhotos $action): DataCollection
     {
         return $action->handle(array_map('intval', $query->service_ids ?? []));
     }

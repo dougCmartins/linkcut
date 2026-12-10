@@ -6,6 +6,7 @@ namespace Domain\Orchestrator\StaffInvite\Actions;
 
 use Domain\Identity\Enums\UserRole;
 use Domain\Identity\Models\User;
+use Domain\Orchestrator\StaffPhoto\Support\StaffPhotoUrls;
 use Domain\Team\Actions\UpdateStaffActive;
 use Domain\Team\Data\StaffData;
 use Domain\Team\Data\StaffIdData;
@@ -15,7 +16,10 @@ use Illuminate\Support\Facades\Auth;
 
 final class UpdateTeamStaffActive
 {
-    public function __construct(private readonly UpdateStaffActive $updateStaffActive) {}
+    public function __construct(
+        private readonly UpdateStaffActive $updateStaffActive,
+        private readonly StaffPhotoUrls $photoUrls,
+    ) {}
 
     public function handle(StaffIdData $id, UpdateStaffActiveData $data): StaffData
     {
@@ -25,6 +29,6 @@ final class UpdateTeamStaffActive
             throw new OwnerRequiredException;
         }
 
-        return $this->updateStaffActive->handle($id, $data, $user->id);
+        return $this->photoUrls->forStaff($this->updateStaffActive->handle($id, $data, $user->id));
     }
 }

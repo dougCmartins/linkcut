@@ -14,6 +14,7 @@ final class StaffData extends Data
         public readonly ?int $user_id,
         public readonly string $name,
         public readonly ?string $avatar,
+        public readonly ?int $avatar_image_id,
         public readonly bool $active,
         public readonly bool $pending_invite,
         public readonly StaffPermissionsData $permissions,
