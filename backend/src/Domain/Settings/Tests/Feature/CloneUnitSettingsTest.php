@@ -5,12 +5,12 @@ declare(strict_types=1);
 namespace Domain\Settings\Tests\Feature;
 
 use Domain\Identity\Models\User;
+use Domain\Settings\Actions\CreateDefaultSettings;
+use Domain\Settings\Data\DefaultSettingsData;
 use Domain\Settings\Models\Service;
 use Domain\Tenant\Context\CurrentTenant;
 use Domain\Tenant\Models\Organization;
 use Domain\Tenant\Models\Tenant;
-use Domain\Settings\Actions\CreateDefaultSettings;
-use Domain\Settings\Data\DefaultSettingsData;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Laravel\Passport\Passport;
 use Tests\TestCase;
