@@ -2,6 +2,14 @@
 
 <!-- uma entrada por rodada fechada; modelo em .claude/skills/linkcut-orquestrador/references/registros.md -->
 
+### 2026-12-10 — bloqueios e disponibilidade (0005) — T5 (rotina 18:45, branch `claude/rotina-linkcut-xgzkwg`)
+- **Executor:** `linkcut-implementador` (tarefa + correção do pint + correção da revisão).
+- **ACs provados:** AC22-AC32 (`ServiceWeekdaysTest`, `ServiceAvailabilityWeekdaysTest`, `CloneUnitSettingsTest`), mais teste de fuso (`test_weekday_uses_the_barbershop_timezone`).
+- **Gates:** G1 ✅ (1 ciclo) · G2 ✅ (556 testes, 2715 asserções, 0 falhas) · G5 ✅ · G6 ✅ · G7 ✅ com ressalva (k6 sem stack) · G10 ✅ (1 ciclo) · G3/G4/G8 n.a.
+- **Commits:** `fa136c6`, `e95f290`, `bdbf824`, `43a805a` (wip), `6c7a2d2`, mais o commit de registros e o merge na `main`.
+- **Alucinações:** 1 leve (implementador: "pint passou") e 1 quebra de limite sem efeito (revisor rodou `git checkout` sem caminho).
+- **Dias:** estimado 1 · real: 1 disparo.
+
 ### 2026-12-10 — bloqueios e disponibilidade (0005) — T3 e T4 (rotina 13:45, branch `claude/rotina-linkcut-bwzdxi`)
 - **Executor:** `linkcut-implementador` (2 tarefas + 1 correção de testes da T4 pedida pelo `linkcut-revisor`).
 - **ACs provados:** T3 AC11-AC13 (`CreateBlockConflictTest`, 6 testes); T4 AC14-AC21 e AC3/AC6/AC8 no lote (`ClearStaffTimeBlocksTest`, `ClearBlocksFreesAvailabilityTest`, providers da T2).

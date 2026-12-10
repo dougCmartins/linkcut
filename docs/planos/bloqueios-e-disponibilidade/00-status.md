@@ -1,9 +1,9 @@
 # bloqueios-e-disponibilidade — status
-- **Status:** em execução (rotina desde 09/12 18:45; T2 em 10/12 08:45; T3 e T4 em 10/12 13:45); spec aprovada (2026-12-05)
+- **Status:** em execução (rotina desde 09/12 18:45; T2 em 10/12 08:45; T3 e T4 em 10/12 13:45; T5 em 10/12 18:45); spec aprovada (2026-12-05)
 - **Decisão no repo:** [0005](../../decisoes/0005-bloqueios-e-disponibilidade.md), seção 7 atualizada
 - **Executor:** `linkcut-implementador` (rotina)
-- **Tarefas** (`03-tarefas.md`): T1 base 0,5 d ✅ `2538547` · T2 autorização e isolamento 1 d ✅ `e9e6285` · T3 aviso de conflito 0,5 d ✅ `8a6543a` · T4 lote 1 d ✅ `8516607` + `e27e006` · T5 serviço por dia, backend 1 d ⏳ (dep. T1) · T6 `WeekdayChips` e dias no serviço 1 d ⏳ (dep. T5) · T7 toggle na equipe 0,5 d ✅ `45fb37c` · T8 "Minha agenda" 1 d ⏳ (dep. T2, T3, T6)
-- **Tarefa em execução:** nenhuma (T1, T2, T3, T4 e T7 fechadas e na `main`; 5/8)
+- **Tarefas** (`03-tarefas.md`): T1 base 0,5 d ✅ `2538547` · T2 autorização e isolamento 1 d ✅ `e9e6285` · T3 aviso de conflito 0,5 d ✅ `8a6543a` · T4 lote 1 d ✅ `8516607` + `e27e006` · T5 serviço por dia, backend 1 d ✅ `6c7a2d2` · T6 `WeekdayChips` e dias no serviço 1 d ⏳ (dep. T5) · T7 toggle na equipe 0,5 d ✅ `45fb37c` · T8 "Minha agenda" 1 d ⏳ (dep. T2, T3, T6)
+- **Tarefa em execução:** nenhuma (T1-T5 e T7 fechadas e na `main`; 6/8)
 - **Dependência da 0004 (privacidade da agenda):** nenhuma; reconferir T3 se a 0004 mudar `ListBusySlots`
 - **Decisões pendentes:** nenhuma (D1 a D6 fechadas em 2026-12-05)
 - **Notas de execução:** o PATCH de permissões mantém `manage_own_blocks` quando o campo vem omitido (correção da revisão da T1). `PlaceStaffInUnit` não copia a chave para a nova unidade (cai em `false`, lado seguro; MENOR aceito).
@@ -11,4 +11,5 @@
 - **Notas da T2:** barbeiro com a chave só opera o próprio staff na unidade atual (`FindStaffByUserInCurrentUnit`, nova; `FindStaffByUser` intacto). Ordem: permissão do barbeiro → `findStaff` (404 entre unidades) → 403 `STAFF_FORBIDDEN` para colega. A spec (`02-spec.md:104`) descreve a ordem inversa: ajustar o texto (MENOR 4 da revisão). Rota de bloqueios fora do `QueryBudgetTest` (achado baixo).
 - **Notas da T3:** `POST team/staff/{id}/blocks` devolve `CreatedStaffTimeBlockData` com `conflicting_bookings` (pontual: nº de agendamentos bloqueantes sobrepostos; semanal: `null`), 1 consulta de agendamentos. MENOR da revisão: falta teste de adjacência exata na borda; comparação por string depende do formato `H:i`.
 - **Notas da T4:** `POST team/staff/{id}/blocks/clear` remove só pontuais inteiramente dentro do período, devolve `{removed, recurring_untouched}`; período ≤ 366 dias. Pergunta I3 para o dono (contagem de `recurring_untouched`) no painel. A disponibilidade pública não tem cache.
-- **Próximo passo:** T5 (serviço por dia da semana, backend; depende só da T1) — `linkcut-implementador`
+- **Notas da T5:** `available_weekdays` (0 = domingo; nulo = todos os dias) em `ServiceInputData` (422 fora de 0-6, repetido ou vazio), `ServiceData`, `PublicServiceData` (sem `cost_in_cents`), `syncServices` e clonagem. Disponibilidade pública: dia vetado vem com `times = []`; visita com vários serviços usa a interseção; pedido em dia vetado → `SlotUnavailableException` (409). Dia calculado no fuso da barbearia (`TenantClock`, teste com Auckland). Cache público invalidado pelo `forget` já existente em `UpdateScheduleSettings`. G7: sem N+1 (queries caem em dia vetado); k6 não rodou (stack fora), roteiro em `06-gates-tarefa-5.md`. Não há teste de orçamento de queries específico para a restrição (sugestão do `linkcut-performance`).
+- **Próximo passo:** T6 (componente `WeekdayChips` e dias no serviço, front; depende da T5) — `linkcut-implementador`

@@ -45,7 +45,7 @@ Passos em ordem, um por tarefa de `03-tarefas.md` (os ACs literais estão lá e 
   - **Aceite:** AC11 a AC13 (`CreateBlockConflictTest`).
 - [x] **P4 — Desbloqueio em lote (T4).** `POST team/staff/{id}/blocks/clear`, período máximo de 366 dias.
   - **Aceite:** AC14 a AC21 e AC19b (`ClearStaffTimeBlocksTest`, `ClearBlocksFreesAvailabilityTest`); chamada de lote incluída nos testes de AC3, AC6, AC8 e AC17.
-- [ ] **P5 — Serviço por dia da semana, backend (T5).** `available_weekdays` em Data, `syncServices`, `AvailableTimes`, `ShowAvailability`, `RequestBooking` e clonagem.
+- [x] **P5 — Serviço por dia da semana, backend (T5).** `available_weekdays` em Data, `syncServices`, `AvailableTimes`, `ShowAvailability`, `RequestBooking` e clonagem.
   - **Aceite:** AC22 a AC32 (`ServiceWeekdaysTest`, `ServiceAvailabilityWeekdaysTest`, `CloneUnitSettingsTest`); k6 `loadtest/public.js` sem piora acima de 50% no p95 (ou fechamento com ressalva se a stack estiver fora).
 - [ ] **P6 — `WeekdayChips` e dias no serviço, front (T6).** Componente novo, `ServiceRow`, `StaffBlocksSection` usando o componente.
   - **Aceite:** AC34, AC36, AC37 (`WeekdayChips.test.ts`, `ServiceRow.test.ts`, `StaffBlocksSection.test.ts`); `npx vitest run`, `npm run typecheck` e build verdes; passos de tela no celular e no desktop.
@@ -69,6 +69,13 @@ Passos em ordem, um por tarefa de `03-tarefas.md` (os ACs literais estão lá e 
 
 ## 7. Execução
 <!-- Preenchido pelo executor. Uma entrada por execução, a mais nova em cima. -->
+
+### 2026-12-10 (rotina 18:45) — P5
+- **Feito:** P5 (T5) `fa136c6`, `e95f290`, `bdbf824`, `43a805a` (wip) + `6c7a2d2`: `available_weekdays` no serviço (salvar, ler, validar 0-6 sem repetidos e não vazio, clonar); disponibilidade pública com dias vetados vazios e interseção de serviços; pedido público em dia vetado recusado com `SlotUnavailableException`; dia no fuso da barbearia; cache público invalidado ao salvar.
+- **Gates:** G1 ✅ (1 ciclo: ordem de imports) G2 ✅ (556 testes, 2715 asserções, 0 falhas) G5 ✅ G6 ✅ G7 ✅ com ressalva (sem N+1; k6 sem stack) G10 ✅ (1 ciclo: teste de isolamento AC29 reforçado, teste de fuso novo) · G3/G4/G8 n.a.
+- **Evidência:** `docs/planos/bloqueios-e-disponibilidade/06-gates-tarefa-5.md`, `07-revisao-tarefa-5.md`.
+- **Pendências:** k6 de `loadtest/public.js` com a stack no ar (dono); sem orçamento de queries específico para a restrição (baixo).
+- **Próximo:** P6 (componente `WeekdayChips` e dias no serviço, front).
 
 ### 2026-12-10 (rotina 13:45) — P3 e P4
 - **Feito:** P3 (T3) `1897c59` + `8a6543a`: criar bloqueio devolve `conflicting_bookings` (pontual: agendamentos bloqueantes do próprio staff sobrepostos, numa consulta só; semanal: `null`), sem dados de cliente. P4 (T4) `8516607` + `e27e006`: `POST team/staff/{id}/blocks/clear` apaga só pontuais inteiramente dentro do período (≤ 366 dias), nunca semanais (`recurring_untouched`), com a autorização da P2.

@@ -45,3 +45,7 @@ uma linha em "Lições" no SKILL.md do linkcut-orquestrador.
 ### 2026-12-10 (rotina 13:45) — 0005 T3 e T4
 - **`linkcut-implementador` (T4):** disse "Nenhum arquivo fora da lista da T4 foi alterado", mas alterou `StaffSchedule/Tests/Concerns/StaffBlocksFixtures.php` (helper `clearPayload()`), que não está na lista; ele mesmo o listou entre os alterados. Leve: é suporte de teste e necessário.
 - **Não verificado:** o implementador da T3 disse que `test_ignores_other_staff_and_non_overlapping` cobre "09:00 e 11:00 nas bordas"; a revisão da T3 (MENOR 1) diz que falta teste de adjacência exata. Fica para conferir na T8 ou numa limpeza.
+
+### 2026-12-10 (rotina 18:45) — 0005 T5
+- **`linkcut-implementador` (T5):** disse "Pint: `{\"result\":\"passed\"}`", mas o `linkcut-verificador` achou `ordered_imports` em `Settings/Tests/Feature/CloneUnitSettingsTest.php:8-13` (arquivo novo da própria tarefa). Leve: corrigido com o pint no 1º ciclo. Provável: rodou o pint antes de criar/editar o arquivo.
+- **`linkcut-revisor` (ciclo 1, limite 3):** rodou `git checkout -q --` sem caminho, por engano, depois das mutações. Sem efeito (no-op; `git status` limpo conferido pelo orquestrador), mas é comando proibido aos subagentes. Reforçar no prompt do revisor: mutação só em cópia temporária, restaurar por `cp` do backup.
