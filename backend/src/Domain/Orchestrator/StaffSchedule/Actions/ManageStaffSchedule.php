@@ -4,8 +4,11 @@ declare(strict_types=1);
 
 namespace Domain\Orchestrator\StaffSchedule\Actions;
 
+use Carbon\CarbonImmutable;
 use Domain\Identity\Enums\UserRole;
 use Domain\Identity\Models\User;
+use Domain\Schedule\Actions\ListBusySlots;
+use Domain\Schedule\Data\StaffBusyRangeData;
 use Domain\Team\Actions\CreateStaffTimeBlock;
 use Domain\Team\Actions\DeleteStaffTimeBlock;
 use Domain\Team\Actions\FindStaffById;
@@ -15,12 +18,14 @@ use Domain\Team\Actions\ListStaffServiceIds;
 use Domain\Team\Actions\ListStaffTimeBlocks;
 use Domain\Team\Actions\UpdateStaffBusinessHours;
 use Domain\Team\Actions\UpdateStaffServices;
+use Domain\Team\Data\CreatedStaffTimeBlockData;
 use Domain\Team\Data\CreateStaffTimeBlockData;
 use Domain\Team\Data\StaffBusinessHourData;
 use Domain\Team\Data\StaffIdData;
 use Domain\Team\Data\StaffTimeBlockData;
 use Domain\Team\Data\UpdateStaffHoursData;
 use Domain\Team\Data\UpdateStaffServicesData;
+use Domain\Team\Enums\StaffTimeBlockRecurrence;
 use Domain\Team\Exceptions\OwnerRequiredException;
 use Domain\Team\Exceptions\StaffForbiddenException;
 use Illuminate\Support\Facades\Auth;
@@ -39,6 +44,7 @@ final class ManageStaffSchedule
         private readonly ListStaffTimeBlocks $listBlocks,
         private readonly CreateStaffTimeBlock $createBlockAction,
         private readonly DeleteStaffTimeBlock $deleteBlockAction,
+        private readonly ListBusySlots $busySlots,
     ) {}
 
     /** @return DataCollection<int, StaffBusinessHourData> */
@@ -85,11 +91,12 @@ final class ManageStaffSchedule
         return $this->listBlocks->handle($staff);
     }
 
-    public function createBlock(StaffIdData $staff, CreateStaffTimeBlockData $data): StaffTimeBlockData
+    public function createBlock(StaffIdData $staff, CreateStaffTimeBlockData $data): CreatedStaffTimeBlockData
     {
         $this->authorizeBlocks($staff);
+        $block = $this->createBlockAction->handle($staff, $data);
 
-        return $this->createBlockAction->handle($staff, $data);
+        return CreatedStaffTimeBlockData::fromBlock($block, $this->countConflicts($block));
     }
 
     public function deleteBlock(StaffIdData $staff, int $blockId): void
@@ -119,6 +126,26 @@ final class ManageStaffSchedule
         if ($own->id !== $staff->id) {
             throw new StaffForbiddenException;
         }
+    }
+
+    /** Blocking bookings of the staff overlapping a one-off block (one query); null for weekly blocks. */
+    private function countConflicts(StaffTimeBlockData $block): ?int
+    {
+        if ($block->recurrence === StaffTimeBlockRecurrence::Weekly) {
+            return null;
+        }
+
+        $start = CarbonImmutable::createFromFormat('Y-m-d H:i', $block->starts_at);
+        $end = CarbonImmutable::createFromFormat('Y-m-d H:i', $block->ends_at);
+        $slots = $this->busySlots->forStaff(new StaffBusyRangeData(
+            staff_id: $block->staff_id,
+            from: $start->format('Y-m-d'),
+            to: $end->format('Y-m-d'),
+        ));
+
+        return collect($slots->items())
+            ->filter(fn ($slot): bool => $slot->date.' '.$slot->starts_at < $block->ends_at && $slot->date.' '.$slot->ends_at > $block->starts_at)
+            ->count();
     }
 
     private function ensureOwner(): void
