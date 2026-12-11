@@ -47,7 +47,7 @@ Passos em ordem, um por tarefa de `03-tarefas.md` (os ACs literais estão lá e 
   - **Aceite:** AC14 a AC21 e AC19b (`ClearStaffTimeBlocksTest`, `ClearBlocksFreesAvailabilityTest`); chamada de lote incluída nos testes de AC3, AC6, AC8 e AC17.
 - [x] **P5 — Serviço por dia da semana, backend (T5).** `available_weekdays` em Data, `syncServices`, `AvailableTimes`, `ShowAvailability`, `RequestBooking` e clonagem.
   - **Aceite:** AC22 a AC32 (`ServiceWeekdaysTest`, `ServiceAvailabilityWeekdaysTest`, `CloneUnitSettingsTest`); k6 `loadtest/public.js` sem piora acima de 50% no p95 (ou fechamento com ressalva se a stack estiver fora).
-- [ ] **P6 — `WeekdayChips` e dias no serviço, front (T6).** Componente novo, `ServiceRow`, `StaffBlocksSection` usando o componente.
+- [x] **P6 — `WeekdayChips` e dias no serviço, front (T6).** Componente novo, `ServiceRow`, `StaffBlocksSection` usando o componente.
   - **Aceite:** AC34, AC36, AC37 (`WeekdayChips.test.ts`, `ServiceRow.test.ts`, `StaffBlocksSection.test.ts`); `npx vitest run`, `npm run typecheck` e build verdes; passos de tela no celular e no desktop.
 - [x] **P7 — Toggle da permissão na equipe, front (T7).**
   - **Aceite:** AC33 (`TeamView.test.ts`, `team.api.test.ts`); passo de tela: a dona liga o toggle e o valor persiste ao recarregar.
@@ -69,6 +69,13 @@ Passos em ordem, um por tarefa de `03-tarefas.md` (os ACs literais estão lá e 
 
 ## 7. Execução
 <!-- Preenchido pelo executor. Uma entrada por execução, a mais nova em cima. -->
+
+### 2026-12-11 (rotina 08:45) — P6
+- **Feito:** P6 (T6) `cd4c927` (wip) + `6586d75`: componente `WeekdayChips` (acessível, toque de 44 px, foco visível, emite 0-6 ordenado); dias do serviço no `ServiceRow` (`available_weekdays` ordenado ou `null` = todos os dias, ida e volta na API); bloqueio semanal da `StaffBlocksSection` usando o componente.
+- **Gates:** G3 ✅ (96 arquivos, 517 testes, typecheck e build ok) G5 ✅ G6 ✅ G9 ✅ G10 ✅ (ciclo 0, 5 MENOR) · G1/G2/G4/G7/G8 n.a.
+- **Evidência:** `docs/planos/bloqueios-e-disponibilidade/06-gates-tarefa-6.md`, `07-revisao-tarefa-6.md`.
+- **Pendências:** smoke no navegador (dono, roteiro em `00-status.md`).
+- **Próximo:** P8 (tela "Minha agenda" do barbeiro), que fecha a decisão.
 
 ### 2026-12-10 (rotina 18:45) — P5
 - **Feito:** P5 (T5) `fa136c6`, `e95f290`, `bdbf824`, `43a805a` (wip) + `6c7a2d2`: `available_weekdays` no serviço (salvar, ler, validar 0-6 sem repetidos e não vazio, clonar); disponibilidade pública com dias vetados vazios e interseção de serviços; pedido público em dia vetado recusado com `SlotUnavailableException`; dia no fuso da barbearia; cache público invalidado ao salvar.

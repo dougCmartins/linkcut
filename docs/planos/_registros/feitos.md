@@ -2,6 +2,14 @@
 
 <!-- uma entrada por rodada fechada; modelo em .claude/skills/linkcut-orquestrador/references/registros.md -->
 
+### 2026-12-11 — bloqueios e disponibilidade (0005) — T6 (rotina 08:45, branch `claude/rotina-linkcut-m4weun`)
+- **Executor:** `linkcut-implementador` (1 chamada, sem correção).
+- **ACs provados:** AC34 (`ServiceRow.test.ts`, `settings.api.test.ts`), AC36 (`WeekdayChips.test.ts`), AC37 (`StaffBlocksSection.test.ts`), AC35 parte (`pt-BR.ts`).
+- **Gates:** G3 ✅ (96 arquivos, 517 testes) · G5 ✅ · G6 ✅ · G9 ✅ · G10 ✅ (ciclo 0) · G1/G2/G4/G7/G8 n.a.
+- **Commits:** `cd4c927` (wip), `6586d75`, mais o commit de registros e o merge na `main`.
+- **Alucinações:** 1 leve (implementador: "T5 não está aplicada", por buscar no caminho errado que o orquestrador passou).
+- **Dias:** estimado 1 · real: 1 disparo.
+
 ### 2026-12-10 — bloqueios e disponibilidade (0005) — T5 (rotina 18:45, branch `claude/rotina-linkcut-xgzkwg`)
 - **Executor:** `linkcut-implementador` (tarefa + correção do pint + correção da revisão).
 - **ACs provados:** AC22-AC32 (`ServiceWeekdaysTest`, `ServiceAvailabilityWeekdaysTest`, `CloneUnitSettingsTest`), mais teste de fuso (`test_weekday_uses_the_barbershop_timezone`).
