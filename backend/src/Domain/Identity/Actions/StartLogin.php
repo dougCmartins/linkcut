@@ -4,12 +4,14 @@ declare(strict_types=1);
 
 namespace Domain\Identity\Actions;
 
+use Domain\Identity\Contracts\StaffAccessGate;
 use Domain\Identity\Data\LoginChallengeData;
 use Domain\Identity\Data\LoginData;
 use Domain\Identity\Data\TwoFactorDestinationData;
 use Domain\Identity\Enums\TwoFactorChannel;
 use Domain\Identity\Enums\UserRole;
 use Domain\Identity\Exceptions\InvalidCredentialsException;
+use Domain\Identity\Exceptions\StaffInactiveException;
 use Domain\Identity\Models\TwoFactorChallenge;
 use Domain\Identity\Models\User;
 use Domain\Identity\Support\ContactMask;
@@ -29,6 +31,8 @@ final class StartLogin
     /** Compared when the e-mail does not exist, so both failures take the same time. */
     private static ?string $dummyHash = null;
 
+    public function __construct(private readonly StaffAccessGate $staffAccess) {}
+
     public function handle(LoginData $data, ?int $tenantId, bool $anyBarbershop = false, ?int $organizationId = null): LoginChallengeData
     {
         $user = User::query()->where('email', mb_strtolower($data->email))->first();
@@ -39,6 +43,11 @@ final class StartLogin
         if (! $user || ! $passwordMatches || $isOtherBarbershop) {
             Log::channel('security')->warning('login_failed', ['email' => ContactMask::email($data->email)]);
             throw new InvalidCredentialsException;
+        }
+        // Only after the password is right, so a stranger cannot tell who was removed. The brand owner is never barred.
+        if ($user->role !== UserRole::Owner && $user->tenant_id !== null && $this->staffAccess->isRemoved($user->id, $user->tenant_id)) {
+            Log::channel('security')->warning('login_refused_staff_inactive', ['user_id' => $user->id, 'tenant_id' => $user->tenant_id]);
+            throw new StaffInactiveException;
         }
 
         $challenge = TwoFactorChallenge::query()->create([

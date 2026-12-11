@@ -31,7 +31,7 @@ Total: 11 tarefas, 11 dias de execução. Caminho crítico: T1 → T2 → T3 →
 
 ---
 
-## T1 — Removido/desativado perde o acesso (D5, segurança)
+## T1 — Removido/desativado perde o acesso (D5, segurança) · ✅ (11/12, 2489657)
 
 **Objetivo:** hoje um profissional desativado continua entrando no painel. Corrigir primeiro.
 

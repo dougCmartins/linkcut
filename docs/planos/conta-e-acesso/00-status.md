@@ -1,6 +1,6 @@
 # Conta e acesso — status
 
-Status: spec aprovada (2026-12-07). Spec: `02-spec.md`. Tarefas: `03-tarefas.md`. Decisão: `04-decisao-rascunho.md` (0010). Concorrência: `01-concorrencia.md`. Mapa do código: `00-mapa-codigo.md`.
+Status: em execução (rotina desde 11/12 18:45; T1 ✅ `2489657`); spec aprovada (2026-12-07). Spec: `02-spec.md`. Tarefas: `03-tarefas.md`. Decisão: `04-decisao-rascunho.md` (0010). Concorrência: `01-concorrencia.md`. Mapa do código: `00-mapa-codigo.md`.
 
 Escopo: F13, F65, F123/F169, F231. F124 está no módulo `agenda-recorrente-e-encaixe`.
 
@@ -12,7 +12,7 @@ D1 `phone`/`birthday` em `staff` · D2 opcionais · D3 só a dona edita · D4 re
 
 | Tarefa | Entrega | Estado |
 |---|---|---|
-| T1 | Removido/desativado perde o acesso (segurança) | ⏳ |
+| T1 | Removido/desativado perde o acesso (segurança) | ✅ 11/12 `2489657` (wip `2ee35d4`) |
 | T2 | Lixeira: `removed_at`, backfill, remover/restaurar | ⏳ |
 | T3 | Lixeira: recusa com futuros, `STAFF_ACTIVE_ELSEWHERE` | ⏳ |
 | T4 | Lixeira: tela | ⏳ |
@@ -24,8 +24,16 @@ D1 `phone`/`birthday` em `staff` · D2 opcionais · D3 só a dona edita · D4 re
 | T10 | Dono da conta: aceitar e recusar | ⏳ |
 | T11 | Dono da conta: tela e fechamento | ⏳ |
 
+## Notas da T1
+
+- Desenho: contrato `Identity\Contracts\StaffAccessGate` implementado por `Orchestrator\SignIn\Support\TeamStaffAccessGate` (chama `Team\Actions\IsStaffRemovedInUnit`), ligado no `AppServiceProvider`; `ArchitectureTest` sem edição. Barra quando há ficha na unidade de entrada (`users.tenant_id`) e nenhuma ativa; dona nunca é barrada.
+- Checado em `StartLogin` (depois da senha correta: senha errada segue 401), `CompleteSignIn` (2º passo) e `RefreshSession` (antes do "token revogado", para dar 403 no lugar de 401). `UpdateTeamStaffActive` revoga tokens, refresh tokens e desafios 2FA abertos só na transição ativo→inativo, na mesma transação.
+- Texto `errors.api.staffInactive` ("Seu acesso a esta barbearia foi removido.") é rascunho do executor: revisar a redação.
+- MENOR aceitos (M1, M5, N1, N2) em `06-gates-tarefa-1.md`.
+- **Smoke G8 opcional para o dono:** `dona@cortefino.app` → Equipe → desativar um barbeiro com login → no outro navegador o `barbeiro@cortefino.app` logado cai na próxima ação (401/refresh 403) e o login mostra a mensagem de acesso removido → reativar → o barbeiro volta a entrar. Celular 375 px e desktop.
+
 ## Próximo passo
 
-Executar a T1 (correção de segurança: removido perde o acesso). Em seguida T2; depois T3, T4 e as frentes T5-T6 e T9-T10 conforme a rotina. Prompts `05-cursor-tarefa-<n>.md` só se o orquestrador pedir.
+T2 (lixeira: `removed_at`, backfill, remover/restaurar; tem migration com backfill de dado existente: revisor sem override de modelo). Depois depois T3, T4 e as frentes T5-T6 e T9-T10 conforme a rotina. Prompts `05-cursor-tarefa-<n>.md` só se o orquestrador pedir.
 
 Itens a conferir na execução: consulta de atendimentos futuros reaproveitável de `MoveStaff.php` (T3); onde checar `STAFF_INACTIVE` sem violar o `ArchitectureTest` (T1; se não couber, parar e perguntar); permissões da ficha da dona antiga (T10); regra de senha do cadastro da dona (T5); campo de data no DS (T8).

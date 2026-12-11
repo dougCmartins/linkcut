@@ -26,7 +26,7 @@ A dona e o barbeiro não conseguem trocar a própria senha no painel; a ficha do
 ## 4. Como aplicar
 Detalhe de cada passo (ACs literais, arquivos, testes, gates, comandos) em `docs/planos/conta-e-acesso/03-tarefas.md`. Um passo por tarefa, na ordem; o primeiro é correção de segurança.
 
-- [ ] **P1 — T1: removido perde o acesso.** `RevokeUserSessions`, recusa de login/refresh com `STAFF_INACTIVE`.
+- [x] **P1 — T1: removido perde o acesso.** `RevokeUserSessions`, recusa de login/refresh com `STAFF_INACTIVE`.
   - **Aceite:** AC22 (`test_removed_barber_cannot_sign_in_and_can_after_restore`) e `ArchitectureTest` verdes. Ver `03-tarefas.md` T1.
 - [ ] **P2 — T2: lixeira, `removed_at` e backfill.** Migration, remover/restaurar, lista com `removed_at`.
   - **Aceite:** AC17-AC20, AC23, AC24, AC26, AC27; `QueryBudgetTest` verde. Ver `03-tarefas.md` T2.
@@ -66,3 +66,9 @@ Detalhe de cada passo (ACs literais, arquivos, testes, gates, comandos) em `docs
 
 ## 7. Execução
 <!-- Preenchido pelo executor. Uma entrada por execução, a mais nova em cima. -->
+
+### 2026-12-11 (rotina 18:45) — P1 (T1) aplicado
+- **Feito:** removido perde o acesso: sessões, refresh tokens e desafios 2FA revogados ao desativar ficha com login; login (2 passos) e refresh recusados com 403 `STAFF_INACTIVE` enquanto a ficha da unidade atual está inativa; dona nunca barrada. Contrato `StaffAccessGate` no Identity, implementado pelo Orchestrator: coube no `ArchitectureTest` sem edição (a pergunta aberta da seção 6 sobre o desenho não foi necessária).
+- **Commits:** `2ee35d4` (wip), `2489657`.
+- **Provas:** `StaffInactiveAccessTest` (8 testes, AC22 + movido de filial + dona + unidade B + login começado antes da remoção); suíte 564 testes, 0 falhas. Gates em `planos/conta-e-acesso/06-gates-tarefa-1.md`, revisão em `07-revisao-tarefa-1.md` (APROVADA no ciclo 1).
+- **Pendente:** redação do texto `errors.api.staffInactive` (rascunho); smoke opcional no navegador.

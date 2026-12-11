@@ -899,6 +899,7 @@ export default {
       loanEndInvalid: 'Escolha uma data de fim depois de hoje (e depois da data atual, para estender).',
       staffMoveNotFound: 'Este empréstimo já terminou.',
       invalidCredentials: 'E-mail ou senha incorretos.',
+      staffInactive: 'Seu acesso a esta barbearia foi removido.',
       invalidCode: 'Código incorreto. Você tem mais {attempts} tentativa(s).',
       googleCodeInvalid: 'Esse acesso do Google expirou. Entre de novo.',
       codeExpired: 'Este código expirou. Peça um novo.',
