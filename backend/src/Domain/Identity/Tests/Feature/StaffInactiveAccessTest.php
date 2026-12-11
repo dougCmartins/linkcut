@@ -13,6 +13,7 @@ use Domain\Tenant\Context\CurrentTenant;
 use Domain\Tenant\Models\Organization;
 use Domain\Tenant\Models\Tenant;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Notification;
 use Laravel\Passport\Passport;
 use Tests\TestCase;
 
@@ -52,18 +53,83 @@ final class StaffInactiveAccessTest extends TestCase
         $this->patchJson("/api/team/staff/{$staff->id}/active", ['active' => false])->assertOk();
         $login = $this->postJson('/api/login', ['email' => $barber->email, 'password' => 'password', 'slug' => 'marca']);
         $refresh = $this->postJson('/api/token/refresh', ['refresh_token' => $session['refresh_token']]);
+        $this->app['auth']->forgetGuards();
+        $oldAccessToken = $this->withToken($session['access_token'])->getJson('/api/me');
 
         // Assert
+        $oldAccessToken->assertUnauthorized();
         $login->assertForbidden()->assertJsonPath('code', 'STAFF_INACTIVE');
         $refresh->assertForbidden()->assertJsonPath('code', 'STAFF_INACTIVE');
         $this->assertSame(0, RefreshToken::query()->where('user_id', $barber->id)->whereNull('revoked_at')->count());
         $this->assertSame(0, $barber->tokens()->where('revoked', false)->count());
 
         // Act: restore
+        Passport::actingAs($this->owner);
         $this->patchJson("/api/team/staff/{$staff->id}/active", ['active' => true])->assertOk();
 
+        $this->app['auth']->forgetGuards();
+
+        // Assert: back in, all the way to a new session
+        $newSession = $this->signIn($barber);
+        $this->withToken($newSession['access_token'])->getJson('/api/me')->assertOk();
+    }
+
+    public function test_removed_barber_cannot_finish_a_login_started_before_removal(): void
+    {
+        // Arrange
+        [$barber, $staff] = $this->barber($this->unitA);
+        Notification::fake();
+        $challengeId = $this->startLogin($barber);
+        $this->sendCode($challengeId)->assertCreated();
+        $code = $this->lastCodeSentTo($barber);
+        Passport::actingAs($this->owner);
+        $this->patchJson("/api/team/staff/{$staff->id}/active", ['active' => false])->assertOk();
+
+        // Act
+        $verify = $this->postJson('/api/two-factor/verify', ['challenge_id' => $challengeId, 'code' => $code]);
+
         // Assert
-        $this->postJson('/api/login', ['email' => $barber->email, 'password' => 'password', 'slug' => 'marca'])->assertCreated();
+        $verify->assertStatus(410)->assertJsonPath('code', 'CHALLENGE_EXPIRED');
+        $this->assertSame(0, $barber->tokens()->count());
+        $this->assertSame(0, RefreshToken::query()->where('user_id', $barber->id)->count());
+    }
+
+    public function test_the_gate_alone_refuses_a_removed_barber_at_the_end_of_the_login(): void
+    {
+        // Arrange: a challenge left open (the revocation did not close it), the record removed afterwards
+        [$barber, $staff] = $this->barber($this->unitA);
+        Notification::fake();
+        $challengeId = $this->startLogin($barber);
+        $this->sendCode($challengeId)->assertCreated();
+        $code = $this->lastCodeSentTo($barber);
+        $staff->update(['active' => false]);
+
+        // Act
+        $verify = $this->postJson('/api/two-factor/verify', ['challenge_id' => $challengeId, 'code' => $code]);
+
+        // Assert
+        $verify->assertForbidden()->assertJsonPath('code', 'STAFF_INACTIVE');
+        $this->assertSame(0, $barber->tokens()->count());
+    }
+
+    public function test_saving_inactive_again_on_an_already_inactive_record_keeps_the_active_barber_signed_in_elsewhere(): void
+    {
+        // Arrange: moved barber, old record (unit A) already inactive, active in unit B with a live session
+        [$barber, $oldStaff] = $this->barber($this->unitA, active: false);
+        $barber->update(['tenant_id' => $this->unitB->id]);
+        $this->staffRow($barber, $this->unitB, active: true);
+        $session = $this->signIn($barber->refresh());
+        Passport::actingAs($this->owner);
+
+        // Act
+        $this->patchJson("/api/team/staff/{$oldStaff->id}/active", ['active' => false])->assertOk();
+        $this->app['auth']->forgetGuards();
+        $me = $this->withToken($session['access_token'])->getJson('/api/me');
+        $refresh = $this->postJson('/api/token/refresh', ['refresh_token' => $session['refresh_token']]);
+
+        // Assert
+        $me->assertOk();
+        $refresh->assertCreated();
     }
 
     public function test_a_wrong_password_of_a_removed_barber_still_looks_like_a_wrong_password(): void
