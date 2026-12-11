@@ -49,6 +49,9 @@ const myStaff = computed(() => teamStore.members.find((m) => m.userId === authSt
 const canSeeCommission = computed(() => isOwner.value || Boolean(myStaff.value?.permissions.seeOwnCommission))
 const canSeePrices = computed(() => isOwner.value || Boolean(myStaff.value?.permissions.seePrices))
 
+/** The barber with the key "manage own blocks" gets the "Minha agenda" link (the owner uses the team screen). */
+const canManageOwnBlocks = computed(() => !isOwner.value && Boolean(myStaff.value?.permissions.manageOwnBlocks))
+
 const pushStore = usePushStore()
 
 async function logout(): Promise<void> {
@@ -289,6 +292,12 @@ async function undo(): Promise<void> {
     <section v-if="canSeeCommission" class="mt-2" :aria-label="t('commission.title')">
       <RouterLink to="/painel/comissao" class="inline-flex min-h-11 items-center text-sm font-semibold text-accent">
         {{ t('commission.openFromDashboard') }} →
+      </RouterLink>
+    </section>
+
+    <section v-if="canManageOwnBlocks" class="mt-2" :aria-label="t('team.myAgenda.title')">
+      <RouterLink :to="{ name: 'my-agenda' }" class="inline-flex min-h-11 items-center text-sm font-semibold text-accent">
+        {{ t('team.myAgenda.open') }} →
       </RouterLink>
     </section>
 

@@ -10,7 +10,7 @@ import { renderWithPlugins } from '@/utils/testRender'
 
 const TODAY = '2026-10-17'
 
-const member = (id: number, name: string, userId: number | null) => ({
+const member = (id: number, name: string, userId: number | null, manageOwnBlocks = false) => ({
   id,
   tenant_id: 3,
   user_id: userId,
@@ -18,16 +18,16 @@ const member = (id: number, name: string, userId: number | null) => ({
   avatar: null,
   active: true,
   pending_invite: false,
-  permissions: { see_prices: true, see_own_commission: true, see_unit_agenda: true, manage_own_blocks: false },
+  permissions: { see_prices: true, see_own_commission: true, see_unit_agenda: true, manage_own_blocks: manageOwnBlocks },
 })
 
 /** Today: Lucas with the owner (staff 1) at 18:00 and Pedro with Bruno (staff 2) at 19:00. Bruno is busy for any move. */
-function installTeamApis(staffCount: number) {
+function installTeamApis(staffCount: number, barberHasBlocksKey = false) {
   const requests: RequestRow[] = [
     requestRow({ id: 3, client_name: 'Lucas Andrade', date: TODAY, starts_at: '18:00', status: 'confirmed', staff_id: 1 }),
     requestRow({ id: 4, client_name: 'Pedro Martins', date: TODAY, starts_at: '19:00', status: 'confirmed', staff_id: 2 }),
   ]
-  const staff = [member(1, 'Rafael', 7), member(2, 'Bruno', 8), member(3, 'Caio', null), member(4, 'Davi', null)].slice(0, staffCount)
+  const staff = [member(1, 'Rafael', 7), member(2, 'Bruno', 8, barberHasBlocksKey), member(3, 'Caio', null), member(4, 'Davi', null)].slice(0, staffCount)
   const schedule = createScheduleRoutes({ today: TODAY, requests })
   const finance = createFinanceRoutes({ today: TODAY })
   return installFakeSettingsApi(undefined, {
@@ -169,5 +169,38 @@ describe('Dashboard with a team', () => {
     // Assert
     expect(screen.queryByText('Com Rafael')).toBeNull()
     expect(screen.queryByLabelText('Barbeiro')).toBeNull()
+  })
+
+  it('shows the "Minha agenda" link only to the barber with the blocks key', async () => {
+    // Arrange
+    installTeamApis(3, true)
+    const { router } = renderWithPlugins(DashboardView, {}, () => signInAs('barber'))
+
+    // Act
+    await router.push('/painel')
+    await cardOf('Pedro Martins')
+
+    // Assert
+    const link = await screen.findByRole('link', { name: /Minha agenda/ })
+    expect(link.getAttribute('href')).toBe('/painel/minha-agenda')
+  })
+
+  it('hides the "Minha agenda" link from a barber without the key and from the owner', async () => {
+    // Arrange
+    installTeamApis(3, false)
+    const barber = renderWithPlugins(DashboardView, {}, () => signInAs('barber'))
+    await barber.router.push('/painel')
+    await cardOf('Pedro Martins')
+    expect(screen.queryByRole('link', { name: /Minha agenda/ })).toBeNull()
+    barber.unmount()
+
+    // Act
+    installTeamApis(3, true)
+    const owner = renderWithPlugins(DashboardView, {}, () => signInAs('owner'))
+    await owner.router.push('/painel')
+    await cardOf('Lucas Andrade')
+
+    // Assert
+    expect(screen.queryByRole('link', { name: /Minha agenda/ })).toBeNull()
   })
 })

@@ -1072,6 +1072,12 @@ export default {
     inviteAlreadyUsed: 'Este convite já foi usado.',
     openTeam: 'Minha equipe',
     addFromDashboard: 'Adicionar barbeiro',
+    myAgenda: {
+      open: 'Minha agenda',
+      title: 'Minha agenda',
+      subtitle: 'Bloqueie os horários em que você não atende. Os horários e os serviços quem define é a dona da barbearia.',
+      back: 'Voltar ao painel',
+    },
     agenda: {
       openShort: 'Agenda',
       open: 'Agenda de {name}',
@@ -1112,6 +1118,7 @@ export default {
         unblock: 'Desbloquear',
         every: 'toda {days}',
         until: ' (até {date})',
+        conflict: 'Bloqueado, mas há 1 agendamento nesse horário. Ele não foi cancelado: avise o cliente. | Bloqueado, mas há {count} agendamentos nesse horário. Eles não foram cancelados: avise os clientes.',
       },
       errors: {
         hoursOrder: 'O fim do expediente precisa ser depois do início.',

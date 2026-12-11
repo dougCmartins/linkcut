@@ -13,6 +13,8 @@ export const useStaffScheduleStore = defineStore('staffSchedule', () => {
   const serviceIds = ref<number[]>([])
   const savedServiceIds = ref<number[]>([])
   const blocks = ref<StaffTimeBlock[]>([])
+  /** Bookings overlapped by the block just created; null = no warning. */
+  const conflictingBookings = ref<number | null>(null)
 
   const isHoursDirty = computed(() => !same(hours.value, savedHours.value))
   const isServicesDirty = computed(() => !same([...serviceIds.value].sort(), [...savedServiceIds.value].sort()))
@@ -33,6 +35,14 @@ export const useStaffScheduleStore = defineStore('staffSchedule', () => {
     serviceIds.value = loadedServices
     savedServiceIds.value = loadedServices
     blocks.value = loadedBlocks
+    conflictingBookings.value = null
+  }
+
+  /** The barber's own screen: only the blocks (hours and services are the owner's). */
+  async function loadBlocks(id: number): Promise<void> {
+    staffId.value = id
+    blocks.value = await api.fetchStaffBlocks(id)
+    conflictingBookings.value = null
   }
 
   /** "Salvar": only what changed goes to the API. */
@@ -58,14 +68,16 @@ export const useStaffScheduleStore = defineStore('staffSchedule', () => {
 
   async function addBlock(block: NewStaffTimeBlock): Promise<void> {
     if (staffId.value === null) return
-    const created = await api.createStaffBlock(staffId.value, block)
+    const { conflictingBookings: conflicts, ...created } = await api.createStaffBlock(staffId.value, block)
     blocks.value = [...blocks.value, created]
+    conflictingBookings.value = conflicts !== null && conflicts > 0 ? conflicts : null
   }
 
   async function removeBlock(blockId: number): Promise<void> {
     if (staffId.value === null) return
     await api.deleteStaffBlock(staffId.value, blockId)
     blocks.value = blocks.value.filter((block) => block.id !== blockId)
+    conflictingBookings.value = null
   }
 
   return {
@@ -73,10 +85,12 @@ export const useStaffScheduleStore = defineStore('staffSchedule', () => {
     hours,
     serviceIds,
     blocks,
+    conflictingBookings,
     isDirty,
     isAgendaClosed,
     hasNoService,
     load,
+    loadBlocks,
     save,
     discard,
     addBlock,

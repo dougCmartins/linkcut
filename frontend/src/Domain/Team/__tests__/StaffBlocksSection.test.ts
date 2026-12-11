@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { fireEvent, screen } from '@testing-library/vue'
 import StaffBlocksSection from '../StaffBlocksSection.vue'
 import { renderWithPlugins } from '@/utils/testRender'
+import { useStaffScheduleStore } from '../staffSchedule.store'
 
 async function openWeeklyForm() {
   const rendered = renderWithPlugins(StaffBlocksSection, { props: { blocks: [] } })
@@ -55,5 +56,36 @@ describe('StaffBlocksSection weekly form', () => {
     const [block] = emitted().add?.[0] as [{ recurrence: string; weekdays: number[] }]
     expect(block.recurrence).toBe('weekly')
     expect(block.weekdays).toEqual([0, 1])
+  })
+})
+
+describe('StaffBlocksSection conflict warning', () => {
+  it.each([
+    [1, '1 agendamento'],
+    [3, '3 agendamentos'],
+  ])('warns with the count when the new block overlaps %i booking(s)', (count, text) => {
+    // Arrange
+    renderWithPlugins(StaffBlocksSection, { props: { blocks: [] } }, () => {
+      useStaffScheduleStore().conflictingBookings = count
+    })
+
+    // Act
+    const warning = screen.getByRole('status')
+
+    // Assert
+    expect(warning.textContent).toContain(text)
+  })
+
+  it.each([0, null])('shows no warning when the count is %s', (count) => {
+    // Arrange
+    renderWithPlugins(StaffBlocksSection, { props: { blocks: [] } }, () => {
+      useStaffScheduleStore().conflictingBookings = count
+    })
+
+    // Act
+    const warning = screen.queryByRole('status')
+
+    // Assert
+    expect(warning).toBeNull()
   })
 })

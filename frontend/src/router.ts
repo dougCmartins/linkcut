@@ -96,6 +96,12 @@ export const routes: RouteRecordRaw[] = [
     meta: { requiresAuth: true, requiresOwner: true },
   },
   {
+    path: '/painel/minha-agenda',
+    name: 'my-agenda',
+    component: () => import('@/Domain/Team/MyAgendaView.vue'),
+    meta: { requiresAuth: true },
+  },
+  {
     path: '/painel/comissao',
     name: 'commission',
     component: () => import('@/Domain/Finance/Commission/CommissionView.vue'),
