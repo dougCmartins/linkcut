@@ -146,6 +146,8 @@ export interface Service {
   priceInCents: number
   /** Fixed cost per procedure (material, products), private to the barber. Missing in public data. */
   costInCents?: number
+  /** 0 = Sunday … 6 = Saturday, sorted; null or missing = every day. */
+  availableWeekdays?: number[] | null
 }
 
 export interface DayHours {
