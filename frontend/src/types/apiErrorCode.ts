@@ -45,6 +45,7 @@ export const ApiErrorCode = {
   OwnerRequired: 'OWNER_REQUIRED',
   StaffInviteInvalid: 'STAFF_INVITE_INVALID',
   StaffNotFound: 'STAFF_NOT_FOUND',
+  StaffInactive: 'STAFF_INACTIVE',
   StaffForbidden: 'STAFF_FORBIDDEN',
   StaffServiceUnavailable: 'STAFF_SERVICE_UNAVAILABLE',
   CannotDeactivateSelf: 'CANNOT_DEACTIVATE_SELF',

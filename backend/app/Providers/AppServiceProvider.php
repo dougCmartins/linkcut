@@ -8,8 +8,10 @@ use App\Livewire\Pulse\TenantUsage;
 use App\Observability\AddTenantToContext;
 use App\Sms\LogSmsSender;
 use App\Sms\SmsSender;
+use Domain\Identity\Contracts\StaffAccessGate;
 use Domain\Notification\Support\PushSender;
 use Domain\Notification\Support\WebPushSender;
+use Domain\Orchestrator\SignIn\Support\TeamStaffAccessGate;
 use Domain\Tenant\Context\CurrentTenant;
 use Domain\Tenant\Context\TenantClock;
 use Domain\Tenant\Events\TenantResolved;
@@ -38,6 +40,7 @@ final class AppServiceProvider extends ServiceProvider
             default => throw new RuntimeException('Unknown SMS driver: '.config('sms.driver')),
         });
         $this->app->bind(PushSender::class, WebPushSender::class);
+        $this->app->bind(StaffAccessGate::class, TeamStaffAccessGate::class);
     }
 
     public function boot(): void
