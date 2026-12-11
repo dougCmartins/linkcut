@@ -5,6 +5,9 @@ uma linha em "Lições" no SKILL.md do linkcut-orquestrador.
 
 <!-- modelo em .claude/skills/linkcut-orquestrador/references/registros.md -->
 
+### 2026-12-11 (rotina 08:45) — 0005 T6
+- **`linkcut-implementador`:** disse "`grep available_weekdays backend/app` não retornou nada, então a T5 não está aplicada aqui". Realidade: a T5 está na `main`, em `backend/src/Domain/Settings` (o domínio fica em `backend/src`, não em `backend/app`). Causa: o prompt do orquestrador indicou `backend/app`. Leve: o implementador seguiu o contrato do plano, e o `linkcut-revisor` conferiu que bate com o backend. Lição: no prompt, o código de domínio do backend é `backend/src/Domain/<Domínio>`.
+
 ### 2026-12-08 — linkcut-projetista (plano da 0009)
 - **Disse:** T1 AC7: com transferência, empréstimo encerrado ou tornado definitivo, "a ficha da origem NÃO é oferecida (comportamento atual: nada muda)".
 - **Realidade:** (1) empréstimo encerrado religa a ficha (`CloseLoan.php:22`), que volta a ser oferecida como qualquer barbeiro (`linkcut-implementador`, confirmado pelo `linkcut-revisor`, m1); (2) depois de tornado definitivo, a ficha inativa da origem ainda é oferecida e aceita por `staff_id` (teste do implementador; revisor confirmou que já era assim antes da T1).

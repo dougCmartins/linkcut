@@ -80,6 +80,8 @@ interface ServiceBody {
   price_in_cents: number
   /** Only in the private settings, never in the public booking options. */
   cost_in_cents?: number
+  /** Null or missing = every day. */
+  available_weekdays?: number[] | null
 }
 
 interface DayHoursBody {
@@ -175,6 +177,7 @@ function toService(body: ServiceBody): Service {
     durationMinutes: body.duration_minutes,
     priceInCents: body.price_in_cents,
     costInCents: body.cost_in_cents,
+    ...(body.available_weekdays ? { availableWeekdays: body.available_weekdays } : {}),
   }
 }
 
@@ -254,6 +257,7 @@ function scheduleBody(schedule: ScheduleSettings) {
       duration_minutes: service.durationMinutes,
       price_in_cents: service.priceInCents,
       cost_in_cents: service.costInCents ?? 0,
+      available_weekdays: service.availableWeekdays?.length ? [...service.availableWeekdays].sort((a, b) => a - b) : null,
     })),
     weekly_hours: schedule.weeklyHours.map((day) => ({
       weekday: day.weekday,

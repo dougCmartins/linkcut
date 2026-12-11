@@ -11,7 +11,7 @@ Comandos de pronto (backend, em `/home/douglas/Documentos/Projeto/linkcut/backen
 | T3 Aviso de conflito ao criar bloqueio | 0,5 d | T2 | ✅ 8a6543a |
 | T4 Desbloqueio em lote | 1 d | T2 | ✅ e27e006 |
 | T5 Serviço por dia da semana (backend) | 1 d | T1 | ✅ 6c7a2d2 |
-| T6 Componente `WeekdayChips` e dias no serviço (front) | 1 d | T5 | ⏳ |
+| T6 Componente `WeekdayChips` e dias no serviço (front) | 1 d | T5 | ✅ 6586d75 |
 | T7 Toggle da permissão na equipe (front) | 0,5 d | T1 | ✅ 45fb37c |
 | T8 Tela "Minha agenda" do barbeiro (front) | 1 d | T2, T3, T6 | ⏳ |
 
@@ -93,7 +93,7 @@ Não tocar: o front; horário do profissional; nenhuma mudança no visual da pá
 Testes exigidos (AAA): `ServiceWeekdaysTest` (`test_owner_saves_weekdays`, `test_null_means_every_day`, `test_validates_weekdays` com provider, `test_public_service_has_no_cost`); `ServiceAvailabilityWeekdaysTest` (`test_only_allowed_weekdays_have_times`, `test_multi_service_uses_intersection`, `test_booking_on_disallowed_weekday_is_rejected`, `test_booking_on_allowed_weekday_works`, `test_restriction_is_tenant_scoped`, `test_cache_is_invalidated`); `CloneUnitSettingsTest::test_copies_available_weekdays`.
 Gates: G1, G2, G5, G6 (tenant e cache), G7 (rota pública tocada: k6 `loadtest/public.js` contra `docs/performance.md`; stack fora = fecha com ressalva), G9, G10. Lighthouse não se aplica (sem mudança de página).
 
-## T6 — Componente `WeekdayChips` e dias no serviço (front)
+## T6 — Componente `WeekdayChips` e dias no serviço (front) · ✅ (11/12, 6586d75)
 Esforço: 1 d. Depende: T5.
 ACs literais:
 - AC34: Dado o formulário de serviços, quando a dona marca dias, então o payload leva `available_weekdays` ordenado; sem nenhum dia marcado vai `null` e o rótulo mostra "todos os dias".

@@ -2,6 +2,7 @@
 import { computed, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import TextField from '@/components/ui/TextField.vue'
+import WeekdayChips from '@/components/ui/WeekdayChips.vue'
 import type { Service } from './settings.model'
 import { SERVICE_LIMITS, TEXT_LIMITS } from './settings.validation'
 import { formatBRL, formatMoneyInput, parseMoneyInput } from '@/utils/currency'
@@ -98,5 +99,17 @@ const leftPerAppointment = computed(() => {
       :hint="leftPerAppointment ?? t('settings.schedule.serviceCostHint')"
       @update:model-value="cost.onInput"
     />
+    <div class="mt-3">
+      <p class="pl-2 text-xs font-semibold text-muted">{{ t('settings.schedule.serviceWeekdays') }}</p>
+      <WeekdayChips
+        class="mt-1.5"
+        :model-value="service.availableWeekdays ?? []"
+        :label="t('settings.schedule.serviceWeekdays')"
+        @update:model-value="emit('update', { availableWeekdays: $event.length ? $event : null })"
+      />
+      <p class="mt-1.5 pl-2 text-xs text-muted">
+        {{ service.availableWeekdays?.length ? t('settings.schedule.serviceWeekdaysHint') : t('settings.schedule.serviceWeekdaysAll') }}
+      </p>
+    </div>
   </div>
 </template>
