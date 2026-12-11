@@ -13,7 +13,7 @@ Comandos de pronto (backend, em `/home/douglas/Documentos/Projeto/linkcut/backen
 | T5 Serviço por dia da semana (backend) | 1 d | T1 | ✅ 6c7a2d2 |
 | T6 Componente `WeekdayChips` e dias no serviço (front) | 1 d | T5 | ✅ 6586d75 |
 | T7 Toggle da permissão na equipe (front) | 0,5 d | T1 | ✅ 45fb37c |
-| T8 Tela "Minha agenda" do barbeiro (front) | 1 d | T2, T3, T6 | ⏳ |
+| T8 Tela "Minha agenda" do barbeiro (front) | 1 d | T2, T3, T6 | ✅ 4283d5f |
 
 ---
 ## T1 — Base: migrações, models, Data, permissão · ✅ (09/12, 2538547)
@@ -115,7 +115,7 @@ Não tocar: `see_unit_agenda` (tratada em outro módulo); backend.
 Testes exigidos (Vitest, AAA): `TeamView.test.ts` e `team.api.test.ts` estendidos; fixtures atualizadas sem quebrar os demais.
 Gates: G3, G5, G6, G8 (dona liga o toggle, recarrega a tela, valor persiste), G9, G10.
 
-## T8 — Tela "Minha agenda" do barbeiro (front)
+## T8 — Tela "Minha agenda" do barbeiro (front) · ✅ (11/12, 4283d5f)
 Esforço: 1 d. Depende: T2, T3, T6.
 ACs literais:
 - AC38: Dado um barbeiro com `manageOwnBlocks`, quando abre `/painel/minha-agenda`, então vê só a seção de bloqueios do próprio staff (listar, adicionar, desbloquear) e a tela busca só os bloqueios (não chama horários nem serviços, que são só da dona). A rota não tem `requiresOwner`.

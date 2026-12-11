@@ -1,6 +1,6 @@
 # 0005. Bloqueios e disponibilidade
 
-- **Status:** Decidido
+- **Status:** Aplicado
   <!-- Decidido → Em execução → Aplicado. Bloqueado: o executor parou por uma pergunta aberta (ver "Execução"). -->
 - **Data da decisão:** 2026-12-05
 - **Origem:** chat do arquiteto (resumo da conversa com o dono; decisões D1 a D6 registradas em `docs/planos/_registros/decisoes.md`)
@@ -51,7 +51,7 @@ Passos em ordem, um por tarefa de `03-tarefas.md` (os ACs literais estão lá e 
   - **Aceite:** AC34, AC36, AC37 (`WeekdayChips.test.ts`, `ServiceRow.test.ts`, `StaffBlocksSection.test.ts`); `npx vitest run`, `npm run typecheck` e build verdes; passos de tela no celular e no desktop.
 - [x] **P7 — Toggle da permissão na equipe, front (T7).**
   - **Aceite:** AC33 (`TeamView.test.ts`, `team.api.test.ts`); passo de tela: a dona liga o toggle e o valor persiste ao recarregar.
-- [ ] **P8 — Tela "Minha agenda" do barbeiro (T8).** Rota `/painel/minha-agenda`, `MyAgendaView.vue`, `loadBlocks`, aviso de conflito, link no painel só com a chave.
+- [x] **P8 — Tela "Minha agenda" do barbeiro (T8).** Rota `/painel/minha-agenda`, `MyAgendaView.vue`, `loadBlocks`, aviso de conflito, link no painel só com a chave.
   - **Aceite:** AC38 a AC40 (`MyAgendaView.test.ts`, `staffSchedule.store.test.ts`, `StaffBlocksSection.test.ts`, `DashboardTeam.test.ts`); passo de tela com `barbeiro@cortefino.app` (com e sem a chave); `docs/proximos-passos.md` atualizado.
 
 ## 5. Fora do escopo
@@ -69,6 +69,13 @@ Passos em ordem, um por tarefa de `03-tarefas.md` (os ACs literais estão lá e 
 
 ## 7. Execução
 <!-- Preenchido pelo executor. Uma entrada por execução, a mais nova em cima. -->
+
+### 2026-12-11 (rotina 13:45) — P8 (decisão aplicada)
+- **Feito:** P8 (T8) `4283d5f`: tela "Minha agenda" (`/painel/minha-agenda`, sem `requiresOwner`) para o barbeiro com a chave, só com os próprios bloqueios (`loadBlocks`, sem horários nem serviços); dona e barbeiro sem a chave voltam ao painel; link no painel só com a chave; aviso de conflito com a contagem também na tela da dona; `clearStaffBlocks` na API do front, sem tela.
+- **Gates:** G3 ✅ (98 arquivos, 534 testes, typecheck e build ok) G5 ✅ G6 ✅ G9 ✅ G10 ✅ (ciclo 0, 2 MENOR) · G1/G2/G4/G7/G8 n.a.
+- **Evidência:** `docs/planos/bloqueios-e-disponibilidade/06-gates-tarefa-8.md`, `07-revisao-tarefa-8.md`, `09-relatorio.md`.
+- **Pendências:** smoke no navegador (dono, roteiros em `00-status.md`); k6 da T5; perguntas I3 e texto da spec (painel).
+- **Próximo:** nenhum nesta decisão. A rotina segue para a 0010.
 
 ### 2026-12-11 (rotina 08:45) — P6
 - **Feito:** P6 (T6) `cd4c927` (wip) + `6586d75`: componente `WeekdayChips` (acessível, toque de 44 px, foco visível, emite 0-6 ordenado); dias do serviço no `ServiceRow` (`available_weekdays` ordenado ou `null` = todos os dias, ida e volta na API); bloqueio semanal da `StaffBlocksSection` usando o componente.

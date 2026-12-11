@@ -2,6 +2,14 @@
 
 <!-- uma entrada por rodada fechada; modelo em .claude/skills/linkcut-orquestrador/references/registros.md -->
 
+### 2026-12-11 — bloqueios e disponibilidade (0005) — T8, módulo aplicado (rotina 13:45, branch `claude/rotina-linkcut-gip81b`)
+- **Executor:** `linkcut-implementador` (1 chamada, sem correção).
+- **ACs provados:** AC38 (`MyAgendaView.test.ts`, `staffSchedule.store.test.ts`), AC39 (`MyAgendaView.test.ts`, `DashboardTeam.test.ts`), AC40 (`StaffBlocksSection.test.ts`, `staffSchedule.store.test.ts`), AC35 parte (`pt-BR.ts`).
+- **Gates:** G3 ✅ (98 arquivos, 534 testes) · G5 ✅ · G6 ✅ · G9 ✅ · G10 ✅ (ciclo 0, 2 MENOR) · G1/G2/G4/G7/G8 n.a.
+- **Commits:** `4283d5f`, mais o commit de registros e o merge na `main`. Relatório do módulo: `bloqueios-e-disponibilidade/09-relatorio.md`.
+- **Alucinações:** nenhuma.
+- **Dias:** estimado 1 · real: 1 disparo. Módulo: estimado 6,5 · real 6 disparos.
+
 ### 2026-12-11 — bloqueios e disponibilidade (0005) — T6 (rotina 08:45, branch `claude/rotina-linkcut-m4weun`)
 - **Executor:** `linkcut-implementador` (1 chamada, sem correção).
 - **ACs provados:** AC34 (`ServiceRow.test.ts`, `settings.api.test.ts`), AC36 (`WeekdayChips.test.ts`), AC37 (`StaffBlocksSection.test.ts`), AC35 parte (`pt-BR.ts`).

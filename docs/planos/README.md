@@ -22,12 +22,12 @@ Gargalo real: specs e decisões do dono, que precisam ficar ao menos 2 módulos 
 
 ## Em andamento
 - **0009 aplicada** (09/12, 13:45): T1-T4 ✅ na `main` (`1507c08`, `6c69d60`, `0c3165e`; relatório `agendar-na-origem/09-relatorio.md`). Só o smoke no navegador fica com o dono (roteiro em `agendar-na-origem/00-status.md`).
-- **0005 em execução** (11/12, 08:45): T1 (`2538547`), T2 (`e9e6285`), T3 (`8a6543a`), T4 (`e27e006`), T5 (`6c7a2d2`), T6 (`6586d75`) e T7 (`45fb37c`) ✅ na `main`; k6 da T5 com o dono (stack fora na nuvem); smoke do toggle e dos dias no serviço com o dono (roteiros em `bloqueios-e-disponibilidade/00-status.md`).
-- **Próximo da rotina:** 0005 T8 (tela "Minha agenda" do barbeiro, front), que fecha a 0005.
+- **0005 aplicada** (11/12, 13:45): T1-T8 ✅ na `main` (T8 `4283d5f`; relatório `bloqueios-e-disponibilidade/09-relatorio.md`); k6 da T5 e smokes da T6, T7 e T8 com o dono (roteiros em `bloqueios-e-disponibilidade/00-status.md`).
+- **Próximo da rotina:** 0010 T1 (removido/desativado perde o acesso, segurança; revisor sem override de modelo).
 - **0008 aplicada** (08/12, 13:45): T1-T4 ✅ na `main`. Só o smoke no navegador fica com o dono (roteiro em `telas-da-dona/00-status.md`).
 - **0004 aplicada** (07/12): só o smoke no navegador fica com o dono.
-- **Fila da rotina:** 0005 → 0010 → 0006 → 0011 → 0007 → 0012 (a T1 da 0010, segurança, pode furar a fila). Quadro de tarefas: [`quadro.md`](quadro.md).
-- Ritmo real: 19 tarefas em 12 disparos com execução (07/12 a 11/12, ~5 dias úteis, ~12,5 dias de tarefa ≈ 2,5-3 dias de tarefa por dia útil). Restam **~49,5 dias de tarefa** no foco já decidido (0005 1 · 0006 3,5 · 0007 9 · 0010 11 · 0011 13 · 0012 12,5, pela tabela abaixo; o "~19" de 08:45 estava subestimado). ~18 dias úteis + 30% ≈ **23 dias úteis (meados de jan/2027)**. Specs à frente: 6 módulos decididos (0005-0007, 0010-0012).
+- **Fila da rotina:** 0010 → 0006 → 0011 → 0007 → 0012 (a T1 da 0010, segurança, pode furar a fila). Quadro de tarefas: [`quadro.md`](quadro.md).
+- Ritmo real: 20 tarefas em 13 disparos com execução (07/12 a 11/12, ~5 dias úteis, ~13,5 dias de tarefa ≈ 2,5-3 dias de tarefa por dia útil). Restam **~49 dias de tarefa** no foco já decidido (0006 3,5 · 0007 9 · 0010 11 · 0011 13 · 0012 12,5, pela tabela abaixo; o "~19" de 08:45 estava subestimado). ~18 dias úteis + 30% ≈ **23 dias úteis (meados de jan/2027)**. Specs à frente: 5 módulos decididos (0006, 0007, 0010-0012).
 
 ## Perguntas para o dono
 - **0005 I3 (lote, baixa):** no desbloqueio em lote, `recurring_untouched` conta só os bloqueios semanais cuja linha (data âncora) cai inteira dentro do período, leitura literal do AC18. Um semanal criado antes do período (ex.: almoço toda terça) conta 0, embora continue bloqueando dias do período. Contar também esses? Nenhum semanal é apagado em nenhum caso; é só o número que a tela vai mostrar (T8). Detalhe em `bloqueios-e-disponibilidade/06-gates-tarefa-4.md`.
@@ -45,7 +45,7 @@ Gargalo real: specs e decisões do dono, que precisam ficar ao menos 2 módulos 
 |---|---|---|---|---|---|---|---|
 | 0 | Privacidade da agenda do barbeiro | P2 | crítico: privacidade (LGPD) | 2,5 | — | ✅ aplicado, na `main` desde 07/12 (smoke com o dono) | `privacidade-agenda-barbeiro/` · 0004 |
 | 1 | Transferência e empréstimo de barbeiro | — | alto: fecha filiais e equipe | 4 | — | ✅ aplicado, na `main` desde 07/12; complemento 0009 (agendar na origem depois da volta) aplicado em 09/12 | 0003 · 0009 |
-| 2 | Bloqueios e disponibilidade | F05 F49 F55 | médio | 6,5 | — | em execução: T1-T7 ✅ (7/8) | `bloqueios-e-disponibilidade/` · 0005 |
+| 2 | Bloqueios e disponibilidade | F05 F49 F55 | médio | 6,5 | — | aplicado (11/12): T1-T8 ✅ | `bloqueios-e-disponibilidade/` · 0005 |
 | 3 | Serviço exclusivo de barbeiro | F27 (F25, F26 descartados) | alto: "Corte VIP com Fulano" | 3,5 | — | decidido, 5 tarefas | `preco-e-tempo-por-profissional/` · 0006 |
 | 4 | Agenda em grade | F01 F04 F06 F07 F10 F12 | alto: tela do dia da barbearia | 9 | 0004, 0005 | decidido, 11 tarefas | `agenda-em-grade/` · 0007 |
 | 5 | Conta e acesso | F13 F65 F123 F169 F231 | médio: trocar senha, trocar o dono, lixeira | 11 (11 tarefas) | — | decidido, 11 tarefas | `conta-e-acesso/` · 0010 |
