@@ -1,10 +1,10 @@
 # Quadro de tarefas
 
-Gerado em 11/12/2026 13:52 (Brasília) a partir dos `03-tarefas.md` e das decisões. Não edite à mão: a rotina
+Gerado em 11/12/2026 19:06 (Brasília) a partir dos `03-tarefas.md` e das decisões. Não edite à mão: a rotina
 regenera a cada disparo com `python3 .claude/skills/linkcut-orquestrador/scripts/task_board.py`.
 
-**A fazer 61 · em execução 0 · bloqueadas 0 · com o Cursor 0 · feitas 39**
-Próxima: **0010 T1**
+**A fazer 60 · em execução 0 · bloqueadas 0 · com o Cursor 0 · feitas 40**
+Próxima: **0010 T2**
 Fila da rotina: 0010 → 0006 → 0011 → 0007 → 0012
 
 | Decisão | Status | Feitas | Tarefas (✅ feita · 🔄 em execução · ⛔ bloqueada · 🤖 com o Cursor · ⏳ a fazer) |
@@ -16,7 +16,7 @@ Fila da rotina: 0010 → 0006 → 0011 → 0007 → 0012
 | 0005 Bloqueios e disponibilidade | Aplicado | 8/8 | ✅ T1 Base: migrações, models, Data, permissão · ✅ T2 Autorização dos bloqueios e isolamento · ✅ T3 Aviso de conflito ao criar bloqueio · ✅ T4 Desbloqueio em lote · ✅ T5 Serviço por dia da semana (backend) · ✅ T6 Componente WeekdayChips e dias no serviço (front) · ✅ T7 Toggle da permissão na equipe (front) · ✅ T8 Tela "Minha agenda" do barbeiro (front) |
 | 0008 Telas da dona só para o dono da conta | Aplicado | 4/4 | ✅ T1 Settings (página, horários, tema, imagens, portfólio) e onboarding só da dona · ✅ T2 Produtos, avaliações e despesas só da dona · ✅ T3 App: sem Despesas e só "Segurança" em Configurações para o barbeiro · ✅ T4 Fechamento: regressão completa, registros e roteiro de smoke |
 | 0009 Durante um empréstimo, a origem aceita clientes com o… | Aplicado | 4/4 | ✅ P1 Origem oferece depois da volta · ✅ P2 Travas de estender e tornar definitivo · ✅ P3 Aviso na tela · ✅ P4 Fechamento |
-| 0010 Conta e acesso | Decidido | 0/11 | ⏳ T1 Removido/desativado perde o acesso (D5, segurança) · ⏳ T2 Lixeira: removed_at, backfill, remover e restaurar · ⏳ T3 Lixeira: recusa com atendimentos futuros e restaurar bloqueado em outra unidade · ⏳ T4 Lixeira: tela · ⏳ T5 Trocar a própria senha: backend · ⏳ T6 Trocar a própria senha: tela · ⏳ T7 Ficha: telefone e aniversário · ⏳ T8 Ficha: tela · ⏳ T9 Dono da conta: pedido, consulta e cancelamento · ⏳ T10 Dono da conta: aceitar e recusar · ⏳ T11 Dono da conta: tela e fechamento do módulo |
+| 0010 Conta e acesso | Em execução | 1/11 | ✅ T1 Removido/desativado perde o acesso (D5, segurança) · ⏳ T2 Lixeira: removed_at, backfill, remover e restaurar · ⏳ T3 Lixeira: recusa com atendimentos futuros e restaurar bloqueado em outra unidade · ⏳ T4 Lixeira: tela · ⏳ T5 Trocar a própria senha: backend · ⏳ T6 Trocar a própria senha: tela · ⏳ T7 Ficha: telefone e aniversário · ⏳ T8 Ficha: tela · ⏳ T9 Dono da conta: pedido, consulta e cancelamento · ⏳ T10 Dono da conta: aceitar e recusar · ⏳ T11 Dono da conta: tela e fechamento do módulo |
 | 0006 Serviço exclusivo de barbeiro | Decidido | 0/5 | ⏳ T1 Regras do agendamento e da equipe · ⏳ T2 API da tela do serviço · ⏳ T3 Tela do serviço · ⏳ T4 Link da bio · ⏳ T5 Fechamento: smoke e gates |
 | 0011 Agenda | Decidido | 0/17 | ⏳ T1 Migrations, Data e CreateBookingRequest estendidos · ⏳ T2 StaffSlotCheck extraído + GET schedule/free-times · ⏳ T3 POST schedule/appointments · ⏳ T4 Encaixe (fit_in) e flag nas listas · ⏳ T5 GET schedule/clients · ⏳ T6 Front base: rota, api/store/model, i18n · ⏳ T7 AppointmentNewView e entrada no painel · ⏳ T8 G8 do corte 1 e rótulo "Encaixe" no cartão de hoje · ⏳ T9 POST schedule/appointments/series · ⏳ T10 POST schedule/series/{id}/cancel · ⏳ T11 Front da série · ⏳ T12 Exceção de jornada: backend · ⏳ T13 HoursForDate ligado à disponibilidade, ao pedido público e ao painel · ⏳ T14 Seção "Horário por período" · ⏳ T15 F60: services_off_grid e aviso · ⏳ T16 Integração com a grade da 0007 · ⏳ T17 Acabamento, G8 completo, a11y |
 | 0007 Agenda em grade | Em execução | 1/11 | ✅ T1 BaseSheet (extração da casca de folha) · ⏳ T2 Backend: leituras em lote · ⏳ T3 Backend: GET schedule/grid · ⏳ T4 Backend: cancelar pela equipe · ⏳ T5 Front base: rota, api/store/model, layout puro, i18n · ⏳ T6 AgendaGrid: estrutura · ⏳ T7 AgendaGrid: eventos, cores e acessibilidade · ⏳ T8 AgendaGridView + AgendaDayNav + estados + legenda + link · ⏳ T9 AgendaActionSheet: bloquear e desbloquear · ⏳ T10 AgendaActionSheet: atendimento, cancelar e "Avisar no WhatsApp" · ⏳ T11 Acabamento: 375 px real, contraste e acessibilidade |

@@ -2,6 +2,14 @@
 
 <!-- uma entrada por rodada fechada; modelo em .claude/skills/linkcut-orquestrador/references/registros.md -->
 
+### 2026-12-11 — conta e acesso (0010) — T1 (rotina 18:45, branch `claude/rotina-linkcut-wsayv8`)
+- **Executor:** `linkcut-implementador` (2 chamadas: tarefa + 1 ciclo de correção).
+- **ACs provados:** AC22 (`StaffInactiveAccessTest::test_removed_barber_cannot_sign_in_and_can_after_restore`) e os 3 testes exigidos (movido de filial, dona, unidade B), mais login começado antes da remoção.
+- **Gates:** G1 ✅ · G2 ✅ (564 testes, 0 falhas) · G3 ✅ (534 testes) · G4 ✅ · G5 ✅ · G6 ✅ · G9 ✅ · G10 ✅ (ciclo 1: 1 MAIOR corrigido, 4 MENOR aceitos) · G7/G8 n.a.
+- **Commits:** `2ee35d4` (wip), `2489657`, mais o commit de registros e o merge na `main`.
+- **Alucinações:** nenhuma.
+- **Dias:** estimado 1 · real: 1 disparo.
+
 ### 2026-12-11 — bloqueios e disponibilidade (0005) — T8, módulo aplicado (rotina 13:45, branch `claude/rotina-linkcut-gip81b`)
 - **Executor:** `linkcut-implementador` (1 chamada, sem correção).
 - **ACs provados:** AC38 (`MyAgendaView.test.ts`, `staffSchedule.store.test.ts`), AC39 (`MyAgendaView.test.ts`, `DashboardTeam.test.ts`), AC40 (`StaffBlocksSection.test.ts`, `staffSchedule.store.test.ts`), AC35 parte (`pt-BR.ts`).
