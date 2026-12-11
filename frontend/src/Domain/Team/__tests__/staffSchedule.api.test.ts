@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { createStaffBlock, fetchStaffHours, saveStaffHours, saveStaffServices } from '../staffSchedule.api'
-import { installFakeApi } from '@/utils/testFetch'
+import { clearStaffBlocks, createStaffBlock, fetchStaffHours, saveStaffHours, saveStaffServices } from '../staffSchedule.api'
+import { installFakeApi, type FakeCall } from '@/utils/testFetch'
 
 describe('staffSchedule.api', () => {
   afterEach(() => {
@@ -78,5 +78,22 @@ describe('staffSchedule.api', () => {
     expect(calls[0]?.body).toEqual({ starts_at: '2026-11-26 13:00', ends_at: '2026-11-26 18:00', recurrence: 'weekly', weekdays: [3], note: 'Curso' })
     expect(calls[1]?.body).toEqual({ starts_at: '2026-11-27 09:00', ends_at: '2026-11-27 10:00', recurrence: null, weekdays: null, note: null })
     expect(weekly).toMatchObject({ id: 9, startsAt: '2026-11-26 13:00', recurrence: 'weekly', weekdays: [3] })
+  })
+
+  it('reads the conflicting bookings of a created block and clears a period', async () => {
+    // Arrange
+    const { calls } = installFakeApi({
+      'POST /team/staff/:id/blocks': ({ body }: FakeCall) => ({ status: 201, body: { id: 9, ...(body as object), conflicting_bookings: 2 } }),
+      'POST /team/staff/:id/blocks/clear': () => ({ status: 200, body: { removed: 3, recurring_untouched: 1 } }),
+    })
+
+    // Act
+    const created = await createStaffBlock(5, { startsAt: '2026-11-27 09:00', endsAt: '2026-11-27 10:00', recurrence: null, weekdays: null, note: null })
+    const cleared = await clearStaffBlocks(5, { startsAt: '2026-11-01 00:00', endsAt: '2026-11-30 23:59' })
+
+    // Assert
+    expect(created.conflictingBookings).toBe(2)
+    expect(calls[1]?.body).toEqual({ starts_at: '2026-11-01 00:00', ends_at: '2026-11-30 23:59' })
+    expect(cleared).toEqual({ removed: 3, recurringUntouched: 1 })
   })
 })

@@ -8,12 +8,15 @@ import WeekdayChips from '@/components/ui/WeekdayChips.vue'
 import SettingsCard from '@/Domain/Settings/SettingsCard.vue'
 import { toIsoDate } from '@/utils/date'
 import { blockLabel } from './staffBlockLabel'
+import { useStaffScheduleStore } from './staffSchedule.store'
 import type { NewStaffTimeBlock, StaffTimeBlock } from './staffSchedule.model'
 
 /** 3. Bloqueios: once or every week; "Desbloquear" removes the whole block. */
 defineProps<{ blocks: StaffTimeBlock[] }>()
 const emit = defineEmits<{ add: [block: NewStaffTimeBlock]; remove: [blockId: number] }>()
 const { t } = useI18n()
+/** The warning of the block just created lives in the store, so the owner's and the barber's screens share it. */
+const schedule = useStaffScheduleStore()
 
 const isFormOpen = ref(false)
 const showErrors = ref(false)
@@ -57,6 +60,9 @@ function submit(): void {
 
 <template>
   <SettingsCard :title="t('team.agenda.blocks.title')" :description="t('team.agenda.blocks.description')">
+    <p v-if="schedule.conflictingBookings" class="rounded-card bg-danger/10 px-3 py-2 text-sm font-semibold text-danger" role="status">
+      {{ t('team.agenda.blocks.conflict', { count: schedule.conflictingBookings }, schedule.conflictingBookings) }}
+    </p>
     <p v-if="blocks.length === 0" class="text-sm text-muted">{{ t('team.agenda.blocks.empty') }}</p>
     <ul v-else class="grid gap-2">
       <li v-for="block in blocks" :key="block.id" class="flex items-center gap-3 rounded-card bg-raised px-4 py-3 ring-1 ring-line">

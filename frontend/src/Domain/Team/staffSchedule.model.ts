@@ -20,3 +20,6 @@ export interface StaffTimeBlock {
 }
 
 export type NewStaffTimeBlock = Omit<StaffTimeBlock, 'id'>
+
+/** A block just created, with the bookings it overlaps (null when the API did not count). */
+export type CreatedStaffTimeBlock = StaffTimeBlock & { conflictingBookings: number | null }

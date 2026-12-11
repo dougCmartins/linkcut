@@ -1,5 +1,5 @@
 import { http } from '@/http/client'
-import type { NewStaffTimeBlock, StaffDayHours, StaffTimeBlock } from './staffSchedule.model'
+import type { CreatedStaffTimeBlock, NewStaffTimeBlock, StaffDayHours, StaffTimeBlock } from './staffSchedule.model'
 
 /** A barber's hours, services and blocks (owner only; snake_case on the wire). */
 
@@ -19,6 +19,11 @@ interface BlockBody {
   recurrence: 'weekly' | null
   weekdays: number[] | null
   note: string | null
+}
+
+/** The create answer: the block plus how many bookings it overlaps (null when not counted). */
+interface CreatedBlockBody extends BlockBody {
+  conflicting_bookings?: number | null
 }
 
 const base = (staffId: number) => `/team/staff/${staffId}`
@@ -81,8 +86,8 @@ export async function fetchStaffBlocks(staffId: number): Promise<StaffTimeBlock[
   return data.map(toBlock)
 }
 
-export async function createStaffBlock(staffId: number, block: NewStaffTimeBlock): Promise<StaffTimeBlock> {
-  const { data } = await http<BlockBody>(`${base(staffId)}/blocks`, {
+export async function createStaffBlock(staffId: number, block: NewStaffTimeBlock): Promise<CreatedStaffTimeBlock> {
+  const { data } = await http<CreatedBlockBody>(`${base(staffId)}/blocks`, {
     method: 'POST',
     body: {
       starts_at: block.startsAt,
@@ -92,9 +97,21 @@ export async function createStaffBlock(staffId: number, block: NewStaffTimeBlock
       note: block.note?.trim() || null,
     },
   })
-  return toBlock(data)
+  return { ...toBlock(data), conflictingBookings: data.conflicting_bookings ?? null }
 }
 
 export async function deleteStaffBlock(staffId: number, blockId: number): Promise<void> {
   await http<null>(`${base(staffId)}/blocks/${blockId}`, { method: 'DELETE' })
+}
+
+/** Removes the one-off blocks of the barber that fall entirely inside the period (no screen yet). */
+export async function clearStaffBlocks(
+  staffId: number,
+  period: { startsAt: string; endsAt: string },
+): Promise<{ removed: number; recurringUntouched: number }> {
+  const { data } = await http<{ removed: number; recurring_untouched: number }>(`${base(staffId)}/blocks/clear`, {
+    method: 'POST',
+    body: { starts_at: period.startsAt, ends_at: period.endsAt },
+  })
+  return { removed: data.removed, recurringUntouched: data.recurring_untouched }
 }
