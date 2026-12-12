@@ -26,6 +26,8 @@ final class Staff extends Model
         'avatar',
         'avatar_image_id',
         'active',
+        'removed_at',
+        'removed_by',
     ];
 
     protected function casts(): array
@@ -33,6 +35,8 @@ final class Staff extends Model
         return [
             'active' => 'boolean',
             'avatar_image_id' => 'integer',
+            'removed_at' => 'datetime',
+            'removed_by' => 'integer',
         ];
     }
 

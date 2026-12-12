@@ -132,6 +132,28 @@ final class QueryBudgetTest extends TestCase
         $this->assertSame($forOne, $forFive, "1 barber: {$forOne} queries; 5 barbers: {$forFive}");
     }
 
+    public function test_the_team_list_with_removed_staff_takes_the_same_queries_whatever_the_team_size(): void
+    {
+        // Arrange
+        $owner = $this->barbershop();
+        $this->asOwner($owner);
+        $forOne = $this->countQueries(fn () => $this->getJson('/api/team/staff')->assertOk());
+        app(CurrentTenant::class)->run($owner->tenant_id, function (): void {
+            foreach (range(1, 4) as $index) {
+                Staff::query()->create([
+                    'user_id' => null, 'name' => "Removido {$index}", 'active' => false,
+                    'removed_at' => now(), 'removed_by' => null,
+                ]);
+            }
+        });
+
+        // Act
+        $forFive = $this->countQueries(fn () => $this->getJson('/api/team/staff')->assertOk()->assertJsonCount(5));
+
+        // Assert
+        $this->assertSame($forOne, $forFive, "1 member: {$forOne} queries; 5 members: {$forFive}");
+    }
+
     public function test_availability_with_returning_barbers_takes_the_same_queries_for_one_or_three(): void
     {
         // Arrange
