@@ -53,7 +53,7 @@ Total: 11 tarefas, 11 dias de execução. Caminho crítico: T1 → T2 → T3 →
 
 ---
 
-## T2 — Lixeira: `removed_at`, backfill, remover e restaurar
+## T2 — Lixeira: `removed_at`, backfill, remover e restaurar · ✅ (12/12, 4710eee)
 
 **ACs literais:**
 - AC17: Dado uma ficha ativa de barbeiro sem atendimentos futuros, quando a dona remove (`PATCH /api/team/staff/{id}/active` `{active:false}`), então `active=false`, `removed_at` preenchido, some de `ListPublicStaff` e aparece em "Removidos". Teste: `RemoveStaffTest::test_owner_removes_staff_and_it_leaves_booking`.

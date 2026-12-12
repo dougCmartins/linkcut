@@ -30,6 +30,7 @@ final class StaffDataMapper
                 see_unit_agenda: (bool) ($permissions?->see_unit_agenda ?? false),
                 manage_own_blocks: (bool) ($permissions?->manage_own_blocks ?? false),
             ),
+            removed_at: $staff->removed_at?->toIso8601String(),
         );
     }
 }

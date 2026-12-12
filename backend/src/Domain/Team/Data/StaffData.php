@@ -18,5 +18,6 @@ final class StaffData extends Data
         public readonly bool $active,
         public readonly bool $pending_invite,
         public readonly StaffPermissionsData $permissions,
+        public readonly ?string $removed_at = null,
     ) {}
 }

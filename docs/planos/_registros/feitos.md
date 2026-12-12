@@ -2,6 +2,14 @@
 
 <!-- uma entrada por rodada fechada; modelo em .claude/skills/linkcut-orquestrador/references/registros.md -->
 
+### 2026-12-12 — conta e acesso (0010) — T2 (rotina 08:45, branch `claude/rotina-linkcut-4uxcjr`)
+- **Executor:** `linkcut-implementador` (3 chamadas: tarefa + 2 ciclos de correção).
+- **ACs provados:** AC17-AC20, AC23, AC24, AC26, AC27 em `Team/Tests/Feature/RemoveStaffTest.php`; G7 em `QueryBudgetTest`.
+- **Gates:** G1 ✅ · G2 ✅ (579 testes, 0 falhas) · G3 n.a. · G4 ✅ · G5 ✅ · G6 ✅ · G7 ✅ · G8 n.a. · G9 ✅ · G10 ✅ (ciclo 2: 2 IMPORTANTE corrigidos, 4 MENOR abertos)
+- **Commits:** `34fd3ac`, `f4ecb20`, `4710eee`, mais o commit de registros e o merge na `main`.
+- **Alucinações:** 1 leve (implementador, ciclo 1).
+- **Dias:** estimado 1 · real: 1 disparo.
+
 ### 2026-12-11 — conta e acesso (0010) — T1 (rotina 18:45, branch `claude/rotina-linkcut-wsayv8`)
 - **Executor:** `linkcut-implementador` (2 chamadas: tarefa + 1 ciclo de correção).
 - **ACs provados:** AC22 (`StaffInactiveAccessTest::test_removed_barber_cannot_sign_in_and_can_after_restore`) e os 3 testes exigidos (movido de filial, dona, unidade B), mais login começado antes da remoção.

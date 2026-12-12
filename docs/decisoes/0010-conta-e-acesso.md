@@ -28,7 +28,7 @@ Detalhe de cada passo (ACs literais, arquivos, testes, gates, comandos) em `docs
 
 - [x] **P1 — T1: removido perde o acesso.** `RevokeUserSessions`, recusa de login/refresh com `STAFF_INACTIVE`.
   - **Aceite:** AC22 (`test_removed_barber_cannot_sign_in_and_can_after_restore`) e `ArchitectureTest` verdes. Ver `03-tarefas.md` T1.
-- [ ] **P2 — T2: lixeira, `removed_at` e backfill.** Migration, remover/restaurar, lista com `removed_at`.
+- [x] **P2 — T2: lixeira, `removed_at` e backfill.** Migration, remover/restaurar, lista com `removed_at`.
   - **Aceite:** AC17-AC20, AC23, AC24, AC26, AC27; `QueryBudgetTest` verde. Ver `03-tarefas.md` T2.
 - [ ] **P3 — T3: recusa com atendimentos futuros e `STAFF_ACTIVE_ELSEWHERE`.**
   - **Aceite:** AC21 e AC25; testes de `StaffMove` da 0003 continuam verdes. Ver `03-tarefas.md` T3.
@@ -66,6 +66,12 @@ Detalhe de cada passo (ACs literais, arquivos, testes, gates, comandos) em `docs
 
 ## 7. Execução
 <!-- Preenchido pelo executor. Uma entrada por execução, a mais nova em cima. -->
+
+### 2026-12-12 (rotina 08:45) — P2 (T2) aplicado
+- **Feito:** lixeira de profissionais: coluna `removed_at`/`removed_by` com backfill (inativas fora de `staff_moves`), remover grava a marca só na transição ativo→inativo, restaurar/transferência/fim de empréstimo limpam; `GET /api/team/staff` devolve `removed_at`; sem rota DELETE.
+- **Commits:** `34fd3ac`, `f4ecb20`, `4710eee`.
+- **Provas:** `RemoveStaffTest` (14 testes: AC17-AC20, AC23, AC24, AC26 com outra organização e filial da mesma marca, AC27 com `from`/`to` de `staff_moves`, volta por transferência); `QueryBudgetTest` da lista com removidos; suíte 579 testes, 0 falhas. Gates em `planos/conta-e-acesso/06-gates-tarefa-2.md`, revisão em `07-revisao-tarefa-2.md` (APROVADA no ciclo 2).
+- **Pendente:** migração só testada em SQLite (MySQL não verificado); 4 MENOR em `06-gates-tarefa-2.md`.
 
 ### 2026-12-11 (rotina 18:45) — P1 (T1) aplicado
 - **Feito:** removido perde o acesso: sessões, refresh tokens e desafios 2FA revogados ao desativar ficha com login; login (2 passos) e refresh recusados com 403 `STAFF_INACTIVE` enquanto a ficha da unidade atual está inativa; dona nunca barrada. Contrato `StaffAccessGate` no Identity, implementado pelo Orchestrator: coube no `ArchitectureTest` sem edição (a pergunta aberta da seção 6 sobre o desenho não foi necessária).

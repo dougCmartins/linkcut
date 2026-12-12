@@ -19,7 +19,7 @@ final class CloseLoan
 {
     public function handle(ActiveLoanData $loan, ?int $byUserId): StaffMoveData
     {
-        Staff::withoutTenantScope()->whereKey($loan->from_staff_id)->update(['active' => true]);
+        Staff::withoutTenantScope()->whereKey($loan->from_staff_id)->update(['active' => true, 'removed_at' => null, 'removed_by' => null]);
         Staff::withoutTenantScope()->whereKey($loan->to_staff_id)->update(['active' => false]);
         $move = StaffMove::query()->findOrFail($loan->id);
         $move->update(['status' => StaffMoveStatus::Ended, 'ended_at' => now(), 'ended_by' => $byUserId]);

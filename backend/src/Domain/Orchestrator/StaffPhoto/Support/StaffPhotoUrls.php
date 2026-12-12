@@ -43,6 +43,7 @@ final class StaffPhotoUrls
                 active: $member->active,
                 pending_invite: $member->pending_invite,
                 permissions: $member->permissions,
+                removed_at: $member->removed_at,
             );
         }
 

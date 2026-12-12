@@ -5,6 +5,9 @@ uma linha em "Lições" no SKILL.md do linkcut-orquestrador.
 
 <!-- modelo em .claude/skills/linkcut-orquestrador/references/registros.md -->
 
+### 2026-12-12 (rotina 08:45) — 0010 T2
+- **`linkcut-implementador` (ciclo 1):** disse que a religação por transferência/empréstimo "não precisa mudar" porque ficha inativa por movimento nunca recebe a marca, sem abrir os arquivos (declarou "não verifiquei"). A revisão do ciclo 1 achou um caminho real (remover B1, restaurar A1, mover A→B de novo) que deixava `active=true` com `removed_at`. Corrigido no ciclo 2. Lição já coberta: dedução sem `arquivo:linha` é "não verificado" e vai ao revisor.
+
 ### 2026-12-11 (rotina 08:45) — 0005 T6
 - **`linkcut-implementador`:** disse "`grep available_weekdays backend/app` não retornou nada, então a T5 não está aplicada aqui". Realidade: a T5 está na `main`, em `backend/src/Domain/Settings` (o domínio fica em `backend/src`, não em `backend/app`). Causa: o prompt do orquestrador indicou `backend/app`. Leve: o implementador seguiu o contrato do plano, e o `linkcut-revisor` conferiu que bate com o backend. Lição: no prompt, o código de domínio do backend é `backend/src/Domain/<Domínio>`.
 
