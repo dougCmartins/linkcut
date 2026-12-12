@@ -19,6 +19,7 @@ interface StaffBody {
   avatar: string | null
   active: boolean
   pending_invite: boolean
+  removed_at?: string | null
   permissions: PermissionsBody
 }
 
@@ -49,6 +50,7 @@ function toStaff(body: StaffBody): StaffMember {
     avatar: body.avatar,
     active: body.active,
     pendingInvite: body.pending_invite,
+    removedAt: body.removed_at ?? null,
     permissions: toPermissions(body.permissions),
   }
 }

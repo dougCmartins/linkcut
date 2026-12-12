@@ -17,6 +17,8 @@ export interface StaffMember {
   avatar: string | null
   active: boolean
   pendingInvite: boolean
+  /** ISO moment the owner removed this barber (the "Removidos" tab); null while not removed. */
+  removedAt: string | null
   permissions: StaffPermissions
 }
 
