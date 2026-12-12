@@ -24,10 +24,12 @@ final class UpdateStaffActive
             throw new CannotDeactivateSelfException;
         }
 
-        // Removing stamps removed_at (kept if already removed); restoring clears it. A unit move never goes through here.
-        $staff->update($data->active
-            ? ['active' => true, 'removed_at' => null, 'removed_by' => null]
-            : ['active' => false, 'removed_at' => $staff->removed_at ?? now(), 'removed_by' => $staff->removed_by ?? $actorUserId]);
+        // Removing stamps removed_at only on the active -> inactive transition (a record already off, e.g. by a unit move, is left as is); restoring clears it.
+        if ($data->active) {
+            $staff->update(['active' => true, 'removed_at' => null, 'removed_by' => null]);
+        } elseif ($staff->active) {
+            $staff->update(['active' => false, 'removed_at' => now(), 'removed_by' => $actorUserId]);
+        }
 
         return StaffDataMapper::toData($staff->refresh()->load('permissions'));
     }

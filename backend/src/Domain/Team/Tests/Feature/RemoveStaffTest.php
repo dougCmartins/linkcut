@@ -200,6 +200,81 @@ final class RemoveStaffTest extends TestCase
         $this->assertNull(DB::table('staff')->where('id', $moved->id)->value('removed_at'));
     }
 
+    public function test_removing_staff_already_off_by_a_move_does_not_stamp_removed_at(): void
+    {
+        // Arrange
+        $owner = $this->barbershop('rafael');
+        $branchId = $this->branchOf($owner);
+        [, $staff] = $this->teamBarber($owner);
+        $this->move($staff->id, $branchId)->assertCreated();
+        $this->actingAsOwner($owner);
+
+        // Act
+        $response = $this->patchJson("/api/team/staff/{$staff->id}/active", ['active' => false]);
+
+        // Assert
+        $response->assertOk()->assertJsonPath('active', false)->assertJsonPath('removed_at', null);
+        $row = $this->staffRow($owner->tenant_id, $staff->id);
+        $this->assertNull($row->removed_at);
+        $this->assertNull($row->removed_by);
+        $listed = collect($this->getJson('/api/team/staff')->assertOk()->json())->firstWhere('id', $staff->id);
+        $this->assertNull($listed['removed_at']);
+    }
+
+    public function test_removing_already_removed_staff_keeps_original_removed_at(): void
+    {
+        // Arrange
+        $owner = $this->barbershop('rafael');
+        [, $staff] = $this->teamBarber($owner);
+        $this->actingAsOwner($owner);
+        $this->patchJson("/api/team/staff/{$staff->id}/active", ['active' => false])->assertOk();
+        $original = $this->staffRow($owner->tenant_id, $staff->id)->removed_at;
+        $this->travel(2)->hours();
+
+        // Act
+        $this->patchJson("/api/team/staff/{$staff->id}/active", ['active' => false])->assertOk();
+
+        // Assert
+        $this->assertTrue($original->equalTo($this->staffRow($owner->tenant_id, $staff->id)->removed_at));
+    }
+
+    public function test_remove_and_restore_do_not_reach_staff_of_another_unit_of_the_same_brand(): void
+    {
+        // Arrange
+        $owner = $this->barbershop('rafael');
+        $branchId = $this->branchOf($owner);
+        $branchStaffId = app(CurrentTenant::class)->run($branchId, fn (): int => Staff::query()->create(['name' => 'Da filial', 'active' => true])->id);
+        $this->actingAsOwner($owner);
+
+        // Act
+        $remove = $this->patchJson("/api/team/staff/{$branchStaffId}/active", ['active' => false]);
+        $restore = $this->patchJson("/api/team/staff/{$branchStaffId}/active", ['active' => true]);
+
+        // Assert
+        $remove->assertNotFound()->assertJsonPath('code', 'STAFF_NOT_FOUND');
+        $restore->assertNotFound()->assertJsonPath('code', 'STAFF_NOT_FOUND');
+        $row = $this->staffRow($branchId, $branchStaffId);
+        $this->assertTrue($row->active);
+        $this->assertNull($row->removed_at);
+    }
+
+    public function test_removed_at_backfill_skips_staff_that_is_the_target_of_a_move(): void
+    {
+        // Arrange
+        $owner = $this->barbershop('rafael');
+        $branchId = $this->branchOf($owner);
+        [, $staff] = $this->teamBarber($owner);
+        $this->move($staff->id, $branchId)->assertCreated();
+        $targetId = (int) DB::table('staff_moves')->value('to_staff_id');
+        DB::table('staff')->where('id', $targetId)->update(['active' => false, 'removed_at' => null]);
+
+        // Act
+        (require database_path('migrations/2026_12_12_100000_add_removal_to_staff_table.php'))->backfill();
+
+        // Assert
+        $this->assertNull(DB::table('staff')->where('id', $targetId)->value('removed_at'));
+    }
+
     private function staffRow(int $tenantId, int $staffId): Staff
     {
         return app(CurrentTenant::class)->run($tenantId, fn () => Staff::query()->findOrFail($staffId));
