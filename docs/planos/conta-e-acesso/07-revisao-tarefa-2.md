@@ -61,3 +61,73 @@ Contagem: 8 ✅ / 0 ❌.
 - G10: ok nas fronteiras. O achado 1 é uma falha de regra de domínio dentro de `Team`.
 
 **CORRIGIR**: o achado 1 (IMPORTANTE) quebra o invariante do AC24 por um caminho da própria API. Os MENORES podem entrar junto.
+
+---
+
+## Ciclo 1
+
+Recorte: `git diff 34fd3ac..f4ecb20` (`UpdateStaffActive.php`, `RemoveStaffTest.php`) e `git diff origin/main..f4ecb20 -- backend` (8 arquivos, mesmos do ciclo 0). `git status --short` vazio. Gates: G2 reportado pelo executor com 578 testes OK (574 + 4 novos); G1/G2 sendo rerodados em paralelo, resultado não recebido por este revisor (não verificado).
+
+### Correção do achado 1
+
+- `backend/src/Domain/Team/Actions/UpdateStaffActive.php:28-32`: `{active:true}` zera `removed_at`/`removed_by`; `{active:false}` só grava `removed_at = now()` e `removed_by` quando `$staff->active` é verdadeiro (transição ativo→inativo). Ficha já inativa (por movimento ou já removida) não é tocada e a resposta devolve o estado atual (l.34). É a saída (i) do ciclo 0 e bate com a regra de transição da T1 (`UpdateTeamStaffActive.php:41-45`), que também não revoga sessões nesse caso.
+- Ficha inativa por movimento não recebe a marca: provado por `RemoveStaffTest.php › test_removing_staff_already_off_by_a_move_does_not_stamp_removed_at` (l.203). Com o código antigo o teste falharia em `assertJsonPath('removed_at', null)` (l.216).
+- A escolha (a) do ciclo 0 continua valendo: remover de novo mantém o `removed_at` original (`› test_removing_already_removed_staff_keeps_original_removed_at`, l.224).
+- O caminho do exemplo do ciclo 0 (empréstimo A→B, PATCH `{active:false}` na origem, `CloseLoan` religa) está fechado: a origem está inativa durante o empréstimo (`MoveStaff.php:112`, `DeactivateStaffForMove`), então o PATCH não marca mais nada.
+
+### `active=true` com `removed_at` ainda é possível? Sim, por `PlaceStaffInUnit`
+
+`PlaceStaffInUnit.php:20-22` acha a ficha da unidade de destino por `user_id` e faz só `update(['active' => true])`; `ShowMovableStaff.php:19` só exige a origem ativa, nada olha a ficha de destino. Caminho real, todo pela API/tela atual (a tela já tem o interruptor ativo/inativo em toda ficha não pendente, `frontend/src/Domain/Team/TeamView.vue:200-205`):
+
+1. Transferência A→B: ficha A1 inativa por movimento (sem marca), B1 ativa.
+2. A dona remove B1 em B (ativa→inativa: `removed_at` gravado, `UpdateStaffActive.php:31`).
+3. A dona restaura A1 em A (`UpdateStaffActive.php:29`). O AC25 da T3 (03-tarefas l.83, `STAFF_ACTIVE_ELSEWHERE`) não barra: B1 já está inativa.
+4. A dona move o barbeiro A→B de novo: `PlaceStaffInUnit.php:22` religa B1 com `removed_at`/`removed_by` preenchidos.
+
+Resultado: profissional ativo e reservável em B que a T4 vai listar em "Removidos" (o front separa por `removed_at`, 03-tarefas l.68). Variante pelo empréstimo: com o empréstimo A→B ativo, remover B1, restaurar A1, remover A1 (agora marcada) e o fim do empréstimo `CloseLoan.php:59` religa A1 com a marca. É mais forçado (4 passos); não verifiquei se algo encerra o empréstimo quando B1 é removida.
+
+De quem é: da T2. A T2 introduz o invariante "removido ⇔ `removed_at`" (02-spec l.47) e o "Não tocar" da T2 só cita `DeactivateStaffForMove` (03-tarefas l.76), não `PlaceStaffInUnit` nem `CloseLoan`. Nenhuma tarefa seguinte (T3-T11, 03-tarefas l.79-204) mexe nessas duas Actions. O AC25 da T3 fecha só o caminho "restaurar ficha movida enquanto o barbeiro está ativo em outra unidade", não o passo 4. Isto é a metade (ii) do achado 1 do ciclo 0. Lá eu disse que a (i) bastava, e isso estava errado: a (i) não cobre a ficha que foi removida **enquanto ativa** e depois é religada por movimento.
+
+### Testes novos (AAA)
+
+| Teste | AAA | Prova o quê |
+|---|---|---|
+| `RemoveStaffTest.php › test_removing_staff_already_off_by_a_move_does_not_stamp_removed_at` (l.203) | ok (Arrange l.205-210, Act l.213, Assert l.216-221) | resposta, linha no banco (`removed_at`/`removed_by` nulos) e lista da equipe: AC24 pelo caminho PATCH |
+| `› test_removing_already_removed_staff_keeps_original_removed_at` (l.224) | ok (o PATCH do Arrange, l.230, é preparação) | `removed_at` original mantido após 2 h (`travel`); não confere `removed_by` (sem impacto) |
+| `› test_remove_and_restore_do_not_reach_staff_of_another_unit_of_the_same_brand` (l.241) | ok | 404 `STAFF_NOT_FOUND` nos dois sentidos para a ficha da filial da mesma marca, ficha intacta: resolve o achado 2 |
+| `› test_removed_at_backfill_skips_staff_that_is_the_target_of_a_move` (l.261) | ok | ficha só como `to_staff_id` fica sem `removed_at`; falharia sem o ramo `orWhereColumn('staff_moves.to_staff_id', ...)` (migration l.37): resolve a parte `to_staff_id` do achado 3 |
+
+### ACs (G5), ciclo 1
+
+| AC | Status | Prova |
+|---|---|---|
+| AC17 | ✅ | `RemoveStaffTest.php › test_owner_removes_staff_and_it_leaves_booking` (l.33); a ficha da fixture está ativa, então a transição continua gravando `removed_at` (`UpdateStaffActive.php:30-31`) |
+| AC18 | ✅ | `› test_owner_restores_staff` (l.55); ramo `UpdateStaffActive.php:28-29` não mudou de efeito |
+| AC19 | ✅ | `› test_removing_never_deletes_rows` (l.75), `› test_no_delete_route_for_staff` (l.92) (achado 4 segue) |
+| AC20 | ✅ | `› test_owner_cannot_remove_self` (l.105); o `throw` (l.23-24) vem antes da nova condição |
+| AC23 | ✅ | `› test_barber_cannot_remove_or_restore` (l.120) |
+| AC24 | ✅ | `› test_staff_deactivated_by_a_move_is_not_listed_as_removed` (l.141) e `› test_removing_staff_already_off_by_a_move_does_not_stamp_removed_at` (l.203). O caminho "removida enquanto ativa e religada por movimento" fica no achado 5 |
+| AC26 | ✅ | `› test_remove_and_restore_are_tenant_scoped` (l.159) e `› test_remove_and_restore_do_not_reach_staff_of_another_unit_of_the_same_brand` (l.241) |
+| AC27 | ✅ | `› test_removed_at_backfill` (l.179) e `› test_removed_at_backfill_skips_staff_that_is_the_target_of_a_move` (l.261) |
+
+Contagem: 8 ✅ / 0 ❌. Ressalva: o "verde" depende do G2 do executor (578 OK). A reexecução em paralelo não chegou até mim.
+
+### Situação dos achados
+
+- Achado 1: **resolvido** no caminho PATCH. Sobra a metade (ii), registrada como achado 5.
+- Achado 2: **resolvido** (l.241).
+- Achado 3: **parcial**. `to_staff_id` coberto (l.261); `down` (migration l.41-47) segue sem teste. Continua MENOR.
+- Achado 4: **aberto**. `RemoveStaffTest.php:75-90` não mudou no diff `34fd3ac..f4ecb20`. Continua MENOR.
+
+### 5. IMPORTANTE — religar por movimento deixa `active=true` com `removed_at`
+- **Onde:** `backend/src/Domain/Team/Actions/PlaceStaffInUnit.php:22` (caminho principal) e `backend/src/Domain/Team/Actions/CloseLoan.php:59` (variante).
+- **O que está:** as duas fazem só `update(['active' => true])` e mantêm `removed_at`/`removed_by` de uma remoção anterior. O caminho real é o descrito acima (transferir, remover no destino, restaurar a origem, mover de volta). Nenhum teste cobre.
+- **O que deveria:** manter "removido ⇔ `removed_at`" (02-spec l.47; AC18 define religar como `removed_at` nulo). A correção mínima, dentro de `Team`, é gravar `['active' => true, 'removed_at' => null, 'removed_by' => null]` em `PlaceStaffInUnit.php:22` e `CloseLoan.php:59`, com um teste em `RemoveStaffTest` (ou nos testes de `StaffMove`) que faça transferência A→B, remoção de B1, restauração de A1 e nova transferência A→B, e prove que B1 volta com `removed_at` nulo. Se o produto preferir recusar o movimento para uma unidade onde a ficha foi removida, isso é decisão do dono, fora deste parecer.
+
+### Veredito (ciclo 1)
+
+- G5: ok (8/8 ACs com teste AAA; G2 do executor 578 OK).
+- G6: ok (achado 2 resolvido; isolamento de filial da mesma marca testado).
+- G10: ok nas fronteiras. A correção e o achado 5 ficam dentro de `Team`, sem chamada nova entre domínios. O achado 5 é uma regra de domínio incompleta.
+
+**CORRIGIR**: achado 5 (IMPORTANTE). MENORES abertos: 3 (`down`) e 4 (`commission_entries`).
