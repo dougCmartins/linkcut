@@ -275,6 +275,29 @@ final class RemoveStaffTest extends TestCase
         $this->assertNull(DB::table('staff')->where('id', $targetId)->value('removed_at'));
     }
 
+    public function test_move_back_to_a_removed_row_clears_the_removal_mark(): void
+    {
+        // Arrange
+        $owner = $this->barbershop('rafael');
+        $branchId = $this->branchOf($owner);
+        [$barber, $staff] = $this->teamBarber($owner);
+        $this->move($staff->id, $branchId)->assertCreated();
+        $destinationId = (int) DB::table('staff_moves')->value('to_staff_id');
+        $unit = ['X-Unit' => (string) $branchId];
+        $this->patchJson("/api/team/staff/{$destinationId}/active", ['active' => false], $unit)->assertOk();
+        $this->patchJson("/api/team/staff/{$staff->id}/active", ['active' => true])->assertOk();
+        $this->assertNotNull($this->staffRow($branchId, $destinationId)->removed_at);
+
+        // Act
+        $this->move($staff->id, $branchId)->assertCreated();
+
+        // Assert
+        $row = $this->staffRow($branchId, $destinationId);
+        $this->assertTrue($row->active);
+        $this->assertNull($row->removed_at);
+        $this->assertNull($row->removed_by);
+    }
+
     private function staffRow(int $tenantId, int $staffId): Staff
     {
         return app(CurrentTenant::class)->run($tenantId, fn () => Staff::query()->findOrFail($staffId));

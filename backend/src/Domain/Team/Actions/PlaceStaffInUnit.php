@@ -19,7 +19,7 @@ final class PlaceStaffInUnit
     {
         $staff = Staff::query()->where('user_id', $data->user_id)->first();
         if ($staff) {
-            $staff->update(['active' => true]);
+            $staff->update(['active' => true, 'removed_at' => null, 'removed_by' => null]);
         } else {
             $staff = Staff::query()->create(['user_id' => $data->user_id, 'name' => $data->name, 'avatar' => $data->avatar, 'active' => true]);
         }
