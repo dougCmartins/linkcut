@@ -933,6 +933,7 @@ export default {
       staffInviteInvalid: 'Este convite é inválido, expirou ou já foi usado.',
       staffNotFound: 'Este barbeiro não existe mais. Atualize a página.',
       staffForbidden: 'Você não pode ver dados de outro barbeiro.',
+      staffActiveElsewhere: 'Este barbeiro já está ativo em outra unidade. Nada mudou.',
       cannotDeactivateSelf: 'Você não pode desativar o próprio perfil.',
       brandReportForbidden: 'Só a dona da marca pode ver os relatórios de todas as unidades.',
       commissionForbidden: 'Você não tem permissão para ver esta comissão.',
