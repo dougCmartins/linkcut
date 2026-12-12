@@ -55,3 +55,6 @@ uma linha em "Lições" no SKILL.md do linkcut-orquestrador.
 ### 2026-12-10 (rotina 18:45) — 0005 T5
 - **`linkcut-implementador` (T5):** disse "Pint: `{\"result\":\"passed\"}`", mas o `linkcut-verificador` achou `ordered_imports` em `Settings/Tests/Feature/CloneUnitSettingsTest.php:8-13` (arquivo novo da própria tarefa). Leve: corrigido com o pint no 1º ciclo. Provável: rodou o pint antes de criar/editar o arquivo.
 - **`linkcut-revisor` (ciclo 1, limite 3):** rodou `git checkout -q --` sem caminho, por engano, depois das mutações. Sem efeito (no-op; `git status` limpo conferido pelo orquestrador), mas é comando proibido aos subagentes. Reforçar no prompt do revisor: mutação só em cópia temporária, restaurar por `cp` do backup.
+
+### 2026-12-12 (rotina 13:45) — 0010 T3
+- **`linkcut-performance` (G7):** citou `UpdateStaffActive.php:109-113` para o `exists()` da ficha ativa em outra unidade; o arquivo tem 51 linhas e o trecho está em `:43-50` (achado MENOR 4 do `linkcut-revisor`). Leve: a medição em si não muda.

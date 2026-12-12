@@ -30,7 +30,7 @@ Detalhe de cada passo (ACs literais, arquivos, testes, gates, comandos) em `docs
   - **Aceite:** AC22 (`test_removed_barber_cannot_sign_in_and_can_after_restore`) e `ArchitectureTest` verdes. Ver `03-tarefas.md` T1.
 - [x] **P2 — T2: lixeira, `removed_at` e backfill.** Migration, remover/restaurar, lista com `removed_at`.
   - **Aceite:** AC17-AC20, AC23, AC24, AC26, AC27; `QueryBudgetTest` verde. Ver `03-tarefas.md` T2.
-- [ ] **P3 — T3: recusa com atendimentos futuros e `STAFF_ACTIVE_ELSEWHERE`.**
+- [x] **P3 — T3: recusa com atendimentos futuros e `STAFF_ACTIVE_ELSEWHERE`.**
   - **Aceite:** AC21 e AC25; testes de `StaffMove` da 0003 continuam verdes. Ver `03-tarefas.md` T3.
 - [ ] **P4 — T4: tela da lixeira.** Abas Ativos/Removidos, confirmação, lista do 409, restaurar.
   - **Aceite:** AC47 (`TeamView.test.ts`) e smoke no navegador com dona e barbeiro. Ver `03-tarefas.md` T4.
@@ -66,6 +66,12 @@ Detalhe de cada passo (ACs literais, arquivos, testes, gates, comandos) em `docs
 
 ## 7. Execução
 <!-- Preenchido pelo executor. Uma entrada por execução, a mais nova em cima. -->
+
+### 2026-12-12 (rotina 13:45) — P3 (T3) aplicado
+- **Feito:** remover profissional com atendimentos pendentes/confirmados de hoje em diante é recusado (409 `STAFF_HAS_UPCOMING_APPOINTMENTS` com a lista; nada muda, sessões não são revogadas); restaurar ficha cujo login já está ativo em outra unidade é recusado (409 `STAFF_ACTIVE_ELSEWHERE`). Restaurar nunca é bloqueado por futuros.
+- **Commits:** `a32d045`.
+- **Provas:** `RemoveStaffTest` (19 testes: AC21, AC25, isolamento por profissional/unidade, AC20 mantido); suíte 584 testes, 0 falhas; G7 com queries constantes. Gates em `planos/conta-e-acesso/06-gates-tarefa-3.md`, revisão em `07-revisao-tarefa-3.md` (APROVADA, ciclo 0).
+- **Pendente:** 4 MENOR em `06-gates-tarefa-3.md`; texto `errors.api.staffActiveElsewhere` é rascunho.
 
 ### 2026-12-12 (rotina 08:45) — P2 (T2) aplicado
 - **Feito:** lixeira de profissionais: coluna `removed_at`/`removed_by` com backfill (inativas fora de `staff_moves`), remover grava a marca só na transição ativo→inativo, restaurar/transferência/fim de empréstimo limpam; `GET /api/team/staff` devolve `removed_at`; sem rota DELETE.

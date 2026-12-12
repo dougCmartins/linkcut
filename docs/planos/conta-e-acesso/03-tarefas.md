@@ -76,7 +76,7 @@ Total: 11 tarefas, 11 dias de execução. Caminho crítico: T1 → T2 → T3 →
 
 ---
 
-## T3 — Lixeira: recusa com atendimentos futuros e restaurar bloqueado em outra unidade
+## T3 — Lixeira: recusa com atendimentos futuros e restaurar bloqueado em outra unidade · ✅ (12/12, a32d045)
 
 **ACs literais:**
 - AC21: Dado o profissional com atendimentos pendentes ou confirmados de hoje em diante, quando a dona remove, então 409 `STAFF_HAS_UPCOMING_APPOINTMENTS` com `data.appointments` (id, data, hora, cliente), como em `Orchestrator/StaffMove/Exceptions/StaffHasUpcomingAppointmentsException.php:21`, e nada muda. Restaurar nunca é bloqueado por isto. Teste: `test_removal_is_refused_with_upcoming_appointments`.
