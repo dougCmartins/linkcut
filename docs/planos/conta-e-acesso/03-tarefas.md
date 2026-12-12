@@ -93,7 +93,7 @@ Total: 11 tarefas, 11 dias de execução. Caminho crítico: T1 → T2 → T3 →
 
 ---
 
-## T4 — Lixeira: tela
+## T4 — Lixeira: tela · ✅ (12/12, 29bfa14)
 
 **ACs literais:**
 - AC47: "Minha equipe" tem as abas "Ativos" e "Removidos"; "Remover" pede confirmação; o 409 de atendimentos futuros lista os atendimentos; "Restaurar" volta o profissional. Teste: `TeamView.test.ts`.

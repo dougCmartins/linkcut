@@ -32,7 +32,7 @@ Detalhe de cada passo (ACs literais, arquivos, testes, gates, comandos) em `docs
   - **Aceite:** AC17-AC20, AC23, AC24, AC26, AC27; `QueryBudgetTest` verde. Ver `03-tarefas.md` T2.
 - [x] **P3 — T3: recusa com atendimentos futuros e `STAFF_ACTIVE_ELSEWHERE`.**
   - **Aceite:** AC21 e AC25; testes de `StaffMove` da 0003 continuam verdes. Ver `03-tarefas.md` T3.
-- [ ] **P4 — T4: tela da lixeira.** Abas Ativos/Removidos, confirmação, lista do 409, restaurar.
+- [x] **P4 — T4: tela da lixeira.** Abas Ativos/Removidos, confirmação, lista do 409, restaurar.
   - **Aceite:** AC47 (`TeamView.test.ts`) e smoke no navegador com dona e barbeiro. Ver `03-tarefas.md` T4.
 - [ ] **P5 — T5: trocar a própria senha, backend.** `POST /api/me/password`.
   - **Aceite:** AC1-AC8 e conferência da regra de senha do cadastro (D8). Ver `03-tarefas.md` T5.
@@ -66,6 +66,12 @@ Detalhe de cada passo (ACs literais, arquivos, testes, gates, comandos) em `docs
 
 ## 7. Execução
 <!-- Preenchido pelo executor. Uma entrada por execução, a mais nova em cima. -->
+
+### 2026-12-12 (rotina 18:45) — P4 (T4) aplicado
+- **Feito:** "Minha equipe" com abas Ativos/Removidos (dona), "Remover" com confirmação no lugar do toggle, lista dos atendimentos futuros no 409, "Restaurar" na aba Removidos com erro `STAFF_ACTIVE_ELSEWHERE` traduzido; barbeiro sem abas e sem botões.
+- **Commits:** `29bfa14`.
+- **Provas:** `TeamView.test.ts` (9 testes novos, AC47 com dona e barbeiro); vitest 543 testes, 0 falhas; typecheck e build ok. Gates em `planos/conta-e-acesso/06-gates-tarefa-4.md` (revisão APROVADA, ciclo 0).
+- **Pendente:** smoke no navegador com o dono (roteiro em `planos/conta-e-acesso/00-status.md`); 4 MENOR; textos da tela são rascunho.
 
 ### 2026-12-12 (rotina 13:45) — P3 (T3) aplicado
 - **Feito:** remover profissional com atendimentos pendentes/confirmados de hoje em diante é recusado (409 `STAFF_HAS_UPCOMING_APPOINTMENTS` com a lista; nada muda, sessões não são revogadas); restaurar ficha cujo login já está ativo em outra unidade é recusado (409 `STAFF_ACTIVE_ELSEWHERE`). Restaurar nunca é bloqueado por futuros.

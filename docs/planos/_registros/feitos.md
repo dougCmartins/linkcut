@@ -2,6 +2,14 @@
 
 <!-- uma entrada por rodada fechada; modelo em .claude/skills/linkcut-orquestrador/references/registros.md -->
 
+### 2026-12-12 — conta e acesso (0010) — T4 (rotina 18:45, branch `claude/rotina-linkcut-murrea`)
+- **Executor:** `linkcut-implementador` (1 chamada, sem ciclo de correção).
+- **ACs provados:** AC47 em `frontend/src/Domain/Team/__tests__/TeamView.test.ts` (9 testes novos).
+- **Gates:** G1 n.a. · G2 n.a. (backend intocado) · G3 ✅ (543 testes vitest, typecheck, build) · G4 ✅ · G5 ✅ · G6 ✅ · G7 n.a. · G8 n.a. (roteiro para o dono) · G9 ✅ · G10 ✅ (0 IMPORTANTE, 4 MENOR)
+- **Commits:** `29bfa14`, mais o commit de registros e o merge na `main`.
+- **Alucinações:** nenhuma.
+- **Dias:** estimado 1 · real: 1 disparo.
+
 ### 2026-12-12 — conta e acesso (0010) — T3 (rotina 13:45, branch `claude/rotina-linkcut-uqeio1`)
 - **Executor:** `linkcut-implementador` (1 chamada, sem ciclo de correção).
 - **ACs provados:** AC21, AC25 (e AC20 mantido) em `Team/Tests/Feature/RemoveStaffTest.php`.

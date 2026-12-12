@@ -23,14 +23,15 @@ Gargalo real: specs e decisões do dono, que precisam ficar ao menos 2 módulos 
 ## Em andamento
 - **0009 aplicada** (09/12, 13:45): T1-T4 ✅ na `main` (`1507c08`, `6c69d60`, `0c3165e`; relatório `agendar-na-origem/09-relatorio.md`). Só o smoke no navegador fica com o dono (roteiro em `agendar-na-origem/00-status.md`).
 - **0005 aplicada** (11/12, 13:45): T1-T8 ✅ na `main` (T8 `4283d5f`; relatório `bloqueios-e-disponibilidade/09-relatorio.md`); k6 da T5 e smokes da T6, T7 e T8 com o dono (roteiros em `bloqueios-e-disponibilidade/00-status.md`).
-- **0010 em execução** (12/12, 13:45): T1 ✅ (`2489657`, removido perde o acesso), T2 ✅ (`4710eee`, lixeira com `removed_at` e backfill) e T3 ✅ (`a32d045`, recusa com futuros e `STAFF_ACTIVE_ELSEWHERE`) na `main`. 3/11.
-- **Próximo da rotina:** 0010 T4 (lixeira: tela).
+- **0010 em execução** (12/12, 18:45): T1 ✅ (`2489657`, removido perde o acesso), T2 ✅ (`4710eee`, lixeira com `removed_at` e backfill) e T3 ✅ (`a32d045`, recusa com futuros e `STAFF_ACTIVE_ELSEWHERE`) e T4 ✅ (`29bfa14`, tela da lixeira) na `main`. 4/11.
+- **Próximo da rotina:** 0010 T5 (trocar a própria senha: backend).
 - **0008 aplicada** (08/12, 13:45): T1-T4 ✅ na `main`. Só o smoke no navegador fica com o dono (roteiro em `telas-da-dona/00-status.md`).
 - **0004 aplicada** (07/12): só o smoke no navegador fica com o dono.
 - **Fila da rotina:** 0010 → 0006 → 0011 → 0007 → 0012 (a T1 da 0010, segurança, pode furar a fila). Quadro de tarefas: [`quadro.md`](quadro.md).
-- Ritmo real: 23 tarefas em 16 disparos com execução (07/12 a 12/12, ~5,3 dias úteis, ~16,5 dias de tarefa ≈ 3 dias de tarefa por dia útil). Restam **~46 dias de tarefa** no foco já decidido (0006 3,5 · 0007 9 · 0010 8 · 0011 13 · 0012 12,5). ~16 dias úteis + 30% ≈ **21 dias úteis (meados de jan/2027)**. Specs à frente: 5 módulos decididos (0006, 0007, 0010-0012).
+- Ritmo real: 24 tarefas em 17 disparos com execução (07/12 a 12/12, ~5,3 dias úteis, ~17,5 dias de tarefa ≈ 3 dias de tarefa por dia útil). Restam **~45 dias de tarefa** no foco já decidido (0006 3,5 · 0007 9 · 0010 7 · 0011 13 · 0012 12,5). ~15 dias úteis + 30% ≈ **20 dias úteis (meados de jan/2027)**. Specs à frente: 5 módulos decididos (0006, 0007, 0010-0012).
 
 ## Perguntas para o dono
+- **0010 T4 (textos, baixa):** os textos da lixeira ("Remover {name}?", "Ele perde o acesso e sai da agenda. Você pode restaurar na aba Removidos.", "Antes de remover, passe estes atendimentos para outro barbeiro:", "Nenhum barbeiro removido.", "Removido em {date}" etc., `team.remove.*`/`team.removed.*` em `frontend/src/i18n/pt-BR.ts`) são rascunho do executor. Quer outra redação? Não bloqueia.
 - **0010 T3 (texto, baixa):** a recusa de restaurar quem já está ativo em outra unidade diz "Este barbeiro já está ativo em outra unidade. Nada mudou." (`frontend/src/i18n/pt-BR.ts`, `errors.api.staffActiveElsewhere`), rascunho do executor. Quer outra redação? Não bloqueia.
 - **0010 T1 (texto, baixa):** a mensagem de login recusado do removido ficou "Seu acesso a esta barbearia foi removido." (`frontend/src/i18n/pt-BR.ts`, `errors.api.staffInactive`), rascunho do executor. Quer outra redação? Não bloqueia.
 - **0005 I3 (lote, baixa):** no desbloqueio em lote, `recurring_untouched` conta só os bloqueios semanais cuja linha (data âncora) cai inteira dentro do período, leitura literal do AC18. Um semanal criado antes do período (ex.: almoço toda terça) conta 0, embora continue bloqueando dias do período. Contar também esses? Nenhum semanal é apagado em nenhum caso; é só o número que a tela vai mostrar (T8). Detalhe em `bloqueios-e-disponibilidade/06-gates-tarefa-4.md`.
