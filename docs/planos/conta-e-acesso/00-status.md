@@ -1,6 +1,6 @@
 # Conta e acesso — status
 
-Status: em execução (rotina desde 11/12 18:45; T1 ✅ `2489657`); spec aprovada (2026-12-07). Spec: `02-spec.md`. Tarefas: `03-tarefas.md`. Decisão: `04-decisao-rascunho.md` (0010). Concorrência: `01-concorrencia.md`. Mapa do código: `00-mapa-codigo.md`.
+Status: em execução (rotina desde 11/12 18:45; T1 ✅ `2489657`, T2 ✅ `4710eee`); spec aprovada (2026-12-07). Spec: `02-spec.md`. Tarefas: `03-tarefas.md`. Decisão: `04-decisao-rascunho.md` (0010). Concorrência: `01-concorrencia.md`. Mapa do código: `00-mapa-codigo.md`.
 
 Escopo: F13, F65, F123/F169, F231. F124 está no módulo `agenda-recorrente-e-encaixe`.
 
@@ -13,7 +13,7 @@ D1 `phone`/`birthday` em `staff` · D2 opcionais · D3 só a dona edita · D4 re
 | Tarefa | Entrega | Estado |
 |---|---|---|
 | T1 | Removido/desativado perde o acesso (segurança) | ✅ 11/12 `2489657` (wip `2ee35d4`) |
-| T2 | Lixeira: `removed_at`, backfill, remover/restaurar | ⏳ |
+| T2 | Lixeira: `removed_at`, backfill, remover/restaurar | ✅ 12/12 `4710eee` (wip `34fd3ac`, `f4ecb20`) |
 | T3 | Lixeira: recusa com futuros, `STAFF_ACTIVE_ELSEWHERE` | ⏳ |
 | T4 | Lixeira: tela | ⏳ |
 | T5 | Trocar a própria senha: backend | ⏳ |
@@ -32,8 +32,16 @@ D1 `phone`/`birthday` em `staff` · D2 opcionais · D3 só a dona edita · D4 re
 - MENOR aceitos (M1, M5, N1, N2) em `06-gates-tarefa-1.md`.
 - **Smoke G8 opcional para o dono:** `dona@cortefino.app` → Equipe → desativar um barbeiro com login → no outro navegador o `barbeiro@cortefino.app` logado cai na próxima ação (401/refresh 403) e o login mostra a mensagem de acesso removido → reativar → o barbeiro volta a entrar. Celular 375 px e desktop.
 
+## Notas da T2
+
+- Migration `2026_12_12_100000_add_removal_to_staff_table` (`removed_at`, `removed_by` sem FK, índice `(tenant_id, active, removed_at)`, backfill: inativas fora de `staff_moves` ganham `removed_at = COALESCE(updated_at, created_at, now)`). Rodou só em SQLite (testes); em MySQL não verificado — conferir no primeiro deploy.
+- Invariante: ficha ativa nunca tem `removed_at`. Remover marca só na transição ativo→inativo (`UpdateStaffActive`); restaurar, transferência (`PlaceStaffInUnit`) e fim de empréstimo (`CloseLoan`) limpam a marca.
+- `GET /api/team/staff` devolve `removed_at`; a tela (T4) separa Ativos/Removidos.
+- MENOR abertos em `06-gates-tarefa-2.md` (3, 4, 6, 7). O 6 (`LinkStaffUser` no aceite de convite) pode entrar na T3 ou numa limpeza.
+- G8 n.a. (sem tela). Sem smoke nesta tarefa.
+
 ## Próximo passo
 
-T2 (lixeira: `removed_at`, backfill, remover/restaurar; tem migration com backfill de dado existente: revisor sem override de modelo). Depois depois T3, T4 e as frentes T5-T6 e T9-T10 conforme a rotina. Prompts `05-cursor-tarefa-<n>.md` só se o orquestrador pedir.
+T3 (lixeira: recusa com atendimentos futuros e `STAFF_ACTIVE_ELSEWHERE`; revisor com override sonnet). Depois T3, T4 e as frentes T5-T6 e T9-T10 conforme a rotina. Prompts `05-cursor-tarefa-<n>.md` só se o orquestrador pedir.
 
 Itens a conferir na execução: consulta de atendimentos futuros reaproveitável de `MoveStaff.php` (T3); onde checar `STAFF_INACTIVE` sem violar o `ArchitectureTest` (T1; se não couber, parar e perguntar); permissões da ficha da dona antiga (T10); regra de senha do cadastro da dona (T5); campo de data no DS (T8).

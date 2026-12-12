@@ -131,3 +131,74 @@ Contagem: 8 ✅ / 0 ❌. Ressalva: o "verde" depende do G2 do executor (578 OK).
 - G10: ok nas fronteiras. A correção e o achado 5 ficam dentro de `Team`, sem chamada nova entre domínios. O achado 5 é uma regra de domínio incompleta.
 
 **CORRIGIR**: achado 5 (IMPORTANTE). MENORES abertos: 3 (`down`) e 4 (`commission_entries`).
+
+---
+
+## Ciclo 2
+
+Recorte: `git diff f4ecb20..4710eee` (`PlaceStaffInUnit.php`, `CloseLoan.php`, `RemoveStaffTest.php` e este arquivo). `git diff --stat HEAD` vazio (nada não commitado). Gates: o executor reporta a suíte completa com 579 testes OK (578 + 1 novo), StaffMove 36 OK e Loan 24 OK; G1/G2 rerodados em paralelo, resultado não recebido por este revisor (não verificado).
+
+### Correção do achado 5
+
+- `backend/src/Domain/Team/Actions/PlaceStaffInUnit.php:22`: religar ficha existente agora grava `['active' => true, 'removed_at' => null, 'removed_by' => null]`. O ramo `create` (l.24) não precisa: ficha nova nasce sem marca.
+- `backend/src/Domain/Team/Actions/CloseLoan.php:22`: a ficha de origem do empréstimo volta com `removed_at`/`removed_by` nulos. A ficha de destino (l.23) continua só `active=false`: se a dona a removeu durante o empréstimo, a marca fica e a ficha segue em "Removidos", o que está certo (inativa e removida). `update` via query builder não depende de `$fillable`, mas `removed_at`/`removed_by` já estão em `Staff.php:29-30`.
+- Regra 0003/0009 (movimentos e empréstimos): a mudança só acrescenta colunas ao `update` que já existia. Quem decide se pode mover (`ShowMovableStaff.php:19`), quem desliga (`DeactivateStaffForMove.php:15`) e quem chama (`MoveStaff.php:66`, `ReturnFromLoan.php:36`) não mudaram. Religar uma ficha removida por movimento já acontecia antes da T2. Agora a ficha só deixa de carregar a marca. Isso bate com o AC18 (religar = `removed_at` nulo). Também atende a T10, que usa `PlaceStaffInUnit` para a ficha da dona antiga (02-spec l.142).
+
+### Invariante "ficha ativa nunca tem `removed_at`/`removed_by`": quem grava `active=true` no backend
+
+| Caminho | Situação |
+|---|---|
+| `Team/Actions/UpdateStaffActive.php:29` | zera a marca (ciclo 1) |
+| `Team/Actions/PlaceStaffInUnit.php:22` | zera a marca (este ciclo) |
+| `Team/Actions/PlaceStaffInUnit.php:24`, `CreateStaffInvite.php:28-32`, `CreateOwnerStaff.php:28-32` | `create` de ficha nova, sem marca. `CreateOwnerStaff.php:23-25` devolve a ficha existente sem gravar nada |
+| `Team/Actions/CloseLoan.php:22` | zera a marca (este ciclo) |
+| `Team/Support/BackfillOwnerStaff.php:29-34`, `BackfillStaffSchedule.php:51-56` | `insertGetId` de ficha nova, sem marca |
+| `database/seeders/BranchDemoSeeder.php:59`, `DatabaseSeeder.php:116`, `PerformanceSeeder.php:85` | só seed (`firstOrCreate`/insert), fora do runtime |
+| **`Team/Actions/LinkStaffUser.php:22-26`** | **mantém a marca**: `update(['user_id', 'name', 'active' => true])`. Ver achado 6 |
+
+`Tenant/Actions/CreateTenant.php:29`, `SetTenantActive.php:23` e `Finance/Actions/*CommissionAdjustment.php` gravam `active` de outras tabelas, não de `staff`.
+
+### Teste novo (AAA)
+
+| Teste | AAA | Prova o quê |
+|---|---|---|
+| `RemoveStaffTest.php › test_move_back_to_a_removed_row_clears_the_removal_mark` (l.278) | ok: Arrange l.280-289 (transferência, remoção de B1 com `X-Unit`, restauração de A1, e a guarda `assertNotNull(removed_at)` na l.289 mostra que a marca existia), Act l.292 (nova transferência pela API), Assert l.295-298 (linha no banco: `active` true, `removed_at` e `removed_by` nulos) | é exatamente o caminho do achado 5, só pela API, com `move()` de `kind: transfer` (`StaffMoveFixtures.php:58-60`). Com o código de `f4ecb20` falharia na l.297. Detalhe sem impacto: `$barber` (l.283) não é usado |
+
+### ACs (G5), ciclo 2
+
+| AC | Status | Prova |
+|---|---|---|
+| AC17 | ✅ | `RemoveStaffTest.php › test_owner_removes_staff_and_it_leaves_booking` (l.33); `UpdateStaffActive.php` fora do diff deste ciclo |
+| AC18 | ✅ | `› test_owner_restores_staff` (l.55); religar por movimento agora também deixa `removed_at` nulo (`› test_move_back_to_a_removed_row_clears_the_removal_mark`, l.278) |
+| AC19 | ✅ | `› test_removing_never_deletes_rows` (l.75), `› test_no_delete_route_for_staff` (l.92) (achado 4 segue) |
+| AC20 | ✅ | `› test_owner_cannot_remove_self` (l.105) |
+| AC23 | ✅ | `› test_barber_cannot_remove_or_restore` (l.120) |
+| AC24 | ✅ | `› test_staff_deactivated_by_a_move_is_not_listed_as_removed` (l.141), `› test_removing_staff_already_off_by_a_move_does_not_stamp_removed_at` (l.203) e `› test_move_back_to_a_removed_row_clears_the_removal_mark` (l.278) |
+| AC26 | ✅ | `› test_remove_and_restore_are_tenant_scoped` (l.159), `› test_remove_and_restore_do_not_reach_staff_of_another_unit_of_the_same_brand` (l.241) |
+| AC27 | ✅ | `› test_removed_at_backfill` (l.179), `› test_removed_at_backfill_skips_staff_that_is_the_target_of_a_move` (l.261) |
+
+Contagem: 8 ✅ / 0 ❌. Ressalva: o verde vem do G2 do executor (579 OK); a reexecução paralela não chegou até mim.
+
+### Situação dos achados
+
+- Achado 5: **resolvido** no caminho de transferência (`PlaceStaffInUnit.php:22` + teste l.278). O ramo do empréstimo (`CloseLoan.php:22`) está corrigido, mas sem teste: achado 7.
+- Achado 3: **parcial**, sem mudança (`down` sem teste). MENOR.
+- Achado 4: **aberto**, sem mudança (`RemoveStaffTest.php:75-90`). MENOR.
+
+### 6. MENOR — aceitar convite religa ficha pendente removida com a marca
+- **Onde:** `backend/src/Domain/Team/Actions/LinkStaffUser.php:22-26` (chamado por `Orchestrator/StaffInvite/Actions/AcceptStaffInvite.php:45-49`).
+- **O que está:** a ficha de convite pendente nasce `active=true` (`CreateStaffInvite.php:32`). O `PATCH {active:false}` não barra ficha pendente (`UpdateStaffActive.php:19-31` não olha `user_id`) e grava a marca. `ConsumeStaffInvite.php:30-33` só exige `user_id` nulo, não olha `active`. O aceite então grava `active=true` e mantém `removed_at`/`removed_by`. A tela não mostra o interruptor para pendente (`frontend/src/Domain/Team/TeamView.vue:200-201`), então só dá para chegar nisso chamando a API direto. Por isso é MENOR. Antes da T2 o aceite já religava a ficha desativada; a T2 só acrescenta a marca que fica para trás.
+- **O que deveria:** pela mesma regra do achado 5 (02-spec l.47; AC18), gravar `'removed_at' => null, 'removed_by' => null` junto com `active => true` em `LinkStaffUser.php:25`. A outra saída, decisão de produto, é recusar o aceite de convite cuja ficha foi removida, em `ConsumeStaffInvite.php:31`. Pode ficar para a T3/T4 se o dono preferir, mas precisa ficar registrado.
+
+### 7. MENOR — ramo do empréstimo corrigido sem teste
+- **Onde:** `backend/src/Domain/Team/Actions/CloseLoan.php:22`.
+- **O que está:** a mudança é a mesma linha da transferência, mas nenhum teste chega a `CloseLoan` com uma ficha de origem marcada. O teste l.278 só passa por `PlaceStaffInUnit`. As suítes Loan (24 OK, segundo o executor) mostram que nada quebrou, mas não provam a limpeza.
+- **O que deveria:** um caso em `RemoveStaffTest` ou nos testes de empréstimo: empréstimo A→B, restaurar A1, remover A1 (marca gravada, `UpdateStaffActive.php:31`), encerrar o empréstimo (`ReturnFromLoan`), e conferir A1 com `active=true` e `removed_at`/`removed_by` nulos. Como MENOR é aceitável: o caminho tem 4 passos fora do fluxo normal, e a correção é uma linha idêntica à que já tem teste.
+
+### Veredito (ciclo 2)
+
+- G5: ok (8/8 ACs com teste AAA; G2 do executor 579 OK).
+- G6: ok (sem mudança de escopo de tenant; `CloseLoan.php:22` continua `withoutTenantScope()->whereKey(...)` sobre o id que vem do empréstimo, como antes).
+- G10: ok. As duas mudanças ficam em `Team/Actions`, sem import novo entre domínios.
+
+**APROVADA**: nenhum CRITICAL ou IMPORTANTE aberto. MENORES abertos: 3 (`down`), 4 (`commission_entries`), 6 (`LinkStaffUser`) e 7 (teste do empréstimo).
