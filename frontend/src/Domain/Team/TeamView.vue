@@ -3,6 +3,8 @@ import { computed, onMounted, reactive, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { RouterLink } from 'vue-router'
 import BaseButton from '@/components/ui/BaseButton.vue'
+import BaseSheet from '@/components/ui/BaseSheet.vue'
+import BaseTabs from '@/components/ui/BaseTabs.vue'
 import ImageUploader from '@/components/ui/ImageUploader.vue'
 import SelectField from '@/components/ui/SelectField.vue'
 import TextField from '@/components/ui/TextField.vue'
@@ -13,8 +15,11 @@ import { uploadImage } from '@/Domain/Settings/settings.api'
 import { useQueryOverlay } from '@/composables/useQueryOverlay'
 import { useOrganizationStore } from '@/Domain/Tenant/organization.store'
 import { ApiErrorCode } from '@/types/apiErrorCode'
+import { formatDayMonth, fromIsoDate } from '@/utils/date'
 import BrandMovesCard from './BrandMovesCard.vue'
 import MoveStaffSheet from './MoveStaffSheet.vue'
+import RemovedStaffList from './RemovedStaffList.vue'
+import { blockingAppointments, type BlockingAppointment } from './staffMove.api'
 import { useTeamStore } from './team.store'
 import type { CommissionView, StaffMember, StaffPermissions } from './team.model'
 
@@ -91,12 +96,46 @@ async function submitInvite(): Promise<void> {
   }
 }
 
-async function toggleActive(member: StaffMember, active: boolean): Promise<void> {
-  error.value = ''
+const tab = ref('active')
+const tabs = computed(() => [
+  { id: 'active', label: t('team.tabs.active') },
+  { id: 'removed', label: t('team.tabs.removed') },
+])
+const activeMembers = computed(() => team.members.filter((member) => member.removedAt === null))
+const removedMembers = computed(() => team.members.filter((member) => member.removedAt !== null))
+const visibleMembers = computed(() => (isOwner.value ? activeMembers.value : team.members))
+
+const removing = ref<StaffMember | null>(null)
+const removeBusy = ref(false)
+const removeError = ref('')
+const blocking = ref<BlockingAppointment[]>([])
+const day = (isoDate: string) => (isoDate ? formatDayMonth(fromIsoDate(isoDate)) : '')
+
+function askRemove(member: StaffMember): void {
+  removing.value = member
+  removeError.value = ''
+  blocking.value = []
+}
+
+function cancelRemove(): void {
+  removing.value = null
+}
+
+async function confirmRemove(): Promise<void> {
+  const member = removing.value
+  if (!member) return
+  removeBusy.value = true
+  removeError.value = ''
+  blocking.value = []
   try {
-    await team.setActive(member.id, active)
+    await team.setActive(member.id, false)
+    removing.value = null
+    notice.value = t('team.remove.done', { name: member.name })
   } catch (caught) {
-    error.value = t(`errors.api.${messageKey(caught)}`)
+    blocking.value = blockingAppointments(caught)
+    removeError.value = t(`errors.api.${messageKey(caught)}`)
+  } finally {
+    removeBusy.value = false
   }
 }
 
@@ -171,9 +210,14 @@ async function onPhotoRemove(member: StaffMember): Promise<void> {
       </form>
     </div>
 
-    <ul v-if="team.loaded" class="space-y-4" :aria-label="t('team.listLabel')">
+    <BaseTabs v-if="isOwner && team.loaded" v-model="tab" class="mb-4" id-prefix="team" :tabs="tabs" :label="t('team.tabs.label')" />
+
+    <div v-if="isOwner && team.loaded && tab === 'removed'" id="team-panel-removed" role="tabpanel" aria-labelledby="team-tab-removed">
+      <RemovedStaffList :members="removedMembers" />
+    </div>
+    <ul v-else-if="team.loaded" id="team-panel-active" class="space-y-4" :aria-label="t('team.listLabel')">
       <li
-        v-for="member in team.members"
+        v-for="member in visibleMembers"
         :key="member.id"
         class="rounded-card bg-surface p-4 ring-1 ring-line"
       >
@@ -197,12 +241,15 @@ async function onPhotoRemove(member: StaffMember): Promise<void> {
               </p>
             </div>
           </div>
-          <ToggleSwitch
-            v-if="isOwner && !member.pendingInvite"
-            :model-value="member.active"
-            :label="t('team.toggleActive', { name: member.name })"
-            @update:model-value="toggleActive(member, $event)"
-          />
+          <BaseButton
+            v-if="isOwner && !member.pendingInvite && member.active && member.userId !== auth.user?.id"
+            type="button"
+            variant="danger"
+            :aria-label="t('team.remove.actionFor', { name: member.name })"
+            @click="askRemove(member)"
+          >
+            {{ t('team.remove.action') }}
+          </BaseButton>
         </div>
         <div v-if="isOwner" class="mt-4">
           <ImageUploader
@@ -253,6 +300,27 @@ async function onPhotoRemove(member: StaffMember): Promise<void> {
       </li>
     </ul>
     <p v-else-if="team.loading" class="text-sm text-muted">{{ t('team.loading') }}</p>
+
+    <BaseSheet v-if="removing" :title="t('team.remove.title', { name: removing.name })" @close="cancelRemove">
+      <div class="grid gap-3">
+        <p class="text-sm text-muted">{{ t('team.remove.body') }}</p>
+        <p v-if="removeError" class="rounded-card bg-danger/10 px-3 py-2 text-sm font-semibold text-danger" role="alert">{{ removeError }}</p>
+        <div v-if="blocking.length" class="grid gap-2">
+          <p class="text-sm font-semibold">{{ t('team.remove.blockingTitle') }}</p>
+          <ul class="grid gap-2" :aria-label="t('team.remove.blockingTitle')">
+            <li v-for="appointment in blocking" :key="appointment.id" class="rounded-card bg-surface p-3 text-sm font-semibold ring-1 ring-line">
+              {{ day(appointment.date) }} · {{ appointment.startsAt }} · {{ appointment.clientName }}
+            </li>
+          </ul>
+        </div>
+        <div class="flex gap-2">
+          <BaseButton type="button" variant="danger" :disabled="removeBusy" @click="confirmRemove">
+            {{ removeBusy ? t('team.remove.confirming') : t('team.remove.confirm') }}
+          </BaseButton>
+          <BaseButton type="button" variant="ghost" @click="cancelRemove">{{ t('team.remove.cancel') }}</BaseButton>
+        </div>
+      </div>
+    </BaseSheet>
 
     <MoveStaffSheet
       v-if="movingMember && canMove(movingMember)"

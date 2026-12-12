@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { fireEvent, screen, waitFor } from '@testing-library/vue'
+import { fireEvent, screen, waitFor, within } from '@testing-library/vue'
 import userEvent from '@testing-library/user-event'
 import { renderWithPlugins } from '@/utils/testRender'
 import { envelope, installFakeApi, type FakeHandler } from '@/utils/testFetch'
@@ -248,5 +248,184 @@ describe('TeamView', () => {
     expect(await screen.findByText('Imagem recusada. Use um arquivo JPG, PNG ou WebP de até 5 MB.')).toBeTruthy()
     const after = [...document.querySelectorAll('img')].map((image) => image.getAttribute('src'))
     expect(after).toContain(previousUrl)
+  })
+
+  describe('trash (Ativos | Removidos)', () => {
+    const permissions = { see_prices: false, see_own_commission: false, see_unit_agenda: false, manage_own_blocks: false }
+    const member = (id: number, name: string, extra: Partial<StaffBody> & { removed_at?: string | null } = {}) => ({
+      id,
+      tenant_id: 3,
+      user_id: id === 1 ? 7 : 100 + id,
+      name,
+      avatar: null,
+      active: true,
+      pending_invite: false,
+      removed_at: null,
+      permissions,
+      ...extra,
+    })
+    const barberSession = () => ({ ...ownerSession(), user: { ...ownerSession().user, id: 102, role: 'barber' as const } })
+
+    function installTrashApi(handlers: Record<string, FakeHandler> = {}) {
+      const rows = [
+        member(1, 'Owner'),
+        member(2, 'Ativo Barber'),
+        member(3, 'Gone Barber', { active: false, removed_at: '2026-12-01T10:00:00+00:00' }),
+      ]
+      return installFakeApi({
+        'GET /team/staff': () => ({ status: 200, body: rows }),
+        'PATCH /team/staff/:id/active': ({ params, body }) => {
+          const row = rows.find((item) => String(item.id) === params.id)!
+          const active = (body as { active: boolean }).active
+          Object.assign(row, { active, removed_at: active ? null : '2026-12-12T10:00:00+00:00' })
+          return { status: 200, body: { ...row } }
+        },
+        ...handlers,
+      })
+    }
+
+    it('the owner sees the two tabs, splitting active from removed by removed_at', async () => {
+      // Arrange
+      installTrashApi()
+      renderWithPlugins(TeamView, {}, () => useAuthStore().startSession(ownerSession()))
+      await screen.findByText('Ativo Barber')
+
+      // Act
+      const activeShown = screen.queryByText('Gone Barber')
+      await userEvent.click(screen.getByRole('tab', { name: /Removidos/ }))
+
+      // Assert
+      expect(screen.getByRole('tab', { name: /Ativos/ })).toBeTruthy()
+      expect(activeShown).toBeNull()
+      expect(screen.getByText('Gone Barber')).toBeTruthy()
+      expect(screen.queryByText('Ativo Barber')).toBeNull()
+    })
+
+    it('shows the empty state when nobody was removed', async () => {
+      // Arrange
+      installFakeApi({ 'GET /team/staff': () => ({ status: 200, body: [member(1, 'Owner')] }) })
+      renderWithPlugins(TeamView, {}, () => useAuthStore().startSession(ownerSession()))
+      await screen.findByText('Owner')
+
+      // Act
+      await userEvent.click(screen.getByRole('tab', { name: /Removidos/ }))
+
+      // Assert
+      expect(screen.getByText('Nenhum barbeiro removido.')).toBeTruthy()
+    })
+
+    it('"Remover" asks for confirmation, then moves the barber to Removidos', async () => {
+      // Arrange
+      const { calls } = installTrashApi()
+      renderWithPlugins(TeamView, {}, () => useAuthStore().startSession(ownerSession()))
+      await screen.findByText('Ativo Barber')
+
+      // Act
+      await userEvent.click(screen.getByRole('button', { name: 'Remover Ativo Barber' }))
+      const askedBeforeConfirm = calls.filter((call) => call.method === 'PATCH' && call.path.endsWith('/active')).length
+      await userEvent.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Remover' }))
+
+      // Assert
+      expect(askedBeforeConfirm).toBe(0)
+      expect(await screen.findByText('Ativo Barber foi removido.')).toBeTruthy()
+      expect(screen.queryByRole('dialog')).toBeNull()
+      expect(screen.queryByText('Ativo Barber', { selector: 'p.font-semibold' })).toBeNull()
+    })
+
+    it('the 409 for upcoming appointments lists them and keeps the barber', async () => {
+      // Arrange
+      installTrashApi({
+        'PATCH /team/staff/:id/active': () =>
+          envelope('STAFF_HAS_UPCOMING_APPOINTMENTS', 409, {
+            appointments: [{ id: 9, date: '2026-12-20', starts_at: '10:00', client_name: 'Cliente Nove' }],
+          }),
+      })
+      renderWithPlugins(TeamView, {}, () => useAuthStore().startSession(ownerSession()))
+      await screen.findByText('Ativo Barber')
+
+      // Act
+      await userEvent.click(screen.getByRole('button', { name: 'Remover Ativo Barber' }))
+      await userEvent.click(within(screen.getByRole('dialog')).getByRole('button', { name: 'Remover' }))
+
+      // Assert
+      const dialog = await screen.findByRole('dialog')
+      expect(await within(dialog).findByText(/Cliente Nove/)).toBeTruthy()
+      expect(within(dialog).getByText(/10:00/)).toBeTruthy()
+      expect(within(dialog).getByRole('alert')).toBeTruthy()
+      expect(screen.getByText('Ativo Barber')).toBeTruthy()
+    })
+
+    it('does not offer "Remover" on the owner own record', async () => {
+      // Arrange
+      installTrashApi()
+      renderWithPlugins(TeamView, {}, () => useAuthStore().startSession(ownerSession()))
+
+      // Act
+      await screen.findByText('Ativo Barber')
+
+      // Assert
+      expect(screen.queryByRole('button', { name: 'Remover Owner' })).toBeNull()
+    })
+
+    it('"Restaurar" brings the barber back to Ativos', async () => {
+      // Arrange
+      installTrashApi()
+      renderWithPlugins(TeamView, {}, () => useAuthStore().startSession(ownerSession()))
+      await screen.findByText('Ativo Barber')
+      await userEvent.click(screen.getByRole('tab', { name: /Removidos/ }))
+
+      // Act
+      await userEvent.click(screen.getByRole('button', { name: 'Restaurar Gone Barber' }))
+
+      // Assert
+      expect(await screen.findByText('Gone Barber foi restaurado.')).toBeTruthy()
+      expect(screen.getByText('Nenhum barbeiro removido.')).toBeTruthy()
+      await userEvent.click(screen.getByRole('tab', { name: /Ativos/ }))
+      expect(screen.getByText('Gone Barber')).toBeTruthy()
+    })
+
+    it('a 409 STAFF_ACTIVE_ELSEWHERE on restore shows the translated message and keeps the barber removed', async () => {
+      // Arrange
+      installTrashApi({ 'PATCH /team/staff/:id/active': () => envelope('STAFF_ACTIVE_ELSEWHERE', 409) })
+      renderWithPlugins(TeamView, {}, () => useAuthStore().startSession(ownerSession()))
+      await screen.findByText('Ativo Barber')
+      await userEvent.click(screen.getByRole('tab', { name: /Removidos/ }))
+
+      // Act
+      await userEvent.click(screen.getByRole('button', { name: 'Restaurar Gone Barber' }))
+
+      // Assert
+      expect(await screen.findByText('Este barbeiro já está ativo em outra unidade. Nada mudou.')).toBeTruthy()
+      expect(screen.getByRole('button', { name: 'Restaurar Gone Barber' })).toBeTruthy()
+    })
+
+    it('a 422 on restore shows an error and keeps the barber removed', async () => {
+      // Arrange
+      installTrashApi({ 'PATCH /team/staff/:id/active': () => envelope('VALIDATION_FAILED', 422) })
+      renderWithPlugins(TeamView, {}, () => useAuthStore().startSession(ownerSession()))
+      await screen.findByText('Ativo Barber')
+      await userEvent.click(screen.getByRole('tab', { name: /Removidos/ }))
+
+      // Act
+      await userEvent.click(screen.getByRole('button', { name: 'Restaurar Gone Barber' }))
+
+      // Assert
+      expect(await screen.findByRole('alert')).toBeTruthy()
+      expect(screen.getByRole('button', { name: 'Restaurar Gone Barber' })).toBeTruthy()
+    })
+
+    it('a barber sees no tabs, no "Remover" and no "Restaurar"', async () => {
+      // Arrange
+      installTrashApi()
+      renderWithPlugins(TeamView, {}, () => useAuthStore().startSession(barberSession()))
+
+      // Act
+      await screen.findByText('Ativo Barber')
+
+      // Assert
+      expect(screen.queryByRole('tab')).toBeNull()
+      expect(screen.queryByRole('button', { name: /^Remover/ })).toBeNull()
+      expect(screen.queryByRole('button', { name: /^Restaurar/ })).toBeNull()
+    })
   })
 })
