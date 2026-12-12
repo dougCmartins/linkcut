@@ -8,7 +8,10 @@ use Domain\Identity\Actions\RevokeUserSessions;
 use Domain\Identity\Data\UserIdData;
 use Domain\Identity\Enums\UserRole;
 use Domain\Identity\Models\User;
+use Domain\Orchestrator\StaffMove\Exceptions\StaffHasUpcomingAppointmentsException;
 use Domain\Orchestrator\StaffPhoto\Support\StaffPhotoUrls;
+use Domain\Schedule\Actions\ListUpcomingStaffBookings;
+use Domain\Schedule\Data\StaffBookingsQueryData;
 use Domain\Team\Actions\FindStaffById;
 use Domain\Team\Actions\UpdateStaffActive;
 use Domain\Team\Data\StaffData;
@@ -24,6 +27,7 @@ final class UpdateTeamStaffActive
         private readonly FindStaffById $findStaffById,
         private readonly UpdateStaffActive $updateStaffActive,
         private readonly RevokeUserSessions $revokeUserSessions,
+        private readonly ListUpcomingStaffBookings $listUpcoming,
         private readonly StaffPhotoUrls $photoUrls,
     ) {}
 
@@ -38,7 +42,15 @@ final class UpdateTeamStaffActive
         // D5: a removed barber loses the sessions they already have; sign-in and refresh are refused by the access gate.
         // Only the active -> inactive transition revokes, so saving "inactive" again on an old record leaves other units alone.
         $staff = DB::transaction(function () use ($id, $data, $user): StaffData {
-            $wasActive = $this->findStaffById->handle($id)->active;
+            $current = $this->findStaffById->handle($id);
+            $wasActive = $current->active;
+            // Removing is refused, with nothing changed, while the barber has bookings to attend (the owner passes them first). Removing oneself stays a 422 in UpdateStaffActive.
+            if ($wasActive && ! $data->active && $current->user_id !== $user->id) {
+                $upcoming = $this->listUpcoming->handle(new StaffBookingsQueryData(staff_id: $id->id));
+                if ($upcoming !== []) {
+                    throw new StaffHasUpcomingAppointmentsException($upcoming);
+                }
+            }
             $staff = $this->updateStaffActive->handle($id, $data, $user->id);
             if ($wasActive && ! $staff->active && $staff->user_id !== null) {
                 $this->revokeUserSessions->handle(new UserIdData(user_id: $staff->user_id));

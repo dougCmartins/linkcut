@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace Domain\Team\Tests\Feature;
 
+use Domain\Identity\Models\RefreshToken;
+use Domain\Identity\Tests\Concerns\SignsIn;
 use Domain\Orchestrator\StaffMove\Tests\Concerns\StaffMoveFixtures;
 use Domain\Schedule\Enums\BookingStatus;
 use Domain\Schedule\Models\BookingRequest;
@@ -21,11 +23,13 @@ final class RemoveStaffTest extends TestCase
 {
     use RefreshDatabase;
     use ScheduleFixtures;
+    use SignsIn;
     use StaffMoveFixtures;
 
     protected function setUp(): void
     {
         parent::setUp();
+        $this->preparePassport();
         $this->freezeMondayMorning('10:00');
         Notification::fake();
     }
@@ -296,6 +300,111 @@ final class RemoveStaffTest extends TestCase
         $this->assertTrue($row->active);
         $this->assertNull($row->removed_at);
         $this->assertNull($row->removed_by);
+    }
+
+    public function test_removal_is_refused_with_upcoming_appointments(): void
+    {
+        // Arrange
+        $owner = $this->barbershop('rafael');
+        [$barber, $staff] = $this->teamBarber($owner);
+        $session = $this->signIn($barber);
+        $booking = $this->bookingRequest($owner, '2026-10-19', '15:00', BookingStatus::Confirmed, attributes: ['staff_id' => $staff->id]);
+        $this->actingAsOwner($owner);
+        $before = $this->counts();
+
+        // Act
+        $response = $this->patchJson("/api/team/staff/{$staff->id}/active", ['active' => false]);
+
+        // Assert
+        $response->assertStatus(409)->assertJsonPath('code', 'STAFF_HAS_UPCOMING_APPOINTMENTS')
+            ->assertJsonPath('data.appointments.0.id', $booking->id)
+            ->assertJsonPath('data.appointments.0.date', '2026-10-19')
+            ->assertJsonPath('data.appointments.0.starts_at', '15:00')
+            ->assertJsonPath('data.appointments.0.client_name', 'Ana Souza');
+        $row = $this->staffRow($owner->tenant_id, $staff->id);
+        $this->assertTrue($row->active);
+        $this->assertNull($row->removed_at);
+        $this->assertSame(1, $barber->tokens()->where('revoked', false)->count());
+        $this->assertSame(1, RefreshToken::query()->where('user_id', $barber->id)->whereNull('revoked_at')->count());
+        $this->app['auth']->forgetGuards();
+        $this->withToken($session['access_token'])->getJson('/api/me')->assertOk();
+        $this->assertSame($before, $this->counts());
+        $this->assertContains($staff->id, array_column($this->getJson('/api/public/rafael/staff')->json(), 'id'));
+    }
+
+    public function test_restore_is_not_blocked_by_upcoming_appointments(): void
+    {
+        // Arrange
+        $owner = $this->barbershop('rafael');
+        [, $staff] = $this->teamBarber($owner);
+        $this->actingAsOwner($owner);
+        $this->patchJson("/api/team/staff/{$staff->id}/active", ['active' => false])->assertOk();
+        $this->bookingRequest($owner, '2026-10-19', '15:00', BookingStatus::Pending, attributes: ['staff_id' => $staff->id]);
+
+        // Act
+        $response = $this->patchJson("/api/team/staff/{$staff->id}/active", ['active' => true]);
+
+        // Assert
+        $response->assertOk()->assertJsonPath('active', true)->assertJsonPath('removed_at', null);
+    }
+
+    public function test_bookings_that_do_not_belong_to_the_barber_here_do_not_block_removal(): void
+    {
+        // Arrange
+        $owner = $this->barbershop('rafael');
+        [, $staff] = $this->teamBarber($owner);
+        $this->bookingRequest($owner, '2026-10-19', '15:00', BookingStatus::Confirmed);
+        $this->bookingRequest($owner, '2026-10-20', '09:00', BookingStatus::Completed, attributes: ['staff_id' => $staff->id]);
+        $this->bookingRequest($owner, '2026-10-12', '09:00', BookingStatus::Confirmed, attributes: ['staff_id' => $staff->id]);
+        $stranger = $this->barbershop('outra');
+        $this->bookingRequest($stranger, '2026-10-19', '15:00', BookingStatus::Confirmed);
+        $this->actingAsOwner($owner);
+
+        // Act
+        $response = $this->patchJson("/api/team/staff/{$staff->id}/active", ['active' => false]);
+
+        // Assert
+        $response->assertOk()->assertJsonPath('active', false);
+        $this->assertNotNull($this->staffRow($owner->tenant_id, $staff->id)->removed_at);
+    }
+
+    public function test_restore_is_refused_when_active_in_another_unit(): void
+    {
+        // Arrange
+        $owner = $this->barbershop('rafael');
+        $branchId = $this->branchOf($owner);
+        [, $staff] = $this->teamBarber($owner);
+        $this->actingAsOwner($owner);
+        $this->patchJson("/api/team/staff/{$staff->id}/active", ['active' => false])->assertOk();
+        $userId = $this->staffRow($owner->tenant_id, $staff->id)->user_id;
+        app(CurrentTenant::class)->run($branchId, fn () => Staff::query()->create(['user_id' => $userId, 'name' => 'João Barbeiro', 'active' => true]));
+
+        // Act
+        $response = $this->patchJson("/api/team/staff/{$staff->id}/active", ['active' => true]);
+
+        // Assert
+        $response->assertStatus(409)->assertJsonPath('code', 'STAFF_ACTIVE_ELSEWHERE');
+        $row = $this->staffRow($owner->tenant_id, $staff->id);
+        $this->assertFalse($row->active);
+        $this->assertNotNull($row->removed_at);
+    }
+
+    public function test_restore_is_allowed_when_the_other_row_of_the_login_is_inactive(): void
+    {
+        // Arrange
+        $owner = $this->barbershop('rafael');
+        $branchId = $this->branchOf($owner);
+        [, $staff] = $this->teamBarber($owner);
+        $this->actingAsOwner($owner);
+        $this->patchJson("/api/team/staff/{$staff->id}/active", ['active' => false])->assertOk();
+        $userId = $this->staffRow($owner->tenant_id, $staff->id)->user_id;
+        app(CurrentTenant::class)->run($branchId, fn () => Staff::query()->create(['user_id' => $userId, 'name' => 'João Barbeiro', 'active' => false]));
+
+        // Act
+        $response = $this->patchJson("/api/team/staff/{$staff->id}/active", ['active' => true]);
+
+        // Assert
+        $response->assertOk()->assertJsonPath('active', true);
     }
 
     private function staffRow(int $tenantId, int $staffId): Staff

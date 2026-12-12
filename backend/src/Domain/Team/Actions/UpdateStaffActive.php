@@ -8,6 +8,7 @@ use Domain\Team\Data\StaffData;
 use Domain\Team\Data\StaffIdData;
 use Domain\Team\Data\UpdateStaffActiveData;
 use Domain\Team\Exceptions\CannotDeactivateSelfException;
+use Domain\Team\Exceptions\StaffActiveElsewhereException;
 use Domain\Team\Exceptions\StaffNotFoundException;
 use Domain\Team\Models\Staff;
 use Domain\Team\Support\StaffDataMapper;
@@ -24,6 +25,11 @@ final class UpdateStaffActive
             throw new CannotDeactivateSelfException;
         }
 
+        // Restoring is refused, with nothing changed, when the same login is already active at another unit.
+        if ($data->active && ! $staff->active && $staff->user_id !== null && $this->isActiveElsewhere($staff)) {
+            throw new StaffActiveElsewhereException;
+        }
+
         // Removing stamps removed_at only on the active -> inactive transition (a record already off, e.g. by a unit move, is left as is); restoring clears it.
         if ($data->active) {
             $staff->update(['active' => true, 'removed_at' => null, 'removed_by' => null]);
@@ -32,5 +38,14 @@ final class UpdateStaffActive
         }
 
         return StaffDataMapper::toData($staff->refresh()->load('permissions'));
+    }
+
+    private function isActiveElsewhere(Staff $staff): bool
+    {
+        return Staff::withoutTenantScope()
+            ->where('user_id', $staff->user_id)
+            ->where('active', true)
+            ->where('tenant_id', '!=', $staff->tenant_id)
+            ->exists();
     }
 }

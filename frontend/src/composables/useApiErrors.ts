@@ -44,6 +44,7 @@ const MESSAGE_KEYS: Partial<Record<string, string>> = {
   [ApiErrorCode.StaffInviteInvalid]: 'staffInviteInvalid',
   [ApiErrorCode.StaffNotFound]: 'staffNotFound',
   [ApiErrorCode.StaffInactive]: 'staffInactive',
+  [ApiErrorCode.StaffActiveElsewhere]: 'staffActiveElsewhere',
   [ApiErrorCode.StaffForbidden]: 'staffForbidden',
   [ApiErrorCode.StaffServiceUnavailable]: 'staffServiceUnavailable',
   [ApiErrorCode.CannotDeactivateSelf]: 'cannotDeactivateSelf',
