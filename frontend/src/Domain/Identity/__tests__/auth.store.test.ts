@@ -150,4 +150,56 @@ describe('auth store', () => {
     expect(recovered).toBe(true)
     expect(auth.session?.refreshToken).toBe('refresh-9')
   })
+
+  it('does not adopt the stored pair of another user: the stale tab ends its session', async () => {
+    // Arrange: after a logout and another person's sign-in in a different tab.
+    installFakeApi({ 'POST /token/refresh': () => envelope('INVALID_REFRESH_TOKEN', 401) })
+    const auth = useAuthStore()
+    auth.session = expiredAccessSession()
+    const other = expiredAccessSession()
+    localStorage.setItem(
+      'linkcut.session',
+      JSON.stringify({ ...other, refreshToken: 'refresh-8', accessExpiresAt: Date.now() + 60_000, user: { ...other.user, id: 8 } }),
+    )
+
+    // Act
+    const recovered = await auth.ensureSession()
+
+    // Assert
+    expect(recovered).toBe(false)
+    expect(auth.session).toBeNull()
+    expect(localStorage.getItem('linkcut.session')).toBeNull()
+  })
+
+  it('clears the stored session when the refresh is refused and nothing newer is stored', async () => {
+    // Arrange
+    installFakeApi({ 'POST /token/refresh': () => envelope('INVALID_REFRESH_TOKEN', 401) })
+    const auth = useAuthStore()
+    auth.session = expiredAccessSession()
+    localStorage.setItem('linkcut.session', JSON.stringify(expiredAccessSession()))
+
+    // Act
+    const recovered = await auth.ensureSession()
+
+    // Assert
+    expect(recovered).toBe(false)
+    expect(auth.session).toBeNull()
+    expect(localStorage.getItem('linkcut.session')).toBeNull()
+  })
+
+  it('a refresh that fails after a logout in this tab does not report a session', async () => {
+    // Arrange
+    installFakeApi({ 'POST /token/refresh': () => envelope('INVALID_REFRESH_TOKEN', 401), 'POST /logout': () => ({ status: 204 }) })
+    const auth = useAuthStore()
+    auth.session = expiredAccessSession()
+    const pending = auth.ensureSession()
+
+    // Act
+    await auth.logout()
+    const recovered = await pending
+
+    // Assert
+    expect(recovered).toBe(false)
+    expect(auth.session).toBeNull()
+  })
 })

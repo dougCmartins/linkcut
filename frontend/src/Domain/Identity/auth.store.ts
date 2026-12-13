@@ -153,9 +153,12 @@ export const useAuthStore = defineStore('auth', () => {
     } catch (caught) {
       logSecurityEvent('session.refresh_failed', { reason: apiErrors.errorCode(caught) })
       // A password change (here or in another tab) swaps the pair: adopt the newer one instead of wiping it.
-      if (session.value?.refreshToken !== current.refreshToken) return true
+      // (Never another account's pair: after a logout and a new sign-in elsewhere this tab must end.)
+      if (!session.value) return false
+      if (session.value.refreshToken !== current.refreshToken) return true
       const stored = readSession()
-      if (stored && stored.refreshToken !== current.refreshToken) {
+      const isSameAccount = stored?.user.id === current.user.id && stored?.user.tenantId === current.user.tenantId
+      if (stored && isSameAccount && stored.refreshToken !== current.refreshToken) {
         setSession(stored)
         return true
       }
