@@ -140,7 +140,7 @@ Total: 11 tarefas, 11 dias de execução. Caminho crítico: T1 → T2 → T3 →
 
 ---
 
-## T7 — Ficha: telefone e aniversário (backend)
+## T7 — Ficha: telefone e aniversário (backend) · ✅ (13/12, 13c8452)
 
 **ACs literais:** AC9, AC10, AC11, AC12, AC13, AC14, AC15, AC16 da spec (seção 5, bloco "Ficha"), com `UpdateStaffProfileTest::test_owner_saves_phone_and_birthday`, `test_invalid_phone_and_birthday_are_rejected`, `test_phone_and_birthday_are_optional`, `test_barber_cannot_edit_a_profile`, `test_barber_list_has_only_own_profile_data`, `test_profile_of_another_tenant_is_not_found`, `test_public_staff_does_not_expose_phone_or_birthday`, `test_export_includes_staff_phone_and_birthday`.
 
