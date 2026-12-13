@@ -1,6 +1,6 @@
 # Conta e acesso — status
 
-Status: em execução (rotina desde 11/12 18:45; T1 ✅ `2489657`, T2 ✅ `4710eee`, T3 ✅ `a32d045`, T4 ✅ `29bfa14`, T5 ✅ `abc69bb`); spec aprovada (2026-12-07). Spec: `02-spec.md`. Tarefas: `03-tarefas.md`. Decisão: `04-decisao-rascunho.md` (0010). Concorrência: `01-concorrencia.md`. Mapa do código: `00-mapa-codigo.md`.
+Status: em execução (rotina desde 11/12 18:45; T1 ✅ `2489657`, T2 ✅ `4710eee`, T3 ✅ `a32d045`, T4 ✅ `29bfa14`, T5 ✅ `abc69bb`, T6 ✅ `c5ae21d`); spec aprovada (2026-12-07). Spec: `02-spec.md`. Tarefas: `03-tarefas.md`. Decisão: `04-decisao-rascunho.md` (0010). Concorrência: `01-concorrencia.md`. Mapa do código: `00-mapa-codigo.md`.
 
 Escopo: F13, F65, F123/F169, F231. F124 está no módulo `agenda-recorrente-e-encaixe`.
 
@@ -17,7 +17,7 @@ D1 `phone`/`birthday` em `staff` · D2 opcionais · D3 só a dona edita · D4 re
 | T3 | Lixeira: recusa com futuros, `STAFF_ACTIVE_ELSEWHERE` | ✅ 12/12 `a32d045` |
 | T4 | Lixeira: tela | ✅ 12/12 `29bfa14` |
 | T5 | Trocar a própria senha: backend | ✅ 13/12 `abc69bb` |
-| T6 | Trocar a própria senha: tela | ⏳ |
+| T6 | Trocar a própria senha: tela | ✅ 13/12 `c5ae21d` (wip `038b8ef`) |
 | T7 | Ficha: telefone e aniversário, backend | ⏳ |
 | T8 | Ficha: tela | ⏳ |
 | T9 | Dono da conta: pedido/consulta/cancelamento | ⏳ |
@@ -59,8 +59,15 @@ D1 `phone`/`birthday` em `staff` · D2 opcionais · D3 só a dona edita · D4 re
 - D8 conferida: cadastro da dona e aceite de convite já usam 8 a 72.
 - 3 MENOR abertos em `06-gates-tarefa-5.md`. G8 n.a. (sem tela).
 
+## Notas da T6
+
+- `PasswordCard.vue` dentro de `SecuritySettingsTab.vue` (dona e barbeiro); `authApi.changePassword` → `POST /me/password`; `auth.store.changePassword` guarda o par da resposta.
+- Achado da revisão (corrigido): outra aba com o par antigo levava 401, o refresh falhava e apagava `linkcut.session`, deslogando o aparelho. `doRefresh` agora adota o par salvo mais novo, só se for do mesmo usuário e unidade; senão limpa como antes.
+- Textos `settings.security.password.*` são rascunho do executor ("Senha", "Trocar senha", "Senha atual incorreta.", "Senha alterada. Os outros aparelhos foram desconectados.").
+- **Smoke G8 para o dono:** `dona@cortefino.app` → Configurações → Segurança → cartão "Senha": botão desabilitado com nova < 8; senha atual errada mostra "Senha atual incorreta."; trocar com a certa → campos limpos, continua logada, F5 continua logada; outro navegador logado com a mesma conta cai no login. Com duas abas abertas, trocar numa e navegar na outra: nenhuma das duas desloga. Repetir com `barbeiro@cortefino.app`. Celular 375 px e desktop. Depois, voltar a senha de demonstração.
+
 ## Próximo passo
 
-T6 (trocar a própria senha: tela). Depois T7-T8 e T9-T11 conforme a rotina. Prompts `05-cursor-tarefa-<n>.md` só se o orquestrador pedir.
+T7 (ficha: telefone e aniversário, backend). Depois T8 e T9-T11 conforme a rotina. Prompts `05-cursor-tarefa-<n>.md` só se o orquestrador pedir.
 
 Itens a conferir na execução: consulta de atendimentos futuros reaproveitável de `MoveStaff.php` (T3); onde checar `STAFF_INACTIVE` sem violar o `ArchitectureTest` (T1; se não couber, parar e perguntar); permissões da ficha da dona antiga (T10); regra de senha do cadastro da dona (T5); campo de data no DS (T8).

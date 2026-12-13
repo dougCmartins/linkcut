@@ -23,14 +23,16 @@ Gargalo real: specs e decisões do dono, que precisam ficar ao menos 2 módulos 
 ## Em andamento
 - **0009 aplicada** (09/12, 13:45): T1-T4 ✅ na `main` (`1507c08`, `6c69d60`, `0c3165e`; relatório `agendar-na-origem/09-relatorio.md`). Só o smoke no navegador fica com o dono (roteiro em `agendar-na-origem/00-status.md`).
 - **0005 aplicada** (11/12, 13:45): T1-T8 ✅ na `main` (T8 `4283d5f`; relatório `bloqueios-e-disponibilidade/09-relatorio.md`); k6 da T5 e smokes da T6, T7 e T8 com o dono (roteiros em `bloqueios-e-disponibilidade/00-status.md`).
-- **0010 em execução** (13/12, 08:45): T1 ✅ (`2489657`, removido perde o acesso), T2 ✅ (`4710eee`, lixeira com `removed_at` e backfill) e T3 ✅ (`a32d045`, recusa com futuros e `STAFF_ACTIVE_ELSEWHERE`) T4 ✅ (`29bfa14`, tela da lixeira) e T5 ✅ (`abc69bb`, trocar a própria senha: backend) na `main`. 5/11.
-- **Próximo da rotina:** 0010 T6 (trocar a própria senha: tela).
+- **0010 em execução** (13/12, 18:45): T1 ✅ (`2489657`, removido perde o acesso), T2 ✅ (`4710eee`, lixeira com `removed_at` e backfill) e T3 ✅ (`a32d045`, recusa com futuros e `STAFF_ACTIVE_ELSEWHERE`) T4 ✅ (`29bfa14`, tela da lixeira) T5 ✅ (`abc69bb`, trocar a própria senha: backend) e T6 ✅ (`c5ae21d`, tela da senha) na `main`. 6/11.
+- **Próximo da rotina:** 0010 T7 (ficha: telefone e aniversário, backend).
 - **0008 aplicada** (08/12, 13:45): T1-T4 ✅ na `main`. Só o smoke no navegador fica com o dono (roteiro em `telas-da-dona/00-status.md`).
 - **0004 aplicada** (07/12): só o smoke no navegador fica com o dono.
 - **Fila da rotina:** 0010 → 0006 → 0011 → 0007 → 0012 (a T1 da 0010, segurança, pode furar a fila). Quadro de tarefas: [`quadro.md`](quadro.md).
-- Ritmo real: 25 tarefas em 18 disparos com execução (07/12 a 13/12, ~5,5 dias úteis, ~18,5 dias de tarefa ≈ 3 dias de tarefa por dia útil). Restam **~44 dias de tarefa** no foco já decidido (0006 3,5 · 0007 9 · 0010 6 · 0011 13 · 0012 12,5). ~15 dias úteis + 30% ≈ **19 dias úteis (meados de jan/2027)**. Specs à frente: 5 módulos decididos (0006, 0007, 0010-0012).
+- Ritmo real: 26 tarefas em 19 disparos com execução (07/12 a 13/12, ~5,5 dias úteis, ~19,5 dias de tarefa ≈ 3 dias de tarefa por dia útil). Restam **~43 dias de tarefa** no foco já decidido (0006 3,5 · 0007 9 · 0010 5 · 0011 13 · 0012 12,5). ~14,5 dias úteis + 30% ≈ **19 dias úteis (meados de jan/2027)**. Specs à frente: 5 módulos decididos (0006, 0007, 0010-0012).
 
 ## Perguntas para o dono
+- **0010 T6 (textos, baixa):** os textos do cartão "Senha" (`settings.security.password.*` em `frontend/src/i18n/pt-BR.ts`: "Trocar senha", "Senha atual incorreta.", "Senha alterada. Os outros aparelhos foram desconectados." etc.) são rascunho do executor. Quer outra redação? Não bloqueia.
+- **Dependências (média):** `npm audit --omit=dev` acusa 3 high e 2 moderate pré-existentes na cadeia `vue-i18n`/`@intlify` (GHSA-786j-gfwp-vhm5, GHSA-9qc3-h48f-7h96; faixa 11.1.10-11.4.21). Quer uma tarefa para atualizar o `vue-i18n`? A rotina não muda dependência sem pedido.
 - **0010 T4 (textos, baixa):** os textos da lixeira ("Remover {name}?", "Ele perde o acesso e sai da agenda. Você pode restaurar na aba Removidos.", "Antes de remover, passe estes atendimentos para outro barbeiro:", "Nenhum barbeiro removido.", "Removido em {date}" etc., `team.remove.*`/`team.removed.*` em `frontend/src/i18n/pt-BR.ts`) são rascunho do executor. Quer outra redação? Não bloqueia.
 - **0010 T3 (texto, baixa):** a recusa de restaurar quem já está ativo em outra unidade diz "Este barbeiro já está ativo em outra unidade. Nada mudou." (`frontend/src/i18n/pt-BR.ts`, `errors.api.staffActiveElsewhere`), rascunho do executor. Quer outra redação? Não bloqueia.
 - **0010 T1 (texto, baixa):** a mensagem de login recusado do removido ficou "Seu acesso a esta barbearia foi removido." (`frontend/src/i18n/pt-BR.ts`, `errors.api.staffInactive`), rascunho do executor. Quer outra redação? Não bloqueia.
@@ -52,7 +54,7 @@ Gargalo real: specs e decisões do dono, que precisam ficar ao menos 2 módulos 
 | 2 | Bloqueios e disponibilidade | F05 F49 F55 | médio | 6,5 | — | aplicado (11/12): T1-T8 ✅ | `bloqueios-e-disponibilidade/` · 0005 |
 | 3 | Serviço exclusivo de barbeiro | F27 (F25, F26 descartados) | alto: "Corte VIP com Fulano" | 3,5 | — | decidido, 5 tarefas | `preco-e-tempo-por-profissional/` · 0006 |
 | 4 | Agenda em grade | F01 F04 F06 F07 F10 F12 | alto: tela do dia da barbearia | 9 | 0004, 0005 | decidido, 11 tarefas | `agenda-em-grade/` · 0007 |
-| 5 | Conta e acesso | F13 F65 F123 F169 F231 | médio: trocar senha, trocar o dono, lixeira | 11 (11 tarefas) | — | em execução: T1 ✅ (11/12), T2-T4 ✅ (12/12), T5 ✅ (13/12), 5/11 | `conta-e-acesso/` · 0010 |
+| 5 | Conta e acesso | F13 F65 F123 F169 F231 | médio: trocar senha, trocar o dono, lixeira | 11 (11 tarefas) | — | em execução: T1 ✅ (11/12), T2-T4 ✅ (12/12), T5-T6 ✅ (13/12), 6/11 | `conta-e-acesso/` · 0010 |
 | 6 | Agenda: criar pelo painel, recorrente, encaixe e exceções | F08 F09 F59 F60 F61 F124 | alto: hoje a dona não cria agendamento | 13 (17 tarefas, 3 cortes) | 0004, 0005; só a tela na grade espera a 0007 | decidido, 17 tarefas | `agenda-recorrente-e-encaixe/` · 0011 |
 | 7 | Comanda | F36 F37 F41 F64 F80 F81 F84-F89 F95 F98 | alto; domínio novo `Sales` (ADR 0004 aceito) | 12,5 (15 tarefas; MVP F1+F2 = 8,5) | 0007 | decidido, 15 tarefas | `comanda/` · 0012 |
 | 8 | Caixa diário | F38-F40 F42 F43 F69 F79 F83 F161 | alto | M 5 | 7 | ideia · onda 1 | — |
