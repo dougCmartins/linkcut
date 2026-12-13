@@ -2,7 +2,8 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { createPinia, setActivePinia } from 'pinia'
 import { useAuthStore } from '../auth.store'
 import { LoginStep } from '../auth.model'
-import { installFakeIdentityApi, PASSWORD, RIGHT_CODE } from './fakeIdentityApi'
+import { installFakeIdentityApi, PASSWORD, RIGHT_CODE, sessionBody } from './fakeIdentityApi'
+import { envelope, installFakeApi } from '@/utils/testFetch'
 
 function expiredAccessSession() {
   const now = Date.now()
@@ -99,5 +100,54 @@ describe('auth store', () => {
 
     // Assert
     expect(useAuthStore().session?.refreshToken).toBe('refresh-1')
+  })
+
+  it('changePassword stores the new pair from the answer and stays signed in', async () => {
+    // Arrange
+    const { calls } = installFakeApi({ 'POST /me/password': () => ({ status: 200, body: sessionBody('access-5', 'refresh-5') }) })
+    const auth = useAuthStore()
+    auth.session = { ...expiredAccessSession(), accessExpiresAt: Date.now() + 60_000 }
+
+    // Act
+    await auth.changePassword({ currentPassword: 'old-secret', password: 'new-secret-1' })
+
+    // Assert
+    expect(calls.at(-1)).toMatchObject({ method: 'POST', path: '/me/password', body: { current_password: 'old-secret', password: 'new-secret-1' } })
+    expect(auth.session?.accessToken).toBe('access-5')
+    expect(auth.session?.refreshToken).toBe('refresh-5')
+    expect(JSON.parse(localStorage.getItem('linkcut.session') ?? '{}').accessToken).toBe('access-5')
+  })
+
+  it('a stale tab adopts the newer stored pair when its refresh is refused and keeps localStorage', async () => {
+    // Arrange: another tab changed the password and stored the new pair; this tab still holds the revoked one.
+    installFakeApi({ 'POST /token/refresh': () => envelope('INVALID_REFRESH_TOKEN', 401) })
+    const auth = useAuthStore()
+    auth.session = expiredAccessSession()
+    const newer = { ...expiredAccessSession(), accessToken: 'access-9', refreshToken: 'refresh-9', accessExpiresAt: Date.now() + 60_000 }
+    localStorage.setItem('linkcut.session', JSON.stringify(newer))
+
+    // Act
+    const recovered = await auth.ensureSession()
+
+    // Assert
+    expect(recovered).toBe(true)
+    expect(auth.session?.refreshToken).toBe('refresh-9')
+    expect(JSON.parse(localStorage.getItem('linkcut.session') ?? '{}').refreshToken).toBe('refresh-9')
+  })
+
+  it('a refresh that fails after a newer session was set in this tab does not overwrite it', async () => {
+    // Arrange
+    installFakeApi({ 'POST /token/refresh': () => envelope('INVALID_REFRESH_TOKEN', 401) })
+    const auth = useAuthStore()
+    auth.session = expiredAccessSession()
+    const pending = auth.ensureSession()
+
+    // Act: the password change stores the new pair while the refresh is in flight.
+    auth.session = { ...expiredAccessSession(), accessToken: 'access-9', refreshToken: 'refresh-9', accessExpiresAt: Date.now() + 60_000 }
+    const recovered = await pending
+
+    // Assert
+    expect(recovered).toBe(true)
+    expect(auth.session?.refreshToken).toBe('refresh-9')
   })
 })

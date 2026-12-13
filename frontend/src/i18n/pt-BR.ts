@@ -492,6 +492,16 @@ export default {
       askEveryTimeDetail: 'Escolher o canal a cada login',
       switchHint: 'Mesmo com um canal padrão, você ainda pode usar outro na hora de entrar.',
       noPhone: 'Sem telefone na conta',
+      password: {
+        title: 'Senha',
+        description: 'Troque a senha do seu acesso ao painel.',
+        current: 'Senha atual',
+        next: 'Nova senha',
+        hint: 'De {min} a {max} caracteres.',
+        submit: 'Trocar senha',
+        changed: 'Senha alterada. Os outros aparelhos foram desconectados.',
+        wrongCurrent: 'Senha atual incorreta.',
+      },
     },
     preview: 'Pré-visualização',
     saveBar: {
