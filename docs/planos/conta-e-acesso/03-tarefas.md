@@ -109,7 +109,7 @@ Total: 11 tarefas, 11 dias de execução. Caminho crítico: T1 → T2 → T3 →
 
 ---
 
-## T5 — Trocar a própria senha: backend
+## T5 — Trocar a própria senha: backend · ✅ (13/12, abc69bb)
 
 **ACs literais:** AC1 a AC8 da spec (seção 5, bloco "Senha"), com os testes `ChangeUserPasswordTest::test_owner_changes_password`, `test_barber_changes_only_own_password`, `test_wrong_current_password_is_a_field_error_and_changes_nothing`, `test_new_password_length_is_validated`, `test_other_sessions_end_and_this_one_gets_a_new_session`, `test_requires_authentication`, `test_wrong_attempts_are_throttled`, `test_log_has_no_secret`.
 

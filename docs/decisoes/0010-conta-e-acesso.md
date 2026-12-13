@@ -34,7 +34,7 @@ Detalhe de cada passo (ACs literais, arquivos, testes, gates, comandos) em `docs
   - **Aceite:** AC21 e AC25; testes de `StaffMove` da 0003 continuam verdes. Ver `03-tarefas.md` T3.
 - [x] **P4 — T4: tela da lixeira.** Abas Ativos/Removidos, confirmação, lista do 409, restaurar.
   - **Aceite:** AC47 (`TeamView.test.ts`) e smoke no navegador com dona e barbeiro. Ver `03-tarefas.md` T4.
-- [ ] **P5 — T5: trocar a própria senha, backend.** `POST /api/me/password`.
+- [x] **P5 — T5: trocar a própria senha, backend.** `POST /api/me/password`.
   - **Aceite:** AC1-AC8 e conferência da regra de senha do cadastro (D8). Ver `03-tarefas.md` T5.
 - [ ] **P6 — T6: trocar a própria senha, tela.** Cartão "Senha" na aba "Segurança".
   - **Aceite:** AC45 (`SecuritySettingsTab.test.ts`) e smoke. Ver `03-tarefas.md` T6.
@@ -66,6 +66,12 @@ Detalhe de cada passo (ACs literais, arquivos, testes, gates, comandos) em `docs
 
 ## 7. Execução
 <!-- Preenchido pelo executor. Uma entrada por execução, a mais nova em cima. -->
+
+### 2026-12-13 (rotina 08:45) — P5 (T5) aplicado
+- **Feito:** `POST /api/me/password` para dona e barbeiro: confere a senha atual (422 em `current_password` se errada, nada muda), nova senha de 8 a 72, limite de 5 tentativas por minuto por usuário (429), revoga todas as sessões e devolve uma sessão nova ao aparelho atual; log `user_password_changed` só com `user_id`. A regra de senha do cadastro já era 8 a 72 (pergunta da seção 6 não se aplica).
+- **Commits:** `abc69bb`.
+- **Provas:** `ChangeUserPasswordTest` (8 testes, AC1-AC8); suíte 592 testes, 0 falhas. Gates em `planos/conta-e-acesso/06-gates-tarefa-5.md`, revisão em `07-revisao-tarefa-5.md` (APROVADA, ciclo 0).
+- **Pendente:** 3 MENOR em `06-gates-tarefa-5.md`; a tela é a T6.
 
 ### 2026-12-12 (rotina 18:45) — P4 (T4) aplicado
 - **Feito:** "Minha equipe" com abas Ativos/Removidos (dona), "Remover" com confirmação no lugar do toggle, lista dos atendimentos futuros no 409, "Restaurar" na aba Removidos com erro `STAFF_ACTIVE_ELSEWHERE` traduzido; barbeiro sem abas e sem botões.
