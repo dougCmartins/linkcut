@@ -31,6 +31,8 @@ final class StaffDataMapper
                 manage_own_blocks: (bool) ($permissions?->manage_own_blocks ?? false),
             ),
             removed_at: $staff->removed_at?->toIso8601String(),
+            phone: $staff->phone,
+            birthday: $staff->birthday?->format('Y-m-d'),
         );
     }
 }

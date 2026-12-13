@@ -75,6 +75,23 @@ final class BarbershopAccountTest extends TestCase
             ->assertJsonStructure(['exported_at', 'team', 'settings' => ['profile', 'schedule', 'theme']]);
     }
 
+    public function test_export_includes_staff_phone_and_birthday(): void
+    {
+        // Arrange
+        $owner = $this->barbershopWithData();
+        $staffId = $this->ownerStaffId($owner);
+        $this->actingAsOwner($owner);
+        $this->patchJson("/api/team/staff/{$staffId}", ['phone' => '+5511988887777', 'birthday' => '1990-05-17'])->assertOk();
+
+        // Act
+        $response = $this->get('/api/account/export', ['Accept' => 'application/json']);
+
+        // Assert
+        $member = collect($response->assertOk()->json('team'))->firstWhere('id', $staffId);
+        $this->assertSame('+5511988887777', $member['phone']);
+        $this->assertSame('1990-05-17', $member['birthday']);
+    }
+
     public function test_deleting_needs_the_password_and_the_link_typed_again(): void
     {
         // Arrange
