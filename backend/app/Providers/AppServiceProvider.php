@@ -66,6 +66,8 @@ final class AppServiceProvider extends ServiceProvider
             Limit::perMinute(10)->by((string) $request->input('challenge_id').'|'.$request->ip()),
             Limit::perMinute(30)->by($request->ip()),
         ]);
+        // Password change: per signed-in user, so a stolen token cannot guess the current password.
+        RateLimiter::for('password-change', fn (Request $request) => Limit::perMinute(5)->by('password-change:'.($request->user('api')?->id ?? $request->ip())));
         RateLimiter::for('refresh', fn (Request $request) => Limit::perMinute(30)->by($request->ip()));
         // Public pages by slug (bio link, portfolio, booking options) and image uploads.
         RateLimiter::for('public', fn (Request $request) => Limit::perMinute(120)->by($request->ip()));

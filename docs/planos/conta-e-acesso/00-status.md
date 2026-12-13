@@ -1,6 +1,6 @@
 # Conta e acesso — status
 
-Status: em execução (rotina desde 11/12 18:45; T1 ✅ `2489657`, T2 ✅ `4710eee`, T3 ✅ `a32d045`, T4 ✅ `29bfa14`); spec aprovada (2026-12-07). Spec: `02-spec.md`. Tarefas: `03-tarefas.md`. Decisão: `04-decisao-rascunho.md` (0010). Concorrência: `01-concorrencia.md`. Mapa do código: `00-mapa-codigo.md`.
+Status: em execução (rotina desde 11/12 18:45; T1 ✅ `2489657`, T2 ✅ `4710eee`, T3 ✅ `a32d045`, T4 ✅ `29bfa14`, T5 ✅ `abc69bb`); spec aprovada (2026-12-07). Spec: `02-spec.md`. Tarefas: `03-tarefas.md`. Decisão: `04-decisao-rascunho.md` (0010). Concorrência: `01-concorrencia.md`. Mapa do código: `00-mapa-codigo.md`.
 
 Escopo: F13, F65, F123/F169, F231. F124 está no módulo `agenda-recorrente-e-encaixe`.
 
@@ -16,7 +16,7 @@ D1 `phone`/`birthday` em `staff` · D2 opcionais · D3 só a dona edita · D4 re
 | T2 | Lixeira: `removed_at`, backfill, remover/restaurar | ✅ 12/12 `4710eee` (wip `34fd3ac`, `f4ecb20`) |
 | T3 | Lixeira: recusa com futuros, `STAFF_ACTIVE_ELSEWHERE` | ✅ 12/12 `a32d045` |
 | T4 | Lixeira: tela | ✅ 12/12 `29bfa14` |
-| T5 | Trocar a própria senha: backend | ⏳ |
+| T5 | Trocar a própria senha: backend | ✅ 13/12 `abc69bb` |
 | T6 | Trocar a própria senha: tela | ⏳ |
 | T7 | Ficha: telefone e aniversário, backend | ⏳ |
 | T8 | Ficha: tela | ⏳ |
@@ -53,8 +53,14 @@ D1 `phone`/`birthday` em `staff` · D2 opcionais · D3 só a dona edita · D4 re
 - 4 MENOR abertos em `06-gates-tarefa-4.md`; o 1 (ficha `active=false` sem `removed_at`, por movimento de filial, fica sem controle na aba Ativos: antes o toggle a reativava) vale conferir no smoke.
 - **Smoke G8 para o dono:** `dona@cortefino.app` → Equipe → aba Ativos → "Remover" um barbeiro sem atendimentos futuros → confirmar → ele aparece em Removidos → "Restaurar" → volta a Ativos. Repetir com um barbeiro com atendimento futuro: a folha lista os atendimentos e nada muda. Como `barbeiro@cortefino.app`: sem abas nem botões. Celular 375 px e desktop.
 
+## Notas da T5
+
+- `POST /api/me/password` (`Identity/Actions/ChangeUserPassword.php`, `UserPasswordChangeData` 8-72, limiter `password-change` 5/min por usuário). Senha atual errada → 422 `current_password`, nada muda. Sucesso revoga **todas** as sessões (inclusive o token da chamada, via `RevokeUserSessions` da T1) e devolve um par novo (`SessionData`, 200): a T6 deve guardar o access e o refresh da resposta.
+- D8 conferida: cadastro da dona e aceite de convite já usam 8 a 72.
+- 3 MENOR abertos em `06-gates-tarefa-5.md`. G8 n.a. (sem tela).
+
 ## Próximo passo
 
-T5 (trocar a própria senha: backend). Depois T6, T7-T8 e T9-T11 conforme a rotina. Prompts `05-cursor-tarefa-<n>.md` só se o orquestrador pedir.
+T6 (trocar a própria senha: tela). Depois T7-T8 e T9-T11 conforme a rotina. Prompts `05-cursor-tarefa-<n>.md` só se o orquestrador pedir.
 
 Itens a conferir na execução: consulta de atendimentos futuros reaproveitável de `MoveStaff.php` (T3); onde checar `STAFF_INACTIVE` sem violar o `ArchitectureTest` (T1; se não couber, parar e perguntar); permissões da ficha da dona antiga (T10); regra de senha do cadastro da dona (T5); campo de data no DS (T8).
