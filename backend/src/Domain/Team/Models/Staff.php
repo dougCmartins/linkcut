@@ -23,6 +23,8 @@ final class Staff extends Model
         'tenant_id',
         'user_id',
         'name',
+        'phone',
+        'birthday',
         'avatar',
         'avatar_image_id',
         'active',
@@ -35,6 +37,7 @@ final class Staff extends Model
         return [
             'active' => 'boolean',
             'avatar_image_id' => 'integer',
+            'birthday' => 'date',
             'removed_at' => 'datetime',
             'removed_by' => 'integer',
         ];

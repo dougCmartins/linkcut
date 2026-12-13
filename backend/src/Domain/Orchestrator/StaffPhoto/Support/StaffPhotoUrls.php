@@ -44,6 +44,8 @@ final class StaffPhotoUrls
                 pending_invite: $member->pending_invite,
                 permissions: $member->permissions,
                 removed_at: $member->removed_at,
+                phone: $member->phone,
+                birthday: $member->birthday,
             );
         }
 

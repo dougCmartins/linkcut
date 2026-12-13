@@ -38,7 +38,7 @@ Detalhe de cada passo (ACs literais, arquivos, testes, gates, comandos) em `docs
   - **Aceite:** AC1-AC8 e conferência da regra de senha do cadastro (D8). Ver `03-tarefas.md` T5.
 - [x] **P6 — T6: trocar a própria senha, tela.** Cartão "Senha" na aba "Segurança".
   - **Aceite:** AC45 (`SecuritySettingsTab.test.ts`) e smoke. Ver `03-tarefas.md` T6.
-- [ ] **P7 — T7: ficha com telefone e aniversário, backend.**
+- [x] **P7 — T7: ficha com telefone e aniversário, backend.**
   - **Aceite:** AC9-AC16; `PublicStaffData` sem os campos; `QueryBudgetTest` verde. Ver `03-tarefas.md` T7.
 - [ ] **P8 — T8: ficha, tela.**
   - **Aceite:** AC46 (`TeamView.test.ts`) e smoke. Ver `03-tarefas.md` T8.
@@ -66,6 +66,12 @@ Detalhe de cada passo (ACs literais, arquivos, testes, gates, comandos) em `docs
 
 ## 7. Execução
 <!-- Preenchido pelo executor. Uma entrada por execução, a mais nova em cima. -->
+
+### 2026-12-13 (rotina 18:46, 2º disparo) — P7 (T7) aplicado
+- **Feito:** ficha do profissional com `phone` e `birthday` (opcionais, por unidade): `PATCH /api/team/staff/{id}` só para a dona (barbeiro 403 `OWNER_REQUIRED`, outra unidade/barbearia 404), `null` limpa, telefone 10-15 dígitos e aniversário entre 1900 e ontem (422 no campo). A lista da equipe repete os campos (barbeiro vê só a própria ficha), a API pública não os expõe e "Baixar meus dados" os traz. Log com telefone mascarado.
+- **Commits:** `13c8452`.
+- **Provas:** `UpdateStaffProfileTest` (7 testes, AC9-AC15) e `BarbershopAccountTest::test_export_includes_staff_phone_and_birthday` (AC16); suíte 600 testes, 0 falhas; `QueryBudgetTest` verde. Gates em `planos/conta-e-acesso/06-gates-tarefa-7.md`, revisão em `07-revisao-tarefa-7.md` (APROVADA, ciclo 0).
+- **Pendente:** 4 MENOR em `06-gates-tarefa-7.md`; a tela é a T8.
 
 ### 2026-12-13 (rotina 18:45) — P6 (T6) aplicado
 - **Feito:** cartão "Senha" na aba "Segurança" (dona e barbeiro): botão desabilitado até senha atual e nova com 8+ (máx. 72), 422 `current_password` mostra "Senha atual incorreta.", sucesso limpa os campos e guarda o par novo devolvido pelo backend (o aparelho segue logado). `doRefresh` agora adota o par mais novo salvo por outra aba (só do mesmo usuário e unidade) em vez de apagar a sessão, para outra aba aberta não deslogar o aparelho depois da troca.

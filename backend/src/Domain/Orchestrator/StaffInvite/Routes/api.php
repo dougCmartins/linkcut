@@ -9,6 +9,7 @@ use Illuminate\Support\Facades\Route;
 Route::middleware(['auth:api', 'tenant'])->group(function (): void {
     Route::get('team/staff', [TeamStaffController::class, 'index']);
     Route::post('team/staff', [TeamStaffController::class, 'store']);
+    Route::patch('team/staff/{id}', [TeamStaffController::class, 'updateProfile'])->whereNumber('id');
     Route::patch('team/staff/{id}/active', [TeamStaffController::class, 'updateActive'])->whereNumber('id');
     Route::patch('team/staff/{id}/permissions', [TeamStaffController::class, 'updatePermissions'])->whereNumber('id');
 });

@@ -1,6 +1,6 @@
 # Conta e acesso — status
 
-Status: em execução (rotina desde 11/12 18:45; T1 ✅ `2489657`, T2 ✅ `4710eee`, T3 ✅ `a32d045`, T4 ✅ `29bfa14`, T5 ✅ `abc69bb`, T6 ✅ `c5ae21d`); spec aprovada (2026-12-07). Spec: `02-spec.md`. Tarefas: `03-tarefas.md`. Decisão: `04-decisao-rascunho.md` (0010). Concorrência: `01-concorrencia.md`. Mapa do código: `00-mapa-codigo.md`.
+Status: em execução (rotina desde 11/12 18:45; T1 ✅ `2489657`, T2 ✅ `4710eee`, T3 ✅ `a32d045`, T4 ✅ `29bfa14`, T5 ✅ `abc69bb`, T6 ✅ `c5ae21d`, T7 ✅ `13c8452`); spec aprovada (2026-12-07). Spec: `02-spec.md`. Tarefas: `03-tarefas.md`. Decisão: `04-decisao-rascunho.md` (0010). Concorrência: `01-concorrencia.md`. Mapa do código: `00-mapa-codigo.md`.
 
 Escopo: F13, F65, F123/F169, F231. F124 está no módulo `agenda-recorrente-e-encaixe`.
 
@@ -18,7 +18,7 @@ D1 `phone`/`birthday` em `staff` · D2 opcionais · D3 só a dona edita · D4 re
 | T4 | Lixeira: tela | ✅ 12/12 `29bfa14` |
 | T5 | Trocar a própria senha: backend | ✅ 13/12 `abc69bb` |
 | T6 | Trocar a própria senha: tela | ✅ 13/12 `c5ae21d` (wip `038b8ef`) |
-| T7 | Ficha: telefone e aniversário, backend | ⏳ |
+| T7 | Ficha: telefone e aniversário, backend | ✅ 13/12 `13c8452` |
 | T8 | Ficha: tela | ⏳ |
 | T9 | Dono da conta: pedido/consulta/cancelamento | ⏳ |
 | T10 | Dono da conta: aceitar e recusar | ⏳ |
@@ -71,3 +71,11 @@ D1 `phone`/`birthday` em `staff` · D2 opcionais · D3 só a dona edita · D4 re
 T7 (ficha: telefone e aniversário, backend). Depois T8 e T9-T11 conforme a rotina. Prompts `05-cursor-tarefa-<n>.md` só se o orquestrador pedir.
 
 Itens a conferir na execução: consulta de atendimentos futuros reaproveitável de `MoveStaff.php` (T3); onde checar `STAFF_INACTIVE` sem violar o `ArchitectureTest` (T1; se não couber, parar e perguntar); permissões da ficha da dona antiga (T10); regra de senha do cadastro da dona (T5); campo de data no DS (T8).
+
+## Notas da T7
+
+- Migration `2026_12_13_100000_add_profile_to_staff_table` (`staff.phone` string(20) null, `staff.birthday` date null; só colunas, sem dado alterado). Rodou só em SQLite (testes).
+- `PATCH /api/team/staff/{id}` (`UpdateTeamStaffProfile` com gate de dona → `Team\Actions\UpdateStaffProfile`); campo ausente não altera, `null` limpa; `phone` `^\+?[0-9]{10,15}$`, `birthday` Y-m-d entre 1900-01-01 e ontem. Log `staff_profile_updated` com telefone mascarado (`ContactMask`), sem aniversário.
+- `StaffData` traz `phone`/`birthday` (também via `StaffPhotoUrls::forStaffList`); `PublicStaffData` intocado; a exportação traz os campos pelo `ListStaff`.
+- 4 MENOR abertos em `06-gates-tarefa-7.md` (o 4: "hoje" em UTC, não no fuso da unidade).
+- G8 n.a. (sem tela; a tela é a T8).
