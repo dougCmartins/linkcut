@@ -12,5 +12,6 @@ Route::post('token/refresh', [AuthController::class, 'refresh'])->middleware('th
 Route::middleware(['auth:api', 'tenant'])->group(function (): void {
     Route::get('me', [AuthController::class, 'me']);
     Route::patch('me/two-factor-channel', [AuthController::class, 'updateTwoFactorChannel']);
+    Route::post('me/password', [AuthController::class, 'changePassword'])->middleware('throttle:password-change');
     Route::post('logout', [AuthController::class, 'logout']);
 });
