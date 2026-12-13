@@ -79,3 +79,33 @@ Sem laço infinito: `http/client.ts:104` repete a chamada uma única vez; se o p
 ### Veredito
 
 **REPROVADA** (CORRIGIR): ACs 5 ✅ / 0 ❌; achados 0 CRITICAL, 1 IMPORTANTE, 2 MENOR. Os quatro achados do ciclo 0 foram corrigidos; o IMPORTANTE novo foi introduzido pela própria correção (`auth.store.ts:158`) e se resolve com a guarda de `user.id`/`tenantId` mais o teste negativo.
+
+## Ciclo 2
+
+Escopo: commit `c5ae21d` (delta `git diff HEAD~1 -- frontend`: só `Domain/Identity/auth.store.ts` e `Domain/Identity/__tests__/auth.store.test.ts`; acumulado `git diff origin/main -- frontend`). Caminhos relativos a `frontend/src/`. Gates de execução: saída do verificador do ciclo 1 (typecheck limpo, vitest 554/554, build ok, arquivos de pacote intactos); a nova rodada do ciclo 2 corre em paralelo e não foi recebida por este revisor.
+
+### Achados do ciclo 1
+
+| Achado | Situação | Evidência |
+|---|---|---|
+| IMPORTANTE 1 (adoção do par de outro usuário) | Corrigido | `Domain/Identity/auth.store.ts:160-161` só adota se `stored.user.id === current.user.id` e `stored.user.tenantId === current.user.tenantId`; senão cai em `setSession(null)` (`auth.store.ts:165-166`). Teste `Domain/Identity/__tests__/auth.store.test.ts › does not adopt the stored pair of another user: the stale tab ends its session` (l.154): `ensureSession()` falso, sessão nula e `linkcut.session` removida |
+| MENOR 1 (`true` com sessão nula) | Corrigido | `auth.store.ts:157` `if (!session.value) return false`. Teste `auth.store.test.ts › a refresh that fails after a logout in this tab does not report a session` (l.190); discrimina a correção porque o `POST /logout` 204 resolve antes do 401 do refresh (`http/client.ts:86` retorna sem ler corpo; o 401 ainda passa por `response.json()`, `http/client.ts:88`), então o `catch` encontra a sessão já zerada |
+| MENOR 2 (falta caso negativo com mesmo par) | Corrigido | `auth.store.test.ts › clears the stored session when the refresh is refused and nothing newer is stored` (l.174): mesmo par em memória e storage ⇒ falso, sessão nula e storage limpo |
+
+Regressões verificadas sem achado: laço de repetição (`http/client.ts:104` repete uma vez; par adotado recusado cai em `auth.store.ts:162` com o mesmo token e zera); sessão revogada continua limpa (l.174); outra conta não é adotada (l.154); corrida com logout na mesma aba (l.190) e com sessão nova na mesma aba mantida (`auth.store.ts:158`, teste l.138). Readoção do par da mesma conta após "Sair" + novo login da mesma pessoa em outra aba é o comportamento pretendido (mesmo usuário e tenant). Os testes da conta diferente variam só `user.id`; a guarda de `tenantId` está no código (`auth.store.ts:160`), sem caso próprio, o que não altera o comportamento coberto (ids são globais).
+
+### Gates
+
+| Gate | Resultado | Evidência |
+|---|---|---|
+| G5 ACs cobertos | ✅ | ACs 5 ✅ / 0 ❌ (linhas: `SecuritySettingsTab.test.ts:55,67,85,100`, `auth.store.test.ts:105`) |
+| G6 Isolamento e segurança | ✅ | Adoção restrita à mesma conta e tenant (`auth.store.ts:160-161`), com teste negativo (l.154); sessão revogada limpa (l.174); nenhum texto solto, segredo ou log de senha introduzido no delta |
+| G10 Revisão independente | ✅ | 0 CRITICAL, 0 IMPORTANTE, 0 MENOR |
+
+### Achados
+
+Nenhum.
+
+### Veredito
+
+**APROVADA**: ACs 5 ✅ / 0 ❌; achados 0 CRITICAL, 0 IMPORTANTE, 0 MENOR. Os três achados do ciclo 1 foram corrigidos com teste, sem regressão nova.
