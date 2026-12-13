@@ -124,7 +124,7 @@ Total: 11 tarefas, 11 dias de execução. Caminho crítico: T1 → T2 → T3 →
 
 ---
 
-## T6 — Trocar a própria senha: tela
+## T6 — Trocar a própria senha: tela · ✅ (13/12, c5ae21d)
 
 **ACs literais:**
 - AC45: Aba "Segurança" tem o cartão "Senha" para dona e barbeiro: botão desabilitado até haver senha atual e nova com 8+ caracteres, erro `current_password` mostra o texto de senha atual errada, sucesso limpa os campos. Teste: `SecuritySettingsTab.test.ts`.

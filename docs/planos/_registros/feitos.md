@@ -2,6 +2,14 @@
 
 <!-- uma entrada por rodada fechada; modelo em .claude/skills/linkcut-orquestrador/references/registros.md -->
 
+### 2026-12-13 — conta e acesso (0010) — T6 (rotina 18:45, branch `claude/rotina-linkcut-ucsekd`)
+- **Executor:** `linkcut-implementador` (1 chamada + 2 ciclos de correção pedidos pela revisão).
+- **ACs provados:** AC45 em `frontend/src/Domain/Settings/__tests__/SecuritySettingsTab.test.ts`; sessão nova e aba antiga em `frontend/src/Domain/Identity/__tests__/auth.store.test.ts`.
+- **Gates:** G1 n.a. · G2 n.a. · G3 ✅ (557 testes, 0 falhas) · G4 ✅ · G5 ✅ · G6 ✅ · G7 n.a. · G8 n.a. (roteiro para o dono) · G9 ✅ · G10 ✅ (ciclo 2: 0 IMPORTANTE, 0 MENOR)
+- **Commits:** `038b8ef`, `c5ae21d`, mais os commits de registros e o merge na `main`.
+- **Alucinações:** nenhuma.
+- **Dias:** estimado 1 · real: 1 disparo.
+
 ### 2026-12-13 — conta e acesso (0010) — T5 (rotina 08:45, branch `claude/rotina-linkcut-iq5cgz`)
 - **Executor:** `linkcut-implementador` (1 chamada, sem ciclo de correção).
 - **ACs provados:** AC1-AC8 em `backend/src/Domain/Identity/Tests/Feature/ChangeUserPasswordTest.php` (8 testes).

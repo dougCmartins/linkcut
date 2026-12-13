@@ -152,6 +152,16 @@ export const useAuthStore = defineStore('auth', () => {
       return true
     } catch (caught) {
       logSecurityEvent('session.refresh_failed', { reason: apiErrors.errorCode(caught) })
+      // A password change (here or in another tab) swaps the pair: adopt the newer one instead of wiping it.
+      // (Never another account's pair: after a logout and a new sign-in elsewhere this tab must end.)
+      if (!session.value) return false
+      if (session.value.refreshToken !== current.refreshToken) return true
+      const stored = readSession()
+      const isSameAccount = stored?.user.id === current.user.id && stored?.user.tenantId === current.user.tenantId
+      if (stored && isSameAccount && stored.refreshToken !== current.refreshToken) {
+        setSession(stored)
+        return true
+      }
       setSession(null)
       return false
     }
@@ -201,6 +211,11 @@ export const useAuthStore = defineStore('auth', () => {
     setUser(await authApi.updateTwoFactorChannel(channel))
   }
 
+  /** The old tokens die on the server: keeps the user signed in here with the new pair from the answer. */
+  async function changePassword(input: { currentPassword: string; password: string }): Promise<void> {
+    setSession(await authApi.changePassword(input))
+  }
+
   /** Called by the router guard: where to go when the session cannot be recovered mid-page. */
   function onSessionExpired(listener: () => void): void {
     sessionExpiredListener = listener
@@ -236,6 +251,7 @@ export const useAuthStore = defineStore('auth', () => {
     startSession,
     refreshProfile,
     updateTwoFactorChannel,
+    changePassword,
     onSessionExpired,
   }
 })

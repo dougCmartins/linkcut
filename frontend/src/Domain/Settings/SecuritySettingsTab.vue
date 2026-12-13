@@ -2,6 +2,7 @@
 import { computed, onMounted, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import AccountDataCard from './AccountDataCard.vue'
+import PasswordCard from './PasswordCard.vue'
 import SettingsCard from './SettingsCard.vue'
 import PushSwitch from '@/Domain/Notification/PushSwitch.vue'
 import { useAuthStore } from '@/Domain/Identity/auth.store'
@@ -144,6 +145,7 @@ onMounted(() => {
     <SettingsCard :title="t('settings.security.pushTitle')" :description="t('settings.security.pushDescription')">
       <PushSwitch />
     </SettingsCard>
+    <PasswordCard />
     <!-- Only the owner downloads or deletes the barbershop; the API refuses a barber too. -->
     <AccountDataCard v-if="auth.user?.role === 'owner'" />
   </div>

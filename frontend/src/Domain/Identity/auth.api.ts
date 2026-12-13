@@ -129,6 +129,18 @@ export async function updateTwoFactorChannel(channel: TwoFactorChannel | null): 
   return toUser(response.data)
 }
 
+/**
+ * Changes the signed-in user's own password. The server ends every session (this call's token too) and answers with
+ * a new pair for this device.
+ */
+export async function changePassword(input: { currentPassword: string; password: string }): Promise<Session> {
+  const response = await http<SessionResponse>('/me/password', {
+    method: 'POST',
+    body: { current_password: input.currentPassword, password: input.password },
+  })
+  return toSession(response.data)
+}
+
 /** Development only: the test accounts the backend seed keeps up to date (the route does not exist elsewhere). */
 export async function fetchDemoAccounts(): Promise<DemoAccount[]> {
   const { data } = await http<DemoAccount[]>('/dev/demo-accounts', { auth: false })
