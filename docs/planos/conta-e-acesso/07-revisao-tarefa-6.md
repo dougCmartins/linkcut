@@ -39,3 +39,43 @@ Sem achado em: mapeamento de erro (422 `current_password` → `wrongCurrent`; de
 ## Veredito
 
 **REPROVADA** (CORRIGIR): ACs 5 ✅ / 0 ❌; achados 0 CRITICAL, 1 IMPORTANTE, 3 MENOR. O IMPORTANTE vira tarefa de correção do executor (gates.md, G10); os MENOR podem entrar na mesma correção.
+
+## Ciclo 1
+
+Escopo: commit `038b8ef` (`git diff origin/main -- frontend`). Caminhos relativos a `frontend/src/`. `npx vitest run` não executado por este revisor (Bash restrito a git/ls/grep nesta revisão); conferência por leitura de código e testes.
+
+### Achados do ciclo 0
+
+| Achado | Situação | Evidência |
+|---|---|---|
+| IMPORTANTE 1 (aba velha apaga `linkcut.session`) | Corrigido | `Domain/Identity/auth.store.ts:157-161` relê `readSession()` e adota o par guardado se o refresh token for outro; teste `Domain/Identity/__tests__/auth.store.test.ts › a stale tab adopts the newer stored pair when its refresh is refused and keeps localStorage` (l.121) confere sessão e `localStorage` |
+| MENOR 1 (corrida na mesma aba) | Corrigido | `auth.store.ts:156`; teste `auth.store.test.ts › a refresh that fails after a newer session was set in this tab does not overwrite it` (l.138) |
+| MENOR 2 (código 422 errado) | Corrigido | `Domain/Settings/__tests__/SecuritySettingsTab.test.ts:87` usa `ApiErrorCode.ValidationFailed` |
+| MENOR 3 (Act/Assert misturados) | Corrigido | `SecuritySettingsTab.test.ts:67-83` virou `it.each` com um Act e um Assert por estado |
+
+Sem laço infinito: `http/client.ts:104` repete a chamada uma única vez; se o par adotado também for recusado, a próxima chamada refaz o refresh com ele, cai em `auth.store.ts:158` (mesmo token) e zera. Sessão legitimamente revogada (ex.: staff removido na T1) continua sendo limpa quando memória e storage têm o mesmo par (`auth.store.ts:162`).
+
+### Gates
+
+| Gate | Resultado | Evidência |
+|---|---|---|
+| G5 ACs cobertos | ✅ | ACs 5 ✅ / 0 ❌ (tabela do ciclo 0 mantida; linhas atuais: `SecuritySettingsTab.test.ts:55,67,85,100`, `auth.store.test.ts:105`) |
+| G6 Isolamento e segurança | ❌ | Adoção do par guardado sem checar o usuário reabre a sessão de outra pessoa numa aba que deveria cair no login (IMPORTANTE 1 abaixo) |
+| G10 Revisão independente | ❌ | 0 CRITICAL, 1 IMPORTANTE, 2 MENOR |
+
+### Achados
+
+#### IMPORTANTE
+
+1. **Aba velha adota a sessão de outro usuário após "Sair" + novo login em outra aba.** `Domain/Identity/auth.store.ts:157-161`.
+   O que está: a condição é só `stored.refreshToken !== current.refreshToken`. Cenário de aparelho compartilhado (recepção): dona logada na aba A (ex.: Configurações ou Dashboard com polling, `composables/useLiveRefresh.ts:7`); na aba B ela clica "Sair" (`auth.store.ts:178-186` → `backend/src/Domain/Identity/Actions/Logout.php:19,27` revoga access e família de refresh) e um barbeiro entra. Na próxima chamada da aba A: 401 → refresh recusado → `readSession()` devolve o par do barbeiro (outro `user.id`, possivelmente outro `tenantId`) → `setSession(stored)` e `return true`, sem `onSessionExpired` (`http/client.ts:104-105`). A aba A continua na rota/tela da dona com os dados já carregados, sem passar pelo guard de rota, agora autenticada como barbeiro e enviando o `X-Unit` da dona (`http/client.ts:73`). Antes da correção essa aba ia para o login; o "Sair" deixa de encerrar a tela nas outras abas.
+   O que deveria: adotar só se for a mesma conta: `stored.user.id === current.user.id && stored.user.tenantId === current.user.tenantId`; caso contrário `setSession(null)` como antes (fronteira de sessão por usuário/tenant, `.claude/skills/linkcut-projetar-modulo/references/base-linkcut.md` isolamento por tenant; CLAUDE.md regra 3). Com teste: memória com usuário 7 + storage com par novo de usuário 8 + refresh 401 ⇒ `ensureSession()` falso e sessão nula.
+
+#### MENOR
+
+1. `Domain/Identity/auth.store.ts:156`: com `session.value` nulo (logout nesta aba durante o refresh) `undefined !== current.refreshToken` é verdadeiro e `doRefresh` devolve `true` sem sessão; o cliente repete a chamada sem `Authorization` (`http/client.ts:71,104`) e o 401 sobe sem `onSessionExpired`. Deveria: `if (session.value && session.value.refreshToken !== current.refreshToken) return true`.
+2. `Domain/Identity/__tests__/auth.store.test.ts`: falta o caso negativo do novo ramo: refresh recusado com o mesmo par em memória e no `localStorage` ⇒ `ensureSession()` falso e `linkcut.session` removida (`auth.store.ts:162-163`). É o caminho do staff removido (T1) e só ele protege contra o ramo de adoção ficar permissivo demais; hoje nenhum teste de store o cobre (`http/client.test.ts:128` testa outra coisa).
+
+### Veredito
+
+**REPROVADA** (CORRIGIR): ACs 5 ✅ / 0 ❌; achados 0 CRITICAL, 1 IMPORTANTE, 2 MENOR. Os quatro achados do ciclo 0 foram corrigidos; o IMPORTANTE novo foi introduzido pela própria correção (`auth.store.ts:158`) e se resolve com a guarda de `user.id`/`tenantId` mais o teste negativo.
