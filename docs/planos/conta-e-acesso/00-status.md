@@ -1,6 +1,6 @@
 # Conta e acesso — status
 
-Status: em execução (rotina desde 11/12 18:45; T1 ✅ `2489657`, T2 ✅ `4710eee`, T3 ✅ `a32d045`, T4 ✅ `29bfa14`, T5 ✅ `abc69bb`, T6 ✅ `c5ae21d`, T7 ✅ `13c8452`); spec aprovada (2026-12-07). Spec: `02-spec.md`. Tarefas: `03-tarefas.md`. Decisão: `04-decisao-rascunho.md` (0010). Concorrência: `01-concorrencia.md`. Mapa do código: `00-mapa-codigo.md`.
+Status: em execução (rotina desde 11/12 18:45; T1 ✅ `2489657`, T2 ✅ `4710eee`, T3 ✅ `a32d045`, T4 ✅ `29bfa14`, T5 ✅ `abc69bb`, T6 ✅ `c5ae21d`, T7 ✅ `13c8452`, T8 ✅ `f46a22a`); spec aprovada (2026-12-07). Spec: `02-spec.md`. Tarefas: `03-tarefas.md`. Decisão: `04-decisao-rascunho.md` (0010). Concorrência: `01-concorrencia.md`. Mapa do código: `00-mapa-codigo.md`.
 
 Escopo: F13, F65, F123/F169, F231. F124 está no módulo `agenda-recorrente-e-encaixe`.
 
@@ -19,7 +19,7 @@ D1 `phone`/`birthday` em `staff` · D2 opcionais · D3 só a dona edita · D4 re
 | T5 | Trocar a própria senha: backend | ✅ 13/12 `abc69bb` |
 | T6 | Trocar a própria senha: tela | ✅ 13/12 `c5ae21d` (wip `038b8ef`) |
 | T7 | Ficha: telefone e aniversário, backend | ✅ 13/12 `13c8452` |
-| T8 | Ficha: tela | ⏳ |
+| T8 | Ficha: tela | ✅ 14/12 `f46a22a` |
 | T9 | Dono da conta: pedido/consulta/cancelamento | ⏳ |
 | T10 | Dono da conta: aceitar e recusar | ⏳ |
 | T11 | Dono da conta: tela e fechamento | ⏳ |
@@ -68,7 +68,7 @@ D1 `phone`/`birthday` em `staff` · D2 opcionais · D3 só a dona edita · D4 re
 
 ## Próximo passo
 
-T7 (ficha: telefone e aniversário, backend). Depois T8 e T9-T11 conforme a rotina. Prompts `05-cursor-tarefa-<n>.md` só se o orquestrador pedir.
+T9 (dono da conta: pedido, consulta e cancelamento, backend). Depois T10 e T11. Prompts `05-cursor-tarefa-<n>.md` só se o orquestrador pedir.
 
 Itens a conferir na execução: consulta de atendimentos futuros reaproveitável de `MoveStaff.php` (T3); onde checar `STAFF_INACTIVE` sem violar o `ArchitectureTest` (T1; se não couber, parar e perguntar); permissões da ficha da dona antiga (T10); regra de senha do cadastro da dona (T5); campo de data no DS (T8).
 
@@ -79,3 +79,10 @@ Itens a conferir na execução: consulta de atendimentos futuros reaproveitável
 - `StaffData` traz `phone`/`birthday` (também via `StaffPhotoUrls::forStaffList`); `PublicStaffData` intocado; a exportação traz os campos pelo `ListStaff`.
 - 4 MENOR abertos em `06-gates-tarefa-7.md` (o 4: "hoje" em UTC, não no fuso da unidade).
 - G8 n.a. (sem tela; a tela é a T8).
+
+## Notas da T8
+
+- `StaffProfileForm.vue` em `BaseSheet`, aberto por "Editar ficha" (só a dona, `v-if="isOwner"`) e pela query `?ficha=<id>` (`useQueryOverlay`); para o barbeiro a query não abre nada. `TextField` `type="tel"` e `type="date"` (o DS serviu). Campo vazio envia `null` e limpa. 422 aparece sob cada campo. O cartão mostra telefone e aniversário quando o backend os devolve (dona: todos; barbeiro: só a própria ficha).
+- Textos `team.profile.*` são rascunho do executor ("Editar ficha", "Ficha de {name}", "Com DDD, só números. Ex.: 11999998888. Deixe vazio para apagar.", "Telefone inválido. Use de 10 a 15 números, com DDD.", "Data inválida. Use uma data passada, a partir de 1900." etc.).
+- MENOR aberto: formato do aniversário com dia da semana (`06-gates-tarefa-8.md`).
+- **Smoke G8 para o dono:** `dona@cortefino.app` → Equipe → "Editar ficha" de um barbeiro → telefone `11999998888` e um aniversário → Salvar → o cartão mostra os dois; telefone `123` mostra o erro no campo; esvaziar os dois e salvar apaga. Como `barbeiro@cortefino.app`: vê só o próprio telefone/aniversário, sem o botão; acrescentar `?ficha=<id>` à URL da tela Equipe não abre o formulário. Celular 375 px e desktop.

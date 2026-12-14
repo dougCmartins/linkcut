@@ -2,6 +2,14 @@
 
 <!-- uma entrada por rodada fechada; modelo em .claude/skills/linkcut-orquestrador/references/registros.md -->
 
+### 2026-12-14 — conta e acesso (0010) — T8 (rotina 13:45, branch `claude/rotina-linkcut-9w9i6a`)
+- **Executor:** `linkcut-implementador` (1 chamada + 1 ciclo para 3 MENOR da revisão, só testes).
+- **ACs provados:** AC46 em `frontend/src/Domain/Team/__tests__/TeamView.test.ts` (bloco "staff profile (phone, birthday)").
+- **Gates:** G1 n.a. · G2 n.a. · G3 ✅ (562 testes, 0 falhas) · G4 ✅ · G5 ✅ · G6 ✅ · G7 n.a. · G8 n.a. (roteiro para o dono) · G9 ✅ · G10 ✅ (ciclo 0: 0 IMPORTANTE, 4 MENOR; 3 corrigidos)
+- **Commits:** `f46a22a`, mais o commit de registros e o merge na `main`.
+- **Alucinações:** nenhuma.
+- **Dias:** estimado 1 · real: 1 disparo.
+
 ### 2026-12-13 — conta e acesso (0010) — T7 (rotina 18:46, 2º disparo, branch `claude/rotina-linkcut-qbq244`)
 - **Executor:** `linkcut-implementador` (1 chamada, sem ciclo de correção).
 - **ACs provados:** AC9-AC15 em `backend/src/Domain/Team/Tests/Feature/UpdateStaffProfileTest.php` (7 testes); AC16 em `backend/src/Domain/Orchestrator/BarbershopAccount/Tests/Feature/BarbershopAccountTest.php`.

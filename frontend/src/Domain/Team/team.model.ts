@@ -19,7 +19,16 @@ export interface StaffMember {
   pendingInvite: boolean
   /** ISO moment the owner removed this barber (the "Removidos" tab); null while not removed. */
   removedAt: string | null
+  /** Digits with an optional +, E.164-like; null when not set. Only the owner and the barber themself receive it. */
+  phone: string | null
+  /** ISO date (Y-m-d); null when not set. Same visibility as the phone. */
+  birthday: string | null
   permissions: StaffPermissions
+}
+
+export interface StaffProfileInput {
+  phone: string | null
+  birthday: string | null
 }
 
 export interface StaffInvitePreview {
