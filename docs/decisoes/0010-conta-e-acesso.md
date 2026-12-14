@@ -40,7 +40,7 @@ Detalhe de cada passo (ACs literais, arquivos, testes, gates, comandos) em `docs
   - **Aceite:** AC45 (`SecuritySettingsTab.test.ts`) e smoke. Ver `03-tarefas.md` T6.
 - [x] **P7 — T7: ficha com telefone e aniversário, backend.**
   - **Aceite:** AC9-AC16; `PublicStaffData` sem os campos; `QueryBudgetTest` verde. Ver `03-tarefas.md` T7.
-- [ ] **P8 — T8: ficha, tela.**
+- [x] **P8 — T8: ficha, tela.**
   - **Aceite:** AC46 (`TeamView.test.ts`) e smoke. Ver `03-tarefas.md` T8.
 - [ ] **P9 — T9: dono da conta, pedido/consulta/cancelamento.**
   - **Aceite:** AC28-AC32, AC41, AC43, AC44 e o cancelar do AC38. Ver `03-tarefas.md` T9.
@@ -66,6 +66,12 @@ Detalhe de cada passo (ACs literais, arquivos, testes, gates, comandos) em `docs
 
 ## 7. Execução
 <!-- Preenchido pelo executor. Uma entrada por execução, a mais nova em cima. -->
+
+### 2026-12-14 (rotina 13:45) — P8 (T8) aplicado
+- **Feito:** "Minha equipe" com "Editar ficha" (só a dona) abrindo a ficha em folha (`?ficha=<id>`): telefone e aniversário, vazio apaga, erro 422 sob cada campo. O cartão mostra telefone e aniversário quando o backend os devolve; o barbeiro vê só os da própria ficha, sem botão, e a query não abre o formulário para ele.
+- **Commits:** `f46a22a`.
+- **Provas:** `TeamView.test.ts` (dona salva, 422 por campo, limpar com `null`, barbeiro sem botão, barbeiro com `?ficha=`); vitest 562 testes, 0 falhas; typecheck e build ok. Gates em `planos/conta-e-acesso/06-gates-tarefa-8.md`, revisão em `07-revisao-tarefa-8.md` (APROVADA, ciclo 0).
+- **Pendente:** smoke no navegador com o dono (roteiro em `planos/conta-e-acesso/00-status.md`); textos `team.profile.*` são rascunho; formato da data do aniversário (MENOR 3).
 
 ### 2026-12-13 (rotina 18:46, 2º disparo) — P7 (T7) aplicado
 - **Feito:** ficha do profissional com `phone` e `birthday` (opcionais, por unidade): `PATCH /api/team/staff/{id}` só para a dona (barbeiro 403 `OWNER_REQUIRED`, outra unidade/barbearia 404), `null` limpa, telefone 10-15 dígitos e aniversário entre 1900 e ontem (422 no campo). A lista da equipe repete os campos (barbeiro vê só a própria ficha), a API pública não os expõe e "Baixar meus dados" os traz. Log com telefone mascarado.

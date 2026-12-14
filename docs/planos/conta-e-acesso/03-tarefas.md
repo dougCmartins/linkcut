@@ -155,7 +155,7 @@ Total: 11 tarefas, 11 dias de execução. Caminho crítico: T1 → T2 → T3 →
 
 ---
 
-## T8 — Ficha: tela
+## T8 — Ficha: tela · ✅ (14/12, f46a22a)
 
 **ACs literais:**
 - AC46: "Minha equipe": formulário da ficha (telefone, aniversário) só para a dona; o barbeiro não vê o botão; erros 422 aparecem no campo. Teste: `TeamView.test.ts`.
