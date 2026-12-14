@@ -28,6 +28,7 @@ require base_path('src/Domain/Orchestrator/CommissionReport/Routes/api.php');
 require base_path('src/Domain/Orchestrator/BrandReport/Routes/api.php');
 require base_path('src/Domain/Orchestrator/Catalog/Routes/api.php');
 require base_path('src/Domain/Orchestrator/Organization/Routes/api.php');
+require base_path('src/Domain/Orchestrator/OwnershipTransfer/Routes/api.php');
 require base_path('src/Domain/Orchestrator/StaffInvite/Routes/api.php');
 require base_path('src/Domain/Orchestrator/StaffPhoto/Routes/api.php');
 require base_path('src/Domain/Orchestrator/StaffSchedule/Routes/api.php');

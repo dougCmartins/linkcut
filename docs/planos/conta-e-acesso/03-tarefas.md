@@ -171,7 +171,7 @@ Total: 11 tarefas, 11 dias de execução. Caminho crítico: T1 → T2 → T3 →
 
 ---
 
-## T9 — Dono da conta: pedido, consulta e cancelamento (backend)
+## T9 — Dono da conta: pedido, consulta e cancelamento (backend) · ✅ (14/12, 6235921)
 
 **ACs literais:** AC28, AC29, AC30, AC31, AC32, AC41, AC43, AC44 da spec (seção 5, bloco "Trocar o dono") e, de AC38, a parte "a dona cancela" (`canceled`, ninguém muda de papel, o alvo não aceita mais: 404). Testes: `RequestOwnershipTransferTest::test_owner_requests_transfer_to_eligible_barber`, `test_wrong_password_creates_nothing`, `test_barber_cannot_request_transfer`, `test_ineligible_targets_are_refused`, `test_only_one_pending_transfer`, `test_transfer_is_scoped_to_the_organization`, `test_no_candidates_for_an_individual_account`, `test_deleting_the_account_removes_transfers`, e a parte de cancelar em `test_owner_cancels_and_target_declines` (a de recusar fecha na T10).
 

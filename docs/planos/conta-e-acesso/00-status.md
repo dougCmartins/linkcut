@@ -1,6 +1,6 @@
 # Conta e acesso — status
 
-Status: em execução (rotina desde 11/12 18:45; T1 ✅ `2489657`, T2 ✅ `4710eee`, T3 ✅ `a32d045`, T4 ✅ `29bfa14`, T5 ✅ `abc69bb`, T6 ✅ `c5ae21d`, T7 ✅ `13c8452`, T8 ✅ `f46a22a`); spec aprovada (2026-12-07). Spec: `02-spec.md`. Tarefas: `03-tarefas.md`. Decisão: `04-decisao-rascunho.md` (0010). Concorrência: `01-concorrencia.md`. Mapa do código: `00-mapa-codigo.md`.
+Status: em execução (rotina desde 11/12 18:45; T1 ✅ `2489657`, T2 ✅ `4710eee`, T3 ✅ `a32d045`, T4 ✅ `29bfa14`, T5 ✅ `abc69bb`, T6 ✅ `c5ae21d`, T7 ✅ `13c8452`, T8 ✅ `f46a22a`, T9 ✅ `6235921`); spec aprovada (2026-12-07). Spec: `02-spec.md`. Tarefas: `03-tarefas.md`. Decisão: `04-decisao-rascunho.md` (0010). Concorrência: `01-concorrencia.md`. Mapa do código: `00-mapa-codigo.md`.
 
 Escopo: F13, F65, F123/F169, F231. F124 está no módulo `agenda-recorrente-e-encaixe`.
 
@@ -20,7 +20,7 @@ D1 `phone`/`birthday` em `staff` · D2 opcionais · D3 só a dona edita · D4 re
 | T6 | Trocar a própria senha: tela | ✅ 13/12 `c5ae21d` (wip `038b8ef`) |
 | T7 | Ficha: telefone e aniversário, backend | ✅ 13/12 `13c8452` |
 | T8 | Ficha: tela | ✅ 14/12 `f46a22a` |
-| T9 | Dono da conta: pedido/consulta/cancelamento | ⏳ |
+| T9 | Dono da conta: pedido/consulta/cancelamento | ✅ 14/12 `6235921` (wip `1565035`) |
 | T10 | Dono da conta: aceitar e recusar | ⏳ |
 | T11 | Dono da conta: tela e fechamento | ⏳ |
 
@@ -66,9 +66,16 @@ D1 `phone`/`birthday` em `staff` · D2 opcionais · D3 só a dona edita · D4 re
 - Textos `settings.security.password.*` são rascunho do executor ("Senha", "Trocar senha", "Senha atual incorreta.", "Senha alterada. Os outros aparelhos foram desconectados.").
 - **Smoke G8 para o dono:** `dona@cortefino.app` → Configurações → Segurança → cartão "Senha": botão desabilitado com nova < 8; senha atual errada mostra "Senha atual incorreta."; trocar com a certa → campos limpos, continua logada, F5 continua logada; outro navegador logado com a mesma conta cai no login. Com duas abas abertas, trocar numa e navegar na outra: nenhuma das duas desloga. Repetir com `barbeiro@cortefino.app`. Celular 375 px e desktop. Depois, voltar a senha de demonstração.
 
+## Notas da T9
+
+- `Orchestrator/OwnershipTransfer`: `GET/POST /api/organization/ownership-transfer` e `POST .../cancel`. Pedido só da dona, com a senha dela (limiter `password-change`, 5/min por usuário, compartilhado com a troca de senha), para barbeiro com ficha ativa da própria organização; e-mail em fila ao alvo (`lang/pt_BR/ownership_mail.php`). Expira em 7 dias na leitura.
+- Pedido único: `pending_organization_id` UNIQUE, NULL ao resolver. **T10 deve zerá-lo ao aceitar/recusar** e provar o 404 do AC38 na rota `accept`.
+- Chaves `errors.api.ownershipTransfer*` (rascunho) sem mapeamento em `apiErrorCode.ts`/`useApiErrors.ts`: entra na T11.
+- 3 MENOR abertos em `06-gates-tarefa-9.md`. G8 n.a. (sem tela).
+
 ## Próximo passo
 
-T9 (dono da conta: pedido, consulta e cancelamento, backend). Depois T10 e T11. Prompts `05-cursor-tarefa-<n>.md` só se o orquestrador pedir.
+T10 (dono da conta: aceitar e recusar, backend). Depois T11. Prompts `05-cursor-tarefa-<n>.md` só se o orquestrador pedir.
 
 Itens a conferir na execução: consulta de atendimentos futuros reaproveitável de `MoveStaff.php` (T3); onde checar `STAFF_INACTIVE` sem violar o `ArchitectureTest` (T1; se não couber, parar e perguntar); permissões da ficha da dona antiga (T10); regra de senha do cadastro da dona (T5); campo de data no DS (T8).
 
