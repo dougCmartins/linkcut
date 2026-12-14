@@ -42,7 +42,7 @@ Detalhe de cada passo (ACs literais, arquivos, testes, gates, comandos) em `docs
   - **Aceite:** AC9-AC16; `PublicStaffData` sem os campos; `QueryBudgetTest` verde. Ver `03-tarefas.md` T7.
 - [x] **P8 — T8: ficha, tela.**
   - **Aceite:** AC46 (`TeamView.test.ts`) e smoke. Ver `03-tarefas.md` T8.
-- [ ] **P9 — T9: dono da conta, pedido/consulta/cancelamento.**
+- [x] **P9 — T9: dono da conta, pedido/consulta/cancelamento.**
   - **Aceite:** AC28-AC32, AC41, AC43, AC44 e o cancelar do AC38. Ver `03-tarefas.md` T9.
 - [ ] **P10 — T10: dono da conta, aceitar e recusar.**
   - **Aceite:** AC33-AC37, AC39, AC40, AC42 e o recusar do AC38. Ver `03-tarefas.md` T10.
@@ -66,6 +66,12 @@ Detalhe de cada passo (ACs literais, arquivos, testes, gates, comandos) em `docs
 
 ## 7. Execução
 <!-- Preenchido pelo executor. Uma entrada por execução, a mais nova em cima. -->
+
+### 2026-12-14 (rotina 18:45) — P9 (T9) aplicado
+- **Feito:** troca de dono, primeira metade: a dona vê os candidatos (barbeiros com ficha ativa da organização, com a unidade), pede a troca com a senha (limite de 5 tentativas por minuto), vê o pedido pendente e cancela; o alvo vê o convite e recebe e-mail. Um pedido pendente por organização (coluna única), expira em 7 dias, some ao excluir a conta. Ninguém muda de papel nesta tarefa.
+- **Commits:** `1565035` (wip), `6235921`.
+- **Provas:** `RequestOwnershipTransferTest` (15 testes: AC28-AC32, AC41, AC43, AC44, cancelar do AC38, expiração, throttle, UNIQUE no banco); `QueryBudgetTest` com o caso dos candidatos; suíte 0 falhas. Gates em `planos/conta-e-acesso/06-gates-tarefa-9.md`, revisão em `07-revisao-tarefa-9.md` (APROVADA, ciclo 0).
+- **Pendente:** 3 MENOR em `06-gates-tarefa-9.md`; aceitar/recusar é a T10, a tela é a T11.
 
 ### 2026-12-14 (rotina 13:45) — P8 (T8) aplicado
 - **Feito:** "Minha equipe" com "Editar ficha" (só a dona) abrindo a ficha em folha (`?ficha=<id>`): telefone e aniversário, vazio apaga, erro 422 sob cada campo. O cartão mostra telefone e aniversário quando o backend os devolve; o barbeiro vê só os da própria ficha, sem botão, e a query não abre o formulário para ele.
