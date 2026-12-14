@@ -120,6 +120,7 @@ final class RequestOwnershipTransferTest extends TestCase
             // Assert
             $response->assertUnprocessable()->assertJsonPath('code', 'OWNERSHIP_TRANSFER_INVALID_TARGET');
             $this->assertSame(0, OwnershipTransfer::query()->count(), $label);
+            $this->travel(1)->minutes(); // the password limiter allows 5 tries a minute
         }
         Notification::assertNothingSent();
     }
@@ -159,6 +160,47 @@ final class RequestOwnershipTransferTest extends TestCase
         $response->assertCreated();
         $this->assertSame(OwnershipTransferStatus::Expired, OwnershipTransfer::query()->where('to_user_id', $first->id)->sole()->status);
         $this->assertSame(OwnershipTransferStatus::Pending, OwnershipTransfer::query()->where('to_user_id', $second->id)->sole()->status);
+    }
+
+    public function test_wrong_password_attempts_are_throttled(): void
+    {
+        // Arrange
+        $owner = $this->barbershop();
+        [$barber] = $this->barberStaff($owner);
+        $this->actingAsOwner($owner);
+        foreach (range(1, 5) as $ignored) {
+            $this->postJson(self::URL, ['to_user_id' => $barber->id, 'password' => 'errada123'])->assertUnprocessable();
+        }
+
+        // Act
+        $response = $this->postJson(self::URL, ['to_user_id' => $barber->id, 'password' => 'password']);
+
+        // Assert
+        $response->assertStatus(429);
+        $this->assertSame(0, OwnershipTransfer::query()->count());
+    }
+
+    public function test_a_transfer_requested_8_days_ago_expires_on_read(): void
+    {
+        // Arrange
+        $owner = $this->barbershop();
+        [$barber] = $this->barberStaff($owner);
+        $this->actingAsOwner($owner);
+        $this->postJson(self::URL, ['to_user_id' => $barber->id, 'password' => 'password'])->assertCreated();
+        $this->travelTo(now()->addDays(8));
+
+        // Act
+        $ownerSees = $this->getJson(self::URL);
+        $this->actingAsOwner($barber);
+        $targetSees = $this->getJson(self::URL);
+
+        // Assert
+        $ownerSees->assertOk()->assertJsonPath('pending', null);
+        $targetSees->assertOk()->assertJsonPath('incoming', null);
+        $transfer = OwnershipTransfer::query()->sole();
+        $this->assertSame(OwnershipTransferStatus::Expired, $transfer->status);
+        $this->assertNull($transfer->pending_organization_id);
+        $this->assertNotNull($transfer->resolved_at);
     }
 
     public function test_the_database_refuses_two_pending_transfers_of_one_organization(): void

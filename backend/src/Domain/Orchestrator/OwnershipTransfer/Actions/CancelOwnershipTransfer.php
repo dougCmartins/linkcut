@@ -43,11 +43,19 @@ final class CancelOwnershipTransfer
         if ($transfer === null) {
             throw new OwnershipTransferNotFoundException;
         }
-        $transfer->update([
-            'status' => OwnershipTransferStatus::Canceled->value,
-            'pending_organization_id' => null,
-            'resolved_at' => now(),
-        ]);
+        // Conditional on `pending`: a concurrent accept (T10) must not be overwritten.
+        $changed = OwnershipTransfer::query()
+            ->whereKey($transfer->id)
+            ->where('status', OwnershipTransferStatus::Pending->value)
+            ->update([
+                'status' => OwnershipTransferStatus::Canceled->value,
+                'pending_organization_id' => null,
+                'resolved_at' => now(),
+            ]);
+        if ($changed === 0) {
+            throw new OwnershipTransferNotFoundException;
+        }
+        $transfer->refresh();
         Log::info('ownership_transfer_canceled', ['organization_id' => $organizationId, 'transfer_id' => $transfer->id]);
 
         return $this->map->handle($transfer);
