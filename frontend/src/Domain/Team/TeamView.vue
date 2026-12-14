@@ -15,10 +15,11 @@ import { uploadImage } from '@/Domain/Settings/settings.api'
 import { useQueryOverlay } from '@/composables/useQueryOverlay'
 import { useOrganizationStore } from '@/Domain/Tenant/organization.store'
 import { ApiErrorCode } from '@/types/apiErrorCode'
-import { formatDayMonth, fromIsoDate } from '@/utils/date'
+import { formatDayMonth, formatLongDate, fromIsoDate } from '@/utils/date'
 import BrandMovesCard from './BrandMovesCard.vue'
 import MoveStaffSheet from './MoveStaffSheet.vue'
 import RemovedStaffList from './RemovedStaffList.vue'
+import StaffProfileForm from './StaffProfileForm.vue'
 import { blockingAppointments, type BlockingAppointment } from './staffMove.api'
 import { useTeamStore } from './team.store'
 import type { CommissionView, StaffMember, StaffPermissions } from './team.model'
@@ -32,6 +33,9 @@ const isOwner = computed(() => auth.user?.role === 'owner')
 const organization = useOrganizationStore()
 // "?mover=<id>": the move form is its own history entry, so the phone's back button closes it (docs/decisoes/0003).
 const moveOverlay = useQueryOverlay('mover')
+// "?ficha=<id>": the profile form (phone, birthday) is its own history entry too.
+const profileOverlay = useQueryOverlay('ficha')
+const editingProfile = computed(() => (isOwner.value ? team.members.find((member) => String(member.id) === profileOverlay.value.value) ?? null : null))
 const movesCard = ref<InstanceType<typeof BrandMovesCard> | null>(null)
 const otherUnits = computed(() => organization.units.filter((unit) => unit.id !== organization.activeUnit?.id))
 const movingMember = computed(() => team.members.find((member) => String(member.id) === moveOverlay.value.value) ?? null)
@@ -49,6 +53,11 @@ async function afterMove(): Promise<void> {
   team.clear()
   await team.ensureLoaded()
   await movesCard.value?.load()
+}
+
+function afterProfileSaved(): void {
+  notice.value = t('team.profile.done', { name: editingProfile.value?.name ?? '' })
+  profileOverlay.close()
 }
 
 async function afterMoveChange(): Promise<void> {
@@ -251,6 +260,20 @@ async function onPhotoRemove(member: StaffMember): Promise<void> {
             {{ t('team.remove.action') }}
           </BaseButton>
         </div>
+        <div v-if="member.phone || member.birthday" class="mt-3 space-y-0.5 text-sm text-muted">
+          <p v-if="member.phone">{{ t('team.profile.phoneLine', { phone: member.phone }) }}</p>
+          <p v-if="member.birthday">{{ t('team.profile.birthdayLine', { date: formatLongDate(fromIsoDate(member.birthday), { withYear: true }) }) }}</p>
+        </div>
+        <BaseButton
+          v-if="isOwner"
+          type="button"
+          variant="secondary"
+          class="mt-3"
+          :aria-label="t('team.profile.editFor', { name: member.name })"
+          @click="profileOverlay.open(String(member.id))"
+        >
+          {{ t('team.profile.edit') }}
+        </BaseButton>
         <div v-if="isOwner" class="mt-4">
           <ImageUploader
             :label="t('team.photo', { name: member.name })"
@@ -321,6 +344,14 @@ async function onPhotoRemove(member: StaffMember): Promise<void> {
         </div>
       </div>
     </BaseSheet>
+
+    <StaffProfileForm
+      v-if="editingProfile"
+      :key="editingProfile.id"
+      :member="editingProfile"
+      @close="profileOverlay.close()"
+      @saved="afterProfileSaved"
+    />
 
     <MoveStaffSheet
       v-if="movingMember && canMove(movingMember)"

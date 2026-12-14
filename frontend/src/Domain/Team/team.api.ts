@@ -1,7 +1,7 @@
 import { http } from '@/http/client'
 import { toSession, type SessionResponse } from '@/Domain/Identity/auth.api'
 import type { Session } from '@/Domain/Identity/auth.model'
-import type { CommissionView, StaffInvitePreview, StaffMember, StaffPermissions } from './team.model'
+import type { CommissionView, StaffInvitePreview, StaffMember, StaffPermissions, StaffProfileInput } from './team.model'
 
 interface PermissionsBody {
   see_prices: boolean
@@ -20,6 +20,8 @@ interface StaffBody {
   active: boolean
   pending_invite: boolean
   removed_at?: string | null
+  phone?: string | null
+  birthday?: string | null
   permissions: PermissionsBody
 }
 
@@ -51,6 +53,8 @@ function toStaff(body: StaffBody): StaffMember {
     active: body.active,
     pendingInvite: body.pending_invite,
     removedAt: body.removed_at ?? null,
+    phone: body.phone ?? null,
+    birthday: body.birthday ?? null,
     permissions: toPermissions(body.permissions),
   }
 }
@@ -72,6 +76,15 @@ export async function updateStaffActive(id: number, active: boolean): Promise<St
   const { data } = await http<StaffBody>(`/team/staff/${id}/active`, {
     method: 'PATCH',
     body: { active },
+  })
+  return toStaff(data)
+}
+
+/** Owner only. null clears a field (docs/planos/conta-e-acesso, AC9-AC11). */
+export async function updateStaffProfile(id: number, input: StaffProfileInput): Promise<StaffMember> {
+  const { data } = await http<StaffBody>(`/team/staff/${id}`, {
+    method: 'PATCH',
+    body: { phone: input.phone, birthday: input.birthday },
   })
   return toStaff(data)
 }

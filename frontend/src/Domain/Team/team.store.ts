@@ -1,7 +1,7 @@
 import { defineStore } from 'pinia'
 import { computed, ref } from 'vue'
 import * as teamApi from './team.api'
-import type { StaffMember, StaffPermissions } from './team.model'
+import type { StaffMember, StaffPermissions, StaffProfileInput } from './team.model'
 
 export const useTeamStore = defineStore('team', () => {
   const members = ref<StaffMember[]>([])
@@ -46,10 +46,15 @@ export const useTeamStore = defineStore('team', () => {
     members.value = members.value.map((m) => (m.id === id ? updated : m))
   }
 
+  async function updateStaffProfile(id: number, input: StaffProfileInput): Promise<void> {
+    const updated = await teamApi.updateStaffProfile(id, input)
+    members.value = members.value.map((m) => (m.id === id ? updated : m))
+  }
+
   async function setPhoto(id: number, imageId: number | null): Promise<void> {
     const updated = await teamApi.setStaffPhoto(id, imageId)
     members.value = members.value.map((m) => (m.id === id ? updated : m))
   }
 
-  return { members, loading, loaded, count, showTeamNav, ensureLoaded, clear, invite, setActive, setPermissions, setPhoto }
+  return { members, loading, loaded, count, showTeamNav, ensureLoaded, clear, invite, setActive, setPermissions, setPhoto, updateStaffProfile }
 })

@@ -428,4 +428,118 @@ describe('TeamView', () => {
       expect(screen.queryByRole('button', { name: /^Restaurar/ })).toBeNull()
     })
   })
+
+  describe('staff profile (phone, birthday)', () => {
+    const profileBody = (extra: Record<string, unknown> = {}) => ({
+      id: 2,
+      tenant_id: 3,
+      user_id: 55,
+      name: 'Ativo Barber',
+      avatar: null,
+      active: true,
+      pending_invite: false,
+      removed_at: null,
+      phone: null,
+      birthday: null,
+      permissions: { see_prices: false, see_own_commission: false, see_unit_agenda: false, manage_own_blocks: false },
+      ...extra,
+    })
+    const asSession = (role: 'owner' | 'barber') => ({ ...ownerSession(), user: { ...ownerSession().user, id: 102, role } })
+
+    it('the owner saves phone and birthday and sees them on the card', async () => {
+      // Arrange
+      const api = installFakeApi({
+        'GET /team/staff': () => ({ status: 200, body: [profileBody()] }),
+        'PATCH /team/staff/:id': ({ body }) => ({ status: 200, body: profileBody(body as Record<string, unknown>) }),
+      })
+      renderWithPlugins(TeamView, {}, () => useAuthStore().startSession(asSession('owner')))
+      await screen.findByText('Ativo Barber')
+
+      // Act
+      await userEvent.click(screen.getByRole('button', { name: 'Editar ficha de Ativo Barber' }))
+      await userEvent.type(await screen.findByLabelText('Telefone'), '11999998888')
+      await fireEvent.update(screen.getByLabelText('Aniversário'), '1990-05-17')
+      await userEvent.click(screen.getByRole('button', { name: 'Salvar' }))
+
+      // Assert
+      expect(await screen.findByText('Telefone: 11999998888')).toBeTruthy()
+      expect(api.calls.find((call) => call.method === 'PATCH')?.body).toEqual({ phone: '11999998888', birthday: '1990-05-17' })
+      await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
+    })
+
+    it('shows the 422 of each field under that field and keeps the form open', async () => {
+      // Arrange
+      installFakeApi({
+        'GET /team/staff': () => ({ status: 200, body: [profileBody()] }),
+        'PATCH /team/staff/:id': () =>
+          envelope('VALIDATION_FAILED', 422, null, { phone: ['regex'], birthday: ['before'] }),
+      })
+      renderWithPlugins(TeamView, {}, () => useAuthStore().startSession(asSession('owner')))
+      await screen.findByText('Ativo Barber')
+
+      // Act
+      await userEvent.click(screen.getByRole('button', { name: 'Editar ficha de Ativo Barber' }))
+      await userEvent.type(await screen.findByLabelText('Telefone'), '123')
+      await userEvent.click(screen.getByRole('button', { name: 'Salvar' }))
+
+      // Assert
+      const phone = await screen.findByLabelText('Telefone')
+      expect(phone.getAttribute('aria-invalid')).toBe('true')
+      expect(screen.getByText('Telefone inválido. Use de 10 a 15 números, com DDD.')).toBeTruthy()
+      expect(screen.getByLabelText('Aniversário').getAttribute('aria-invalid')).toBe('true')
+      expect(screen.getByText('Data inválida. Use uma data passada, a partir de 1900.')).toBeTruthy()
+      expect(screen.getByRole('dialog')).toBeTruthy()
+    })
+
+    it('a barber sees their own phone and birthday and no "Editar ficha" button', async () => {
+      // Arrange
+      installFakeApi({
+        'GET /team/staff': () => ({ status: 200, body: [profileBody({ phone: '11999998888', birthday: '1990-05-17' })] }),
+      })
+      renderWithPlugins(TeamView, {}, () => useAuthStore().startSession(asSession('barber')))
+
+      // Act
+      await screen.findByText('Ativo Barber')
+
+      // Assert
+      expect(screen.getByText('Telefone: 11999998888')).toBeTruthy()
+      expect(screen.queryByRole('button', { name: /Editar ficha/ })).toBeNull()
+    })
+
+    it('the owner clears both fields and the PATCH sends nulls', async () => {
+      // Arrange
+      const api = installFakeApi({
+        'GET /team/staff': () => ({ status: 200, body: [profileBody({ phone: '11999998888', birthday: '1990-05-17' })] }),
+        'PATCH /team/staff/:id': ({ body }) => ({ status: 200, body: profileBody(body as Record<string, unknown>) }),
+      })
+      renderWithPlugins(TeamView, {}, () => useAuthStore().startSession(asSession('owner')))
+      await screen.findByText('Ativo Barber')
+      await userEvent.click(screen.getByRole('button', { name: 'Editar ficha de Ativo Barber' }))
+
+      // Act
+      await userEvent.clear(await screen.findByLabelText('Telefone'))
+      await fireEvent.update(screen.getByLabelText('Aniversário'), '')
+      await userEvent.click(screen.getByRole('button', { name: 'Salvar' }))
+
+      // Assert
+      await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
+      expect(api.calls.find((call) => call.method === 'PATCH')?.body).toEqual({ phone: null, birthday: null })
+    })
+
+    it('a barber opening ?ficha=<id> by the address gets no form', async () => {
+      // Arrange
+      installFakeApi({
+        'GET /team/staff': () => ({ status: 200, body: [profileBody()] }),
+      })
+      const { router } = renderWithPlugins(TeamView, {}, () => useAuthStore().startSession(asSession('barber')))
+      await router.push({ query: { ficha: '2' } })
+
+      // Act
+      await screen.findByText('Ativo Barber')
+
+      // Assert
+      expect(screen.queryByRole('dialog')).toBeNull()
+      expect(screen.queryByLabelText('Telefone')).toBeNull()
+    })
+  })
 })
