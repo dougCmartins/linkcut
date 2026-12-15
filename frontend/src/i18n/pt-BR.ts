@@ -248,6 +248,7 @@ export default {
     summaryWithStaff: '{summary} · com {staff}',
     staff: {
       title: 'Escolha o barbeiro',
+      yourBarber: 'Seu barbeiro',
       any: 'Qualquer um disponível',
     },
     vacationTitle: 'Agenda fechada',

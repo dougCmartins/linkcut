@@ -92,6 +92,30 @@ describe('BookingModal: choosing the barber', () => {
     expect(calls.some((call) => call.path.includes('/staff'))).toBe(false)
   })
 
+  it('a unit with one barber shows who attends, with the photo', async () => {
+    // Arrange & Act
+    const { container } = renderModal([{ ...RAFAEL, avatar: '/storage/rafael.webp' }])
+
+    // Assert
+    expect(screen.getByText('Seu barbeiro')).toBeTruthy()
+    expect(screen.getByText('Rafael')).toBeTruthy()
+    expect(container.ownerDocument.querySelector('img[src="/storage/rafael.webp"]')).not.toBeNull()
+  })
+
+  it('a WhatsApp with the +55 country code (browser autofill) can book', async () => {
+    // Arrange
+    const { calls } = renderModal([RAFAEL])
+    await chooseCorteTomorrowAt11()
+    await fillContact()
+    await fireEvent.update(screen.getByLabelText('WhatsApp'), '+5514998067008')
+
+    // Act
+    await sendWithoutLocation()
+
+    // Assert
+    await vi.waitFor(() => expect(calls.at(-1)?.body).toMatchObject({ client_whatsapp: '5514998067008' }))
+  })
+
   it('a unit with two barbers shows the picker with "Qualquer um disponível" chosen', async () => {
     // Arrange & Act
     renderModal([RAFAEL, BRUNO])
