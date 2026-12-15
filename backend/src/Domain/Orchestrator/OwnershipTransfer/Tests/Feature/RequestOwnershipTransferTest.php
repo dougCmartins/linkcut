@@ -305,7 +305,7 @@ final class RequestOwnershipTransferTest extends TestCase
 
     public function test_owner_cancels_and_target_declines(): void
     {
-        // Arrange: the cancel half of AC38 (the target's decline is closed in T10, with the accept route).
+        // Arrange: AC38, both halves: the owner cancels, then the target declines a new request.
         $owner = $this->barbershop();
         [$barber] = $this->barberStaff($owner);
         $this->actingAsOwner($owner);
@@ -333,6 +333,20 @@ final class RequestOwnershipTransferTest extends TestCase
         $this->actingAsOwner($owner);
         $this->postJson(self::URL.'/cancel')->assertNotFound()->assertJsonPath('code', 'OWNERSHIP_TRANSFER_NOT_FOUND');
         $this->postJson(self::URL, ['to_user_id' => $barber->id, 'password' => 'password'])->assertCreated();
+
+        // Act: the target declines the new request
+        $this->actingAsOwner($barber);
+        $decline = $this->postJson(self::URL.'/decline');
+        $accept = $this->postJson(self::URL.'/accept', ['password' => 'password']);
+
+        // Assert
+        $decline->assertOk()->assertJsonPath('status', 'declined');
+        $accept->assertNotFound()->assertJsonPath('code', 'OWNERSHIP_TRANSFER_NOT_FOUND');
+        $this->assertSame([OwnershipTransferStatus::Canceled, OwnershipTransferStatus::Declined], OwnershipTransfer::query()->orderBy('id')->get()->map->status->all());
+        $this->assertNull(OwnershipTransfer::query()->orderByDesc('id')->first()->pending_organization_id);
+        $this->assertSame(UserRole::Owner, $owner->fresh()->role);
+        $this->assertSame(UserRole::Barber, $barber->fresh()->role);
+        $this->assertSame($owner->id, Organization::query()->findOrFail($owner->organization_id)->owner_user_id);
     }
 
     public function test_deleting_the_account_removes_transfers(): void
