@@ -186,7 +186,7 @@ Total: 11 tarefas, 11 dias de execução. Caminho crítico: T1 → T2 → T3 →
 
 ---
 
-## T10 — Dono da conta: aceitar e recusar (backend)
+## T10 — Dono da conta: aceitar e recusar (backend) · ✅ (15/12, ebcea87)
 
 **ACs literais:** AC33, AC34, AC35, AC36, AC37, AC39, AC40, AC42 da spec e, de AC38, a parte "o alvo recusa". Testes: `AcceptOwnershipTransferTest::test_accept_swaps_owner_and_keeps_old_owner_as_barber`, `test_old_owner_loses_owner_routes_and_new_owner_gains_them`, `test_new_booking_push_goes_to_the_new_owner`, `test_only_the_target_can_accept`, `test_expired_transfer_cannot_be_accepted`, `test_accept_is_atomic`, `test_double_accept_is_idempotent`, `test_both_are_notified_on_accept`, `test_owner_cancels_and_target_declines`.
 
