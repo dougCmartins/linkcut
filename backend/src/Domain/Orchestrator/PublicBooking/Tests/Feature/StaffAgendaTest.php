@@ -7,6 +7,7 @@ namespace Domain\Orchestrator\PublicBooking\Tests\Feature;
 use Domain\Identity\Enums\UserRole;
 use Domain\Identity\Models\User;
 use Domain\Schedule\Enums\BookingStatus;
+use Domain\Settings\Models\Service;
 use Domain\Schedule\Tests\Concerns\ScheduleFixtures;
 use Domain\Team\Enums\StaffTimeBlockRecurrence;
 use Domain\Team\Models\Staff;
@@ -160,6 +161,106 @@ final class StaffAgendaTest extends TestCase
         $this->assertSame($quietBarber, (int) DB::table('booking_requests')->where('id', $response->json('id'))->value('staff_id'));
     }
 
+    public function test_exclusive_service_lists_only_its_barbers(): void
+    {
+        // Arrange
+        $owner = $this->barbershop();
+        [$rafael] = $this->twoActiveBarbers($owner);
+        $vip = $this->exclusiveService($owner, $rafael);
+
+        // Act
+        $response = $this->getJson('/api/public/rafael/staff?service_ids[]='.$vip);
+
+        // Assert
+        $response->assertOk()->assertJsonCount(1)->assertJsonPath('0.id', $rafael);
+    }
+
+    public function test_any_barber_for_exclusive_service_picks_only_among_its_barbers(): void
+    {
+        // Arrange
+        $owner = $this->barbershop();
+        [$rafael, $ana] = $this->twoActiveBarbers($owner);
+        $vip = $this->exclusiveService($owner, $rafael);
+        foreach (['09:00', '10:00', '11:00'] as $time) {
+            $this->bookingRequest($owner, '2026-10-20', $time, BookingStatus::Confirmed, attributes: ['staff_id' => $rafael]);
+        }
+
+        // Act
+        $response = $this->postJson('/api/public/rafael/booking-requests', [
+            'client_name' => 'Cliente VIP',
+            'client_whatsapp' => '11955555555',
+            'client_email' => 'vip@example.com',
+            'service_ids' => [$vip],
+            'date' => '2026-10-20',
+            'time' => '15:00',
+        ]);
+
+        // Assert
+        $response->assertCreated();
+        $row = DB::table('booking_requests')->where('id', $response->json('id'))->first();
+        $this->assertSame($rafael, (int) $row->staff_id);
+        $this->assertNotSame($ana, (int) $row->staff_id);
+        $this->assertSame(8000, (int) $row->price_in_cents);
+    }
+
+    public function test_availability_for_exclusive_service_ignores_other_barbers(): void
+    {
+        // Arrange
+        $owner = $this->barbershop();
+        [$rafael] = $this->twoActiveBarbers($owner);
+        $vip = $this->exclusiveService($owner, $rafael);
+        $this->bookingRequest($owner, '2026-10-20', '15:00', BookingStatus::Confirmed, attributes: ['staff_id' => $rafael]);
+
+        // Act
+        $response = $this->getJson('/api/public/rafael/availability?service_ids[]='.$vip);
+
+        // Assert
+        $times = collect($response->assertOk()->json('days'))->keyBy('date')['2026-10-20']['times'];
+        $this->assertNotContains('15:00', $times);
+        $this->assertContains('10:00', $times);
+    }
+
+    public function test_booking_with_a_barber_who_does_not_do_the_service_is_refused(): void
+    {
+        // Arrange
+        $owner = $this->barbershop();
+        [$rafael, $ana] = $this->twoActiveBarbers($owner);
+        $vip = $this->exclusiveService($owner, $rafael);
+
+        // Act
+        $response = $this->postJson('/api/public/rafael/booking-requests', [
+            'client_name' => 'Cliente VIP',
+            'client_whatsapp' => '11955555555',
+            'client_email' => 'vip@example.com',
+            'service_ids' => [$vip],
+            'date' => '2026-10-20',
+            'time' => '15:00',
+            'staff_id' => $ana,
+        ]);
+
+        // Assert
+        $response->assertStatus(409)->assertJsonPath('code', 'STAFF_SERVICE_UNAVAILABLE');
+        $this->assertSame(0, DB::table('booking_requests')->count());
+    }
+
+    public function test_availability_of_a_barber_who_does_not_do_the_service_is_empty(): void
+    {
+        // Arrange
+        $owner = $this->barbershop();
+        [$rafael, $ana] = $this->twoActiveBarbers($owner);
+        $vip = $this->exclusiveService($owner, $rafael);
+
+        // Act
+        $response = $this->getJson("/api/public/rafael/availability?staff_id={$ana}&service_ids[]=".$vip);
+
+        // Assert
+        $days = $response->assertOk()->json('days');
+        $this->assertNotEmpty($days);
+        foreach ($days as $day) {
+            $this->assertSame([], $day['times']);
+        }
+    }
+
     public function test_public_staff_lists_only_barbers_who_do_every_chosen_service(): void
     {
         // Arrange
@@ -306,6 +407,23 @@ final class StaffAgendaTest extends TestCase
         // Assert
         $response->assertStatus(409)->assertJsonPath('code', 'INVALID_STATUS_TRANSITION');
         $this->assertSame($staffA, (int) DB::table('booking_requests')->where('id', $request->id)->value('staff_id'));
+    }
+
+    /** A R$ 80 service only the given barber does. */
+    private function exclusiveService(User $owner, int $staffId): int
+    {
+        return app(CurrentTenant::class)->run($owner->tenant_id, function () use ($staffId): int {
+            $service = Service::query()->create([
+                'name' => 'Corte VIP com Rafael',
+                'duration_minutes' => 45,
+                'price_in_cents' => 8000,
+                'cost_in_cents' => 0,
+                'position' => 99,
+            ]);
+            StaffService::query()->create(['staff_id' => $staffId, 'service_id' => $service->id]);
+
+            return (int) $service->id;
+        });
     }
 
     /** @return array{0: int, 1: int} */
