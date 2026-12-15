@@ -46,3 +46,34 @@ Contagem: CRITICAL 0, IMPORTANTE 1, MENOR 5.
 ## Veredito: REPROVADA
 
 Correção pedida: um teste em `NewStaffServicesTest` com outro tenant (barbeiro do tenant B com vínculos diferentes não altera as ligações do novo barbeiro do tenant A). Os MENOR 1-2 podem virar uma linha na decisão.
+
+## Ciclo 1
+
+Revisão por leitura (código de produção sem mudança; só testes novos). Testes não reexecutados por mim.
+
+### IMPORTANTE do ciclo 0: NÃO resolvido
+- `backend/src/Domain/Team/Tests/Feature/NewStaffServicesTest.php:240-257` (`test_barber_of_another_tenant_does_not_change_the_links_of_a_new_barber`) passaria mesmo sem o filtro `staff.tenant_id` (`SeedStaffSchedule.php:60`). Raciocínio: no tenant A só existe Rafael com todos os serviços (`barbershop()`, ScheduleFixtures.php:49-66) e a nova Ana; nenhum serviço é exclusivo. Sem o filtro, `$links` inclui o barbeiro de B com 1 serviço de B (teste :246-249). Ids de `services` são globais e disjuntos entre tenants, então `array_intersect` (SeedStaffSchedule.php:71) dá `[]` e o fallback (:74) devolve `$all`. Com o filtro, Rafael tem tudo e o resultado também é `$all`. Resultado idêntico com ou sem o vazamento; o assert (:256) não distingue. O fallback, que foi o que se acrescentou, mascara o vazamento.
+- Correção: no tenant A, criar um serviço exclusivo (só Rafael, como em NewStaffServicesTest.php:196-210) e uma Ana sem ele; manter o barbeiro ativo do tenant B; chamar `forStaff` para um terceiro barbeiro de A e afirmar que o exclusivo NÃO está ligado. Sem o filtro, o ramo vazio devolveria `$all` e o teste falharia. Regra: gates.md:20 (G6, isolamento com teste que falha sem o filtro).
+
+### Testes novos conferidos
+- `NewStaffServicesTest.php:259-282` (fallback, interseção vazia): prova. Rafael sem Corte, Ana sem Barba, novo barbeiro recebe todos (:281). Sem o fallback o resultado seria `[]` e o teste falharia. MENOR 1 do ciclo 0 resolvido (assume que o catálogo padrão tem só Corte e Barba; se tiver mais serviços, a interseção deixa de ser vazia; ver MENOR 6).
+- `StaffAgendaTest.php:117-133` (`staff_id` de outro tenant na disponibilidade): prova a barreira a jusante. Os vínculos do barbeiro de B são apagados (:123), então `StaffServiceCoverage::filter` (StaffServiceCoverage.php:23-40, "sem vínculo = faz tudo") o deixa passar; ShowAvailability.php:48-49 segue com ele e o teste exige `times` vazio (:130-132); só o escopo de tenant das horas pode zerar isso. MENOR 3 do ciclo 0 resolvido. Ressalva abaixo (MENOR 7).
+
+### Achados
+IMPORTANTE (1): acima, `NewStaffServicesTest.php:240-257` não protege `SeedStaffSchedule.php:60`.
+
+MENOR em aberto:
+2. `AcceptOwnershipTransfer.php:129` continua recebendo só a interseção via `forStaff`, sem teste nem nota na decisão (inalterado).
+4. G7: ramo com `staff_id` fora do QueryBudgetTest e k6 `n.a.` com rota pública tocada: fecha "com ressalva" (gates.md:21), comando k6 pendente no `00-status.md` (inalterado).
+5. `NewStaffServicesTest.php:205-207` acopla o Arrange à função testada (aceitável).
+6. `NewStaffServicesTest.php:259-282` depende implicitamente de o catálogo padrão ter exatamente 2 serviços; explicitar no Arrange (criar os serviços ou afirmar `count`) para não quebrar ao crescer o seed.
+7. `StaffAgendaTest.php:130-132` o `foreach` é vacuoso se `days` vier vazio; acrescentar `assertNotEmpty($response->json('days'))` como em :111.
+
+Contagem do ciclo: CRITICAL 0, IMPORTANTE 1, MENOR 5 (2, 4, 5, 6, 7).
+
+### Gates do ciclo 1
+- G5: ✅ (9/9 ACs; sem mudança de comportamento)
+- G6: ❌ (IMPORTANTE de isolamento segue sem teste efetivo)
+- G10: ❌
+
+### Veredito do ciclo 1: REPROVADA
