@@ -42,7 +42,9 @@ use Domain\Team\Actions\ListStaffBlockRangesForDate;
 use Domain\Team\Actions\ListStaffBusinessHours;
 use Domain\Team\Data\StaffBusinessHourData;
 use Domain\Team\Data\StaffIdData;
+use Domain\Team\Exceptions\StaffServiceUnavailableException;
 use Domain\Team\Models\Staff;
+use Domain\Team\Support\StaffServiceCoverage;
 use Domain\Tenant\Context\CurrentTenant;
 use Domain\Tenant\Context\TenantClock;
 use Domain\Tenant\Data\TenantIdsData;
@@ -135,6 +137,9 @@ final class RequestBooking
         if ($data->staff_id !== null) {
             // A borrowed barber takes bookings only until the last day of the loan (docs/decisoes/0003).
             $this->findStaff->handle(new StaffIdData(id: $data->staff_id), bookableOn: $data->date);
+            if (StaffServiceCoverage::filter([$data->staff_id], $serviceIds) === []) {
+                throw new StaffServiceUnavailableException;
+            }
 
             return $this->candidate($data->staff_id, $data, $options, $service)?->staff_id
                 ?? throw new SlotUnavailableException;

@@ -6,8 +6,8 @@ Gates: `.claude/skills/linkcut-orquestrador/references/gates.md`. Cada tarefa: a
 Comandos de pronto (backend): `cd backend && vendor/bin/pint --test && php artisan test`
 Comandos de pronto (frontend): `cd frontend && npm run typecheck && npx vitest run && VITE_API_URL=/api npm run build`
 
-## T1 — Regras do agendamento e da equipe (backend, ~1 dia)
-Status: ⏳
+## T1 — Regras do agendamento e da equipe (backend, ~1 dia) · ✅ (15/12, 41e6015)
+Status: ✅
 ACs literais:
 - AC1: Dado VIP ligado só ao Rafael e Ana ligada ao Corte, quando `GET public/{slug}/staff?service_ids[]=<VIP>`, então só o Rafael vem.
 - AC2: Dado o mesmo cenário com Ana livre e menos carregada, quando `POST booking-requests` do VIP sem `staff_id`, então o pedido grava `staff_id` do Rafael e `price_in_cents` 8000.

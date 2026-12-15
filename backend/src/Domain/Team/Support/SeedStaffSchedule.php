@@ -30,7 +30,7 @@ final class SeedStaffSchedule
         }
 
         $existing = DB::table('staff_services')->where('staff_id', $staffId)->pluck('service_id')->all();
-        $serviceIds = DB::table('services')->where('tenant_id', $tenantId)->pluck('id');
+        $serviceIds = self::servicesForNewStaff($tenantId, $staffId);
         foreach ($serviceIds as $serviceId) {
             if (in_array($serviceId, $existing, true)) {
                 continue;
@@ -42,6 +42,36 @@ final class SeedStaffSchedule
                 'updated_at' => $now,
             ]);
         }
+    }
+
+    /**
+     * Services a new barber starts with: only those every other active barber (with links) does, so an
+     * exclusive service stays exclusive; every service of the unit when there is no such barber.
+     *
+     * @return list<int>
+     */
+    private static function servicesForNewStaff(int $tenantId, int $staffId): array
+    {
+        /** @var list<int> $all */
+        $all = DB::table('services')->where('tenant_id', $tenantId)->pluck('id')->map(fn ($id): int => (int) $id)->all();
+
+        $links = DB::table('staff_services')
+            ->join('staff', 'staff.id', '=', 'staff_services.staff_id')
+            ->where('staff.tenant_id', $tenantId)
+            ->where('staff.active', true)
+            ->where('staff.id', '!=', $staffId)
+            ->get(['staff_services.staff_id', 'staff_services.service_id'])
+            ->groupBy('staff_id')
+            ->map(fn ($rows): array => $rows->pluck('service_id')->map(fn ($id): int => (int) $id)->all());
+
+        if ($links->isEmpty()) {
+            return $all;
+        }
+
+        $shared = array_values(array_intersect($all, ...$links->values()->all()));
+
+        // Nothing in common: attach all rather than leave the barber without links (that means "does everything").
+        return $shared === [] ? $all : $shared;
     }
 
     public static function attachServiceToAllStaff(int $tenantId, int $serviceId): void

@@ -34,7 +34,7 @@ O módulo vira "Serviço exclusivo de barbeiro": um serviço comum (nome, preço
 ## 4. Como aplicar
 Passos em ordem. Detalhes, arquivos, "não tocar" e comandos em `docs/planos/preco-e-tempo-por-profissional/03-tarefas.md`.
 
-- [ ] **P1 — Regras do agendamento e da equipe (T1).** `RequestBooking` e `ShowAvailability` recusam barbeiro que não faz o serviço; `SeedStaffSchedule::forStaff` não liga barbeiro novo aos serviços exclusivos; `PUT team/staff/{id}/services` recusa lista vazia.
+- [x] **P1 — Regras do agendamento e da equipe (T1).** `RequestBooking` e `ShowAvailability` recusam barbeiro que não faz o serviço; `SeedStaffSchedule::forStaff` não liga barbeiro novo aos serviços exclusivos; `PUT team/staff/{id}/services` recusa lista vazia.
   - **Aceite:** AC1 a AC9 com os testes `StaffAgendaTest`, `NewStaffServicesTest` e `StaffServicesTest`; `php artisan test` e `vendor/bin/pint --test` verdes.
 - [ ] **P2 — API da tela do serviço (T2).** `GET team/service-staff` e `PUT team/service-staff/{serviceId}` (só dona), com Actions em `Team` e orquestração em `Orchestrator/ServiceStaff`.
   - **Aceite:** AC10 a AC18 com `ServiceStaffTest` e o caso novo do `QueryBudgetTest` (inclui isolamento entre unidades); `ArchitectureTest` verde.
@@ -58,3 +58,9 @@ Passos em ordem. Detalhes, arquivos, "não tocar" e comandos em `docs/planos/pre
 
 ## 7. Execução
 <!-- Preenchido pelo executor. Uma entrada por execução, a mais nova em cima. -->
+
+### 2026-12-15 (rotina 18:45) — P1 (T1) aplicado
+- **Feito:** agendamento e disponibilidade com `staff_id` recusam barbeiro que não faz o serviço (409 `STAFF_SERVICE_UNAVAILABLE`, nenhum pedido gravado; dias sem horários); barbeiro novo é ligado só aos serviços que todos os outros barbeiros ativos fazem (o primeiro, ou quando não há serviço comum, a todos); `PUT team/staff/{id}/services` recusa lista vazia (422).
+- **Commits:** `f6c3017`, `f17ae1b`, `6708b83`, `41e6015` (wip), mais o merge na `main`.
+- **Provas:** `StaffAgendaTest` (AC1-AC5, AC9 e staff de outro tenant), `NewStaffServicesTest` (AC6, AC7, outro tenant, fallback), `StaffServicesTest` (AC8); suíte 640 testes, 0 falhas. Gates em `planos/preco-e-tempo-por-profissional/06-gates-tarefa-1.md`, revisão em `07-revisao-tarefa-1.md` (APROVADA, ciclo 2).
+- **Pendente:** k6 com o dono; a ex-dona que vira barbeiro na troca de dono (0010) agora recebe só a interseção dos serviços (pergunta no painel).

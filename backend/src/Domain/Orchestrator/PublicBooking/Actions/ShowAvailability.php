@@ -21,6 +21,7 @@ use Domain\Team\Actions\ListStaffBlockRangesForDate;
 use Domain\Team\Actions\ListStaffBusinessHours;
 use Domain\Team\Data\StaffBusinessHourData;
 use Domain\Team\Data\StaffIdData;
+use Domain\Team\Support\StaffServiceCoverage;
 use Domain\Tenant\Context\TenantClock;
 use Spatie\LaravelData\DataCollection;
 
@@ -45,7 +46,7 @@ final class ShowAvailability
         $service = AvailableTimes::services($options, $serviceIds);
 
         $staffIds = $data->staff_id !== null
-            ? [$data->staff_id]
+            ? StaffServiceCoverage::filter([$data->staff_id], $serviceIds !== [] ? $serviceIds : [$service->id])
             : $this->listActiveStaff->handle($serviceIds !== [] ? $serviceIds : [$service->id]);
 
         $now = $this->clock->now();
