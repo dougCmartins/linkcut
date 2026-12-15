@@ -1,6 +1,6 @@
 # Conta e acesso — status
 
-Status: em execução (rotina desde 11/12 18:45; T1 ✅ `2489657`, T2 ✅ `4710eee`, T3 ✅ `a32d045`, T4 ✅ `29bfa14`, T5 ✅ `abc69bb`, T6 ✅ `c5ae21d`, T7 ✅ `13c8452`, T8 ✅ `f46a22a`, T9 ✅ `6235921`); spec aprovada (2026-12-07). Spec: `02-spec.md`. Tarefas: `03-tarefas.md`. Decisão: `04-decisao-rascunho.md` (0010). Concorrência: `01-concorrencia.md`. Mapa do código: `00-mapa-codigo.md`.
+Status: em execução (rotina desde 11/12 18:45; T1 ✅ `2489657`, T2 ✅ `4710eee`, T3 ✅ `a32d045`, T4 ✅ `29bfa14`, T5 ✅ `abc69bb`, T6 ✅ `c5ae21d`, T7 ✅ `13c8452`, T8 ✅ `f46a22a`, T9 ✅ `6235921`, T10 ✅ `ebcea87`); spec aprovada (2026-12-07). Spec: `02-spec.md`. Tarefas: `03-tarefas.md`. Decisão: `04-decisao-rascunho.md` (0010). Concorrência: `01-concorrencia.md`. Mapa do código: `00-mapa-codigo.md`.
 
 Escopo: F13, F65, F123/F169, F231. F124 está no módulo `agenda-recorrente-e-encaixe`.
 
@@ -21,7 +21,7 @@ D1 `phone`/`birthday` em `staff` · D2 opcionais · D3 só a dona edita · D4 re
 | T7 | Ficha: telefone e aniversário, backend | ✅ 13/12 `13c8452` |
 | T8 | Ficha: tela | ✅ 14/12 `f46a22a` |
 | T9 | Dono da conta: pedido/consulta/cancelamento | ✅ 14/12 `6235921` (wip `1565035`) |
-| T10 | Dono da conta: aceitar e recusar | ⏳ |
+| T10 | Dono da conta: aceitar e recusar | ✅ 15/12 `ebcea87` (wip `4acc1ec`) |
 | T11 | Dono da conta: tela e fechamento | ⏳ |
 
 ## Notas da T1
@@ -73,9 +73,17 @@ D1 `phone`/`birthday` em `staff` · D2 opcionais · D3 só a dona edita · D4 re
 - Chaves `errors.api.ownershipTransfer*` (rascunho) sem mapeamento em `apiErrorCode.ts`/`useApiErrors.ts`: entra na T11.
 - 3 MENOR abertos em `06-gates-tarefa-9.md`. G8 n.a. (sem tela).
 
+## Notas da T10
+
+- `AcceptOwnershipTransfer`: transação com `lockForUpdate` no pedido; vencido vira `expired` e o 422 `OWNERSHIP_TRANSFER_EXPIRED` sai depois do commit; depois do lock reconfere que o alvo ainda é candidato (D11) e que o dono atual é quem pediu (senão `canceled` + 422 `OWNERSHIP_TRANSFER_INVALID_TARGET`); senha do alvo (`EnsureUserPassword`, throttle `password-change`). Troca `owner_user_id` (`Tenant\ChangeOrganizationOwner`), papéis (`Identity\ChangeUserRole`), e a dona antiga fica barbeiro ativo (`PlaceStaffInUnit` na unidade dela; sem ficha, ganha agenda padrão). `users.tenant_id` não muda; sessões não são revogadas (papel lido a cada request).
+- `DeclineOwnershipTransfer`: sem senha, só `pending`, zera `pending_organization_id`. Só o aceite manda e-mail (aos dois, `afterCommit`).
+- AC40 provado em sequência (SQLite não exercita o lock); no MySQL conferido por leitura.
+- Textos do e-mail de aceite e `errors.api.ownershipTransferExpired` são rascunho do executor.
+- 2 MENOR abertos em `06-gates-tarefa-10.md`. G8 n.a. (sem tela).
+
 ## Próximo passo
 
-T10 (dono da conta: aceitar e recusar, backend). Depois T11. Prompts `05-cursor-tarefa-<n>.md` só se o orquestrador pedir.
+T11 (dono da conta: tela e fechamento do módulo; mapear `OWNERSHIP_TRANSFER_*` em `apiErrorCode.ts`/`useApiErrors.ts`, inclusive `_EXPIRED`). Prompts `05-cursor-tarefa-<n>.md` só se o orquestrador pedir.
 
 Itens a conferir na execução: consulta de atendimentos futuros reaproveitável de `MoveStaff.php` (T3); onde checar `STAFF_INACTIVE` sem violar o `ArchitectureTest` (T1; se não couber, parar e perguntar); permissões da ficha da dona antiga (T10); regra de senha do cadastro da dona (T5); campo de data no DS (T8).
 
