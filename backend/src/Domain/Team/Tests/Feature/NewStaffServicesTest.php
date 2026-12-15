@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Domain\Team\Tests\Feature;
 
+use Domain\Identity\Models\User;
 use Domain\Schedule\Tests\Concerns\ScheduleFixtures;
 use Domain\Settings\Models\Service;
 use Domain\Team\Actions\CreateStaffInvite;
@@ -67,5 +68,62 @@ final class NewStaffServicesTest extends TestCase
             ->where('staff_id', $staffId)->orderBy('service_id')->pluck('service_id')->map(fn ($id): int => (int) $id)->all());
         $this->assertNotEmpty($serviceIds);
         $this->assertSame($serviceIds, $linked);
+    }
+
+    public function test_barber_of_another_tenant_does_not_change_the_links_of_a_new_barber(): void
+    {
+        // Arrange
+        $owner = $this->barbershop();
+        $other = $this->barbershop('outra');
+        $otherStaff = $this->ownerStaffId($other);
+        app(CurrentTenant::class)->run($other->tenant_id, function () use ($otherStaff): void {
+            $keep = StaffService::query()->where('staff_id', $otherStaff)->value('service_id');
+            StaffService::query()->where('staff_id', $otherStaff)->where('service_id', '!=', $keep)->delete();
+        });
+        $ana = app(CurrentTenant::class)->run($owner->tenant_id, fn (): int => (int) Staff::query()->create(['user_id' => null, 'name' => 'Ana', 'active' => true])->id);
+
+        // Act
+        app(CurrentTenant::class)->run($owner->tenant_id, fn () => SeedStaffSchedule::forStaff($owner->tenant_id, $ana));
+
+        // Assert
+        $this->assertSame($this->tenantServiceIds($owner), $this->linkedIds($owner, $ana));
+    }
+
+    public function test_new_barber_gets_every_service_when_the_others_share_none(): void
+    {
+        // Arrange
+        $owner = $this->barbershop();
+        $rafael = $this->ownerStaffId($owner);
+        $corte = $this->serviceId($owner, 'Corte');
+        $barba = $this->serviceId($owner, 'Barba');
+        $ana = app(CurrentTenant::class)->run($owner->tenant_id, function () use ($owner, $rafael, $corte, $barba): int {
+            $ana = Staff::query()->create(['user_id' => null, 'name' => 'Ana', 'active' => true]);
+            SeedStaffSchedule::forStaff($owner->tenant_id, $ana->id);
+            StaffService::query()->where('staff_id', $rafael)->where('service_id', $corte)->delete();
+            StaffService::query()->where('staff_id', $ana->id)->where('service_id', $barba)->delete();
+
+            return (int) $ana->id;
+        });
+        $new = app(CurrentTenant::class)->run($owner->tenant_id, fn (): int => (int) Staff::query()->create(['user_id' => null, 'name' => 'Novo', 'active' => true])->id);
+
+        // Act
+        app(CurrentTenant::class)->run($owner->tenant_id, fn () => SeedStaffSchedule::forStaff($owner->tenant_id, $new));
+
+        // Assert
+        $this->assertNotSame($ana, $new);
+        $this->assertSame($this->tenantServiceIds($owner), $this->linkedIds($owner, $new));
+    }
+
+    /** @return list<int> */
+    private function tenantServiceIds(User $owner): array
+    {
+        return app(CurrentTenant::class)->run($owner->tenant_id, fn (): array => Service::query()->orderBy('id')->pluck('id')->map(fn ($id): int => (int) $id)->all());
+    }
+
+    /** @return list<int> */
+    private function linkedIds(User $owner, int $staffId): array
+    {
+        return app(CurrentTenant::class)->run($owner->tenant_id, fn (): array => StaffService::query()
+            ->where('staff_id', $staffId)->orderBy('service_id')->pluck('service_id')->map(fn ($id): int => (int) $id)->all());
     }
 }

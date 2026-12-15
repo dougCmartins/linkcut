@@ -261,6 +261,24 @@ final class StaffAgendaTest extends TestCase
         }
     }
 
+    public function test_availability_ignores_a_barber_of_another_tenant(): void
+    {
+        // Arrange
+        $owner = $this->barbershop();
+        $other = $this->barbershop('outra');
+        $otherStaff = $this->ownerStaffId($other);
+        app(CurrentTenant::class)->run($other->tenant_id, fn () => StaffService::query()->where('staff_id', $otherStaff)->delete());
+
+        // Act
+        $response = $this->getJson("/api/public/rafael/availability?staff_id={$otherStaff}&service_ids[]=".$this->serviceId($owner, 'Corte'));
+
+        // Assert
+        $response->assertOk();
+        foreach ($response->json('days') as $day) {
+            $this->assertSame([], $day['times']);
+        }
+    }
+
     public function test_public_staff_lists_only_barbers_who_do_every_chosen_service(): void
     {
         // Arrange
