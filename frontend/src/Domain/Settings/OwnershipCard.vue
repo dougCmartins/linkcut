@@ -15,7 +15,7 @@ import { useOwnershipTransfer } from './useOwnershipTransfer'
 const PASSWORD_MAX_LENGTH = 72
 
 const { t } = useI18n()
-const { state, isLoading, loadFailed, isBusy, feedback, isOwner, load, request, cancel, accept, decline } = useOwnershipTransfer()
+const { state, isLoading, loadFailed, isBusy, feedback, passwordError, isOwner, load, request, cancel, accept, decline } = useOwnershipTransfer()
 
 const targetId = ref('')
 const ownerPassword = ref('')
@@ -35,15 +35,21 @@ const formatExpiry = (iso: string) => formatDayMonth(new Date(iso))
 
 async function submitRequest(): Promise<void> {
   if (!canRequest.value) return
-  if (await request(Number(targetId.value), ownerPassword.value)) {
-    targetId.value = ''
-    ownerPassword.value = ''
-  }
+  const done = await request(Number(targetId.value), ownerPassword.value)
+  // The password never stays in the field, even after an error; the chosen barber stays so it can be retried.
+  ownerPassword.value = ''
+  if (done) targetId.value = ''
 }
 
 async function submitAccept(): Promise<void> {
   if (!canAccept.value) return
-  if (await accept(acceptPassword.value)) acceptPassword.value = ''
+  await accept(acceptPassword.value)
+  acceptPassword.value = ''
+}
+
+async function submitDecline(): Promise<void> {
+  await decline()
+  acceptPassword.value = ''
 }
 
 onMounted(load)
@@ -53,7 +59,7 @@ onMounted(load)
   <SettingsCard v-if="visible" :title="t('account.ownership.title')" :description="t('account.ownership.description')">
     <p v-if="isLoading && !state" class="text-sm text-muted" role="status">{{ t('account.ownership.loading') }}</p>
 
-    <template v-else-if="loadFailed && !state">
+    <template v-else-if="loadFailed">
       <p class="text-sm font-semibold text-danger" role="alert">{{ t('account.ownership.loadFailed') }}</p>
       <BaseButton variant="secondary" block @click="load">{{ t('account.ownership.retry') }}</BaseButton>
     </template>
@@ -66,12 +72,13 @@ onMounted(load)
       <TextField
         v-model="acceptPassword"
         :label="t('account.ownership.acceptPassword')"
+        :error="passwordError ?? undefined"
         type="password"
         autocomplete="current-password"
         :maxlength="PASSWORD_MAX_LENGTH"
       />
       <BaseButton type="submit" block :disabled="!canAccept">{{ t('account.ownership.accept') }}</BaseButton>
-      <BaseButton variant="ghost" block :disabled="isBusy" @click="decline">{{ t('account.ownership.decline') }}</BaseButton>
+      <BaseButton variant="ghost" block :disabled="isBusy" @click="submitDecline">{{ t('account.ownership.decline') }}</BaseButton>
     </form>
 
     <!-- Owner with a request waiting. -->
@@ -93,6 +100,7 @@ onMounted(load)
       <TextField
         v-model="ownerPassword"
         :label="t('account.ownership.password')"
+        :error="passwordError ?? undefined"
         type="password"
         autocomplete="current-password"
         :maxlength="PASSWORD_MAX_LENGTH"

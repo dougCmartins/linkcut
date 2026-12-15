@@ -29,6 +29,7 @@ function renderCard(role: 'owner' | 'barber', states: unknown[], routes: Record<
   let reads = 0
   const api = installFakeApi({
     'GET /organization/ownership-transfer': () => ({ status: 200, body: states[Math.min(reads++, states.length - 1)] }),
+    // After accepting, the card re-reads the profile: the barber who accepted comes back as the owner.
     'GET /me': () => ({ status: 200, body: { ...USER, role: role === 'barber' ? 'owner' : role } }),
     ...routes,
   })
@@ -197,6 +198,98 @@ describe('OwnershipCard', () => {
 
     // Assert
     expect((await screen.findByRole('alert')).textContent).toBe(message)
+  })
+
+  it('shows a wrong password under the field on the request, clears it and keeps the chosen barber', async () => {
+    // Arrange
+    renderCard('owner', [WITH_CANDIDATE], {
+      'POST /organization/ownership-transfer': () => envelope('VALIDATION_FAILED', 422, null, { password: ['invalid'] }),
+    })
+    await pickTarget('Bruno (Centro)')
+    await fireEvent.update(screen.getByLabelText('Sua senha'), 'errada123')
+
+    // Act
+    await fireEvent.click(screen.getByRole('button', { name: 'Passar a conta para…' }))
+
+    // Assert
+    expect(await screen.findByText('Senha incorreta.')).toBeTruthy()
+    expect((screen.getByLabelText('Sua senha') as HTMLInputElement).value).toBe('')
+    expect(screen.getByRole('combobox', { name: 'Passar a conta para…' }).textContent).toContain('Bruno')
+  })
+
+  it('shows a wrong password under the field on accept and clears it', async () => {
+    // Arrange
+    renderCard('barber', [{ ...EMPTY, incoming: { ...TRANSFER, from_user: TARGET, to_user: OWNER } }], {
+      'POST /organization/ownership-transfer/accept': () => envelope('VALIDATION_FAILED', 422, null, { password: ['invalid'] }),
+    })
+    await fireEvent.update(await screen.findByLabelText('Sua senha para aceitar'), 'errada123')
+
+    // Act
+    await fireEvent.click(screen.getByRole('button', { name: 'Aceitar' }))
+
+    // Assert
+    expect(await screen.findByText('Senha incorreta.')).toBeTruthy()
+    expect((screen.getByLabelText('Sua senha para aceitar') as HTMLInputElement).value).toBe('')
+  })
+
+  it('clears the accept password when declining fails and the invite stays', async () => {
+    // Arrange
+    renderCard('barber', [{ ...EMPTY, incoming: { ...TRANSFER, from_user: TARGET, to_user: OWNER } }], {
+      'POST /organization/ownership-transfer/decline': () => envelope('SERVER_ERROR', 500),
+    })
+    await fireEvent.update(await screen.findByLabelText('Sua senha para aceitar'), 'segredo123')
+
+    // Act
+    await fireEvent.click(screen.getByRole('button', { name: 'Recusar' }))
+
+    // Assert
+    await screen.findByRole('alert')
+    expect((screen.getByLabelText('Sua senha para aceitar') as HTMLInputElement).value).toBe('')
+  })
+
+  it('shows the translated error when canceling fails', async () => {
+    // Arrange
+    renderCard('owner', [{ ...EMPTY, pending: TRANSFER }], {
+      'POST /organization/ownership-transfer/cancel': () => envelope('OWNERSHIP_TRANSFER_NOT_FOUND', 404),
+    })
+
+    // Act
+    await fireEvent.click(await screen.findByRole('button', { name: 'Cancelar pedido' }))
+
+    // Assert
+    expect((await screen.findByRole('alert')).textContent).toBe('Este pedido de troca do dono da conta não existe mais. Atualize a página.')
+  })
+
+  it('shows the translated error when declining fails', async () => {
+    // Arrange
+    renderCard('barber', [{ ...EMPTY, incoming: { ...TRANSFER, from_user: TARGET, to_user: OWNER } }], {
+      'POST /organization/ownership-transfer/decline': () => envelope('OWNERSHIP_TRANSFER_EXPIRED', 422),
+    })
+
+    // Act
+    await fireEvent.click(await screen.findByRole('button', { name: 'Recusar' }))
+
+    // Assert
+    expect((await screen.findByRole('alert')).textContent).toContain('venceu')
+  })
+
+  it('shows only the load error, without success, when the reload after an action fails', async () => {
+    // Arrange
+    let reads = 0
+    installFakeApi({
+      'GET /organization/ownership-transfer': () => (reads++ === 0 ? { status: 200, body: { ...EMPTY, pending: TRANSFER } } : envelope('SERVER_ERROR', 500)),
+      'POST /organization/ownership-transfer/cancel': () => ({ status: 200, body: TRANSFER }),
+    })
+    renderWithPlugins(OwnershipCard, {}, () => {
+      useAuthStore().session = session('owner')
+    })
+
+    // Act
+    await fireEvent.click(await screen.findByRole('button', { name: 'Cancelar pedido' }))
+
+    // Assert
+    expect(await screen.findByText('Não foi possível carregar o dono da conta.')).toBeTruthy()
+    expect(screen.queryByText('Pedido cancelado.')).toBeNull()
   })
 
   it('shows an error with retry when the state does not load', async () => {

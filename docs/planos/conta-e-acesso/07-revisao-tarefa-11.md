@@ -49,3 +49,17 @@ Contagem: ✅ 11 / ❌ 1.
 - i18n: nenhum texto literal na UI. Todas as chaves usadas existem em pt-BR.ts (account.ownership.*) e em `errors.api.*`.
 - Fronteiras: componente e composable ficam em Domain/Settings; só dependem do `auth.store` de Identity, como a SecuritySettingsTab já faz. DS reaproveitado (BaseButton, SelectField, TextField, SettingsCard); DS e backend não foram tocados.
 - Sem N+1 nem cache envolvido. Sem rota pública.
+
+## Ciclo 1
+
+`npx vitest run src/Domain/Settings` (rodado na revisão): 12 arquivos, 94 testes, 0 falhas.
+
+| Achado | Status | Evidência |
+|---|---|---|
+| 1 (IMPORTANTE) senha errada | fechado | useOwnershipTransfer.ts:58-61 (`hasFieldError(caught,'password')`, chave `account.ownership.wrongPassword`, pt-BR.ts:483), OwnershipCard.vue:75,103 (erro no campo). Testes OwnershipCard.test.ts:203 (pedido) e :220 (aceite) |
+| 2 (MENOR) senha limpa | fechado | OwnershipCard.vue:38-40, :46-47, :50-52 (limpa depois de qualquer envio, inclusive erro e recusa). Testes :216, :232, :235 |
+| 3 (MENOR) sucesso com recarga falha | fechado | useOwnershipTransfer.ts:54-55. Teste :276 |
+| 4 (MENOR) textos longos | aberto, com o dono do produto (pt-BR.ts account.ownership.description e noCandidates) | não bloqueia |
+| 5 (MENOR) testes faltantes | fechado | testes :250 (cancelar falha), :263 (recusar falha), :235 (limpeza); o comentário do mapeamento `GET /me` não foi verificado |
+
+Vereditos finais: G5 ✅ (AC48 12/12), G6 ✅, G10 ✅. Veredito: APROVADA, com o achado 4 pendente do dono do produto.

@@ -24,6 +24,8 @@ export function useOwnershipTransfer() {
   const loadFailed = ref(false)
   const isBusy = ref(false)
   const feedback = ref<OwnershipFeedback | null>(null)
+  /** A wrong password comes as a 422 on the `password` field; it shows under the field, not as feedback. */
+  const passwordError = ref<string | null>(null)
 
   const isOwner = computed(() => auth.user?.role === 'owner')
 
@@ -44,13 +46,19 @@ export function useOwnershipTransfer() {
     if (isBusy.value) return false
     isBusy.value = true
     feedback.value = null
+    passwordError.value = null
     try {
       await action()
       if (refreshProfile) await auth.refreshProfile()
       await load()
-      feedback.value = { kind: 'success', message: successMessage() }
+      // A failed reload shows the load error alone: success next to it would contradict the screen.
+      if (!loadFailed.value) feedback.value = { kind: 'success', message: successMessage() }
       return true
     } catch (caught) {
+      if (apiErrors.hasFieldError(caught, 'password')) {
+        passwordError.value = t('account.ownership.wrongPassword')
+        return false
+      }
       feedback.value = { kind: 'error', message: t(`errors.api.${apiErrors.messageKey(caught)}`) }
       return false
     } finally {
@@ -67,5 +75,5 @@ export function useOwnershipTransfer() {
   const accept = (password: string) => run(() => acceptOwnershipTransfer(password), () => t('account.ownership.accepted'), true)
   const decline = () => run(declineOwnershipTransfer, () => t('account.ownership.declined'))
 
-  return { state, isLoading, loadFailed, isBusy, feedback, isOwner, load, request, cancel, accept, decline }
+  return { state, isLoading, loadFailed, isBusy, feedback, passwordError, isOwner, load, request, cancel, accept, decline }
 }

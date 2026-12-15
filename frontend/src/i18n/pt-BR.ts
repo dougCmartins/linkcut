@@ -480,6 +480,7 @@ export default {
       target: 'Passar a conta para…',
       targetPlaceholder: 'Escolha um barbeiro',
       password: 'Sua senha',
+      wrongPassword: 'Senha incorreta.',
       submit: 'Passar a conta para…',
       requested: 'Pedido enviado. {name} precisa aceitar com a senha dele.',
       pending: 'Aguardando {name} aceitar. O pedido vale até {date}.',
