@@ -29,7 +29,7 @@ const options = computed(() =>
 )
 const canRequest = computed(() => targetId.value !== '' && ownerPassword.value.length > 0 && !isBusy.value)
 const canAccept = computed(() => acceptPassword.value.length > 0 && !isBusy.value)
-const visible = computed(() => isOwner.value || incoming.value !== null || loadFailed.value)
+const visible = computed(() => isOwner.value || incoming.value !== null || loadFailed.value || feedback.value !== null)
 
 const formatExpiry = (iso: string) => formatDayMonth(new Date(iso))
 
