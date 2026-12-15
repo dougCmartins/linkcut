@@ -54,6 +54,10 @@ export const ApiErrorCode = {
   CommissionForbidden: 'COMMISSION_FORBIDDEN',
   CommissionNotFound: 'COMMISSION_NOT_FOUND',
   CommissionPeriodClosed: 'COMMISSION_PERIOD_CLOSED',
+  OwnershipTransferInvalidTarget: 'OWNERSHIP_TRANSFER_INVALID_TARGET',
+  OwnershipTransferPending: 'OWNERSHIP_TRANSFER_PENDING',
+  OwnershipTransferNotFound: 'OWNERSHIP_TRANSFER_NOT_FOUND',
+  OwnershipTransferExpired: 'OWNERSHIP_TRANSFER_EXPIRED',
 } as const
 
 export type ApiErrorCode = (typeof ApiErrorCode)[keyof typeof ApiErrorCode]
