@@ -8,7 +8,9 @@ use Domain\Schedule\Tests\Concerns\ScheduleFixtures;
 use Domain\Settings\Models\Service;
 use Domain\Team\Actions\CreateStaffInvite;
 use Domain\Team\Data\CreateStaffInviteData;
+use Domain\Team\Models\Staff;
 use Domain\Team\Models\StaffService;
+use Domain\Team\Support\SeedStaffSchedule;
 use Domain\Tenant\Context\CurrentTenant;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
@@ -23,7 +25,7 @@ final class NewStaffServicesTest extends TestCase
         // Arrange
         $owner = $this->barbershop();
         $rafael = $this->ownerStaffId($owner);
-        $vip = app(CurrentTenant::class)->run($owner->tenant_id, function () use ($rafael): int {
+        $vip = app(CurrentTenant::class)->run($owner->tenant_id, function () use ($rafael, $owner): int {
             $service = Service::query()->create([
                 'name' => 'Corte VIP com Rafael',
                 'duration_minutes' => 45,
@@ -32,6 +34,9 @@ final class NewStaffServicesTest extends TestCase
                 'position' => 99,
             ]);
             StaffService::query()->create(['staff_id' => $rafael, 'service_id' => $service->id]);
+            $ana = Staff::query()->create(['user_id' => null, 'name' => 'Ana', 'active' => true]);
+            SeedStaffSchedule::forStaff($owner->tenant_id, $ana->id);
+            StaffService::query()->where('staff_id', $ana->id)->where('service_id', $service->id)->delete();
 
             return (int) $service->id;
         });

@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Domain\Orchestrator\StaffSchedule\Tests\Feature;
 
+use Domain\Identity\Models\User;
 use Domain\Schedule\Tests\Concerns\ScheduleFixtures;
 use Domain\Team\Models\StaffService;
 use Domain\Tenant\Context\CurrentTenant;
@@ -33,7 +34,7 @@ final class StaffServicesTest extends TestCase
     }
 
     /** @return list<int> */
-    private function linkedServiceIds(\Domain\Identity\Models\User $owner, int $staffId): array
+    private function linkedServiceIds(User $owner, int $staffId): array
     {
         return app(CurrentTenant::class)->run($owner->tenant_id, fn (): array => StaffService::query()
             ->where('staff_id', $staffId)->orderBy('service_id')->pluck('service_id')->map(fn ($id): int => (int) $id)->all());
