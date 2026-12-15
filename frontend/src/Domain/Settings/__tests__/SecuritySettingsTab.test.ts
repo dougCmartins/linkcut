@@ -31,6 +31,7 @@ function renderTab(role: 'owner' | 'barber' = 'owner', passwordRoute?: FakeHandl
   const api = installFakeApi({
     ...identityRoutes(),
     'GET /me': () => ({ status: 200, body: { ...USER, role } }),
+    'GET /organization/ownership-transfer': () => ({ status: 200, body: { pending: null, candidates: [], incoming: null } }),
     ...(passwordRoute ? { 'POST /me/password': passwordRoute } : {}),
   })
   renderWithPlugins(SecuritySettingsTab, {}, () => {

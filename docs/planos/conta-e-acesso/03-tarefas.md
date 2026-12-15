@@ -201,7 +201,7 @@ Total: 11 tarefas, 11 dias de execução. Caminho crítico: T1 → T2 → T3 →
 
 ---
 
-## T11 — Dono da conta: tela e fechamento do módulo
+## T11 — Dono da conta: tela e fechamento do módulo · ✅ (15/12, 8889770)
 
 **ACs literais:**
 - AC48: Aba "Segurança" (ou "Conta") tem o cartão "Dono da conta": só a dona vê "Passar a conta para…"; o alvo vê o convite pendente e aceita com a senha; vazio, carregando, erro e sucesso tratados. Teste: `OwnershipCard.test.ts`.

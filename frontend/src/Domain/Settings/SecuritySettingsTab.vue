@@ -2,6 +2,7 @@
 import { computed, onMounted, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import AccountDataCard from './AccountDataCard.vue'
+import OwnershipCard from './OwnershipCard.vue'
 import PasswordCard from './PasswordCard.vue'
 import SettingsCard from './SettingsCard.vue'
 import PushSwitch from '@/Domain/Notification/PushSwitch.vue'
@@ -146,6 +147,8 @@ onMounted(() => {
       <PushSwitch />
     </SettingsCard>
     <PasswordCard />
+    <!-- Owner picks who takes the account; the target barber answers the invite. Hidden for a barber without one. -->
+    <OwnershipCard />
     <!-- Only the owner downloads or deletes the barbershop; the API refuses a barber too. -->
     <AccountDataCard v-if="auth.user?.role === 'owner'" />
   </div>

@@ -52,6 +52,10 @@ const MESSAGE_KEYS: Partial<Record<string, string>> = {
   [ApiErrorCode.CommissionForbidden]: 'commissionForbidden',
   [ApiErrorCode.CommissionNotFound]: 'commissionNotFound',
   [ApiErrorCode.CommissionPeriodClosed]: 'commissionPeriodClosed',
+  [ApiErrorCode.OwnershipTransferInvalidTarget]: 'ownershipTransferInvalidTarget',
+  [ApiErrorCode.OwnershipTransferPending]: 'ownershipTransferPending',
+  [ApiErrorCode.OwnershipTransferNotFound]: 'ownershipTransferNotFound',
+  [ApiErrorCode.OwnershipTransferExpired]: 'ownershipTransferExpired',
 }
 
 export const UNEXPECTED_ERROR_KEY = 'unexpected'
