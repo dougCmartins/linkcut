@@ -1,6 +1,6 @@
 # Conta e acesso — status
 
-Status: em execução (rotina desde 11/12 18:45; T1 ✅ `2489657`, T2 ✅ `4710eee`, T3 ✅ `a32d045`, T4 ✅ `29bfa14`, T5 ✅ `abc69bb`, T6 ✅ `c5ae21d`, T7 ✅ `13c8452`, T8 ✅ `f46a22a`, T9 ✅ `6235921`, T10 ✅ `ebcea87`); spec aprovada (2026-12-07). Spec: `02-spec.md`. Tarefas: `03-tarefas.md`. Decisão: `04-decisao-rascunho.md` (0010). Concorrência: `01-concorrencia.md`. Mapa do código: `00-mapa-codigo.md`.
+Status: **Aplicado** (15/12, rotina 13:45; relatório `09-relatorio.md`; T1 ✅ `2489657`, T2 ✅ `4710eee`, T3 ✅ `a32d045`, T4 ✅ `29bfa14`, T5 ✅ `abc69bb`, T6 ✅ `c5ae21d`, T7 ✅ `13c8452`, T8 ✅ `f46a22a`, T9 ✅ `6235921`, T10 ✅ `ebcea87`, T11 ✅ `8889770`); spec aprovada (2026-12-07). Spec: `02-spec.md`. Tarefas: `03-tarefas.md`. Decisão: `04-decisao-rascunho.md` (0010). Concorrência: `01-concorrencia.md`. Mapa do código: `00-mapa-codigo.md`.
 
 Escopo: F13, F65, F123/F169, F231. F124 está no módulo `agenda-recorrente-e-encaixe`.
 
@@ -22,7 +22,7 @@ D1 `phone`/`birthday` em `staff` · D2 opcionais · D3 só a dona edita · D4 re
 | T8 | Ficha: tela | ✅ 14/12 `f46a22a` |
 | T9 | Dono da conta: pedido/consulta/cancelamento | ✅ 14/12 `6235921` (wip `1565035`) |
 | T10 | Dono da conta: aceitar e recusar | ✅ 15/12 `ebcea87` (wip `4acc1ec`) |
-| T11 | Dono da conta: tela e fechamento | ⏳ |
+| T11 | Dono da conta: tela e fechamento | ✅ 15/12 `8889770` (wip `441e055`, `8908ff5`) |
 
 ## Notas da T1
 
@@ -81,9 +81,16 @@ D1 `phone`/`birthday` em `staff` · D2 opcionais · D3 só a dona edita · D4 re
 - Textos do e-mail de aceite e `errors.api.ownershipTransferExpired` são rascunho do executor.
 - 2 MENOR abertos em `06-gates-tarefa-10.md`. G8 n.a. (sem tela).
 
+## Notas da T11
+
+- `OwnershipCard.vue` na aba Segurança (`SecuritySettingsTab.vue`, depois do cartão da senha), com `useOwnershipTransfer.ts` (composable, estado local) e `ownership.api.ts` (rotas de `backend/src/Domain/Orchestrator/OwnershipTransfer/Routes/api.php:9-13`). Dona: escolhe barbeiro + senha, cancela pendente, aviso de barbeiro individual sem candidatos. Alvo: convite com aceitar (senha) e recusar; depois do aceite chama `auth.refreshProfile()`. Barbeiro sem convite não vê o cartão.
+- Erros `OWNERSHIP_TRANSFER_{INVALID_TARGET,PENDING,NOT_FOUND,EXPIRED}` mapeados em `apiErrorCode.ts`/`useApiErrors.ts`; senha errada (422 em `password`) aparece no campo (`account.ownership.wrongPassword`). Senha limpa depois de qualquer envio.
+- Textos `account.ownership.*` (`pt-BR.ts:472` em diante) são rascunho do executor; `description` e `noCandidates` ficaram longos (MENOR 4, com o dono).
+- **Smoke G8 para o dono (fechamento do módulo):** `dona@cortefino.app` → Configurações → Segurança → cartão "Dono da conta" → escolher `barbeiro@cortefino.app` + senha → "Pedido enviado"; recarregar mostra "Aguardando… aceitar" com "Cancelar pedido"; senha errada mostra "Senha incorreta." no campo. Entrar como `barbeiro@cortefino.app` → Segurança → convite → senha errada (erro no campo) → senha certa → "Você agora é o dono da conta." e o menu de dona aparece sem recarregar. Voltar como a dona antiga: é barbeiro ativo, sem o cartão de pedido. Repetir "Recusar". Celular 375 px e desktop. (Troca de ponta a ponta nas contas de demonstração: desfaça passando a conta de volta.)
+
 ## Próximo passo
 
-T11 (dono da conta: tela e fechamento do módulo; mapear `OWNERSHIP_TRANSFER_*` em `apiErrorCode.ts`/`useApiErrors.ts`, inclusive `_EXPIRED`). Prompts `05-cursor-tarefa-<n>.md` só se o orquestrador pedir.
+Módulo fechado. Pendente com o dono: smokes G8 (T4, T6, T8, T11) e as perguntas de texto do painel.
 
 Itens a conferir na execução: consulta de atendimentos futuros reaproveitável de `MoveStaff.php` (T3); onde checar `STAFF_INACTIVE` sem violar o `ArchitectureTest` (T1; se não couber, parar e perguntar); permissões da ficha da dona antiga (T10); regra de senha do cadastro da dona (T5); campo de data no DS (T8).
 

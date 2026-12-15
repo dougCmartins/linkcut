@@ -11,7 +11,7 @@ Planos, tarefas e registros do projeto, versionados para a rotina diária execut
   relatórios por módulo no Drive do dono); aqui estão o catálogo (`concorrencia/00-catalogo.md`, F01-F232), as lacunas
   (`concorrencia/01-lacunas.md`) e o agrupamento em módulos e ondas (`concorrencia/02-modulos.md`).
 
-Atualizado: 2026-12-15 (rotina 08:45) · **Sem data-alvo** (decisão do dono de 07/12): a rotina roda **3 vezes por dia** (08:45, 13:45, 18:45)
+Atualizado: 2026-12-15 (rotina 13:45) · **Sem data-alvo** (decisão do dono de 07/12): a rotina roda **3 vezes por dia** (08:45, 13:45, 18:45)
 e o painel mostra a previsão pelo ritmo real, com **margem de 30%**.
 Backlog do foco: **~150 dias de tarefa** em 3 ondas (onda 1 ~71 · onda 2 ~41 · onda 3 ~38 + estudo de pagamento); as specs de 07/12 subiram os módulos 5 (2→9) e 6 (5→13).
 Previsão inicial: com ~2 tarefas fechadas por dia útil, ~75 dias úteis + 30% ≈ **98 dias úteis (fim de abr/2027)**.
@@ -23,14 +23,15 @@ Gargalo real: specs e decisões do dono, que precisam ficar ao menos 2 módulos 
 ## Em andamento
 - **0009 aplicada** (09/12, 13:45): T1-T4 ✅ na `main` (`1507c08`, `6c69d60`, `0c3165e`; relatório `agendar-na-origem/09-relatorio.md`). Só o smoke no navegador fica com o dono (roteiro em `agendar-na-origem/00-status.md`).
 - **0005 aplicada** (11/12, 13:45): T1-T8 ✅ na `main` (T8 `4283d5f`; relatório `bloqueios-e-disponibilidade/09-relatorio.md`); k6 da T5 e smokes da T6, T7 e T8 com o dono (roteiros em `bloqueios-e-disponibilidade/00-status.md`).
-- **0010 em execução** (13/12, 18:46): T1 ✅ (`2489657`, removido perde o acesso), T2 ✅ (`4710eee`, lixeira com `removed_at` e backfill) e T3 ✅ (`a32d045`, recusa com futuros e `STAFF_ACTIVE_ELSEWHERE`) T4 ✅ (`29bfa14`, tela da lixeira) T5 ✅ (`abc69bb`, trocar a própria senha: backend) T6 ✅ (`c5ae21d`, tela da senha) T7 ✅ (`13c8452`, ficha com telefone e aniversário: backend) T8 ✅ (`f46a22a`, ficha: tela) T9 ✅ (`6235921`, dono da conta: pedido, consulta e cancelamento) e T10 ✅ (`ebcea87`, aceitar e recusar) na `main`. 10/11.
-- **Próximo da rotina:** 0010 T11 (dono da conta: tela e fechamento do módulo).
+- **0010 aplicada** (15/12, 13:45): T1-T11 ✅ na `main` (T11 `8889770`; relatório `conta-e-acesso/09-relatorio.md`). Smokes da T4, T6, T8 e T11 com o dono (roteiros em `conta-e-acesso/00-status.md`).
+- **Próximo da rotina:** 0006 T1 (serviço exclusivo de barbeiro).
 - **0008 aplicada** (08/12, 13:45): T1-T4 ✅ na `main`. Só o smoke no navegador fica com o dono (roteiro em `telas-da-dona/00-status.md`).
 - **0004 aplicada** (07/12): só o smoke no navegador fica com o dono.
-- **Fila da rotina:** 0010 → 0006 → 0011 → 0007 → 0012 (a T1 da 0010, segurança, pode furar a fila). Quadro de tarefas: [`quadro.md`](quadro.md).
-- Ritmo real: 30 tarefas em 23 disparos com execução (07/12 a 15/12, ~7 dias úteis, ~23,5 dias de tarefa ≈ 3,2 dias de tarefa por dia útil). Restam **~39 dias de tarefa** no foco já decidido (0006 3,5 · 0007 9 · 0010 1 · 0011 13 · 0012 12,5). ~12 dias úteis + 30% ≈ **16 dias úteis (início de jan/2027)**. Specs à frente: 5 módulos decididos (0006, 0007, 0010-0012).
+- **Fila da rotina:** 0006 → 0011 → 0007 → 0012. Quadro de tarefas: [`quadro.md`](quadro.md).
+- Ritmo real: 31 tarefas em 24 disparos com execução (07/12 a 15/12, ~7 dias úteis, ~24,5 dias de tarefa ≈ 3,4 dias de tarefa por dia útil). Restam **~38 dias de tarefa** no foco já decidido (0006 3,5 · 0007 9 · 0011 13 · 0012 12,5). ~11 dias úteis + 30% ≈ **15 dias úteis (início de jan/2027)**. Specs à frente: 4 módulos decididos (0006, 0007, 0011, 0012).
 
 ## Perguntas para o dono
+- **0010 T11 (textos, baixa):** os textos do cartão "Dono da conta" (`account.ownership.*` em `frontend/src/i18n/pt-BR.ts:472` em diante: "Quem é o dono da conta cuida da barbearia, da equipe e dos dados.", "Você é barbeiro individual: não há outro barbeiro da equipe para passar a conta.", "Passar a conta para…", "Aguardando {name} aceitar. O pedido vale até {date}.", "{name} quer passar a conta para você, dono da conta. O convite vale até {date}.", "Senha incorreta." etc.) são rascunho do executor; a revisão achou longos o `description` e o `noCandidates`. Quer outra redação? Não bloqueia.
 - **0010 T10 (textos, baixa):** o e-mail de aceite da troca de dono (`backend/lang/pt_BR/ownership_mail.php`, `accepted_new_owner`/`accepted_previous_owner`) e o erro de pedido vencido (`errors.api.ownershipTransferExpired` em `frontend/src/i18n/pt-BR.ts`) são rascunho do executor. Quer outra redação? Não bloqueia.
 - **0010 T9 (textos, baixa):** as mensagens de erro da troca de dono (`errors.api.ownershipTransferInvalidTarget`, `ownershipTransferPending`, `ownershipTransferNotFound` em `frontend/src/i18n/pt-BR.ts:942-944`) e o e-mail ao alvo (`backend/lang/pt_BR/ownership_mail.php`) são rascunho do executor. Quer outra redação? Não bloqueia.
 - **Dependências do backend (média):** `composer audit --no-dev` acusa advisories pré-existentes (2 high em `phpseclib/phpseclib`, via passport/socialite; medium/low em laravel/framework, lcobucci/jwt, livewire, guzzle). Quer uma tarefa para atualizar? A rotina não muda dependência sem pedido.
@@ -59,7 +60,7 @@ Gargalo real: specs e decisões do dono, que precisam ficar ao menos 2 módulos 
 | 2 | Bloqueios e disponibilidade | F05 F49 F55 | médio | 6,5 | — | aplicado (11/12): T1-T8 ✅ | `bloqueios-e-disponibilidade/` · 0005 |
 | 3 | Serviço exclusivo de barbeiro | F27 (F25, F26 descartados) | alto: "Corte VIP com Fulano" | 3,5 | — | decidido, 5 tarefas | `preco-e-tempo-por-profissional/` · 0006 |
 | 4 | Agenda em grade | F01 F04 F06 F07 F10 F12 | alto: tela do dia da barbearia | 9 | 0004, 0005 | decidido, 11 tarefas | `agenda-em-grade/` · 0007 |
-| 5 | Conta e acesso | F13 F65 F123 F169 F231 | médio: trocar senha, trocar o dono, lixeira | 11 (11 tarefas) | — | em execução: T1 ✅ (11/12), T2-T4 ✅ (12/12), T5-T7 ✅ (13/12), T8-T9 ✅ (14/12), T10 ✅ (15/12), 10/11 | `conta-e-acesso/` · 0010 |
+| 5 | Conta e acesso | F13 F65 F123 F169 F231 | médio: trocar senha, trocar o dono, lixeira | 11 (11 tarefas) | — | ✅ aplicado (15/12): T1-T11 ✅ (smokes com o dono) | `conta-e-acesso/` · 0010 |
 | 6 | Agenda: criar pelo painel, recorrente, encaixe e exceções | F08 F09 F59 F60 F61 F124 | alto: hoje a dona não cria agendamento | 13 (17 tarefas, 3 cortes) | 0004, 0005; só a tela na grade espera a 0007 | decidido, 17 tarefas | `agenda-recorrente-e-encaixe/` · 0011 |
 | 7 | Comanda | F36 F37 F41 F64 F80 F81 F84-F89 F95 F98 | alto; domínio novo `Sales` (ADR 0004 aceito) | 12,5 (15 tarefas; MVP F1+F2 = 8,5) | 0007 | decidido, 15 tarefas | `comanda/` · 0012 |
 | 8 | Caixa diário | F38-F40 F42 F43 F69 F79 F83 F161 | alto | M 5 | 7 | ideia · onda 1 | — |

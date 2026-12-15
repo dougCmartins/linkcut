@@ -1,6 +1,6 @@
 # 0010. Conta e acesso
 
-- **Status:** Decidido
+- **Status:** Aplicado (2026-12-15)
 - **Data da decisão:** 2026-12-07
 - **Origem:** chat do arquiteto (dono aceitou as 13 recomendações D1-D13 em 2026-12-07: "Aceito todas")
 - **Base:** `docs/planos/conta-e-acesso/02-spec.md`; decisões 0003 (movimento e empréstimo de barbeiro) e 0008 (telas da dona só para a dona); `docs/planos/_registros/decisoes.md` (entrada de 2026-12-07)
@@ -46,7 +46,7 @@ Detalhe de cada passo (ACs literais, arquivos, testes, gates, comandos) em `docs
   - **Aceite:** AC28-AC32, AC41, AC43, AC44 e o cancelar do AC38. Ver `03-tarefas.md` T9.
 - [x] **P10 — T10: dono da conta, aceitar e recusar.**
   - **Aceite:** AC33-AC37, AC39, AC40, AC42 e o recusar do AC38. Ver `03-tarefas.md` T10.
-- [ ] **P11 — T11: dono da conta, tela e fechamento.**
+- [x] **P11 — T11: dono da conta, tela e fechamento.**
   - **Aceite:** AC48 (`OwnershipCard.test.ts`); `pint --test`, `php artisan test`, typecheck, vitest e build verdes; smoke de troca de dono de ponta a ponta. Ver `03-tarefas.md` T11.
 
 ## 5. Fora do escopo
@@ -66,6 +66,12 @@ Detalhe de cada passo (ACs literais, arquivos, testes, gates, comandos) em `docs
 
 ## 7. Execução
 <!-- Preenchido pelo executor. Uma entrada por execução, a mais nova em cima. -->
+
+### 2026-12-15 (rotina 13:45) — P11 (T11) aplicado · módulo fechado
+- **Feito:** cartão "Dono da conta" na aba Segurança: a dona passa a conta para um barbeiro da equipe com a senha e pode cancelar o pedido; o alvo vê o convite e aceita com a senha ou recusa; barbeiro sem convite não vê o cartão; vazio (barbeiro individual), carregando, erro e sucesso tratados; erros `OWNERSHIP_TRANSFER_*` e senha errada traduzidos.
+- **Commits:** `441e055`, `8908ff5` (wip), `8889770`.
+- **Provas:** `frontend/src/Domain/Settings/__tests__/OwnershipCard.test.ts` (AC48, 15 testes); vitest 581 testes, 0 falhas; typecheck e build ok; passada final: `pint --test` ok, `php artisan test` 629 testes, 0 falhas (com `ArchitectureTest` e `QueryBudgetTest`). Gates em `planos/conta-e-acesso/06-gates-tarefa-11.md`, revisão em `07-revisao-tarefa-11.md` (APROVADA no ciclo 1). Relatório do módulo: `planos/conta-e-acesso/09-relatorio.md`.
+- **Pendente:** smoke no navegador com o dono (roteiro em `planos/conta-e-acesso/00-status.md`); redação dos textos `account.ownership.*`.
 
 ### 2026-12-15 (rotina 08:45) — P10 (T10) aplicado
 - **Feito:** troca de dono, segunda metade: o alvo aceita com a senha dele (transação com lock no pedido): a organização passa a ter o novo dono, os papéis trocam e a dona antiga continua como barbeiro ativo na unidade dela; os dois recebem e-mail. O alvo pode recusar. Pedido vencido, de outra organização, de quem não é o alvo ou com alvo que deixou de ser elegível não muda nada.

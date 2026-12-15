@@ -2,6 +2,14 @@
 
 <!-- uma entrada por rodada fechada; modelo em .claude/skills/linkcut-orquestrador/references/registros.md -->
 
+### 2026-12-15 — conta e acesso (0010) — T11, módulo fechado (rotina 13:45, branch `claude/rotina-linkcut-nlrgyj`)
+- **Executor:** `linkcut-implementador` (1 chamada + 1 ciclo para 1 IMPORTANTE e 3 MENOR da revisão).
+- **ACs provados:** AC48 em `frontend/src/Domain/Settings/__tests__/OwnershipCard.test.ts` (15 testes).
+- **Gates:** G1 ✅ · G2 ✅ (629 testes, 0 falhas) · G3 ✅ (vitest 581, typecheck, build) · G4 ✅ · G5 ✅ · G6 ✅ · G7 n.a. · G8 n.a. (roteiro com o dono) · G9 ✅ · G10 ✅ (sonnet, ciclo 1)
+- **Commits:** `441e055`, `8908ff5` (wip), `8889770`, mais o commit de registros e o merge na `main`.
+- **Alucinações:** nenhuma.
+- **Dias:** estimado 1 · real: 1 disparo. Módulo 0010: estimado 11 · real 14 disparos (11/12 18:45 a 15/12 13:45).
+
 ### 2026-12-15 — conta e acesso (0010) — T10 (rotina 08:45, branch `claude/rotina-linkcut-0xluyf`)
 - **Executor:** `linkcut-implementador` (1 chamada + 1 ciclo para 4 MENOR da revisão).
 - **ACs provados:** AC33-AC37, AC39, AC40 (sequencial), AC42 e o recusar do AC38 em `backend/src/Domain/Orchestrator/OwnershipTransfer/Tests/Feature/AcceptOwnershipTransferTest.php` (13 testes) e `RequestOwnershipTransferTest.php`.
