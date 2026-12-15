@@ -44,7 +44,7 @@ Detalhe de cada passo (ACs literais, arquivos, testes, gates, comandos) em `docs
   - **Aceite:** AC46 (`TeamView.test.ts`) e smoke. Ver `03-tarefas.md` T8.
 - [x] **P9 — T9: dono da conta, pedido/consulta/cancelamento.**
   - **Aceite:** AC28-AC32, AC41, AC43, AC44 e o cancelar do AC38. Ver `03-tarefas.md` T9.
-- [ ] **P10 — T10: dono da conta, aceitar e recusar.**
+- [x] **P10 — T10: dono da conta, aceitar e recusar.**
   - **Aceite:** AC33-AC37, AC39, AC40, AC42 e o recusar do AC38. Ver `03-tarefas.md` T10.
 - [ ] **P11 — T11: dono da conta, tela e fechamento.**
   - **Aceite:** AC48 (`OwnershipCard.test.ts`); `pint --test`, `php artisan test`, typecheck, vitest e build verdes; smoke de troca de dono de ponta a ponta. Ver `03-tarefas.md` T11.
@@ -66,6 +66,12 @@ Detalhe de cada passo (ACs literais, arquivos, testes, gates, comandos) em `docs
 
 ## 7. Execução
 <!-- Preenchido pelo executor. Uma entrada por execução, a mais nova em cima. -->
+
+### 2026-12-15 (rotina 08:45) — P10 (T10) aplicado
+- **Feito:** troca de dono, segunda metade: o alvo aceita com a senha dele (transação com lock no pedido): a organização passa a ter o novo dono, os papéis trocam e a dona antiga continua como barbeiro ativo na unidade dela; os dois recebem e-mail. O alvo pode recusar. Pedido vencido, de outra organização, de quem não é o alvo ou com alvo que deixou de ser elegível não muda nada.
+- **Commits:** `4acc1ec` (wip), `ebcea87`.
+- **Provas:** `AcceptOwnershipTransferTest` (13 testes: AC33-AC37, AC39, AC40 em sequência, AC42, isolamento, senha errada, alvo inelegível, dona sem ficha) e o recusar/cancelar do AC38 em `RequestOwnershipTransferTest`; suíte 629 testes, 0 falhas; `ArchitectureTest` verde. Gates em `planos/conta-e-acesso/06-gates-tarefa-10.md`, revisão em `07-revisao-tarefa-10.md` (APROVADA, ciclo 0).
+- **Pendente:** 2 MENOR em `06-gates-tarefa-10.md`; textos do e-mail de aceite são rascunho; a tela é a T11.
 
 ### 2026-12-14 (rotina 18:45) — P9 (T9) aplicado
 - **Feito:** troca de dono, primeira metade: a dona vê os candidatos (barbeiros com ficha ativa da organização, com a unidade), pede a troca com a senha (limite de 5 tentativas por minuto), vê o pedido pendente e cancela; o alvo vê o convite e recebe e-mail. Um pedido pendente por organização (coluna única), expira em 7 dias, some ao excluir a conta. Ninguém muda de papel nesta tarefa.

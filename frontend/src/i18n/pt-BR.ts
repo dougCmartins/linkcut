@@ -248,6 +248,7 @@ export default {
     summaryWithStaff: '{summary} · com {staff}',
     staff: {
       title: 'Escolha o barbeiro',
+      yourBarber: 'Seu barbeiro',
       any: 'Qualquer um disponível',
     },
     vacationTitle: 'Agenda fechada',
@@ -942,6 +943,7 @@ export default {
       ownershipTransferInvalidTarget: 'Escolha um barbeiro ativo da sua equipe para ser o dono da conta.',
       ownershipTransferPending: 'Já existe um pedido de troca do dono da conta em andamento.',
       ownershipTransferNotFound: 'Este pedido de troca do dono da conta não existe mais. Atualize a página.',
+      ownershipTransferExpired: 'Este pedido de troca do dono da conta venceu. Peça um novo pedido a quem é o dono da conta.',
       staffServiceUnavailable: 'Este barbeiro não faz um dos serviços deste atendimento. Nada mudou.',
       staffInviteInvalid: 'Este convite é inválido, expirou ou já foi usado.',
       staffNotFound: 'Este barbeiro não existe mais. Atualize a página.',

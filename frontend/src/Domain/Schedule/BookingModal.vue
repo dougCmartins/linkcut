@@ -21,7 +21,7 @@ import { hasAddress } from '@/Domain/Settings/settings.model'
 import { distanceInMeters, formatAddress, formatDistance, mapsUrl } from '@/utils/address'
 import { ApiErrorCode } from '@/types/apiErrorCode'
 import { formatDayMonth, fromIsoDate } from '@/utils/date'
-import { buildWhatsappUrl, isValidBrazilianPhone, onlyDigits } from '@/utils/phone'
+import { buildWhatsappUrl, isValidWhatsappNumber, onlyDigits } from '@/utils/phone'
 import { formatBRL } from '@/utils/currency'
 import { formatDuration } from '@/utils/time'
 import { isValidEmail } from '@/utils/email'
@@ -113,6 +113,8 @@ const submitError = ref('')
 
 /** "Escolha o barbeiro" only when the unit has 2 or more active barbers; with one, the modal stays as it was. */
 const showsStaffPicker = computed(() => publicPageStore.staff.length >= 2)
+/** With one barber there is nothing to choose, but the client still sees who attends (name and photo). */
+const onlyBarber = computed(() => (publicPageStore.staff.length === 1 ? publicPageStore.staff[0]! : null))
 /** Barbers who do every chosen service (all of them before a service is chosen). */
 const eligibleStaff = ref<PublicStaff[]>(publicPageStore.staff)
 const isLoadingStaff = ref(false)
@@ -172,7 +174,8 @@ const isFilled = computed(
     form.date !== null &&
     form.time !== null &&
     form.clientName.trim().length >= MIN_NAME_LENGTH &&
-    isValidBrazilianPhone(form.clientWhatsapp) &&
+    // Autofill often fills "+55 14 99806-7008": the country code is accepted (the API drops it).
+    isValidWhatsappNumber(form.clientWhatsapp) &&
     isValidEmail(form.clientEmail),
 )
 const canSubmit = computed(() => isFilled.value && !isSubmitting.value)
@@ -392,6 +395,17 @@ onBeforeUnmount(() => {
               <legend class="mb-1 text-sm font-bold">{{ t('booking.staff.title') }}</legend>
               <StaffPicker v-model="form.staffId" :staff="eligibleStaff" :is-loading="isLoadingStaff" :label="t('booking.staff.title')" />
             </fieldset>
+
+            <section v-else-if="onlyBarber" class="min-w-0" aria-labelledby="booking-barber">
+              <h3 id="booking-barber" class="mb-2 text-sm font-bold">{{ t('booking.staff.yourBarber') }}</h3>
+              <div class="flex items-center gap-3 rounded-card bg-surface p-3 ring-1 ring-line shadow-soft">
+                <img v-if="onlyBarber.avatar" :src="onlyBarber.avatar" alt="" class="size-12 rounded-full object-cover" />
+                <span v-else class="flex size-12 items-center justify-center rounded-full bg-raised font-bold text-ink" aria-hidden="true">{{
+                  onlyBarber.name.trim().charAt(0).toUpperCase()
+                }}</span>
+                <span class="text-[15px] font-semibold">{{ onlyBarber.name }}</span>
+              </div>
+            </section>
 
             <fieldset class="min-w-0">
               <legend class="mb-1 text-sm font-bold">{{ t('booking.stepDay') }}</legend>
