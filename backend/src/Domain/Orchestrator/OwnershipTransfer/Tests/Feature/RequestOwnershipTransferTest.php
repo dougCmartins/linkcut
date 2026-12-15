@@ -317,6 +317,7 @@ final class RequestOwnershipTransferTest extends TestCase
         $this->actingAsOwner($barber);
         $targetSees = $this->getJson(self::URL);
         $barberCancel = $this->postJson(self::URL.'/cancel');
+        $afterCancelAccept = $this->postJson(self::URL.'/accept', ['password' => 'password']);
 
         // Assert
         $cancel->assertOk()->assertJsonPath('status', 'canceled');
@@ -330,6 +331,7 @@ final class RequestOwnershipTransferTest extends TestCase
         $ownerSees->assertJsonPath('pending', null);
         $targetSees->assertJsonPath('incoming', null);
         $barberCancel->assertForbidden()->assertJsonPath('code', 'OWNER_REQUIRED');
+        $afterCancelAccept->assertNotFound()->assertJsonPath('code', 'OWNERSHIP_TRANSFER_NOT_FOUND');
         $this->actingAsOwner($owner);
         $this->postJson(self::URL.'/cancel')->assertNotFound()->assertJsonPath('code', 'OWNERSHIP_TRANSFER_NOT_FOUND');
         $this->postJson(self::URL, ['to_user_id' => $barber->id, 'password' => 'password'])->assertCreated();

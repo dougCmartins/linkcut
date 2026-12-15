@@ -11,7 +11,7 @@ return [
     ],
     'accepted_new_owner' => [
         'subject' => 'Você agora é o dono da conta de :shop',
-        'intro' => 'Em :date, você aceitou e passou a ser o dono da conta de :shop. Quem era a dona, :other, continua na equipe como barbeiro.',
+        'intro' => 'Em :date, você aceitou e passou a ser o dono da conta de :shop. Quem era o dono da conta, :other, continua na equipe como barbeiro.',
         'detail' => 'Agora você gerencia a equipe, as unidades e as configurações da conta.',
     ],
     'accepted_previous_owner' => [

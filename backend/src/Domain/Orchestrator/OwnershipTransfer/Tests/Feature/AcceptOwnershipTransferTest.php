@@ -17,6 +17,7 @@ use Domain\Team\Support\SeedStaffSchedule;
 use Domain\Tenant\Context\CurrentTenant;
 use Domain\Tenant\Models\Organization;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Notification;
 use Illuminate\Support\Facades\Queue;
 use RuntimeException;
@@ -298,5 +299,47 @@ final class AcceptOwnershipTransferTest extends TestCase
         $this->assertSame($owner->id, Organization::query()->findOrFail($owner->organization_id)->owner_user_id);
         $this->actingAsOwner($owner);
         $this->postJson(self::URL, ['to_user_id' => $barber->id, 'password' => 'password'])->assertCreated();
+    }
+
+    public function test_target_no_longer_eligible_cannot_accept(): void
+    {
+        // Arrange: the target's staff row was switched off after the request
+        [$owner, $barber, $staffId] = $this->pendingTransfer();
+        app(CurrentTenant::class)->run($owner->tenant_id, fn () => Staff::query()->whereKey($staffId)->update(['active' => false]));
+        $this->actingAsOwner($barber);
+
+        // Act
+        $response = $this->postJson(self::URL.'/accept', ['password' => 'password']);
+
+        // Assert
+        $response->assertUnprocessable()->assertJsonPath('code', 'OWNERSHIP_TRANSFER_INVALID_TARGET');
+        $transfer = OwnershipTransfer::query()->sole();
+        $this->assertSame(OwnershipTransferStatus::Canceled, $transfer->status);
+        $this->assertNull($transfer->pending_organization_id);
+        $this->assertSame(UserRole::Owner, $owner->fresh()->role);
+        $this->assertSame(UserRole::Barber, $barber->fresh()->role);
+        $this->assertSame($owner->id, Organization::query()->findOrFail($owner->organization_id)->owner_user_id);
+        Notification::assertNotSentTo([$owner, $barber], OwnershipTransferAcceptedNotification::class);
+    }
+
+    public function test_old_owner_without_staff_record_becomes_active_barber(): void
+    {
+        // Arrange: legacy owner with no staff row at all
+        [$owner, $barber] = $this->pendingTransfer();
+        app(CurrentTenant::class)->run($owner->tenant_id, fn () => Staff::query()->where('user_id', $owner->id)->delete());
+        $this->actingAsOwner($barber);
+
+        // Act
+        $response = $this->postJson(self::URL.'/accept', ['password' => 'password']);
+
+        // Assert
+        $response->assertOk();
+        $staff = $this->staffOf($owner);
+        $this->assertTrue($staff->active);
+        $this->assertFalse($staff->permissions->see_prices);
+        $this->assertFalse($staff->permissions->see_own_commission);
+        $this->assertFalse($staff->permissions->see_unit_agenda);
+        $this->assertGreaterThan(0, DB::table('staff_business_hours')->where('staff_id', $staff->id)->count());
+        $this->assertSame(UserRole::Barber, $owner->fresh()->role);
     }
 }

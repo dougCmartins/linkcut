@@ -13,11 +13,14 @@ use Domain\Identity\Models\User;
 use Domain\Orchestrator\OwnershipTransfer\Data\OwnershipTransferData;
 use Domain\Orchestrator\OwnershipTransfer\Enums\OwnershipTransferStatus;
 use Domain\Orchestrator\OwnershipTransfer\Exceptions\OwnershipTransferExpiredException;
+use Domain\Orchestrator\OwnershipTransfer\Exceptions\OwnershipTransferInvalidTargetException;
 use Domain\Orchestrator\OwnershipTransfer\Exceptions\OwnershipTransferNotFoundException;
 use Domain\Orchestrator\OwnershipTransfer\Models\OwnershipTransfer;
 use Domain\Orchestrator\OwnershipTransfer\Notifications\OwnershipTransferAcceptedNotification;
 use Domain\Team\Actions\PlaceStaffInUnit;
 use Domain\Team\Data\PlaceStaffData;
+use Domain\Team\Models\Staff;
+use Domain\Team\Support\SeedStaffSchedule;
 use Domain\Tenant\Actions\ChangeOrganizationOwner;
 use Domain\Tenant\Context\CurrentTenant;
 use Domain\Tenant\Data\OrganizationOwnerChangeData;
@@ -44,6 +47,7 @@ final class AcceptOwnershipTransfer
         private readonly ChangeUserRole $changeRole,
         private readonly PlaceStaffInUnit $placeStaff,
         private readonly CurrentTenant $currentTenant,
+        private readonly ListOwnershipCandidates $listCandidates,
         private readonly MapOwnershipTransfer $map,
     ) {}
 
@@ -71,6 +75,14 @@ final class AcceptOwnershipTransfer
 
                 return $transfer->refresh();
             }
+            // The request is old news if the target stopped being eligible (D11) or the owner changed since it was made.
+            $stillValid = Organization::query()->whereKey($organizationId)->value('owner_user_id') === $transfer->from_user_id
+                && $this->listCandidates->handle($organizationId, $user->id) !== [];
+            if (! $stillValid) {
+                $this->closeAs($transfer, OwnershipTransferStatus::Canceled);
+
+                return $transfer;
+            }
             $this->ensurePassword->handle($data);
 
             $transfer->update([
@@ -90,6 +102,9 @@ final class AcceptOwnershipTransfer
         if ($transfer->status === OwnershipTransferStatus::Expired) {
             throw new OwnershipTransferExpiredException;
         }
+        if ($transfer->status === OwnershipTransferStatus::Canceled) {
+            throw new OwnershipTransferInvalidTargetException;
+        }
 
         $this->tellBoth($transfer, $user);
         Log::info('ownership_transfer_accepted', ['organization_id' => $organizationId, 'transfer_id' => $transfer->id]);
@@ -101,13 +116,24 @@ final class AcceptOwnershipTransfer
     private function keepPreviousOwnerAsBarber(int $previousOwnerId): void
     {
         $previous = User::query()->findOrFail($previousOwnerId);
-        $this->currentTenant->run((int) $previous->tenant_id, fn (): int => $this->placeStaff->handle(new PlaceStaffData(
-            user_id: $previous->id,
-            name: $previous->name,
-            avatar: null,
-            from_staff_id: 0,
-            keep_permissions: false,
-        )));
+        $this->currentTenant->run((int) $previous->tenant_id, function () use ($previous): void {
+            $hadRow = Staff::query()->where('user_id', $previous->id)->exists();
+            $staffId = $this->placeStaff->handle(new PlaceStaffData(
+                user_id: $previous->id,
+                name: $previous->name,
+                avatar: null,
+                from_staff_id: 0,
+                keep_permissions: false,
+            ));
+            if (! $hadRow) {
+                SeedStaffSchedule::forStaff((int) $previous->tenant_id, $staffId);
+            }
+        });
+    }
+
+    private function closeAs(OwnershipTransfer $transfer, OwnershipTransferStatus $status): void
+    {
+        $transfer->update(['status' => $status->value, 'pending_organization_id' => null, 'resolved_at' => now()]);
     }
 
     private function tellBoth(OwnershipTransfer $transfer, User $newOwner): void
