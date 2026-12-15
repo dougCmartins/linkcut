@@ -75,18 +75,33 @@ final class NewStaffServicesTest extends TestCase
         // Arrange
         $owner = $this->barbershop();
         $other = $this->barbershop('outra');
-        $otherStaff = $this->ownerStaffId($other);
-        app(CurrentTenant::class)->run($other->tenant_id, function () use ($otherStaff): void {
-            $keep = StaffService::query()->where('staff_id', $otherStaff)->value('service_id');
-            StaffService::query()->where('staff_id', $otherStaff)->where('service_id', '!=', $keep)->delete();
+        $rafael = $this->ownerStaffId($owner);
+        $vip = app(CurrentTenant::class)->run($owner->tenant_id, function () use ($owner, $rafael): int {
+            $service = Service::query()->create([
+                'name' => 'Corte VIP com Rafael',
+                'duration_minutes' => 45,
+                'price_in_cents' => 8000,
+                'cost_in_cents' => 0,
+                'position' => 99,
+            ]);
+            StaffService::query()->create(['staff_id' => $rafael, 'service_id' => $service->id]);
+            $ana = Staff::query()->create(['user_id' => null, 'name' => 'Ana', 'active' => true]);
+            SeedStaffSchedule::forStaff($owner->tenant_id, $ana->id);
+            StaffService::query()->where('staff_id', $ana->id)->where('service_id', $service->id)->delete();
+
+            return (int) $service->id;
         });
-        $ana = app(CurrentTenant::class)->run($owner->tenant_id, fn (): int => (int) Staff::query()->create(['user_id' => null, 'name' => 'Ana', 'active' => true])->id);
+        $new = app(CurrentTenant::class)->run($owner->tenant_id, fn (): int => (int) Staff::query()->create(['user_id' => null, 'name' => 'Novo', 'active' => true])->id);
 
         // Act
-        app(CurrentTenant::class)->run($owner->tenant_id, fn () => SeedStaffSchedule::forStaff($owner->tenant_id, $ana));
+        app(CurrentTenant::class)->run($owner->tenant_id, fn () => SeedStaffSchedule::forStaff($owner->tenant_id, $new));
 
         // Assert
-        $this->assertSame($this->tenantServiceIds($owner), $this->linkedIds($owner, $ana));
+        $linked = $this->linkedIds($owner, $new);
+        $this->assertNotContains($vip, $linked);
+        $this->assertContains($this->serviceId($owner, 'Corte'), $linked);
+        $this->assertContains($this->serviceId($owner, 'Barba'), $linked);
+        $this->assertNotEmpty($this->linkedIds($other, $this->ownerStaffId($other)));
     }
 
     public function test_new_barber_gets_every_service_when_the_others_share_none(): void

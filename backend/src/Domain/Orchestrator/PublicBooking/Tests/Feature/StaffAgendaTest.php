@@ -274,6 +274,7 @@ final class StaffAgendaTest extends TestCase
 
         // Assert
         $response->assertOk();
+        $this->assertNotEmpty($response->json('days'));
         foreach ($response->json('days') as $day) {
             $this->assertSame([], $day['times']);
         }
