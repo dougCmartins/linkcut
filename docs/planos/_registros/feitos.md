@@ -2,6 +2,14 @@
 
 <!-- uma entrada por rodada fechada; modelo em .claude/skills/linkcut-orquestrador/references/registros.md -->
 
+### 2026-12-15 — serviço exclusivo de barbeiro (0006) — T1 (rotina 18:45, branch `claude/rotina-linkcut-x7l1xk`)
+- **Executor:** `linkcut-implementador` (1 chamada + 2 ciclos para o IMPORTANTE de isolamento da revisão).
+- **ACs provados:** AC1-AC5 e AC9 em `backend/src/Domain/Orchestrator/PublicBooking/Tests/Feature/StaffAgendaTest.php`; AC6-AC7 em `backend/src/Domain/Team/Tests/Feature/NewStaffServicesTest.php`; AC8 em `backend/src/Domain/Orchestrator/StaffSchedule/Tests/Feature/StaffServicesTest.php`.
+- **Gates:** G1 ✅ · G2 ✅ (640 testes, 0 falhas) · G3 n.a. · G4 ✅ · G5 ✅ · G6 ✅ · G7 n.a. com ressalva (k6 com o dono) · G8 n.a. · G9 ✅ · G10 ✅ (sonnet, ciclo 2)
+- **Commits:** `f6c3017`, `f17ae1b`, `6708b83`, `41e6015` (wip), mais o commit de registros e o merge na `main`.
+- **Alucinações:** nenhuma.
+- **Dias:** estimado 1 · real: 1 disparo.
+
 ### 2026-12-15 — conta e acesso (0010) — T11, módulo fechado (rotina 13:45, branch `claude/rotina-linkcut-nlrgyj`)
 - **Executor:** `linkcut-implementador` (1 chamada + 1 ciclo para 1 IMPORTANTE e 3 MENOR da revisão).
 - **ACs provados:** AC48 em `frontend/src/Domain/Settings/__tests__/OwnershipCard.test.ts` (15 testes).

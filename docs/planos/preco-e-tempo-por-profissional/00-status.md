@@ -1,9 +1,11 @@
 # preco-e-tempo-por-profissional — status
 - **Módulo:** "Serviço exclusivo de barbeiro" (escopo mudou por decisão do dono em 2026-12-05; F25 e F26 descartados)
-- **Status:** spec aprovada (2026-12-05); tarefas planejadas, nada executado
-- **Decisão no repo:** rascunho em `04-decisao-rascunho.md` (0006), ainda não copiada para `docs/decisoes/`
+- **Status:** em execução (decisão 0006 `Decidido`); T1 ✅ na `main` (15/12, rotina 18:45)
+- **Decisão no repo:** `docs/decisoes/0006-servico-exclusivo-de-barbeiro.md`
 - **Executor:** este chat (`linkcut-implementador`); Cursor só se o dono pedir
-- **Tarefas (`03-tarefas.md`):** T1 backend regras ⏳ (~1 dia) · T2 backend API ⏳ (~1 dia) · T3 tela do serviço ⏳ (~1 dia, depois de T2) · T4 link da bio ⏳ (~0,5 dia) · T5 smoke e gates ⏳ (~0,5 dia)
+- **Tarefas (`03-tarefas.md`):** T1 backend regras ✅ (`41e6015`, gates em `06-gates-tarefa-1.md`, revisão `07-revisao-tarefa-1.md` APROVADA no ciclo 2) · T2 backend API ⏳ (~1 dia) · T3 tela do serviço ⏳ (~1 dia, depois de T2) · T4 link da bio ⏳ (~0,5 dia) · T5 smoke e gates ⏳ (~0,5 dia)
 - **Decisões pendentes:** nenhuma. Hipótese técnica a confirmar com o dono se quiser (spec R3): API recusa barbeiro ativo sem nenhum serviço
 - **Achado fora do MVP:** `UpdateStaffServices.php:23-28` não confere se o serviço é da unidade (não verificado se explorável)
-- **Próximo passo:** orquestrador copia `04-decisao-rascunho.md` para `docs/decisoes/0006-servico-exclusivo-de-barbeiro.md` e inicia T1
+- **Tarefa em execução:** nenhuma (T1 fechada)
+- **Pendências da T1:** k6 `loadtest/public.js` com o dono (rota pública tocada; comando em `06-gates-tarefa-1.md`); MENOR 2 (ex-dona recebe só a interseção de serviços) nas perguntas do painel.
+- **Próximo passo:** T2 (API da tela do serviço) — `linkcut-implementador`

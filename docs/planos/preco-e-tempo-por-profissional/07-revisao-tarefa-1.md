@@ -77,3 +77,31 @@ Contagem do ciclo: CRITICAL 0, IMPORTANTE 1, MENOR 5 (2, 4, 5, 6, 7).
 - G10: ❌
 
 ### Veredito do ciclo 1: REPROVADA
+
+## Ciclo 2
+
+Só testes mudaram. Rodei `phpunit --filter 'NewStaffServicesTest|StaffAgendaTest|StaffServicesTest'`: OK, 34 testes, 170 asserts.
+
+### IMPORTANTE do ciclo 0/1: RESOLVIDO
+- `backend/src/Domain/Team/Tests/Feature/NewStaffServicesTest.php:73-102` (`test_barber_of_another_tenant_does_not_change_the_links_of_a_new_barber`). O tenant A tem o serviço exclusivo VIP (:80-91), ligado só ao Rafael. Ana tem Corte e Barba, sem VIP (:90). O tenant B tem barbeiro ativo com vínculos (`barbershop('outra')`, :76; confirmado em :101).
+- Sem o filtro `staff.tenant_id` (`SeedStaffSchedule.php:60`), `$links` incluiria o Rafael de B com os serviços de B. Os ids de `services` são globais e disjuntos, então a interseção em `SeedStaffSchedule.php:71` dá `[]` e o fallback (:74) devolve `$all`, que inclui o VIP. O `assertNotContains($vip, ...)` em :98 falharia.
+- Com o filtro, a interseção de Rafael e Ana é Corte e Barba. O VIP fica de fora e os asserts de :98-100 passam. O teste distingue as duas situações.
+
+### MENOR 7 (ciclo 1): RESOLVIDO
+- `backend/src/Domain/Orchestrator/PublicBooking/Tests/Feature/StaffAgendaTest.php:277` tem `assertNotEmpty($response->json('days'))` antes do `foreach`. O laço já não é vacuoso.
+
+### Achados do ciclo
+- CRITICAL: 0
+- IMPORTANTE: 0
+- MENOR em aberto (inalterados, nenhum bloqueia):
+  - 2: `AcceptOwnershipTransfer.php:129` recebe só a interseção via `forStaff`, sem teste nem nota na decisão.
+  - 4: G7 fecha com ressalva (gates.md:21). O ramo com `staff_id` está fora do QueryBudgetTest e o k6 está `n.a.`. O comando k6 está pendente no `00-status.md`.
+  - 5: `NewStaffServicesTest.php:205-207` acopla o Arrange à função testada. Aceitável.
+  - 6: `NewStaffServicesTest.php:259-282` depende de o catálogo padrão ter só Corte e Barba.
+
+### Gates do ciclo 2
+- G5: ✅ (9/9 ACs)
+- G6: ✅ (isolamento com teste que falha sem o filtro; sem rota pública nova, cache nem texto de UI)
+- G10: ✅ (sem CRITICAL nem IMPORTANTE)
+
+### Veredito do ciclo 2: APROVADA
