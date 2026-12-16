@@ -68,8 +68,8 @@ Não tocar: `backend/`, `OnboardingView.vue`, `components/ui/*` (nenhum componen
 Testes exigidos (AAA, `ServiceStaffPicker.test.ts`): AC19 `shows one switch per active barber, on for those who do the service`; AC20 `a new service asks to save first`; AC21 `a unit with one barber shows no block`; AC22 `saves the chosen barbers with its own request`; AC23 `at least one barber must stay on`; AC24 `shows the error and keeps the choices` e `shows a loading state`; AC25 `summarises who does the service`; AC26 typecheck + grep de texto solto nos `.vue` do diff.
 Gates: G1 (n.a., sem PHP), G3, G5, G6 (i18n), G8 (smoke: dona em 375 px e desktop), G9, G10.
 
-## T4 — Link da bio (frontend, ~0,5 dia)
-Status: ⏳
+## T4 — Link da bio (frontend, ~0,5 dia) · ✅ (16/12, 9bfdbc1)
+Status: ✅
 ACs literais:
 - AC27: Ao escolher um serviço feito por um só barbeiro, o seletor mostra só esse barbeiro, já selecionado, sem "Qualquer um"; os horários e o pedido saem com o `staff_id` dele.
 - AC28: Ao escolher um serviço feito por 2 ou mais, "Qualquer um" aparece e fica escolhido, e o pedido sai sem `staff_id`.

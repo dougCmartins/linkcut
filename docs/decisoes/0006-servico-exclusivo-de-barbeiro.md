@@ -40,7 +40,7 @@ Passos em ordem. Detalhes, arquivos, "não tocar" e comandos em `docs/planos/pre
   - **Aceite:** AC10 a AC18 com `ServiceStaffTest` e o caso novo do `QueryBudgetTest` (inclui isolamento entre unidades); `ArchitectureTest` verde.
 - [x] **P3 — Tela do serviço (T3).** Bloco "Quem faz este serviço" em `ServiceRow` via `ServiceStaffPicker`, com estados vazio, carregando, erro e sucesso e textos em `pt-BR.ts`.
   - **Aceite:** AC19 a AC26 com `ServiceStaffPicker.test.ts`; `npm run typecheck`, `npx vitest run` e `npm run build` verdes; conferência no navegador em 375 px e desktop.
-- [ ] **P4 — Link da bio (T4).** Serviço com um só barbeiro leva direto a ele (sem "Qualquer um"); com vários, "Qualquer um" sorteia só entre eles; nenhum preço por barbeiro.
+- [x] **P4 — Link da bio (T4).** Serviço com um só barbeiro leva direto a ele (sem "Qualquer um"); com vários, "Qualquer um" sorteia só entre eles; nenhum preço por barbeiro.
   - **Aceite:** AC27 a AC32 com `BookingModalStaff.test.ts`; casos existentes sem alteração.
 - [ ] **P5 — Fechamento (T5).** Suítes completas e smoke de ponta a ponta.
   - **Aceite:** AC33 e AC34; `06-gates-tarefa-5.md` com os gates G1 a G10.
@@ -58,6 +58,12 @@ Passos em ordem. Detalhes, arquivos, "não tocar" e comandos em `docs/planos/pre
 
 ## 7. Execução
 <!-- Preenchido pelo executor. Uma entrada por execução, a mais nova em cima. -->
+
+### 2026-12-16 (rotina 18:45) — P4 (T4) aplicado
+- **Feito:** no link da bio, serviço feito por um só barbeiro leva direto a ele (só ele no seletor, já marcado, sem "Qualquer um"; horários e pedido com o `staff_id` dele); com 2+ "Qualquer um" fica escolhido; escolha automática volta a "Qualquer um" ao tirar o serviço, escolha manual fica enquanto o barbeiro faz os serviços; falha da lista não escolhe ninguém sozinho; 409 `STAFF_SERVICE_UNAVAILABLE` mostra o erro e recarrega a lista. Lógica pura em `frontend/src/Domain/Schedule/staffSelection.ts`; `StaffPicker` ganhou `showAny`. Horários protegidos contra resposta antiga.
+- **Commits:** `306ff77`, `af98b5a`, `9bfdbc1` (wip, com o código), mais o merge na `main`.
+- **Provas:** `BookingModalStaff.test.ts` (AC27-AC32 + corrida e falha da lista) e `staffSelection.test.ts`; 608 testes de frontend, 0 falhas. Gates em `planos/preco-e-tempo-por-profissional/06-gates-tarefa-4.md`, revisão em `07-revisao-tarefa-4.md` (APROVADA no ciclo 1).
+- **Pendente:** smoke e Lighthouse com o dono (roteiro no gates); 2 MENOR (horários antigos visíveis enquanto a lista recarrega; teste sem afirmar recarga após falha).
 
 ### 2026-12-16 (rotina 13:45) — P3 (T3) aplicado
 - **Feito:** na aba Agenda, cada serviço salvo ganhou o bloco "Quem faz este serviço" (`ServiceStaffPicker`, no slot do `ServiceRow`): um interruptor por barbeiro ativo, resumo "Todos os barbeiros" / "Só X" / "X e Y", salvar próprio (`PUT team/service-staff/{id}`), estados de espera, erro e sucesso; serviço novo pede para salvar a agenda antes; unidade com 1 barbeiro e onboarding sem o bloco. O 422 `last_service` virou texto em `pt-BR.ts`.
