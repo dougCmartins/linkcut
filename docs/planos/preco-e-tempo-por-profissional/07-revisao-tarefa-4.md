@@ -38,3 +38,28 @@ Escopo revisado: `git diff origin/main -- frontend/` (BookingModal.vue, StaffPic
 - Preço: o seletor não renderiza preço (`StaffPicker.vue:42-57`); `PublicStaff` não tem campo de preço.
 - Segredos, N+1, migração, throttle, cache: não se aplicam (só frontend; nenhum endpoint novo).
 - Teste que não prova nada: os casos do modal exercitam a UI com API falsa e checam payload e DOM, não só estado interno. Bom.
+
+## Ciclo 1
+
+Veredito: **APROVADA**. 0 CRITICAL, 0 IMPORTANTE, 2 MENOR. G3 recebido só como "605 verdes antes da correção" (rerun em andamento): a aprovação depende do rerun verde.
+
+### Achados do ciclo 0
+1. Corrida de availability: resolvido. `BookingModal.vue:209-217` espera `loadEligibleStaff` e só chama `loadAvailability` se `form.staffId === chosen`; se o barbeiro mudou, o watcher `:218` carrega uma vez só, já com ele. A guarda `availabilityRequest` (`:164-178`) segue cobrindo respostas fora de ordem (teste `an older free-times answer does not overwrite the newer one`, `BookingModalStaff.test.ts:329`).
+2. AC31: resolvido. `BookingModalStaff.test.ts:286-300` afirma cartão R$ 80,00, total do `status` R$ 120,00 (VIP 8000 + Barba 4000, `fakeSettingsApi.ts:58`) e radio do Rafael sem `R$`. Prova o AC dentro do comportamento de total com 2+ serviços (`BookingModal.vue:54`); com o VIP sozinho o total não aparece (já era assim antes da T4), então o preço do VIP sozinho é provado só pelo cartão. Aceito.
+3. Ramo manual ineligível com um só elegível: resolvido, `staffSelection.test.ts:28-30` (`{2, manual}` + `[RAFAEL]` → `{1, automática}`).
+4. Falha da lista após escolha automática: resolvido, `BookingModal.vue:148-151` volta a `null`; testes `BookingModalStaff.test.ts:302` (automática volta) e `:316` (manual fica).
+5. Ruído `.slice`: resolvido (removido). `refuseStaff` fixo é aceitável.
+
+### Caminhos do watcher (todos carregam horários)
+- Lista falhou, `staffId` igual: catch não altera, `staffId === chosen` → `loadAvailability` (`:215`).
+- Lista falhou, automática vira `null`: watcher `:218` carrega.
+- `staffId` inalterado: `:215` carrega.
+- `staffId` mudou (automática ou fora da lista): watcher `:218` carrega uma vez.
+- Resposta velha da lista (`request !== staffRequest`, `:139`): retorna sem mudar nada, `:215` carrega com os serviços atuais; a chamada mais nova ajusta depois e a guarda de availability descarta a velha.
+- Sem slug / picker oculto: `loadEligibleStaff` volta na hora (`:134`), carrega.
+- 409 no envio: `:279` recarrega a lista; mudança de `staffId` dispara o watcher.
+- ACs AC27-AC32 seguem provados pelos testes de `BookingModalStaff.test.ts:203,224,243,257,272,286,356`; nenhum quebrou.
+
+### MENOR
+1. `BookingModal.vue:212-215` — enquanto a lista carrega, `loadAvailability` ainda não rodou, então `isLoadingTimes` fica falso e os horários do conjunto de serviços anterior seguem na tela (sem "Carregando horários"). Cenário: cliente soma o Barba e, em rede lenta, escolhe um horário calculado para a duração antiga; o servidor devolve 409 `SLOT_UNAVAILABLE` no envio (tratado, sem perda de dado). Sem salto de layout (a lista de horários não muda de altura). Opcional: ligar `isLoadingTimes` já no início do watcher.
+2. `BookingModalStaff.test.ts:316-327` — o caso "falha mantém escolha manual" não afirma que os horários foram buscados depois (caminho `staffId` inalterado, `:215`). Esperado: um `vi.waitFor` sobre `calls` com `/availability` e `service_ids` do VIP e `staff_id=1`. Nenhum teste trava a regressão "lista falhou e os horários não recarregam".
