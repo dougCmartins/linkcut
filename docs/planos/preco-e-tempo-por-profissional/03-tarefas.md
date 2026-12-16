@@ -50,8 +50,8 @@ Não tocar: `StaffServiceCoverage.php`, `UpdateStaffServices.php`, `ManageStaffS
 Testes exigidos (AAA): AC10 `ServiceStaffTest::test_owner_lists_active_barbers_with_their_services`; AC11 `::test_owner_sets_who_does_a_service`; AC12 `::test_public_staff_reflects_the_change_at_once`; AC13 `::test_empty_list_is_refused`; AC14 `::test_it_never_leaves_an_active_barber_without_services`; AC15 `::test_saving_twice_is_idempotent_and_keeps_inactive_barbers`; AC16 `::test_other_tenant_staff_and_service_are_not_found`; AC17 `::test_non_owner_is_rejected`; AC18 `QueryBudgetTest::test_service_staff_list_takes_the_same_queries_whatever_the_team_size`. `ArchitectureTest` verde.
 Gates: G1, G2, G4 (n.a.), G5, G6 (isolamento AC16; sem cache a invalidar, ver spec seção 1), G7 (endpoint novo entra no `QueryBudgetTest`), G9, G10.
 
-## T3 — Tela do serviço (frontend, ~1 dia; depois de T2)
-Status: ⏳
+## T3 — Tela do serviço (frontend, ~1 dia; depois de T2) · ✅ (16/12, b8ef1f5)
+Status: ✅
 ACs literais:
 - AC19: Na aba Agenda, serviço salvo (id numérico) em unidade com 2 ou mais barbeiros ativos mostra "Quem faz este serviço" com um interruptor por barbeiro, ligado conforme `GET team/service-staff`.
 - AC20: Serviço novo (id com prefixo `new-`) mostra o aviso "Salve a agenda para escolher os barbeiros" e nenhum interruptor.

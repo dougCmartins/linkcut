@@ -38,7 +38,7 @@ Passos em ordem. Detalhes, arquivos, "não tocar" e comandos em `docs/planos/pre
   - **Aceite:** AC1 a AC9 com os testes `StaffAgendaTest`, `NewStaffServicesTest` e `StaffServicesTest`; `php artisan test` e `vendor/bin/pint --test` verdes.
 - [x] **P2 — API da tela do serviço (T2).** `GET team/service-staff` e `PUT team/service-staff/{serviceId}` (só dona), com Actions em `Team` e orquestração em `Orchestrator/ServiceStaff`.
   - **Aceite:** AC10 a AC18 com `ServiceStaffTest` e o caso novo do `QueryBudgetTest` (inclui isolamento entre unidades); `ArchitectureTest` verde.
-- [ ] **P3 — Tela do serviço (T3).** Bloco "Quem faz este serviço" em `ServiceRow` via `ServiceStaffPicker`, com estados vazio, carregando, erro e sucesso e textos em `pt-BR.ts`.
+- [x] **P3 — Tela do serviço (T3).** Bloco "Quem faz este serviço" em `ServiceRow` via `ServiceStaffPicker`, com estados vazio, carregando, erro e sucesso e textos em `pt-BR.ts`.
   - **Aceite:** AC19 a AC26 com `ServiceStaffPicker.test.ts`; `npm run typecheck`, `npx vitest run` e `npm run build` verdes; conferência no navegador em 375 px e desktop.
 - [ ] **P4 — Link da bio (T4).** Serviço com um só barbeiro leva direto a ele (sem "Qualquer um"); com vários, "Qualquer um" sorteia só entre eles; nenhum preço por barbeiro.
   - **Aceite:** AC27 a AC32 com `BookingModalStaff.test.ts`; casos existentes sem alteração.
@@ -58,6 +58,12 @@ Passos em ordem. Detalhes, arquivos, "não tocar" e comandos em `docs/planos/pre
 
 ## 7. Execução
 <!-- Preenchido pelo executor. Uma entrada por execução, a mais nova em cima. -->
+
+### 2026-12-16 (rotina 13:45) — P3 (T3) aplicado
+- **Feito:** na aba Agenda, cada serviço salvo ganhou o bloco "Quem faz este serviço" (`ServiceStaffPicker`, no slot do `ServiceRow`): um interruptor por barbeiro ativo, resumo "Todos os barbeiros" / "Só X" / "X e Y", salvar próprio (`PUT team/service-staff/{id}`), estados de espera, erro e sucesso; serviço novo pede para salvar a agenda antes; unidade com 1 barbeiro e onboarding sem o bloco. O 422 `last_service` virou texto em `pt-BR.ts`.
+- **Commits:** `996c5a2` (wip), `b8ef1f5`, mais o merge na `main`.
+- **Provas:** `frontend/src/Domain/Settings/__tests__/ServiceStaffPicker.test.ts` (AC19-AC25 + rede e outro 422); 591 testes de frontend, 0 falhas. Gates em `planos/preco-e-tempo-por-profissional/06-gates-tarefa-3.md`, revisão em `07-revisao-tarefa-3.md` (APROVADA, ciclo 0).
+- **Pendente:** smoke no navegador com o dono (roteiro em `07-revisao-tarefa-3.md`); sem teste de integração da aba (MENOR).
 
 ### 2026-12-16 (rotina 08:45) — P2 (T2) aplicado
 - **Feito:** `GET team/service-staff` (barbeiros ativos com os `service_ids`, 2 consultas fixas) e `PUT team/service-staff/{serviceId}` (só a dona; troca quem faz o serviço em transação; recusa lista vazia e lista que deixaria barbeiro ativo sem serviço com 422; staff ou serviço de outro tenant e barbeiro inativo → 404).

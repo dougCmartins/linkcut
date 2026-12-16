@@ -1,15 +1,18 @@
 <script setup lang="ts">
-import { computed } from 'vue'
+import { computed, onMounted, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
 import BaseButton from '@/components/ui/BaseButton.vue'
 import ChoiceChips from '@/components/ui/ChoiceChips.vue'
 import ServiceRow from './ServiceRow.vue'
+import ServiceStaffPicker from './ServiceStaffPicker.vue'
 import SettingsCard from './SettingsCard.vue'
 import VacationLockCard from './VacationLockCard.vue'
 import WorkingHoursEditor from './WorkingHoursEditor.vue'
 import { useSettingsStore } from './settings.store'
 import { BOOKING_WINDOW_OPTIONS, NEW_SERVICE_ID_PREFIX, SLOT_INTERVAL_OPTIONS, SettingsSection } from './settings.model'
 import { useSectionErrors } from './useSectionErrors'
+import { fetchServiceStaff } from './serviceStaff.api'
+import type { ServiceStaffMember } from './serviceStaff.api'
 import type { Service } from './settings.model'
 
 const DEFAULT_NEW_SERVICE_DURATION = 30
@@ -19,6 +22,28 @@ const store = useSettingsStore()
 const { errorFor } = useSectionErrors(SettingsSection.Schedule)
 
 const schedule = computed(() => store.drafts.schedule)
+
+// One call for every service: the active barbers and what each one does.
+const staff = ref<ServiceStaffMember[]>([])
+const isLoadingStaff = ref(true)
+const staffLoadFailed = ref(false)
+
+onMounted(async () => {
+  try {
+    staff.value = await fetchServiceStaff()
+  } catch {
+    staffLoadFailed.value = true
+  } finally {
+    isLoadingStaff.value = false
+  }
+})
+
+function applyServiceStaff(serviceId: number, staffIds: number[]): void {
+  staff.value = staff.value.map((member) => {
+    const others = member.serviceIds.filter((id) => id !== serviceId)
+    return { ...member, serviceIds: staffIds.includes(member.staffId) ? [...others, serviceId] : others }
+  })
+}
 
 const intervalOptions = SLOT_INTERVAL_OPTIONS.map((minutes) => ({
   value: minutes as number,
@@ -67,7 +92,15 @@ function removeService(index: number): void {
         :errors="serviceErrors(index)"
         @update="updateService(index, $event)"
         @remove="removeService(index)"
-      />
+      >
+        <ServiceStaffPicker
+          :service-id="service.id"
+          :staff="staff"
+          :loading="isLoadingStaff"
+          :load-failed="staffLoadFailed"
+          @saved="applyServiceStaff"
+        />
+      </ServiceRow>
       <p v-if="errorFor('services')" class="text-sm text-danger" role="alert">{{ errorFor('services') }}</p>
       <BaseButton variant="secondary" block @click="addService">
         <svg class="size-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" aria-hidden="true">
