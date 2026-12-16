@@ -1,12 +1,14 @@
 # preco-e-tempo-por-profissional — status
 - **Módulo:** "Serviço exclusivo de barbeiro" (escopo mudou por decisão do dono em 2026-12-05; F25 e F26 descartados)
-- **Status:** em execução (decisão 0006 `Decidido`); T1 e T2 ✅ na `main` (T2 em 16/12, rotina 08:45)
+- **Status:** em execução (decisão 0006 `Decidido`); T1, T2 e T3 ✅ na `main` (T3 em 16/12, rotina 13:45)
 - **Decisão no repo:** `docs/decisoes/0006-servico-exclusivo-de-barbeiro.md`
 - **Executor:** este chat (`linkcut-implementador`); Cursor só se o dono pedir
-- **Tarefas (`03-tarefas.md`):** T1 backend regras ✅ (`41e6015`, gates em `06-gates-tarefa-1.md`, revisão `07-revisao-tarefa-1.md` APROVADA no ciclo 2) · T2 backend API ✅ (`5532051`, gates `06-gates-tarefa-2.md`, revisão `07-revisao-tarefa-2.md` APROVADA no ciclo 0) · T3 tela do serviço ⏳ (~1 dia, depois de T2) · T4 link da bio ⏳ (~0,5 dia) · T5 smoke e gates ⏳ (~0,5 dia)
+- **Tarefas (`03-tarefas.md`):** T1 backend regras ✅ (`41e6015`, gates em `06-gates-tarefa-1.md`, revisão `07-revisao-tarefa-1.md` APROVADA no ciclo 2) · T2 backend API ✅ (`5532051`, gates `06-gates-tarefa-2.md`, revisão `07-revisao-tarefa-2.md` APROVADA no ciclo 0) · T3 tela do serviço ✅ (`b8ef1f5`, gates `06-gates-tarefa-3.md`, revisão `07-revisao-tarefa-3.md` APROVADA no ciclo 0) · T4 link da bio ⏳ (~0,5 dia) · T5 smoke e gates ⏳ (~0,5 dia)
 - **Decisões pendentes:** nenhuma. Hipótese técnica a confirmar com o dono se quiser (spec R3): API recusa barbeiro ativo sem nenhum serviço
 - **Achado fora do MVP:** `UpdateStaffServices.php:23-28` não confere se o serviço é da unidade (não verificado se explorável)
-- **Tarefa em execução:** nenhuma (T2 fechada)
+- **Tarefa em execução:** nenhuma (T3 fechada)
 - **Pendências da T1:** k6 `loadtest/public.js` com o dono (rota pública tocada; comando em `06-gates-tarefa-1.md`); MENOR 2 (ex-dona recebe só a interseção de serviços) nas perguntas do painel.
 - **Pendências da T2:** MENOR 4 (sem `lockForUpdate` no `PUT`, risco baixo) e MENOR 5 (a T3 traduz o erro `last_service`); ver `06-gates-tarefa-2.md`.
-- **Próximo passo:** T3 (tela do serviço) — `linkcut-implementador`; levar o MENOR 5 no recorte
+- **Pendências da T3:** smoke G8 com o dono (roteiro abaixo); MENOR 3 (sem teste de integração da aba).
+- **Smoke G8 da T3 (dona@cortefino.app, 375 px e desktop):** 1) Configurações > Agenda, unidade com 2+ barbeiros: serviço salvo mostra "Quem faz este serviço", resumo e um interruptor por barbeiro, sem corte lateral; 2) serviço novo mostra "Salve a agenda para escolher os barbeiros"; salvar a agenda e ver os interruptores; 3) desligar todos: "Salvar barbeiros" desabilitado e "Ligue pelo menos um barbeiro"; 4) alterar e salvar: "Barbeiros salvos", resumo muda, barra de salvar da Agenda não é usada; 5) tirar de um barbeiro o único serviço dele: erro no bloco, escolhas ficam; 6) sem rede: erro, escolhas ficam; 7) unidade com 1 barbeiro e onboarding: sem o bloco.
+- **Próximo passo:** T4 (link da bio) — `linkcut-implementador`; conferir antes se a 0013 T4 (`StaffCard.vue`) já está na `main` (nota da T4)

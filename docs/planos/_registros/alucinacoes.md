@@ -5,6 +5,9 @@ uma linha em "Lições" no SKILL.md do linkcut-orquestrador.
 
 <!-- modelo em .claude/skills/linkcut-orquestrador/references/registros.md -->
 
+### 2026-12-16 (rotina 13:45) — 0006 T3
+- **`linkcut-verificador`:** marcou "G3: ❌" no título e, nas linhas de baixo, mostrou typecheck, 590 testes e build todos verdes ("Não há falha de G3 no que foi executado"); marcou também G4 ❌ por advisories pré-existentes, embora a tarefa não tenha mudado dependência. Realidade: G3 verde; G4 só bloqueia com dependência nova (`references/gates.md`). Leve: o orquestrador leu as linhas de evidência, não o veredito. Lição já coberta: resposta de subagente é insumo; vale a saída do comando.
+
 ### 2026-12-12 (rotina 08:45) — 0010 T2
 - **`linkcut-implementador` (ciclo 1):** disse que a religação por transferência/empréstimo "não precisa mudar" porque ficha inativa por movimento nunca recebe a marca, sem abrir os arquivos (declarou "não verifiquei"). A revisão do ciclo 1 achou um caminho real (remover B1, restaurar A1, mover A→B de novo) que deixava `active=true` com `removed_at`. Corrigido no ciclo 2. Lição já coberta: dedução sem `arquivo:linha` é "não verificado" e vai ao revisor.
 

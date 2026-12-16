@@ -2,6 +2,14 @@
 
 <!-- uma entrada por rodada fechada; modelo em .claude/skills/linkcut-orquestrador/references/registros.md -->
 
+### 2026-12-16 — serviço exclusivo de barbeiro (0006) — T3 (rotina 13:45, branch `claude/rotina-linkcut-h1i136`)
+- **Executor:** `linkcut-implementador` (1 chamada + 1 ciclo para os MENOR da revisão).
+- **ACs provados:** AC19-AC25 em `frontend/src/Domain/Settings/__tests__/ServiceStaffPicker.test.ts`; AC26 typecheck + grep.
+- **Gates:** G1 n.a. · G2 n.a. · G3 ✅ (591 testes, 0 falhas) · G4 ✅ · G5 ✅ · G6 ✅ · G7 n.a. · G8 n.a. (roteiro com o dono) · G9 ✅ · G10 ✅ (sonnet, ciclo 0)
+- **Commits:** `996c5a2` (wip), `b8ef1f5`, mais o commit de registros e o merge na `main`.
+- **Alucinações:** 1 leve (`linkcut-verificador`).
+- **Dias:** estimado 1 · real: 1 disparo.
+
 ### 2026-12-16 — serviço exclusivo de barbeiro (0006) — T2 (rotina 08:45, branch `claude/rotina-linkcut-312xb9`)
 - **Executor:** `linkcut-implementador` (1 chamada + 1 ciclo para os MENOR de teste da revisão).
 - **ACs provados:** AC10-AC17 em `backend/src/Domain/Orchestrator/ServiceStaff/Tests/Feature/ServiceStaffTest.php`; AC18 em `backend/tests/Feature/QueryBudgetTest.php`.
