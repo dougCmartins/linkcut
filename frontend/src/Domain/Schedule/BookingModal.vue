@@ -6,6 +6,7 @@ import ServiceCard from './ServiceCard.vue'
 import DayPicker from './DayPicker.vue'
 import TimeSlotPicker from './TimeSlotPicker.vue'
 import StaffPicker from './StaffPicker.vue'
+import { offersAnyStaff, resolveStaffSelection } from './staffSelection'
 import BookingForm from './BookingForm.vue'
 import BookingSuccess from './BookingSuccess.vue'
 import BookingVacationNotice from './BookingVacationNotice.vue'
@@ -116,6 +117,16 @@ const showsStaffPicker = computed(() => publicPageStore.staff.length >= 2)
 /** Barbers who do every chosen service (all of them before a service is chosen). */
 const eligibleStaff = ref<PublicStaff[]>(publicPageStore.staff)
 const isLoadingStaff = ref(false)
+/** True while the barber was chosen by the form (a service done by one barber only), not by the client. */
+const isStaffAutomatic = ref(false)
+const staffChoice = computed({
+  get: () => form.staffId,
+  set: (staffId: number | null) => {
+    form.staffId = staffId
+    isStaffAutomatic.value = false
+  },
+})
+const offersAnyStaffOption = computed(() => offersAnyStaff(eligibleStaff.value, form.serviceIds.length > 0))
 let staffRequest = 0
 
 async function loadEligibleStaff(): Promise<void> {
@@ -127,10 +138,18 @@ async function loadEligibleStaff(): Promise<void> {
     const members = await fetchPublicStaff(slug, form.serviceIds)
     if (request !== staffRequest) return
     eligibleStaff.value = members
-    // The chosen barber does not do the new services: back to "Qualquer um".
-    if (form.staffId !== null && !members.some((member) => member.id === form.staffId)) form.staffId = null
+    const next = resolveStaffSelection({ staffId: form.staffId, isAutomatic: isStaffAutomatic.value }, members, form.serviceIds.length > 0)
+    form.staffId = next.staffId
+    isStaffAutomatic.value = next.isAutomatic
   } catch {
-    if (request === staffRequest) eligibleStaff.value = publicPageStore.staff
+    if (request === staffRequest) {
+      eligibleStaff.value = publicPageStore.staff
+      // A barber the form chose is no longer known to do the services: back to "Qualquer um"; the client's choice stays.
+      if (isStaffAutomatic.value) {
+        form.staffId = null
+        isStaffAutomatic.value = false
+      }
+    }
   } finally {
     if (request === staffRequest) isLoadingStaff.value = false
   }
@@ -140,18 +159,22 @@ async function loadEligibleStaff(): Promise<void> {
 const availability = ref<AvailableDay[]>([])
 const isLoadingTimes = ref(false)
 const availabilityFailed = ref(false)
+let availabilityRequest = 0
 
 async function loadAvailability(): Promise<void> {
   const slug = publicPageStore.slug
   if (!slug) return
+  const request = ++availabilityRequest
   isLoadingTimes.value = true
   availabilityFailed.value = false
   try {
-    availability.value = await fetchAvailability(slug, form.serviceIds, form.staffId)
+    const days = await fetchAvailability(slug, form.serviceIds, form.staffId)
+    // An older answer (another barber or services) must not overwrite the newer one.
+    if (request === availabilityRequest) availability.value = days
   } catch {
-    availabilityFailed.value = true
+    if (request === availabilityRequest) availabilityFailed.value = true
   } finally {
-    isLoadingTimes.value = false
+    if (request === availabilityRequest) isLoadingTimes.value = false
   }
 }
 
@@ -185,9 +208,11 @@ let isClosed = false
 // The free times depend on the length of the chosen services together, and on the chosen barber.
 watch(
   () => form.serviceIds,
-  () => {
-    void loadAvailability()
-    void loadEligibleStaff()
+  async () => {
+    // The barbers load first: if that changes the chosen barber, his watcher loads the times once, with him.
+    const chosen = form.staffId
+    await loadEligibleStaff()
+    if (form.staffId === chosen) void loadAvailability()
   },
 )
 watch(() => form.staffId, loadAvailability)
@@ -250,6 +275,8 @@ async function submit(): Promise<void> {
       await loadAvailability()
     } else {
       submitError.value = t(`errors.api.${messageKey(caught)}`)
+      // The barber stopped doing a service meanwhile: show who does it now.
+      if (hasErrorCode(caught, ApiErrorCode.StaffServiceUnavailable)) await loadEligibleStaff()
     }
   } finally {
     isSubmitting.value = false
@@ -390,7 +417,13 @@ onBeforeUnmount(() => {
 
             <fieldset v-if="showsStaffPicker" class="min-w-0">
               <legend class="mb-1 text-sm font-bold">{{ t('booking.staff.title') }}</legend>
-              <StaffPicker v-model="form.staffId" :staff="eligibleStaff" :is-loading="isLoadingStaff" :label="t('booking.staff.title')" />
+              <StaffPicker
+                v-model="staffChoice"
+                :staff="eligibleStaff"
+                :is-loading="isLoadingStaff"
+                :show-any="offersAnyStaffOption"
+                :label="t('booking.staff.title')"
+              />
             </fieldset>
 
             <fieldset class="min-w-0">

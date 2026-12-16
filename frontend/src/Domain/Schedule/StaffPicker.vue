@@ -7,7 +7,7 @@ import type { PublicStaff } from './booking.model'
  * "Escolha o barbeiro": "Qualquer um disponível" (the default, null) and one card per barber.
  * While the list for the chosen services loads, placeholders keep the row's height (no layout shift).
  */
-defineProps<{ staff: PublicStaff[]; isLoading: boolean; label: string }>()
+const { showAny = true } = defineProps<{ staff: PublicStaff[]; isLoading: boolean; label: string; showAny?: boolean }>()
 const selected = defineModel<number | null>({ required: true })
 const { t } = useI18n()
 
@@ -28,6 +28,7 @@ const chipClass = (isOn: boolean) =>
     class="-mx-2 -mb-6 gap-2 px-2.5 pt-2 pb-8"
   >
     <button
+      v-if="showAny"
       :key="ANY_KEY"
       type="button"
       role="radio"
