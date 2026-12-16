@@ -155,7 +155,7 @@ final class ServiceStaffTest extends TestCase
         $list = $this->getJson('/api/team/service-staff');
 
         // Assert
-        $foreignStaff->assertStatus(404)->assertJsonPath('error.code', 'STAFF_NOT_FOUND');
+        $foreignStaff->assertStatus(404)->assertJsonPath('code', 'STAFF_NOT_FOUND');
         $foreignService->assertStatus(404);
         $list->assertOk()->assertJsonCount(1)->assertJsonPath('0.staff_id', $rafael);
         $this->assertSame($before, $this->servicesOf($other, $otherStaff));
@@ -176,8 +176,8 @@ final class ServiceStaffTest extends TestCase
         $update = $this->putJson("/api/team/service-staff/{$corte}", ['staff_ids' => [$staffId]]);
 
         // Assert
-        $list->assertStatus(403)->assertJsonPath('error.code', 'OWNER_REQUIRED');
-        $update->assertStatus(403)->assertJsonPath('error.code', 'OWNER_REQUIRED');
+        $list->assertStatus(403)->assertJsonPath('code', 'OWNER_REQUIRED');
+        $update->assertStatus(403)->assertJsonPath('code', 'OWNER_REQUIRED');
     }
 
     private function activeBarber(User $owner, string $name): int
