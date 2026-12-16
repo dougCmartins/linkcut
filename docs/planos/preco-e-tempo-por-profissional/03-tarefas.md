@@ -83,8 +83,8 @@ Não tocar: `backend/`, `Domain/Settings/*`, `Domain/Team/*`, `booking.api.ts` e
 Testes exigidos (AAA, `BookingModalStaff.test.ts`): AC27 `a service with one barber goes straight to him`; AC28 `a service with several barbers keeps "Qualquer um"`; AC29 `automatic choice goes back to "any" when the exclusive service is removed` e `a manual choice stays`; AC30 `a failed staff list selects nobody`; AC31 `the price shown is the service's and the picker shows none`; AC32 `shows the error and reloads the barbers when the barber stopped doing the service`. Casos existentes (`:84-153`) passam sem alteração.
 Gates: G3, G5, G6 (i18n, sem texto novo esperado), G7 (página pública tocada: Lighthouse celular ≥ 90 e CLS ≤ 0,1; o seletor mantém a altura), G8, G9, G10.
 
-## T5 — Fechamento: smoke e gates (orquestrador, ~0,5 dia)
-Status: ⏳
+## T5 — Fechamento: smoke e gates (orquestrador, ~0,5 dia) · ✅ (16/12, gates; AC34 com o dono)
+Status: ✅ (AC34 smoke com o dono)
 ACs literais:
 - AC33: `ArchitectureTest` e `QueryBudgetTest` seguem verdes.
 - AC34: No navegador, dona cria "Corte VIP com Rafael" R$ 80 e liga só o Rafael; o link da bio mostra o serviço, leva ao Rafael já selecionado, agenda por R$ 80; a lista do Corte (R$ 65) continua com todos.
