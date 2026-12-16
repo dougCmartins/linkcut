@@ -95,7 +95,7 @@ final class ServiceStaffTest extends TestCase
         $response = $this->putJson("/api/team/service-staff/{$corte}", ['staff_ids' => []]);
 
         // Assert
-        $response->assertStatus(422);
+        $response->assertStatus(422)->assertJsonValidationErrors(['staff_ids']);
         $this->assertSame([$rafael, $ana], $this->staffOf($owner, $corte));
     }
 
@@ -156,10 +156,48 @@ final class ServiceStaffTest extends TestCase
 
         // Assert
         $foreignStaff->assertStatus(404)->assertJsonPath('code', 'STAFF_NOT_FOUND');
-        $foreignService->assertStatus(404);
+        $foreignService->assertStatus(404)->assertJsonPath('code', 'NOT_FOUND');
         $list->assertOk()->assertJsonCount(1)->assertJsonPath('0.staff_id', $rafael);
         $this->assertSame($before, $this->servicesOf($other, $otherStaff));
         $this->assertSame([$otherStaff], $this->staffOf($other, $otherService));
+    }
+
+    public function test_inactive_barber_of_the_unit_is_not_found(): void
+    {
+        // Arrange
+        $owner = $this->barbershop();
+        $rafael = $this->ownerStaffId($owner);
+        $gone = $this->inactiveBarber($owner, 'Inativo');
+        $corte = $this->serviceId($owner, 'Corte');
+        $before = $this->staffOf($owner, $corte);
+        $this->actingAsOwner($owner);
+
+        // Act
+        $response = $this->putJson("/api/team/service-staff/{$corte}", ['staff_ids' => [$rafael, $gone]]);
+
+        // Assert
+        $response->assertStatus(404)->assertJsonPath('code', 'STAFF_NOT_FOUND');
+        $this->assertSame($before, $this->staffOf($owner, $corte));
+    }
+
+    public function test_active_barber_with_no_links_left_out_of_the_list_is_refused(): void
+    {
+        // Arrange
+        $owner = $this->barbershop();
+        $rafael = $this->ownerStaffId($owner);
+        $ana = $this->activeBarber($owner, 'Ana');
+        $this->onlyServices($owner, $ana, []);
+        $vip = $this->serviceFor($owner, 'Corte VIP com Rafael', [$rafael]);
+        $before = $this->servicesOf($owner, $rafael);
+        $this->actingAsOwner($owner);
+
+        // Act
+        $response = $this->putJson("/api/team/service-staff/{$vip}", ['staff_ids' => [$rafael]]);
+
+        // Assert
+        $response->assertStatus(422)->assertJsonValidationErrors(['staff_ids']);
+        $this->assertSame([], $this->servicesOf($owner, $ana));
+        $this->assertSame($before, $this->servicesOf($owner, $rafael));
     }
 
     public function test_non_owner_is_rejected(): void
