@@ -111,5 +111,6 @@ const leftPerAppointment = computed(() => {
         {{ service.availableWeekdays?.length ? t('settings.schedule.serviceWeekdaysHint') : t('settings.schedule.serviceWeekdaysAll') }}
       </p>
     </div>
+    <slot />
   </div>
 </template>
