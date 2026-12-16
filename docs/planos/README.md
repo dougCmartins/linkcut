@@ -11,7 +11,7 @@ Planos, tarefas e registros do projeto, versionados para a rotina diária execut
   relatórios por módulo no Drive do dono); aqui estão o catálogo (`concorrencia/00-catalogo.md`, F01-F232), as lacunas
   (`concorrencia/01-lacunas.md`) e o agrupamento em módulos e ondas (`concorrencia/02-modulos.md`).
 
-Atualizado: 2026-12-15 (rotina 18:45) · **Sem data-alvo** (decisão do dono de 07/12): a rotina roda **3 vezes por dia** (08:45, 13:45, 18:45)
+Atualizado: 2026-12-16 (rotina 08:45) · **Sem data-alvo** (decisão do dono de 07/12): a rotina roda **3 vezes por dia** (08:45, 13:45, 18:45)
 e o painel mostra a previsão pelo ritmo real, com **margem de 30%**.
 Backlog do foco: **~150 dias de tarefa** em 3 ondas (onda 1 ~71 · onda 2 ~41 · onda 3 ~38 + estudo de pagamento); as specs de 07/12 subiram os módulos 5 (2→9) e 6 (5→13).
 Previsão inicial: com ~2 tarefas fechadas por dia útil, ~75 dias úteis + 30% ≈ **98 dias úteis (fim de abr/2027)**.
@@ -24,14 +24,15 @@ Gargalo real: specs e decisões do dono, que precisam ficar ao menos 2 módulos 
 - **0009 aplicada** (09/12, 13:45): T1-T4 ✅ na `main` (`1507c08`, `6c69d60`, `0c3165e`; relatório `agendar-na-origem/09-relatorio.md`). Só o smoke no navegador fica com o dono (roteiro em `agendar-na-origem/00-status.md`).
 - **0005 aplicada** (11/12, 13:45): T1-T8 ✅ na `main` (T8 `4283d5f`; relatório `bloqueios-e-disponibilidade/09-relatorio.md`); k6 da T5 e smokes da T6, T7 e T8 com o dono (roteiros em `bloqueios-e-disponibilidade/00-status.md`).
 - **0010 aplicada** (15/12, 13:45): T1-T11 ✅ na `main` (T11 `8889770`; relatório `conta-e-acesso/09-relatorio.md`). Smokes da T4, T6, T8 e T11 com o dono (roteiros em `conta-e-acesso/00-status.md`).
-- **0006 em execução** (15/12, 18:45): T1 ✅ na `main` (`41e6015`; gates `preco-e-tempo-por-profissional/06-gates-tarefa-1.md`). k6 da T1 com o dono.
-- **Próximo da rotina:** 0006 T2 (API da tela do serviço).
+- **0006 em execução** (16/12, 08:45): T1 ✅ (`41e6015`) e T2 ✅ (`5532051`) na `main` (gates `preco-e-tempo-por-profissional/06-gates-tarefa-1.md` e `-2.md`). k6 da T1 com o dono.
+- **Próximo da rotina:** 0006 T3 (tela do serviço).
 - **0008 aplicada** (08/12, 13:45): T1-T4 ✅ na `main`. Só o smoke no navegador fica com o dono (roteiro em `telas-da-dona/00-status.md`).
 - **0004 aplicada** (07/12): só o smoke no navegador fica com o dono.
 - **Fila da rotina:** 0006 → 0011 → 0007 → 0012. Quadro de tarefas: [`quadro.md`](quadro.md).
-- Ritmo real: 32 tarefas em 25 disparos com execução (07/12 a 15/12, ~7 dias úteis, ~25,5 dias de tarefa ≈ 3,6 dias de tarefa por dia útil). Restam **~37 dias de tarefa** no foco já decidido (0006 2,5 · 0007 9 · 0011 13 · 0012 12,5). ~10 dias úteis + 30% ≈ **14 dias úteis (início de jan/2027)**. Specs à frente: 4 módulos decididos (0006, 0007, 0011, 0012).
+- Ritmo real: 33 tarefas em 26 disparos com execução (07/12 a 16/12, ~8 dias úteis, ~26,5 dias de tarefa ≈ 3,3 dias de tarefa por dia útil). Restam **~36 dias de tarefa** no foco já decidido (0006 1,5 · 0007 9 · 0011 13 · 0012 12,5). ~11 dias úteis + 30% ≈ **14 dias úteis (início de jan/2027)**. Specs à frente: 4 módulos decididos (0006, 0007, 0011, 0012).
 
 ## Perguntas para o dono
+- **0006 T2 (regra, baixa):** na tela do serviço, um barbeiro ativo que ainda não tem nenhum serviço marcado ("faz tudo") não pode ficar fora da lista de quem faz o serviço: o `PUT` recusa com 422 (regra R3 da spec, "nunca deixar barbeiro ativo sem serviço"). Na prática a dona só consegue tornar um serviço exclusivo depois de marcar os serviços desses barbeiros. Manter assim? Não bloqueia.
 - **0006 T1 (regra, baixa):** a troca de dono (0010) também usa a regra nova de barbeiro novo (`AcceptOwnershipTransfer.php:129` → `SeedStaffSchedule::forStaff`): a dona antiga que vira barbeiro passa a receber só os serviços que todos os outros barbeiros fazem (sem os exclusivos), não mais todos. Manter assim ou ligar a ex-dona a todos? E quando os barbeiros não têm nenhum serviço em comum, o novo é ligado a todos (`SeedStaffSchedule.php:73-74`, desvio do texto literal do plano, aceito pela revisão porque lista vazia já é "faz tudo"). Não bloqueia.
 - **0010 T11 (textos, baixa):** os textos do cartão "Dono da conta" (`account.ownership.*` em `frontend/src/i18n/pt-BR.ts:472` em diante: "Quem é o dono da conta cuida da barbearia, da equipe e dos dados.", "Você é barbeiro individual: não há outro barbeiro da equipe para passar a conta.", "Passar a conta para…", "Aguardando {name} aceitar. O pedido vale até {date}.", "{name} quer passar a conta para você, dono da conta. O convite vale até {date}.", "Senha incorreta." etc.) são rascunho do executor; a revisão achou longos o `description` e o `noCandidates`. Quer outra redação? Não bloqueia.
 - **0010 T10 (textos, baixa):** o e-mail de aceite da troca de dono (`backend/lang/pt_BR/ownership_mail.php`, `accepted_new_owner`/`accepted_previous_owner`) e o erro de pedido vencido (`errors.api.ownershipTransferExpired` em `frontend/src/i18n/pt-BR.ts`) são rascunho do executor. Quer outra redação? Não bloqueia.
@@ -60,7 +61,7 @@ Gargalo real: specs e decisões do dono, que precisam ficar ao menos 2 módulos 
 | 0 | Privacidade da agenda do barbeiro | P2 | crítico: privacidade (LGPD) | 2,5 | — | ✅ aplicado, na `main` desde 07/12 (smoke com o dono) | `privacidade-agenda-barbeiro/` · 0004 |
 | 1 | Transferência e empréstimo de barbeiro | — | alto: fecha filiais e equipe | 4 | — | ✅ aplicado, na `main` desde 07/12; complemento 0009 (agendar na origem depois da volta) aplicado em 09/12 | 0003 · 0009 |
 | 2 | Bloqueios e disponibilidade | F05 F49 F55 | médio | 6,5 | — | aplicado (11/12): T1-T8 ✅ | `bloqueios-e-disponibilidade/` · 0005 |
-| 3 | Serviço exclusivo de barbeiro | F27 (F25, F26 descartados) | alto: "Corte VIP com Fulano" | 3,5 | — | em execução: T1 ✅ (15/12) | `preco-e-tempo-por-profissional/` · 0006 |
+| 3 | Serviço exclusivo de barbeiro | F27 (F25, F26 descartados) | alto: "Corte VIP com Fulano" | 3,5 | — | em execução: T1 ✅ (15/12), T2 ✅ (16/12) | `preco-e-tempo-por-profissional/` · 0006 |
 | 4 | Agenda em grade | F01 F04 F06 F07 F10 F12 | alto: tela do dia da barbearia | 9 | 0004, 0005 | decidido, 11 tarefas | `agenda-em-grade/` · 0007 |
 | 5 | Conta e acesso | F13 F65 F123 F169 F231 | médio: trocar senha, trocar o dono, lixeira | 11 (11 tarefas) | — | ✅ aplicado (15/12): T1-T11 ✅ (smokes com o dono) | `conta-e-acesso/` · 0010 |
 | 6 | Agenda: criar pelo painel, recorrente, encaixe e exceções | F08 F09 F59 F60 F61 F124 | alto: hoje a dona não cria agendamento | 13 (17 tarefas, 3 cortes) | 0004, 0005; só a tela na grade espera a 0007 | decidido, 17 tarefas | `agenda-recorrente-e-encaixe/` · 0011 |

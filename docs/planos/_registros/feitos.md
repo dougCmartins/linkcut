@@ -2,6 +2,14 @@
 
 <!-- uma entrada por rodada fechada; modelo em .claude/skills/linkcut-orquestrador/references/registros.md -->
 
+### 2026-12-16 — serviço exclusivo de barbeiro (0006) — T2 (rotina 08:45, branch `claude/rotina-linkcut-312xb9`)
+- **Executor:** `linkcut-implementador` (1 chamada + 1 ciclo para os MENOR de teste da revisão).
+- **ACs provados:** AC10-AC17 em `backend/src/Domain/Orchestrator/ServiceStaff/Tests/Feature/ServiceStaffTest.php`; AC18 em `backend/tests/Feature/QueryBudgetTest.php`.
+- **Gates:** G1 ✅ · G2 ✅ (651 testes, 0 falhas) · G3 n.a. · G4 ✅ · G5 ✅ · G6 ✅ · G7 ✅ · G8 n.a. · G9 ✅ · G10 ✅ (sonnet, ciclo 0)
+- **Commits:** `8852b29`, `248a179` (wip), `5532051`, mais o commit de registros e o merge na `main`.
+- **Alucinações:** nenhuma.
+- **Dias:** estimado 1 · real: 1 disparo.
+
 ### 2026-12-15 — serviço exclusivo de barbeiro (0006) — T1 (rotina 18:45, branch `claude/rotina-linkcut-x7l1xk`)
 - **Executor:** `linkcut-implementador` (1 chamada + 2 ciclos para o IMPORTANTE de isolamento da revisão).
 - **ACs provados:** AC1-AC5 e AC9 em `backend/src/Domain/Orchestrator/PublicBooking/Tests/Feature/StaffAgendaTest.php`; AC6-AC7 em `backend/src/Domain/Team/Tests/Feature/NewStaffServicesTest.php`; AC8 em `backend/src/Domain/Orchestrator/StaffSchedule/Tests/Feature/StaffServicesTest.php`.

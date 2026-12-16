@@ -1,11 +1,12 @@
 # preco-e-tempo-por-profissional — status
 - **Módulo:** "Serviço exclusivo de barbeiro" (escopo mudou por decisão do dono em 2026-12-05; F25 e F26 descartados)
-- **Status:** em execução (decisão 0006 `Decidido`); T1 ✅ na `main` (15/12, rotina 18:45)
+- **Status:** em execução (decisão 0006 `Decidido`); T1 e T2 ✅ na `main` (T2 em 16/12, rotina 08:45)
 - **Decisão no repo:** `docs/decisoes/0006-servico-exclusivo-de-barbeiro.md`
 - **Executor:** este chat (`linkcut-implementador`); Cursor só se o dono pedir
-- **Tarefas (`03-tarefas.md`):** T1 backend regras ✅ (`41e6015`, gates em `06-gates-tarefa-1.md`, revisão `07-revisao-tarefa-1.md` APROVADA no ciclo 2) · T2 backend API ⏳ (~1 dia) · T3 tela do serviço ⏳ (~1 dia, depois de T2) · T4 link da bio ⏳ (~0,5 dia) · T5 smoke e gates ⏳ (~0,5 dia)
+- **Tarefas (`03-tarefas.md`):** T1 backend regras ✅ (`41e6015`, gates em `06-gates-tarefa-1.md`, revisão `07-revisao-tarefa-1.md` APROVADA no ciclo 2) · T2 backend API ✅ (`5532051`, gates `06-gates-tarefa-2.md`, revisão `07-revisao-tarefa-2.md` APROVADA no ciclo 0) · T3 tela do serviço ⏳ (~1 dia, depois de T2) · T4 link da bio ⏳ (~0,5 dia) · T5 smoke e gates ⏳ (~0,5 dia)
 - **Decisões pendentes:** nenhuma. Hipótese técnica a confirmar com o dono se quiser (spec R3): API recusa barbeiro ativo sem nenhum serviço
 - **Achado fora do MVP:** `UpdateStaffServices.php:23-28` não confere se o serviço é da unidade (não verificado se explorável)
-- **Tarefa em execução:** nenhuma (T1 fechada)
+- **Tarefa em execução:** nenhuma (T2 fechada)
 - **Pendências da T1:** k6 `loadtest/public.js` com o dono (rota pública tocada; comando em `06-gates-tarefa-1.md`); MENOR 2 (ex-dona recebe só a interseção de serviços) nas perguntas do painel.
-- **Próximo passo:** T2 (API da tela do serviço) — `linkcut-implementador`
+- **Pendências da T2:** MENOR 4 (sem `lockForUpdate` no `PUT`, risco baixo) e MENOR 5 (a T3 traduz o erro `last_service`); ver `06-gates-tarefa-2.md`.
+- **Próximo passo:** T3 (tela do serviço) — `linkcut-implementador`; levar o MENOR 5 no recorte

@@ -29,8 +29,8 @@ Testes exigidos (AAA): AC1 `StaffAgendaTest::test_exclusive_service_lists_only_i
 Regra de `forStaff`: com outro barbeiro ativo da unidade que tenha ao menos uma ligação, liga o novo só aos serviços que todos esses barbeiros fazem; senão liga a todos (como hoje).
 Gates: G1, G2, G4 (n.a., sem dependência), G5, G6 (isolamento: leitura sempre partindo de `Staff` escopado), G7 (rota pública tocada: k6 `loadtest/public.js`), G9, G10.
 
-## T2 — API da tela do serviço (backend, ~1 dia)
-Status: ⏳
+## T2 — API da tela do serviço (backend, ~1 dia) · ✅ (16/12, 5532051)
+Status: ✅
 ACs literais:
 - AC10: Dona chama `GET team/service-staff` e recebe os barbeiros ativos da unidade, cada um com `staff_id`, `name` e `service_ids` (lista de ids dos serviços que faz).
 - AC11: Dona chama `PUT team/service-staff/{serviceId}` com `{"staff_ids":[<Rafael>]}`, então 200 com `{service_id, staff_ids:[<Rafael>]}`; as ligações dos outros barbeiros ativos com esse serviço somem e as ligações deles com os demais serviços ficam.
