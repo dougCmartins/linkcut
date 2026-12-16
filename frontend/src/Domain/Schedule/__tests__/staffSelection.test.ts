@@ -25,8 +25,8 @@ describe('resolveStaffSelection', () => {
     expect(resolveStaffSelection(manual, [RAFAEL, BRUNO], true)).toEqual(manual)
   })
 
-  it('drops a manual choice of a barber who no longer does the services', () => {
-    expect(resolveStaffSelection({ staffId: 2, isAutomatic: false }, [RAFAEL], false)).toEqual(ANY)
+  it('a manual choice of a barber who does not do the service becomes the only barber who does, automatically', () => {
+    expect(resolveStaffSelection({ staffId: 2, isAutomatic: false }, [RAFAEL], true)).toEqual({ staffId: 1, isAutomatic: true })
   })
 
   it('selects nobody before any service is chosen', () => {

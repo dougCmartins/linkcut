@@ -21,6 +21,8 @@ function renderModal(
     /** Barbers of the chosen services (default: Bruno does not do "Barba"). */
     staffFor?: (serviceIds: string[]) => PublicStaff[]
     failStaff?: boolean
+    /** The staff list fails for these chosen services. */
+    failStaffWhen?: (serviceIds: string[]) => boolean
     /** The booking is refused with 409 STAFF_SERVICE_UNAVAILABLE. */
     refuseStaff?: boolean
     extraServices?: { id: string; name: string; durationMinutes: number; priceInCents: number; costInCents: number }[]
@@ -29,7 +31,7 @@ function renderModal(
   const fake = installFakeScheduleApi({}, {
     [`GET /public/${SLUG}/staff`]: ({ query }: FakeCall) => {
       const ids = query.getAll('service_ids[]')
-      if (options.failStaff && ids.length > 0) return { status: 500, body: { message: 'Server error' } }
+      if ((options.failStaff && ids.length > 0) || options.failStaffWhen?.(ids)) return { status: 500, body: { message: 'Server error' } }
       if (options.staffFor) return { status: 200, body: options.staffFor(ids) }
       return { status: 200, body: ids.includes('2') ? DOES_BARBA : staff }
     },
@@ -292,7 +294,63 @@ describe('BookingModal: choosing the barber', () => {
       // Assert
       const card = screen.getByRole('checkbox', { name: /^Corte VIP/ })
       expect(card.textContent).toMatch(/R\$\s?80,00/)
-      expect(screen.getByRole('radio', { name: /Rafael/ }).textContent).not.toMatch(/R\$/)
+      await fireEvent.click(screen.getByRole('checkbox', { name: /^Barba/ }))
+      expect((await screen.findByRole('status')).textContent).toMatch(/R\$\s?120,00/)
+      expect((await screen.findByRole('radio', { name: /Rafael/ })).textContent).not.toMatch(/R\$/)
+    })
+
+    it('a failed staff list after an automatic choice goes back to "any"', async () => {
+      // Arrange
+      renderModal([RAFAEL, BRUNO], { ...OTHERS, staffFor, failStaffWhen: (ids) => ids.length > 1 })
+      await chooseVip()
+      await onlyRafael()
+
+      // Act
+      await fireEvent.click(screen.getByRole('checkbox', { name: /^Barba/ }))
+
+      // Assert
+      await vi.waitFor(() => expect(any()?.getAttribute('aria-checked')).toBe('true'))
+      expect(screen.getByRole('radio', { name: /Rafael/ }).getAttribute('aria-checked')).toBe('false')
+    })
+
+    it('a failed staff list keeps a manual choice', async () => {
+      // Arrange
+      renderModal([RAFAEL, BRUNO], { ...OTHERS, staffFor, failStaffWhen: (ids) => ids.length > 0 })
+      await fireEvent.click(screen.getByRole('radio', { name: /Rafael/ }))
+
+      // Act
+      await chooseVip()
+      await vi.waitFor(() => expect(any()).not.toBeNull())
+
+      // Assert
+      expect(screen.getByRole('radio', { name: /Rafael/ }).getAttribute('aria-checked')).toBe('true')
+    })
+
+    it('an older free-times answer does not overwrite the newer one', async () => {
+      // Arrange: the answer for Rafael is slow and empty; "any" is asked after it and answers first.
+      renderModal([RAFAEL, BRUNO], OTHERS)
+      const real = globalThis.fetch
+      vi.stubGlobal('fetch', async (url: string, init?: RequestInit) => {
+        const response = await real(url, init)
+        if (!url.includes('/availability') || !url.includes('staff_id=1')) return response
+        await new Promise((resolve) => setTimeout(resolve, 80))
+        const body = (await response.json()) as { days: { date: string; times: string[] }[] }
+        return new Response(JSON.stringify({ ...body, days: body.days.map((day) => ({ ...day, times: [] })) }), {
+          status: 200,
+          headers: { 'Content-Type': 'application/json' },
+        })
+      })
+      await fireEvent.click(screen.getByRole('checkbox', { name: /^Corte(?! infantil| VIP)/ }))
+      await loadedDays()
+
+      // Act
+      await fireEvent.click(screen.getByRole('radio', { name: /Rafael/ }))
+      await fireEvent.click(screen.getByRole('radio', { name: 'Qualquer um disponível' }))
+      await new Promise((resolve) => setTimeout(resolve, 150))
+      await fireEvent.click((await loadedDays())[1]!)
+
+      // Assert
+      expect(await screen.findByRole('radio', { name: '11:00' })).toBeTruthy()
     })
 
     it('shows the error and reloads the barbers when the barber stopped doing the service', async () => {
@@ -300,7 +358,7 @@ describe('BookingModal: choosing the barber', () => {
       let rafaelDoesVip = true
       const { calls } = renderModal([RAFAEL, BRUNO], {
         ...OTHERS,
-        staffFor: (ids) => (ids.includes('3') && !rafaelDoesVip ? [BRUNO, RAFAEL].slice(0, 2) : staffFor(ids)),
+        staffFor: (ids) => (ids.includes('3') && !rafaelDoesVip ? [BRUNO, RAFAEL] : staffFor(ids)),
         refuseStaff: true,
       })
       await chooseVip()
