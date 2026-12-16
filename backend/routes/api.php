@@ -32,6 +32,7 @@ require base_path('src/Domain/Orchestrator/OwnershipTransfer/Routes/api.php');
 require base_path('src/Domain/Orchestrator/StaffInvite/Routes/api.php');
 require base_path('src/Domain/Orchestrator/StaffPhoto/Routes/api.php');
 require base_path('src/Domain/Orchestrator/StaffSchedule/Routes/api.php');
+require base_path('src/Domain/Orchestrator/ServiceStaff/Routes/api.php');
 require base_path('src/Domain/Orchestrator/StaffMove/Routes/api.php');
 
 // Development only: the seed's test accounts for the sign-in page (known passwords, never outside local/testing).

@@ -36,7 +36,7 @@ Passos em ordem. Detalhes, arquivos, "não tocar" e comandos em `docs/planos/pre
 
 - [x] **P1 — Regras do agendamento e da equipe (T1).** `RequestBooking` e `ShowAvailability` recusam barbeiro que não faz o serviço; `SeedStaffSchedule::forStaff` não liga barbeiro novo aos serviços exclusivos; `PUT team/staff/{id}/services` recusa lista vazia.
   - **Aceite:** AC1 a AC9 com os testes `StaffAgendaTest`, `NewStaffServicesTest` e `StaffServicesTest`; `php artisan test` e `vendor/bin/pint --test` verdes.
-- [ ] **P2 — API da tela do serviço (T2).** `GET team/service-staff` e `PUT team/service-staff/{serviceId}` (só dona), com Actions em `Team` e orquestração em `Orchestrator/ServiceStaff`.
+- [x] **P2 — API da tela do serviço (T2).** `GET team/service-staff` e `PUT team/service-staff/{serviceId}` (só dona), com Actions em `Team` e orquestração em `Orchestrator/ServiceStaff`.
   - **Aceite:** AC10 a AC18 com `ServiceStaffTest` e o caso novo do `QueryBudgetTest` (inclui isolamento entre unidades); `ArchitectureTest` verde.
 - [ ] **P3 — Tela do serviço (T3).** Bloco "Quem faz este serviço" em `ServiceRow` via `ServiceStaffPicker`, com estados vazio, carregando, erro e sucesso e textos em `pt-BR.ts`.
   - **Aceite:** AC19 a AC26 com `ServiceStaffPicker.test.ts`; `npm run typecheck`, `npx vitest run` e `npm run build` verdes; conferência no navegador em 375 px e desktop.
@@ -58,6 +58,12 @@ Passos em ordem. Detalhes, arquivos, "não tocar" e comandos em `docs/planos/pre
 
 ## 7. Execução
 <!-- Preenchido pelo executor. Uma entrada por execução, a mais nova em cima. -->
+
+### 2026-12-16 (rotina 08:45) — P2 (T2) aplicado
+- **Feito:** `GET team/service-staff` (barbeiros ativos com os `service_ids`, 2 consultas fixas) e `PUT team/service-staff/{serviceId}` (só a dona; troca quem faz o serviço em transação; recusa lista vazia e lista que deixaria barbeiro ativo sem serviço com 422; staff ou serviço de outro tenant e barbeiro inativo → 404).
+- **Commits:** `8852b29`, `248a179` (wip), `5532051`, mais o merge na `main`.
+- **Provas:** `ServiceStaffTest` (AC10-AC17 + inativo e "faz tudo"), `QueryBudgetTest::test_service_staff_list_takes_the_same_queries_whatever_the_team_size` (AC18); suíte 651 testes, 0 falhas. Gates em `planos/preco-e-tempo-por-profissional/06-gates-tarefa-2.md`, revisão em `07-revisao-tarefa-2.md` (APROVADA, ciclo 0).
+- **Pendente:** sem `lockForUpdate` no `PUT` (MENOR, risco baixo); a tela (T3) traduz o erro `last_service`.
 
 ### 2026-12-15 (rotina 18:45) — P1 (T1) aplicado
 - **Feito:** agendamento e disponibilidade com `staff_id` recusam barbeiro que não faz o serviço (409 `STAFF_SERVICE_UNAVAILABLE`, nenhum pedido gravado; dias sem horários); barbeiro novo é ligado só aos serviços que todos os outros barbeiros ativos fazem (o primeiro, ou quando não há serviço comum, a todos); `PUT team/staff/{id}/services` recusa lista vazia (422).
