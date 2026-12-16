@@ -102,6 +102,23 @@ describe('ServiceStaffPicker', () => {
     expect(isOn('Ana')).toBe(true)
   })
 
+  it('shows the generic error for another 422 on the barbers', async () => {
+    // Arrange
+    installFakeApi({
+      'PUT /team/service-staff/:id': () => envelope('VALIDATION_FAILED', 422, null, { staff_ids: ['distinct'] }),
+    })
+    renderPicker()
+    await fireEvent.click(screen.getByRole('switch', { name: 'Ana' }))
+
+    // Act
+    await fireEvent.click(screen.getByRole('button', { name: 'Salvar barbeiros' }))
+
+    // Assert
+    const alert = await screen.findByRole('alert')
+    expect(alert.textContent).not.toContain('ficaria sem nenhum serviço')
+    expect(alert.textContent).toContain('Não foi possível continuar agora')
+  })
+
   it('keeps the choices when the network fails', async () => {
     // Arrange
     installFakeApi({})

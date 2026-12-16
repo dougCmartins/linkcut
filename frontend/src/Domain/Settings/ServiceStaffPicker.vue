@@ -4,12 +4,13 @@ import { useI18n } from 'vue-i18n'
 import BaseButton from '@/components/ui/BaseButton.vue'
 import ToggleSwitch from '@/components/ui/ToggleSwitch.vue'
 import { useApiErrors } from '@/composables/useApiErrors'
+import { ApiError } from '@/http/apiError'
 import { ApiErrorCode } from '@/types/apiErrorCode'
 import { NEW_SERVICE_ID_PREFIX } from './settings.model'
 import { saveServiceStaff } from './serviceStaff.api'
 import type { ServiceStaffMember } from './serviceStaff.api'
 
-/** "Quem faz este serviço": one switch per active barber, saved by its own request (not the Agenda save bar). */
+/** Block `settings.schedule.serviceStaff.title`: one switch per active barber, saved by its own request (not the Agenda save bar). */
 const props = defineProps<{
   serviceId: string
   /** Active barbers of the unit; empty until loaded. */
@@ -18,8 +19,8 @@ const props = defineProps<{
   loadFailed: boolean
 }>()
 const emit = defineEmits<{ saved: [serviceId: number, staffIds: number[]] }>()
-const { t } = useI18n()
-const { hasErrorCode, hasFieldError, messageKey } = useApiErrors()
+const { t, locale } = useI18n()
+const { hasErrorCode, messageKey } = useApiErrors()
 
 const isNew = computed(() => props.serviceId.startsWith(NEW_SERVICE_ID_PREFIX))
 const numericId = computed(() => Number(props.serviceId))
@@ -41,13 +42,13 @@ const hasChoices = computed(() => props.staff.length >= 2)
 const isDirty = computed(() => [...selected.value].sort().join(',') !== [...savedIds.value].sort().join(','))
 const hasNone = computed(() => selected.value.length === 0)
 
-/** "Todos os barbeiros", "Só Rafael", "Rafael e Ana". */
+/** Summary: `everyone`, `only` (one barber) or the names joined in the current locale. */
 const summary = computed(() => {
   const doing = props.staff.filter((member) => savedIds.value.includes(member.staffId)).map((member) => member.name)
   if (doing.length === 0) return null
   if (doing.length === props.staff.length) return t('settings.schedule.serviceStaff.everyone')
   if (doing.length === 1) return t('settings.schedule.serviceStaff.only', { name: doing[0] })
-  return new Intl.ListFormat('pt-BR', { style: 'long', type: 'conjunction' }).format(doing)
+  return new Intl.ListFormat(locale.value, { style: 'long', type: 'conjunction' }).format(doing)
 })
 
 function toggle(staffId: number, isOn: boolean): void {
@@ -56,8 +57,14 @@ function toggle(staffId: number, isOn: boolean): void {
   selected.value = isOn ? [...selected.value, staffId] : selected.value.filter((id) => id !== staffId)
 }
 
+/** The API refused because an active barber would be left without any service. */
+function isLastServiceError(caught: unknown): boolean {
+  const errors = caught instanceof ApiError ? caught.envelope?.errors : null
+  return Boolean(errors && !Array.isArray(errors) && errors.staff_ids?.includes('last_service'))
+}
+
 function errorText(caught: unknown): string {
-  if (hasErrorCode(caught, ApiErrorCode.ValidationFailed) && hasFieldError(caught, 'staff_ids')) {
+  if (hasErrorCode(caught, ApiErrorCode.ValidationFailed) && isLastServiceError(caught)) {
     return t('settings.schedule.serviceStaff.errors.lastService')
   }
   return t(`errors.api.${messageKey(caught)}`)
