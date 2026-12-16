@@ -151,8 +151,9 @@ describe('BookingModal: choosing the barber', () => {
   })
 
   it('a barber who does not do a newly chosen service goes back to "Qualquer um"', async () => {
-    // Arrange
-    renderModal([RAFAEL, BRUNO])
+    // Arrange: "Barba" is done by Rafael and Carlos (2+ barbers, not Bruno).
+    const CARLOS: PublicStaff = { id: 3, name: 'Carlos', avatar: null }
+    renderModal([RAFAEL, BRUNO, CARLOS], { staffFor: (ids) => (ids.includes('2') ? [RAFAEL, CARLOS] : [RAFAEL, BRUNO, CARLOS]) })
     await fireEvent.click(screen.getByRole('radio', { name: /Bruno/ }))
 
     // Act
