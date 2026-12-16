@@ -2,6 +2,14 @@
 
 <!-- uma entrada por rodada fechada; modelo em .claude/skills/linkcut-orquestrador/references/registros.md -->
 
+### 2026-12-16 — serviço exclusivo de barbeiro (0006) — T4 e T5, módulo Aplicado (rotina 18:45, branch `claude/rotina-linkcut-o1dxkg`)
+- **Executor:** `linkcut-implementador` (T4: 1 chamada + ajuste de fixture + 1 ciclo de correção da revisão); T5 orquestrador + `linkcut-verificador`.
+- **ACs provados:** AC27-AC32 em `frontend/src/Domain/Schedule/__tests__/BookingModalStaff.test.ts` e `staffSelection.test.ts`; AC33 na passada final (651 + 608 testes, 0 falhas). AC34 (navegador) com o dono.
+- **Gates:** T4: G1 n.a. · G2 n.a. · G3 ✅ · G4 ✅ · G5 ✅ · G6 ✅ · G7 ✅ (estático) · G8 n.a. · G9 ✅ · G10 ✅ (sonnet, ciclo 1). T5: G1-G4 ✅, G7 com ressalva, G8 n.a.
+- **Commits:** `306ff77`, `af98b5a`, `9bfdbc1` (wip com o código), merge `b231be6`; registros e merge de fechamento.
+- **Alucinações:** nenhuma.
+- **Dias:** estimado 1 (0,5 + 0,5) · real: 1 disparo.
+
 ### 2026-12-16 — serviço exclusivo de barbeiro (0006) — T3 (rotina 13:45, branch `claude/rotina-linkcut-h1i136`)
 - **Executor:** `linkcut-implementador` (1 chamada + 1 ciclo para os MENOR da revisão).
 - **ACs provados:** AC19-AC25 em `frontend/src/Domain/Settings/__tests__/ServiceStaffPicker.test.ts`; AC26 typecheck + grep.

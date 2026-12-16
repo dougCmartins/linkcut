@@ -11,7 +11,7 @@ Planos, tarefas e registros do projeto, versionados para a rotina diária execut
   relatórios por módulo no Drive do dono); aqui estão o catálogo (`concorrencia/00-catalogo.md`, F01-F232), as lacunas
   (`concorrencia/01-lacunas.md`) e o agrupamento em módulos e ondas (`concorrencia/02-modulos.md`).
 
-Atualizado: 2026-12-16 (rotina 13:45) · **Sem data-alvo** (decisão do dono de 07/12): a rotina roda **3 vezes por dia** (08:45, 13:45, 18:45)
+Atualizado: 2026-12-16 (rotina 18:45) · **Sem data-alvo** (decisão do dono de 07/12): a rotina roda **3 vezes por dia** (08:45, 13:45, 18:45)
 e o painel mostra a previsão pelo ritmo real, com **margem de 30%**.
 Backlog do foco: **~150 dias de tarefa** em 3 ondas (onda 1 ~71 · onda 2 ~41 · onda 3 ~38 + estudo de pagamento); as specs de 07/12 subiram os módulos 5 (2→9) e 6 (5→13).
 Previsão inicial: com ~2 tarefas fechadas por dia útil, ~75 dias úteis + 30% ≈ **98 dias úteis (fim de abr/2027)**.
@@ -24,12 +24,12 @@ Gargalo real: specs e decisões do dono, que precisam ficar ao menos 2 módulos 
 - **0009 aplicada** (09/12, 13:45): T1-T4 ✅ na `main` (`1507c08`, `6c69d60`, `0c3165e`; relatório `agendar-na-origem/09-relatorio.md`). Só o smoke no navegador fica com o dono (roteiro em `agendar-na-origem/00-status.md`).
 - **0005 aplicada** (11/12, 13:45): T1-T8 ✅ na `main` (T8 `4283d5f`; relatório `bloqueios-e-disponibilidade/09-relatorio.md`); k6 da T5 e smokes da T6, T7 e T8 com o dono (roteiros em `bloqueios-e-disponibilidade/00-status.md`).
 - **0010 aplicada** (15/12, 13:45): T1-T11 ✅ na `main` (T11 `8889770`; relatório `conta-e-acesso/09-relatorio.md`). Smokes da T4, T6, T8 e T11 com o dono (roteiros em `conta-e-acesso/00-status.md`).
-- **0006 em execução** (16/12, 13:45): T1 ✅ (`41e6015`), T2 ✅ (`5532051`) e T3 ✅ (`b8ef1f5`) na `main` (gates `preco-e-tempo-por-profissional/06-gates-tarefa-1.md` a `-3.md`). k6 da T1 e smoke da T3 com o dono.
-- **Próximo da rotina:** 0006 T4 (link da bio).
+- **0006 aplicada** (16/12, 18:45): T1-T5 ✅ na `main` (T4 `9bfdbc1`; relatório `preco-e-tempo-por-profissional/09-relatorio.md`). Smoke de ponta a ponta (AC34), smoke T3/T4, Lighthouse do link da bio e k6 da T1 com o dono (roteiros em `06-gates-tarefa-5.md` e `-4.md`).
+- **Próximo da rotina:** 0011 T1.
 - **0008 aplicada** (08/12, 13:45): T1-T4 ✅ na `main`. Só o smoke no navegador fica com o dono (roteiro em `telas-da-dona/00-status.md`).
 - **0004 aplicada** (07/12): só o smoke no navegador fica com o dono.
-- **Fila da rotina:** 0006 → 0011 → 0007 → 0012. Quadro de tarefas: [`quadro.md`](quadro.md).
-- Ritmo real: 34 tarefas em 27 disparos com execução (07/12 a 16/12, ~8 dias úteis, ~27,5 dias de tarefa ≈ 3,4 dias de tarefa por dia útil). Restam **~35 dias de tarefa** no foco já decidido (0006 1 · 0007 9 · 0011 13 · 0012 12,5). ~10,5 dias úteis + 30% ≈ **14 dias úteis (início de jan/2027)**. Specs à frente: 4 módulos decididos (0006, 0007, 0011, 0012).
+- **Fila da rotina:** 0011 → 0007 → 0012. Quadro de tarefas: [`quadro.md`](quadro.md).
+- Ritmo real: 36 tarefas em 28 disparos com execução (07/12 a 16/12, ~8 dias úteis, ~28,5 dias de tarefa ≈ 3,6 dias de tarefa por dia útil). Restam **~34,5 dias de tarefa** no foco já decidido (0007 9 · 0011 13 · 0012 12,5). ~9,6 dias úteis + 30% ≈ **12,5 dias úteis (início de jan/2027)**. Specs à frente: 3 módulos decididos (0011, 0007, 0012).
 
 ## Perguntas para o dono
 - **0006 T2 (regra, baixa):** na tela do serviço, um barbeiro ativo que ainda não tem nenhum serviço marcado ("faz tudo") não pode ficar fora da lista de quem faz o serviço: o `PUT` recusa com 422 (regra R3 da spec, "nunca deixar barbeiro ativo sem serviço"). Na prática a dona só consegue tornar um serviço exclusivo depois de marcar os serviços desses barbeiros. Manter assim? Não bloqueia.
@@ -41,7 +41,7 @@ Gargalo real: specs e decisões do dono, que precisam ficar ao menos 2 módulos 
 - **0010 T8 (textos e formato, baixa):** os textos da ficha (`team.profile.*` em `frontend/src/i18n/pt-BR.ts`: "Editar ficha", "Ficha de {name}", "Com DDD, só números. Ex.: 11999998888. Deixe vazio para apagar.", "Telefone inválido. Use de 10 a 15 números, com DDD.", "Data inválida. Use uma data passada, a partir de 1900.") são rascunho do executor. E o aniversário aparece com dia da semana ("quinta-feira, 17 de maio de 1990", `TeamView.vue:264`): prefere só dia e mês ("17 de maio")? Não bloqueia.
 - **0010 T7 (técnica, baixa):** a validação do aniversário usa o "hoje" em UTC (`UpdateStaffProfileData.php:23`), não o fuso da unidade: entre 21h e 24h de Brasília a data de hoje é aceita. Ajustar para o fuso da unidade numa limpeza? Não bloqueia (4 MENOR em `conta-e-acesso/06-gates-tarefa-7.md`).
 - **0010 T6 (textos, baixa):** os textos do cartão "Senha" (`settings.security.password.*` em `frontend/src/i18n/pt-BR.ts`: "Trocar senha", "Senha atual incorreta.", "Senha alterada. Os outros aparelhos foram desconectados." etc.) são rascunho do executor. Quer outra redação? Não bloqueia.
-- **Dependências (média):** `npm audit --omit=dev` acusa 3 high e 2 moderate pré-existentes na cadeia `vue-i18n`/`@intlify` (GHSA-786j-gfwp-vhm5, GHSA-9qc3-h48f-7h96; faixa 11.1.10-11.4.21). Quer uma tarefa para atualizar o `vue-i18n`? A rotina não muda dependência sem pedido.
+- **Dependências (média → alta):** `npm audit --omit=dev` agora acusa também **vite 8.3.0-8.3.6 critical** (GHSA-p4f5-76q4-ffq7, execução remota no dev server; afeta só quem roda `npm run dev` exposto), além de 3 high e 2 moderate pré-existentes na cadeia `vue-i18n`/`@intlify` (GHSA-786j-gfwp-vhm5, GHSA-9qc3-h48f-7h96; faixa 11.1.10-11.4.21). Quer uma tarefa para atualizar o `vue-i18n`? A rotina não muda dependência sem pedido.
 - **0010 T4 (textos, baixa):** os textos da lixeira ("Remover {name}?", "Ele perde o acesso e sai da agenda. Você pode restaurar na aba Removidos.", "Antes de remover, passe estes atendimentos para outro barbeiro:", "Nenhum barbeiro removido.", "Removido em {date}" etc., `team.remove.*`/`team.removed.*` em `frontend/src/i18n/pt-BR.ts`) são rascunho do executor. Quer outra redação? Não bloqueia.
 - **0010 T3 (texto, baixa):** a recusa de restaurar quem já está ativo em outra unidade diz "Este barbeiro já está ativo em outra unidade. Nada mudou." (`frontend/src/i18n/pt-BR.ts`, `errors.api.staffActiveElsewhere`), rascunho do executor. Quer outra redação? Não bloqueia.
 - **0010 T1 (texto, baixa):** a mensagem de login recusado do removido ficou "Seu acesso a esta barbearia foi removido." (`frontend/src/i18n/pt-BR.ts`, `errors.api.staffInactive`), rascunho do executor. Quer outra redação? Não bloqueia.
@@ -61,7 +61,7 @@ Gargalo real: specs e decisões do dono, que precisam ficar ao menos 2 módulos 
 | 0 | Privacidade da agenda do barbeiro | P2 | crítico: privacidade (LGPD) | 2,5 | — | ✅ aplicado, na `main` desde 07/12 (smoke com o dono) | `privacidade-agenda-barbeiro/` · 0004 |
 | 1 | Transferência e empréstimo de barbeiro | — | alto: fecha filiais e equipe | 4 | — | ✅ aplicado, na `main` desde 07/12; complemento 0009 (agendar na origem depois da volta) aplicado em 09/12 | 0003 · 0009 |
 | 2 | Bloqueios e disponibilidade | F05 F49 F55 | médio | 6,5 | — | aplicado (11/12): T1-T8 ✅ | `bloqueios-e-disponibilidade/` · 0005 |
-| 3 | Serviço exclusivo de barbeiro | F27 (F25, F26 descartados) | alto: "Corte VIP com Fulano" | 3,5 | — | em execução: T1 ✅ (15/12), T2 ✅ e T3 ✅ (16/12) | `preco-e-tempo-por-profissional/` · 0006 |
+| 3 | Serviço exclusivo de barbeiro | F27 (F25, F26 descartados) | alto: "Corte VIP com Fulano" | 3,5 | — | Aplicado (16/12): T1-T5 ✅; smoke com o dono | `preco-e-tempo-por-profissional/` · 0006 |
 | 4 | Agenda em grade | F01 F04 F06 F07 F10 F12 | alto: tela do dia da barbearia | 9 | 0004, 0005 | decidido, 11 tarefas | `agenda-em-grade/` · 0007 |
 | 5 | Conta e acesso | F13 F65 F123 F169 F231 | médio: trocar senha, trocar o dono, lixeira | 11 (11 tarefas) | — | ✅ aplicado (15/12): T1-T11 ✅ (smokes com o dono) | `conta-e-acesso/` · 0010 |
 | 6 | Agenda: criar pelo painel, recorrente, encaixe e exceções | F08 F09 F59 F60 F61 F124 | alto: hoje a dona não cria agendamento | 13 (17 tarefas, 3 cortes) | 0004, 0005; só a tela na grade espera a 0007 | decidido, 17 tarefas | `agenda-recorrente-e-encaixe/` · 0011 |

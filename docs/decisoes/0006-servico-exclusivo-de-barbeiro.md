@@ -1,6 +1,6 @@
 # 0006. Serviço exclusivo de barbeiro
 
-- **Status:** Decidido
+- **Status:** Aplicado (2026-12-16, rotina 18:45)
   <!-- Decidido → Em execução → Aplicado. Bloqueado: o executor parou por uma pergunta aberta (ver "Execução"). -->
 - **Data da decisão:** 2026-12-05
 - **Origem:** chat do arquiteto (resumo da conversa com o dono)
@@ -42,7 +42,7 @@ Passos em ordem. Detalhes, arquivos, "não tocar" e comandos em `docs/planos/pre
   - **Aceite:** AC19 a AC26 com `ServiceStaffPicker.test.ts`; `npm run typecheck`, `npx vitest run` e `npm run build` verdes; conferência no navegador em 375 px e desktop.
 - [x] **P4 — Link da bio (T4).** Serviço com um só barbeiro leva direto a ele (sem "Qualquer um"); com vários, "Qualquer um" sorteia só entre eles; nenhum preço por barbeiro.
   - **Aceite:** AC27 a AC32 com `BookingModalStaff.test.ts`; casos existentes sem alteração.
-- [ ] **P5 — Fechamento (T5).** Suítes completas e smoke de ponta a ponta.
+- [x] **P5 — Fechamento (T5).** Suítes completas e smoke de ponta a ponta.
   - **Aceite:** AC33 e AC34; `06-gates-tarefa-5.md` com os gates G1 a G10.
 
 ## 5. Fora do escopo
@@ -58,6 +58,11 @@ Passos em ordem. Detalhes, arquivos, "não tocar" e comandos em `docs/planos/pre
 
 ## 7. Execução
 <!-- Preenchido pelo executor. Uma entrada por execução, a mais nova em cima. -->
+
+### 2026-12-16 (rotina 18:45) — P5 (T5) aplicado · decisão **Aplicada**
+- **Feito:** passada final do módulo: `pint --test` ok; `php artisan test` 651 testes, 0 falhas, com `ArchitectureTest` e `QueryBudgetTest` (AC33); vitest 608 testes, typecheck e build ok. Relatório em `planos/preco-e-tempo-por-profissional/09-relatorio.md`.
+- **Provas:** `planos/preco-e-tempo-por-profissional/06-gates-tarefa-5.md`.
+- **Pendente:** AC34 (smoke de ponta a ponta no navegador), Lighthouse e k6 com o dono (roteiros no gates).
 
 ### 2026-12-16 (rotina 18:45) — P4 (T4) aplicado
 - **Feito:** no link da bio, serviço feito por um só barbeiro leva direto a ele (só ele no seletor, já marcado, sem "Qualquer um"; horários e pedido com o `staff_id` dele); com 2+ "Qualquer um" fica escolhido; escolha automática volta a "Qualquer um" ao tirar o serviço, escolha manual fica enquanto o barbeiro faz os serviços; falha da lista não escolhe ninguém sozinho; 409 `STAFF_SERVICE_UNAVAILABLE` mostra o erro e recarrega a lista. Lógica pura em `frontend/src/Domain/Schedule/staffSelection.ts`; `StaffPicker` ganhou `showAny`. Horários protegidos contra resposta antiga.
