@@ -1,6 +1,6 @@
 # agenda-recorrente-e-encaixe — status
 - **Módulo:** "Agenda: criar pelo painel, recorrente, encaixe e exceções" (F08, F09, F59, F60, F61, F124 e a criação de agendamento pela dona, hoje inexistente)
-- **Status:** em execução desde 2026-12-17 (rotina): T1 ✅ (`979c063`), T2 ✅ (`e71ee84`). Spec aprovada e tarefas planejadas em 2026-12-07. Arquivos: `00-mapa-codigo.md`, `01-concorrencia.md`, `02-spec.md` (aprovada), `03-tarefas.md` (T1 a T17), `04-decisao-rascunho.md` (decisão 0011, ainda não movida para `docs/decisoes/`)
+- **Status:** em execução desde 2026-12-17 (rotina): T1 ✅ (`979c063`), T2 ✅ (`e71ee84`), T3 ✅ (`577663f`). Spec aprovada e tarefas planejadas em 2026-12-07. Arquivos: `00-mapa-codigo.md`, `01-concorrencia.md`, `02-spec.md` (aprovada), `03-tarefas.md` (T1 a T17), `04-decisao-rascunho.md` (decisão 0011, ainda não movida para `docs/decisoes/`)
 - **Decisões do dono (2026-12-07):** D1 a D10 aceitas conforme as recomendações; D10 no padrão provisório (o encaixe NÃO ignora férias). Registro em `docs/planos/_registros/decisoes.md`
 - **Esforço:** cerca de 13,25 dias, 17 tarefas, 3 cortes: corte 1 (T1 a T8, 8 tarefas, 6 d), corte 2 (T9 a T11, 3 tarefas, 2,75 d), corte 3 (T12 a T17, 6 tarefas, 4,5 d)
 - **Dependências:** 0004 antes de T2, T3, T5, T10; 0005 antes de T2 e T12; 0007 T8 a T10 só para T16 (não bloqueia o resto); 0008 e 0009 sem conflito (0009 pede reconferir os testes de AC14 e AC47). T1 não depende de nada e pode começar já
@@ -13,5 +13,7 @@
 - **Aviso ao orquestrador:** a 0007 T2 (leituras em lote) e a T13 se tocam; quem vier depois usa `HoursForDate`. Este módulo não edita o plano da 0007. O rascunho 0011 usa o número pedido pelo orquestrador (a spec antiga citava 0010)
 - **Tarefas:** T1 ✅ 17/12 (`979c063`; gates `06-gates-tarefa-1.md`, revisão `07-revisao-tarefa-1.md` APROVADA; 2 MENOR: cobrir `is_fit_in`/`created_by_user_id` no caminho do `RequestBooking` na T3/T4, e FK ausente em `booking_series.created_by_user_id` como na spec).
 - **T2** ✅ 17/12 (`e71ee84`; gates `06-gates-tarefa-2.md`, revisão `07-revisao-tarefa-2.md` APROVADA; 3 MENOR). G7 com ressalva: k6 com o dono, na raiz com a stack de pé: `docker run --rm --network host -v $PWD/loadtest:/k6 grafana/k6 run /k6/public.js` (base `docs/performance.md`: p95 página 21 ms, horários 15 ms, 0 falhas).
-- **Para a T3 (do MENOR 1 da T2):** `ListPanelFreeTimes.php:38` usa `FindStaffById` sem `bookableOn` (o público usa, `RequestBooking.php:130`); a T3 deve garantir que a criação recusa barbeiro emprestado fora do empréstimo e decidir se a lista segue igual.
-- **Próximo passo:** T3 (`POST schedule/appointments`), `linkcut-implementador`. Nenhuma tarefa aberta no meio.
+- **T3** ✅ 17/12 (`577663f`; gates `06-gates-tarefa-3.md`, revisão `07-revisao-tarefa-3.md`: ciclo 0 CORRIGIR, ciclo 1 APROVADA; 7 MENOR). Desvio da spec seção 5: o cliente é resolvido dentro da transação, depois da checagem de horário (para o "nada é gravado"). Erro novo `SERVICE_NOT_FOUND` (404). G8 n.a. (sem tela; smoke na T8).
+- **Para a T4:** `fit_in` já é aceito no `CreateAppointmentData` e ignorado; a T4 liga o ramo de encaixe e a recusa `FIT_IN_NOT_ALLOWED`. **Para a T6/T7 (front):** tratar `SERVICE_NOT_FOUND` e `STAFF_SERVICE_UNAVAILABLE` em `errors.api.*`.
+- **Pendente (pergunta no painel):** `ListPanelFreeTimes.php:38` sem `bookableOn` e sem a cobertura de serviço da 0006: a lista de horários pode oferecer o que a criação recusa.
+- **Próximo passo:** T4 (encaixe `fit_in` e flag nas listas, 0,5 d), `linkcut-implementador`. Nenhuma tarefa aberta no meio.

@@ -14,7 +14,7 @@ Comandos de pronto (sem Docker; com Docker use os alvos do `Makefile`):
 |---|---|---|---|---|---|---|
 | T1 | B1 | Migrations, Data e `CreateBookingRequest` estendidos, exceções novas | 0,75 d | nada | 1 | ✅ |
 | T2 | B2 | `StaffSlotCheck` extraído + `GET schedule/free-times` | 1 d | T1, **0004 aplicada**, **0005 aplicada** | 1 | ✅ |
-| T3 | B3 | `POST schedule/appointments` (cliente, status, avisos, push) | 1 d | T2 (0004 e 0005 por herança) | 1 | ⏳ |
+| T3 | B3 | `POST schedule/appointments` (cliente, status, avisos, push) | 1 d | T2 (0004 e 0005 por herança) | 1 | ✅ |
 | T4 | B4 | Encaixe (`fit_in`) e flag nas listas | 0,5 d | T3 | 1 | ⏳ |
 | T5 | B5 | `GET schedule/clients` (busca no escopo da 0004) | 0,5 d | T1, **0004 aplicada** | 1 | ⏳ |
 | T6 | F1 | Front base: rota, api/store/model, i18n | 0,75 d | contrato de T2, T3, T4, T5 | 1 | ⏳ |
@@ -86,7 +86,7 @@ Testes exigidos (PHPUnit, AAA): os acima; isolamento por tenant (AC42); privacid
 Gates: G1, G2, G5, G6, G7, G9, G10. G7: endpoint novo no `QueryBudgetTest` (AC43) e, como a rota pública `RequestBooking` foi tocada pela extração, k6 `loadtest/public.js` contra `docs/performance.md` (p95 21 ms página, 15 ms horários); stack fora = tarefa fecha "com ressalva" e registra o comando. G3 n.a.; G8 n.a.
 Pronto: `cd backend && vendor/bin/pint --test && php artisan test`.
 
-## T3. `POST schedule/appointments`
+## T3. `POST schedule/appointments` · ✅ (17/12, 577663f)
 Esforço 1 d. Dependência: T2 (e, por herança, 0004 e 0005). Status ⏳.
 Objetivo: a dona (e o barbeiro, na própria agenda) cria agendamento `confirmed` com cliente, com os avisos de F124 e D5. Sem encaixe (T4).
 ACs literais:
