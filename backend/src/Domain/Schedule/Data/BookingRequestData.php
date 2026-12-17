@@ -34,5 +34,9 @@ final class BookingRequestData extends Data
         public readonly ?int $price_in_cents = null,
         /** A note from the client to the barber. */
         public readonly ?string $client_notes = null,
+        /** Squeezed in outside the grid by the owner. */
+        public readonly bool $is_fit_in = false,
+        /** The series this occurrence belongs to (null = a single booking). */
+        public readonly ?int $series_id = null,
     ) {}
 }

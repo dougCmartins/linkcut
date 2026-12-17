@@ -1,6 +1,6 @@
 # 0011. Agenda: criar pelo painel, série, encaixe e exceção de jornada
 
-- **Status:** Decidido
+- **Status:** Em execução
   <!-- Decidido → Em execução → Aplicado. Bloqueado: o executor parou por uma pergunta aberta (ver "Execução"). -->
 - **Data da decisão:** 2026-12-07
 - **Origem:** chat do arquiteto; o dono aceitou todas as recomendações D1 a D10 da spec em 2026-12-07 (registro em `docs/planos/_registros/decisoes.md`, entrada do topo). Rascunho: `docs/planos/agenda-recorrente-e-encaixe/04-decisao-rascunho.md`. AC30b (cliente que descadastrou e-mails não recebe e-mail nem push do painel) confirmado pelo dono em 2026-12-07.
@@ -40,7 +40,7 @@ Hoje a dona não cria agendamento pelo painel: só aceita, recusa, conclui, reab
 Cada passo é uma tarefa de `docs/planos/agenda-recorrente-e-encaixe/03-tarefas.md` (ACs literais, arquivos, "não tocar", testes e gates lá). Cada tarefa pára ao terminar para revisão (G10). Dependências: 0004 antes de P2, P3, P5, P10; 0005 antes de P2 e P12; 0007 T8 a T10 só para P16.
 
 ### Corte 1: agendar pelo painel e encaixe
-- [ ] **P1 — Base de dados e tipos (T1).** Migrations `booking_series` e colunas `series_id`, `is_fit_in`, `created_by_user_id` em `booking_requests`; `NewBookingRequestData`, `BookingRequestData` e `CreateBookingRequest` estendidos; exceções novas.
+- [x] **P1 — Base de dados e tipos (T1).** Migrations `booking_series` e colunas `series_id`, `is_fit_in`, `created_by_user_id` em `booking_requests`; `NewBookingRequestData`, `BookingRequestData` e `CreateBookingRequest` estendidos; exceções novas.
   - **Aceite:** testes de T1 verdes; pedido público continua `pending` e `is_fit_in = false`; testes atuais do público passam sem edição. Ver `03-tarefas.md` T1.
 - [ ] **P2 — Regra de horário compartilhada e horários livres do painel (T2).** Extrair `StaffSlotCheck` sem mudar o público; `GET schedule/free-times`.
   - **Aceite:** AC39 a AC43, AC6 e AC7 (lista), AC15; testes de disponibilidade pública idênticos antes e depois; k6 do público sem piora acima de 50% (ou "com ressalva"). Ver T2.
@@ -98,3 +98,10 @@ Cada passo é uma tarefa de `docs/planos/agenda-recorrente-e-encaixe/03-tarefas.
 
 ## 7. Execução
 <!-- Preenchido pelo executor. Uma entrada por execução, a mais nova em cima. -->
+
+### 2026-12-17 (rotina 08:45) — P1 (T1) aplicado
+- **Feito:** tabela `booking_series` (com `BelongsToTenant`) e, em `booking_requests`, `series_id`, `is_fit_in` (padrão `false`) e `created_by_user_id` (FKs `nullOnDelete`); `NewBookingRequestData` aceita `client_id` nulo, `status`, `is_fit_in`, `series_id` e autor; `BookingRequestData` ganha `is_fit_in` e `series_id` (aditivo); `CreateBookingRequest` grava o status recebido (o link público segue `pending`). Exceções `DATE_IN_THE_PAST` (422), `FIT_IN_NOT_ALLOWED` (403), `SERIES_NOT_FOUND` (404).
+- **Commits:** `979c063`, mais o merge na `main`.
+- **Provas:** `CreateBookingRequestTest`, `BookingRequestDataTest`, `BookingSeriesTest` (AC-T1a, AC-T1b, AC37 dados, AC-T1c); suíte 655 testes, 0 falhas. Gates em `planos/agenda-recorrente-e-encaixe/06-gates-tarefa-1.md`, revisão em `07-revisao-tarefa-1.md` (APROVADA, ciclo 0).
+- **Conferências:** R5 sem ajuste (nenhuma igualdade exata de `BookingRequestData`); sem chaves de lang para códigos de erro (padrão do envelope).
+- **Pendente:** 2 MENOR (cobertura do caminho público dos campos novos, para a T3/T4; `booking_series.created_by_user_id` sem FK, como na spec).
