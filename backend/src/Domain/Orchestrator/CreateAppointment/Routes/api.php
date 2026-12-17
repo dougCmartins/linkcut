@@ -7,4 +7,5 @@ use Illuminate\Support\Facades\Route;
 
 Route::middleware(['auth:api', 'tenant'])->prefix('schedule')->group(function (): void {
     Route::get('free-times', [CreateAppointmentController::class, 'freeTimes']);
+    Route::post('appointments', [CreateAppointmentController::class, 'store']);
 });
