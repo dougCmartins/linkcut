@@ -44,7 +44,7 @@ Cada passo é uma tarefa de `docs/planos/agenda-recorrente-e-encaixe/03-tarefas.
   - **Aceite:** testes de T1 verdes; pedido público continua `pending` e `is_fit_in = false`; testes atuais do público passam sem edição. Ver `03-tarefas.md` T1.
 - [x] **P2 — Regra de horário compartilhada e horários livres do painel (T2).** Extrair `StaffSlotCheck` sem mudar o público; `GET schedule/free-times`.
   - **Aceite:** AC39 a AC43, AC6 e AC7 (lista), AC15; testes de disponibilidade pública idênticos antes e depois; k6 do público sem piora acima de 50% (ou "com ressalva"). Ver T2.
-- [ ] **P3 — Criar agendamento pelo painel (T3).** `POST schedule/appointments` com autorização D1, cliente D2, `confirmed` D8, aviso D5 (respeitando descadastro) e push F124.
+- [x] **P3 — Criar agendamento pelo painel (T3).** `POST schedule/appointments` com autorização D1, cliente D2, `confirmed` D8, aviso D5 (respeitando descadastro) e push F124.
   - **Aceite:** AC1 a AC20, AC26 a AC31 incluindo AC30b; nenhum caminho fura `SLOT_UNAVAILABLE`. Ver T3.
 - [ ] **P4 — Encaixe (T4).** `fit_in` só da dona, férias recusam, flag `is_fit_in` nas listas.
   - **Aceite:** AC32 a AC37 e AC4 com encaixe. Ver T4.
@@ -98,6 +98,13 @@ Cada passo é uma tarefa de `docs/planos/agenda-recorrente-e-encaixe/03-tarefas.
 
 ## 7. Execução
 <!-- Preenchido pelo executor. Uma entrada por execução, a mais nova em cima. -->
+
+### 2026-12-17 (rotina 18:45) — P3 (T3) aplicado
+- **Feito:** rota `POST schedule/appointments` (`Orchestrator/CreateAppointment`, `auth:api` + `tenant`, 201 com `BookingRequestData`): a dona cria para qualquer profissional da unidade e o barbeiro só na própria agenda (403 `BOOKING_FORBIDDEN`); agendamento nasce `confirmed` com `created_by_user_id`; cliente com e-mail vira/usa `Client` global, sem e-mail fica `client_id = null`; data passada 422 `DATE_IN_THE_PAST`; sem janela do público; emprestado depois do fim do empréstimo 404; push só ao barbeiro e à dona da organização, menos o autor; e-mail "confirmado" ao cliente, pulado se ele descadastrou.
+- **Commits:** `577663f`, mais o merge na `main`.
+- **Provas:** `CreateAppointmentByStaffTest` (37 testes, 159 asserções: AC1-AC20, AC26-AC31, AC30b); suíte 701 testes, 0 falhas; `--filter=PublicBooking` 49/212. Gates em `planos/agenda-recorrente-e-encaixe/06-gates-tarefa-3.md`, revisão em `07-revisao-tarefa-3.md` (ciclo 0 CORRIGIR, ciclo 1 APROVADA).
+- **Desvios:** (1) o cliente é resolvido dentro da transação, depois da checagem de horário, e não antes como na seção 5 da spec, para que uma recusa não grave `Client`; (2) erro novo `SERVICE_NOT_FOUND` (404) para serviço de outra unidade, como o AC11 literal (o público devolve 422).
+- **Pendente:** 7 MENOR (em `06-gates-tarefa-3.md`); perguntas ao dono no painel: `client_id` na resposta (AC18) e lista de horários livres sem `bookableOn`/cobertura de serviço.
 
 ### 2026-12-17 (rotina 13:45) — P2 (T2) aplicado
 - **Feito:** regra de "horário livre" extraída de `RequestBooking::candidate` para `Orchestrator/PublicBooking/Support/StaffSlotCheck` (+ `StaffDaySlots`), sem mudar o público; rota `GET schedule/free-times` (`Orchestrator/CreateAppointment`, `auth:api` + `tenant`): dona consulta qualquer profissional da unidade, barbeiro só o próprio (403 `BOOKING_FORBIDDEN`), outra unidade 404, sem janela do público e sem corte de "agora". Resposta `staff_id`, `date`, `is_open`, `times`.
