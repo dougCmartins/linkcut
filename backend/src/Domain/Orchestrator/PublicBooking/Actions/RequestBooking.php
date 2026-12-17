@@ -21,26 +21,19 @@ use Domain\Orchestrator\PublicBooking\Exceptions\BarbershopAddressMissingExcepti
 use Domain\Orchestrator\PublicBooking\Support\AvailableTimes;
 use Domain\Orchestrator\PublicBooking\Support\Distance;
 use Domain\Orchestrator\PublicBooking\Support\PickAnyStaff;
-use Domain\Orchestrator\PublicBooking\Support\StaffAvailability;
 use Domain\Orchestrator\PublicBooking\Support\StaffCandidate;
+use Domain\Orchestrator\PublicBooking\Support\StaffSlotCheck;
 use Domain\Schedule\Actions\CreateBookingRequest;
-use Domain\Schedule\Actions\ListBusySlots;
 use Domain\Schedule\Data\BookingRequestData;
-use Domain\Schedule\Data\BusySlotData;
-use Domain\Schedule\Data\DateRangeData;
 use Domain\Schedule\Data\NewBookingRequestData;
 use Domain\Schedule\Exceptions\SlotUnavailableException;
 use Domain\Settings\Actions\ListContactProfiles;
 use Domain\Settings\Actions\ShowBookingOptions;
 use Domain\Settings\Data\AddressData;
 use Domain\Settings\Data\BookingOptionsData;
-use Domain\Settings\Data\BusinessHourData;
 use Domain\Settings\Data\PublicServiceData;
 use Domain\Team\Actions\FindStaffById;
 use Domain\Team\Actions\ListActiveStaffForServices;
-use Domain\Team\Actions\ListStaffBlockRangesForDate;
-use Domain\Team\Actions\ListStaffBusinessHours;
-use Domain\Team\Data\StaffBusinessHourData;
 use Domain\Team\Data\StaffIdData;
 use Domain\Team\Exceptions\StaffServiceUnavailableException;
 use Domain\Team\Models\Staff;
@@ -61,7 +54,6 @@ final class RequestBooking
 {
     public function __construct(
         private readonly ShowBookingOptions $showBookingOptions,
-        private readonly ListBusySlots $listBusySlots,
         private readonly TenantClock $clock,
         private readonly CreateBookingRequest $createBookingRequest,
         private readonly ListContactProfiles $listProfiles,
@@ -70,8 +62,7 @@ final class RequestBooking
         private readonly FindOrCreateClient $findOrCreateClient,
         private readonly BookingEmails $emails,
         private readonly ListActiveStaffForServices $listActiveStaff,
-        private readonly ListStaffBusinessHours $listHours,
-        private readonly ListStaffBlockRangesForDate $listBlocks,
+        private readonly StaffSlotCheck $slotCheck,
         private readonly FindStaffById $findStaff,
     ) {}
 
@@ -166,42 +157,23 @@ final class RequestBooking
         if (! $day || $day < $today || $day > $today->addDays($options->booking_window_days - 1)) {
             return null;
         }
-        if (! AvailableTimes::allowsWeekday($service, $day->dayOfWeek)) {
-            return null;
-        }
 
-        $hoursCollection = $this->listHours->handle(new StaffIdData(id: $staffId));
-        /** @var StaffBusinessHourData|null $match */
-        $match = collect($hoursCollection->all())->first(fn (StaffBusinessHourData $item): bool => $item->weekday === $day->dayOfWeek);
-        $hours = $match === null ? null : new BusinessHourData(
-            weekday: $match->weekday,
-            is_open: $match->is_open,
-            opens_at: $match->opens_at,
-            closes_at: $match->closes_at,
-        );
-
-        $busy = collect($this->listBusySlots->handle(new DateRangeData(from: $data->date, to: $data->date), $staffId)->all())
-            ->map(fn (BusySlotData $slot): array => [$slot->starts_at, $slot->ends_at])
-            ->values()
-            ->all();
-        $blocks = [...$this->listBlocks->handle(new StaffIdData(id: $staffId), $data->date), ...($match?->breakRanges() ?? [])];
-        $times = StaffAvailability::forDay(
+        $slots = $this->slotCheck->forDay(
+            staffId: $staffId,
             date: $data->date,
-            hours: $hours,
-            vacation: $options->vacation,
-            intervalMinutes: $options->slot_interval_minutes,
-            durationMinutes: $service->duration_minutes,
-            busy: array_merge($busy, $blocks),
+            service: $service,
+            options: $options,
             nowMinutes: $day->isSameDay($now) ? $now->hour * 60 + $now->minute : null,
+            day: $day,
         );
-        if ($hours === null || ! in_array($data->time, $times, true)) {
+        if (! $slots->is_open || $slots->opens_at === null || ! in_array($data->time, $slots->times, true)) {
             return null;
         }
 
         return new StaffCandidate(
             staff_id: $staffId,
-            bookings_of_day: count($busy),
-            gap_minutes: PickAnyStaff::gapMinutes($data->time, $hours->opens_at, array_merge($busy, $blocks)),
+            bookings_of_day: $slots->bookings_of_day,
+            gap_minutes: PickAnyStaff::gapMinutes($data->time, $slots->opens_at, $slots->occupied),
         );
     }
 
