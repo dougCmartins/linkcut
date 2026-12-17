@@ -19,6 +19,7 @@ final class BookingRequest extends Model
         'tenant_id', 'staff_id', 'client_name', 'client_whatsapp', 'service_id', 'service_name', 'duration_minutes',
         'date', 'starts_at', 'ends_at', 'status', 'completed_at', 'client_distance_meters',
         'client_id', 'client_email', 'reminded_at', 'service_ids', 'price_in_cents', 'client_notes',
+        'series_id', 'is_fit_in', 'created_by_user_id',
     ];
 
     protected function casts(): array
@@ -34,6 +35,9 @@ final class BookingRequest extends Model
             'client_distance_meters' => 'integer',
             'client_id' => 'integer',
             'reminded_at' => 'immutable_datetime',
+            'series_id' => 'integer',
+            'is_fit_in' => 'boolean',
+            'created_by_user_id' => 'integer',
         ];
     }
 
