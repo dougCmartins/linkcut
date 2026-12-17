@@ -13,7 +13,7 @@ Comandos de pronto (sem Docker; com Docker use os alvos do `Makefile`):
 | # | Spec | Tarefa | Esforço | Depende de | Corte | Status |
 |---|---|---|---|---|---|---|
 | T1 | B1 | Migrations, Data e `CreateBookingRequest` estendidos, exceções novas | 0,75 d | nada | 1 | ✅ |
-| T2 | B2 | `StaffSlotCheck` extraído + `GET schedule/free-times` | 1 d | T1, **0004 aplicada**, **0005 aplicada** | 1 | ⏳ |
+| T2 | B2 | `StaffSlotCheck` extraído + `GET schedule/free-times` | 1 d | T1, **0004 aplicada**, **0005 aplicada** | 1 | ✅ |
 | T3 | B3 | `POST schedule/appointments` (cliente, status, avisos, push) | 1 d | T2 (0004 e 0005 por herança) | 1 | ⏳ |
 | T4 | B4 | Encaixe (`fit_in`) e flag nas listas | 0,5 d | T3 | 1 | ⏳ |
 | T5 | B5 | `GET schedule/clients` (busca no escopo da 0004) | 0,5 d | T1, **0004 aplicada** | 1 | ⏳ |
@@ -62,8 +62,8 @@ Testes exigidos (PHPUnit, AAA): os acima; `ArchitectureTest` verde; testes atuai
 Gates: G1, G2, G5, G6, G9, G10; G3 n.a. (sem front); G7 n.a. (sem endpoint); G8 n.a.
 Pronto: `cd backend && vendor/bin/pint --test && php artisan test`.
 
-## T2. `StaffSlotCheck` extraído + `GET schedule/free-times`
-Esforço 1 d. Dependência: T1, **0004 aplicada** e **0005 aplicada** (parar e avisar se faltarem). Status ⏳.
+## T2. `StaffSlotCheck` extraído + `GET schedule/free-times` · ✅ (17/12, e71ee84)
+Esforço 1 d. Dependência: T1, **0004 aplicada** e **0005 aplicada** (parar e avisar se faltarem). Status ✅.
 Objetivo: uma única regra de "este horário é livre" para o público e o painel, e a consulta de horários do painel (sem janela, sem corte de "agora").
 ACs literais:
 - AC39: "Dado profissional, data e serviços, quando a dona chama `GET schedule/free-times`, então vem a lista de horários livres pela mesma regra do público (jornada do dia, intervalo, bloqueios, agendamentos, férias, `available_weekdays`) e `is_open`." Teste: `B/Orchestrator/CreateAppointment/Tests/Feature/PanelFreeTimesTest::test_returns_the_free_times_of_the_day`.

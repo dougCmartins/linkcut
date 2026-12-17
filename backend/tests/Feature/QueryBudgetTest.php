@@ -174,6 +174,29 @@ final class QueryBudgetTest extends TestCase
         $this->assertSame($forOne, $forFive, "1 member: {$forOne} queries; 5 members: {$forFive}");
     }
 
+    public function test_panel_free_times_query_count_is_constant(): void
+    {
+        // Arrange
+        $owner = $this->barbershop();
+        $serviceId = $this->serviceId($owner, 'Corte');
+        $this->asOwner($owner);
+        $url = fn (int $staffId): string => "/api/schedule/free-times?staff_id={$staffId}&date=2026-10-21&service_ids[]={$serviceId}";
+        $ownerStaffId = $this->ownerStaffId($owner);
+        $this->getJson($url($ownerStaffId))->assertOk();
+
+        // Act
+        $forOne = $this->countQueries(fn () => $this->getJson($url($ownerStaffId))->assertOk());
+        $lastStaffId = 0;
+        for ($i = 0; $i < 4; $i++) {
+            $lastStaffId = $this->barberStaff($owner)[1];
+        }
+        $this->asOwner($owner);
+        $forFive = $this->countQueries(fn () => $this->getJson($url($lastStaffId))->assertOk());
+
+        // Assert
+        $this->assertSame($forOne, $forFive, "1 barber: {$forOne} queries; 5 barbers: {$forFive}");
+    }
+
     public function test_the_ownership_transfer_candidates_take_the_same_queries_whatever_the_team_size(): void
     {
         // Arrange

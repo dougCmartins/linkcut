@@ -42,7 +42,7 @@ Cada passo é uma tarefa de `docs/planos/agenda-recorrente-e-encaixe/03-tarefas.
 ### Corte 1: agendar pelo painel e encaixe
 - [x] **P1 — Base de dados e tipos (T1).** Migrations `booking_series` e colunas `series_id`, `is_fit_in`, `created_by_user_id` em `booking_requests`; `NewBookingRequestData`, `BookingRequestData` e `CreateBookingRequest` estendidos; exceções novas.
   - **Aceite:** testes de T1 verdes; pedido público continua `pending` e `is_fit_in = false`; testes atuais do público passam sem edição. Ver `03-tarefas.md` T1.
-- [ ] **P2 — Regra de horário compartilhada e horários livres do painel (T2).** Extrair `StaffSlotCheck` sem mudar o público; `GET schedule/free-times`.
+- [x] **P2 — Regra de horário compartilhada e horários livres do painel (T2).** Extrair `StaffSlotCheck` sem mudar o público; `GET schedule/free-times`.
   - **Aceite:** AC39 a AC43, AC6 e AC7 (lista), AC15; testes de disponibilidade pública idênticos antes e depois; k6 do público sem piora acima de 50% (ou "com ressalva"). Ver T2.
 - [ ] **P3 — Criar agendamento pelo painel (T3).** `POST schedule/appointments` com autorização D1, cliente D2, `confirmed` D8, aviso D5 (respeitando descadastro) e push F124.
   - **Aceite:** AC1 a AC20, AC26 a AC31 incluindo AC30b; nenhum caminho fura `SLOT_UNAVAILABLE`. Ver T3.
@@ -98,6 +98,12 @@ Cada passo é uma tarefa de `docs/planos/agenda-recorrente-e-encaixe/03-tarefas.
 
 ## 7. Execução
 <!-- Preenchido pelo executor. Uma entrada por execução, a mais nova em cima. -->
+
+### 2026-12-17 (rotina 13:45) — P2 (T2) aplicado
+- **Feito:** regra de "horário livre" extraída de `RequestBooking::candidate` para `Orchestrator/PublicBooking/Support/StaffSlotCheck` (+ `StaffDaySlots`), sem mudar o público; rota `GET schedule/free-times` (`Orchestrator/CreateAppointment`, `auth:api` + `tenant`): dona consulta qualquer profissional da unidade, barbeiro só o próprio (403 `BOOKING_FORBIDDEN`), outra unidade 404, sem janela do público e sem corte de "agora". Resposta `staff_id`, `date`, `is_open`, `times`.
+- **Commits:** `e71ee84`, mais o merge na `main`.
+- **Provas:** `PanelFreeTimesTest` (8 testes: AC39-AC42, AC6 e AC7 base, AC15, `available_weekdays`), `QueryBudgetTest::test_panel_free_times_query_count_is_constant` (AC43); `--filter=PublicBooking` 49/212 antes e depois (AC-T2a); suíte 664 testes, 0 falhas. Gates em `planos/agenda-recorrente-e-encaixe/06-gates-tarefa-2.md`, revisão em `07-revisao-tarefa-2.md` (APROVADA, ciclo 0).
+- **Pendente:** k6 `loadtest/public.js` com o dono (stack fora na nuvem); 3 MENOR (a T3 deve conferir `bookableOn` do barbeiro emprestado; 404 de outra unidade só confere status; aquecimento da medição com 5 profissionais). Em férias `is_open` fica `true` com `times = []`.
 
 ### 2026-12-17 (rotina 08:45) — P1 (T1) aplicado
 - **Feito:** tabela `booking_series` (com `BelongsToTenant`) e, em `booking_requests`, `series_id`, `is_fit_in` (padrão `false`) e `created_by_user_id` (FKs `nullOnDelete`); `NewBookingRequestData` aceita `client_id` nulo, `status`, `is_fit_in`, `series_id` e autor; `BookingRequestData` ganha `is_fit_in` e `series_id` (aditivo); `CreateBookingRequest` grava o status recebido (o link público segue `pending`). Exceções `DATE_IN_THE_PAST` (422), `FIT_IN_NOT_ALLOWED` (403), `SERIES_NOT_FOUND` (404).

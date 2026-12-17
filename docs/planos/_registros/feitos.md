@@ -2,6 +2,14 @@
 
 <!-- uma entrada por rodada fechada; modelo em .claude/skills/linkcut-orquestrador/references/registros.md -->
 
+### 2026-12-17 — agenda pelo painel (0011) — T2 (rotina 13:45, branch `claude/rotina-linkcut-7s8eci`)
+- **Executor:** `linkcut-implementador` (1 chamada, sem ciclo de correção).
+- **ACs provados:** AC39-AC42, AC6/AC7 (base), AC15 (parte) em `backend/src/Domain/Orchestrator/CreateAppointment/Tests/Feature/PanelFreeTimesTest.php`; AC43 em `backend/tests/Feature/QueryBudgetTest.php:177-198`; AC-T2a (`--filter=PublicBooking` 49/212 antes e depois).
+- **Gates:** G1 ✅ · G2 ✅ (664 testes, 0 falhas) · G3 n.a. · G4 n.a. · G5 ✅ · G6 ✅ · G7 com ressalva (k6 com o dono) · G8 n.a. · G9 ✅ · G10 ✅ (sonnet, ciclo 0)
+- **Commits:** `e71ee84`, mais o commit de registros e o merge na `main`.
+- **Alucinações:** nenhuma.
+- **Dias:** estimado 1 · real: 1 disparo.
+
 ### 2026-12-17 — agenda pelo painel (0011) — T1 (rotina 08:45, branch `claude/rotina-linkcut-2x3nnt`)
 - **Executor:** `linkcut-implementador` (1 chamada, sem ciclo de correção).
 - **ACs provados:** AC-T1a, AC-T1b em `backend/src/Domain/Schedule/Tests/Feature/CreateBookingRequestTest.php`; AC37 (dados) em `BookingRequestDataTest.php`; AC-T1c em `BookingSeriesTest.php`.
