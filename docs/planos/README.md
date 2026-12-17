@@ -11,7 +11,7 @@ Planos, tarefas e registros do projeto, versionados para a rotina diária execut
   relatórios por módulo no Drive do dono); aqui estão o catálogo (`concorrencia/00-catalogo.md`, F01-F232), as lacunas
   (`concorrencia/01-lacunas.md`) e o agrupamento em módulos e ondas (`concorrencia/02-modulos.md`).
 
-Atualizado: 2026-12-16 (rotina 18:45) · **Sem data-alvo** (decisão do dono de 07/12): a rotina roda **3 vezes por dia** (08:45, 13:45, 18:45)
+Atualizado: 2026-12-17 (rotina 08:45) · **Sem data-alvo** (decisão do dono de 07/12): a rotina roda **3 vezes por dia** (08:45, 13:45, 18:45)
 e o painel mostra a previsão pelo ritmo real, com **margem de 30%**.
 Backlog do foco: **~150 dias de tarefa** em 3 ondas (onda 1 ~71 · onda 2 ~41 · onda 3 ~38 + estudo de pagamento); as specs de 07/12 subiram os módulos 5 (2→9) e 6 (5→13).
 Previsão inicial: com ~2 tarefas fechadas por dia útil, ~75 dias úteis + 30% ≈ **98 dias úteis (fim de abr/2027)**.
@@ -25,11 +25,11 @@ Gargalo real: specs e decisões do dono, que precisam ficar ao menos 2 módulos 
 - **0005 aplicada** (11/12, 13:45): T1-T8 ✅ na `main` (T8 `4283d5f`; relatório `bloqueios-e-disponibilidade/09-relatorio.md`); k6 da T5 e smokes da T6, T7 e T8 com o dono (roteiros em `bloqueios-e-disponibilidade/00-status.md`).
 - **0010 aplicada** (15/12, 13:45): T1-T11 ✅ na `main` (T11 `8889770`; relatório `conta-e-acesso/09-relatorio.md`). Smokes da T4, T6, T8 e T11 com o dono (roteiros em `conta-e-acesso/00-status.md`).
 - **0006 aplicada** (16/12, 18:45): T1-T5 ✅ na `main` (T4 `9bfdbc1`; relatório `preco-e-tempo-por-profissional/09-relatorio.md`). Smoke de ponta a ponta (AC34), smoke T3/T4, Lighthouse do link da bio e k6 da T1 com o dono (roteiros em `06-gates-tarefa-5.md` e `-4.md`).
-- **Próximo da rotina:** 0011 T1.
+- **0011 em execução** (17/12, 08:45): T1 ✅ na `main` (`979c063`). **Próximo da rotina:** 0011 T2.
 - **0008 aplicada** (08/12, 13:45): T1-T4 ✅ na `main`. Só o smoke no navegador fica com o dono (roteiro em `telas-da-dona/00-status.md`).
 - **0004 aplicada** (07/12): só o smoke no navegador fica com o dono.
 - **Fila da rotina:** 0011 → 0007 → 0012. Quadro de tarefas: [`quadro.md`](quadro.md).
-- Ritmo real: 36 tarefas em 28 disparos com execução (07/12 a 16/12, ~8 dias úteis, ~28,5 dias de tarefa ≈ 3,6 dias de tarefa por dia útil). Restam **~34,5 dias de tarefa** no foco já decidido (0007 9 · 0011 13 · 0012 12,5). ~9,6 dias úteis + 30% ≈ **12,5 dias úteis (início de jan/2027)**. Specs à frente: 3 módulos decididos (0011, 0007, 0012).
+- Ritmo real: 37 tarefas em 29 disparos com execução (07/12 a 17/12, ~9 dias úteis, ~29,25 dias de tarefa ≈ 3,25 dias de tarefa por dia útil). Restam **~33,75 dias de tarefa** no foco já decidido (0007 9 · 0011 12,25 · 0012 12,5). ~10,4 dias úteis + 30% ≈ **13,5 dias úteis (início de jan/2027)**. Specs à frente: 3 módulos decididos (0011, 0007, 0012).
 
 ## Perguntas para o dono
 - **0006 T2 (regra, baixa):** na tela do serviço, um barbeiro ativo que ainda não tem nenhum serviço marcado ("faz tudo") não pode ficar fora da lista de quem faz o serviço: o `PUT` recusa com 422 (regra R3 da spec, "nunca deixar barbeiro ativo sem serviço"). Na prática a dona só consegue tornar um serviço exclusivo depois de marcar os serviços desses barbeiros. Manter assim? Não bloqueia.
@@ -64,7 +64,7 @@ Gargalo real: specs e decisões do dono, que precisam ficar ao menos 2 módulos 
 | 3 | Serviço exclusivo de barbeiro | F27 (F25, F26 descartados) | alto: "Corte VIP com Fulano" | 3,5 | — | Aplicado (16/12): T1-T5 ✅; smoke com o dono | `preco-e-tempo-por-profissional/` · 0006 |
 | 4 | Agenda em grade | F01 F04 F06 F07 F10 F12 | alto: tela do dia da barbearia | 9 | 0004, 0005 | decidido, 11 tarefas | `agenda-em-grade/` · 0007 |
 | 5 | Conta e acesso | F13 F65 F123 F169 F231 | médio: trocar senha, trocar o dono, lixeira | 11 (11 tarefas) | — | ✅ aplicado (15/12): T1-T11 ✅ (smokes com o dono) | `conta-e-acesso/` · 0010 |
-| 6 | Agenda: criar pelo painel, recorrente, encaixe e exceções | F08 F09 F59 F60 F61 F124 | alto: hoje a dona não cria agendamento | 13 (17 tarefas, 3 cortes) | 0004, 0005; só a tela na grade espera a 0007 | decidido, 17 tarefas | `agenda-recorrente-e-encaixe/` · 0011 |
+| 6 | Agenda: criar pelo painel, recorrente, encaixe e exceções | F08 F09 F59 F60 F61 F124 | alto: hoje a dona não cria agendamento | 13 (17 tarefas, 3 cortes) | 0004, 0005; só a tela na grade espera a 0007 | em execução: T1 ✅ (1/17) | `agenda-recorrente-e-encaixe/` · 0011 |
 | 7 | Comanda | F36 F37 F41 F64 F80 F81 F84-F89 F95 F98 | alto; domínio novo `Sales` (ADR 0004 aceito) | 12,5 (15 tarefas; MVP F1+F2 = 8,5) | 0007 | decidido, 15 tarefas | `comanda/` · 0012 |
 | 8 | Caixa diário | F38-F40 F42 F43 F69 F79 F83 F161 | alto | M 5 | 7 | ideia · onda 1 | — |
 | 9 | Pagamento de comissão | F31 F32 F34 F66 F68 F70-F72 F77 F91 | alto: recibo, "pago", vale, salário, caixinha | G 7 | 7, 8 | ideia · onda 1 | — |

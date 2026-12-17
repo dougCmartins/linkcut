@@ -1,6 +1,6 @@
 # agenda-recorrente-e-encaixe — status
 - **Módulo:** "Agenda: criar pelo painel, recorrente, encaixe e exceções" (F08, F09, F59, F60, F61, F124 e a criação de agendamento pela dona, hoje inexistente)
-- **Status:** spec aprovada e tarefas planejadas (2026-12-07); nada executado. Arquivos: `00-mapa-codigo.md`, `01-concorrencia.md`, `02-spec.md` (aprovada), `03-tarefas.md` (T1 a T17), `04-decisao-rascunho.md` (decisão 0011, ainda não movida para `docs/decisoes/`)
+- **Status:** em execução desde 2026-12-17 (rotina): T1 ✅ (`979c063`). Spec aprovada e tarefas planejadas em 2026-12-07. Arquivos: `00-mapa-codigo.md`, `01-concorrencia.md`, `02-spec.md` (aprovada), `03-tarefas.md` (T1 a T17), `04-decisao-rascunho.md` (decisão 0011, ainda não movida para `docs/decisoes/`)
 - **Decisões do dono (2026-12-07):** D1 a D10 aceitas conforme as recomendações; D10 no padrão provisório (o encaixe NÃO ignora férias). Registro em `docs/planos/_registros/decisoes.md`
 - **Esforço:** cerca de 13,25 dias, 17 tarefas, 3 cortes: corte 1 (T1 a T8, 8 tarefas, 6 d), corte 2 (T9 a T11, 3 tarefas, 2,75 d), corte 3 (T12 a T17, 6 tarefas, 4,5 d)
 - **Dependências:** 0004 antes de T2, T3, T5, T10; 0005 antes de T2 e T12; 0007 T8 a T10 só para T16 (não bloqueia o resto); 0008 e 0009 sem conflito (0009 pede reconferir os testes de AC14 e AC47). T1 não depende de nada e pode começar já
@@ -11,4 +11,5 @@
   - `TodayAgendaCard.test.ts` existe (estender, T8); não há teste de `ScheduleSettingsTab` (criar, T15); botão "Novo agendamento" em `frontend/src/Dashboard/DashboardView.vue`
 - **Pendências que ficam como verificação dentro da tarefa:** R9 (0006) e fila de `Notification` na T3; R5 (testes da 0004) na T1; `ChangeBookingStatus` em lote na T10; arquivo `lang` do push na T3
 - **Aviso ao orquestrador:** a 0007 T2 (leituras em lote) e a T13 se tocam; quem vier depois usa `HoursForDate`. Este módulo não edita o plano da 0007. O rascunho 0011 usa o número pedido pelo orquestrador (a spec antiga citava 0010)
-- **Próximo passo:** o orquestrador/dono aprova a decisão 0011 (mover `04-decisao-rascunho.md` para `docs/decisoes/0011-agenda-criar-pelo-painel-serie-encaixe-excecoes.md`); depois a rotina executa T1 (sem dependências), seguindo a ordem de `03-tarefas.md`; T2 espera 0004 e 0005 aplicadas
+- **Tarefas:** T1 ✅ 17/12 (`979c063`; gates `06-gates-tarefa-1.md`, revisão `07-revisao-tarefa-1.md` APROVADA; 2 MENOR: cobrir `is_fit_in`/`created_by_user_id` no caminho do `RequestBooking` na T3/T4, e FK ausente em `booking_series.created_by_user_id` como na spec).
+- **Próximo passo:** T2 (`StaffSlotCheck` + `GET schedule/free-times`), `linkcut-implementador`; 0004 e 0005 já aplicadas. Nenhuma tarefa aberta no meio.

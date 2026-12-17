@@ -12,7 +12,7 @@ Comandos de pronto (sem Docker; com Docker use os alvos do `Makefile`):
 ## Ordem e dependências
 | # | Spec | Tarefa | Esforço | Depende de | Corte | Status |
 |---|---|---|---|---|---|---|
-| T1 | B1 | Migrations, Data e `CreateBookingRequest` estendidos, exceções novas | 0,75 d | nada | 1 | ⏳ |
+| T1 | B1 | Migrations, Data e `CreateBookingRequest` estendidos, exceções novas | 0,75 d | nada | 1 | ✅ |
 | T2 | B2 | `StaffSlotCheck` extraído + `GET schedule/free-times` | 1 d | T1, **0004 aplicada**, **0005 aplicada** | 1 | ⏳ |
 | T3 | B3 | `POST schedule/appointments` (cliente, status, avisos, push) | 1 d | T2 (0004 e 0005 por herança) | 1 | ⏳ |
 | T4 | B4 | Encaixe (`fit_in`) e flag nas listas | 0,5 d | T3 | 1 | ⏳ |
@@ -41,8 +41,8 @@ Regras duras de dependência (parar e avisar o orquestrador se a condição falt
 
 ---
 
-## T1. Migrations, Data e `CreateBookingRequest` estendidos
-Esforço 0,75 d. Dependência: nenhuma. Status ⏳.
+## T1. Migrations, Data e `CreateBookingRequest` estendidos · ✅ (17/12, 979c063)
+Esforço 0,75 d. Dependência: nenhuma. Status ✅.
 Objetivo: base de dados e de tipos para criar agendamento com status, encaixe, série e autor, sem mudar o link público.
 ACs literais (da spec; os testes de endpoint vêm nas T3, T4 e T9):
 - AC-T1a (técnico, deriva de R8): "Dado o pedido público, quando `RequestBooking` cria, então a linha nasce `pending`, `is_fit_in = false`, `series_id` e `created_by_user_id` nulos." Teste: `B/Schedule/Tests/Feature/CreateBookingRequestTest::test_default_is_pending_and_not_a_fit_in` e os testes atuais do público passam sem alteração.

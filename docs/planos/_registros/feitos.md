@@ -2,6 +2,14 @@
 
 <!-- uma entrada por rodada fechada; modelo em .claude/skills/linkcut-orquestrador/references/registros.md -->
 
+### 2026-12-17 — agenda pelo painel (0011) — T1 (rotina 08:45, branch `claude/rotina-linkcut-2x3nnt`)
+- **Executor:** `linkcut-implementador` (1 chamada, sem ciclo de correção).
+- **ACs provados:** AC-T1a, AC-T1b em `backend/src/Domain/Schedule/Tests/Feature/CreateBookingRequestTest.php`; AC37 (dados) em `BookingRequestDataTest.php`; AC-T1c em `BookingSeriesTest.php`.
+- **Gates:** G1 ✅ · G2 ✅ (655 testes, 0 falhas) · G3 n.a. · G4 ✅ · G5 ✅ · G6 ✅ · G7 n.a. · G8 n.a. · G9 ✅ · G10 ✅ (opus, ciclo 0)
+- **Commits:** `979c063`, mais o commit de registros e o merge na `main`.
+- **Alucinações:** nenhuma.
+- **Dias:** estimado 0,75 · real: 1 disparo.
+
 ### 2026-12-16 — serviço exclusivo de barbeiro (0006) — T4 e T5, módulo Aplicado (rotina 18:45, branch `claude/rotina-linkcut-o1dxkg`)
 - **Executor:** `linkcut-implementador` (T4: 1 chamada + ajuste de fixture + 1 ciclo de correção da revisão); T5 orquestrador + `linkcut-verificador`.
 - **ACs provados:** AC27-AC32 em `frontend/src/Domain/Schedule/__tests__/BookingModalStaff.test.ts` e `staffSelection.test.ts`; AC33 na passada final (651 + 608 testes, 0 falhas). AC34 (navegador) com o dono.
