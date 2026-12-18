@@ -173,4 +173,62 @@ final class SearchBookingClientsTest extends TestCase
         // Assert
         $response->assertUnauthorized();
     }
+
+    public function test_email_comes_from_the_latest_booking_that_has_one(): void
+    {
+        // Arrange
+        $owner = $this->barbershop();
+        $this->book($owner, 'Ana Antiga', '11911110000', ['client_email' => 'ana@example.com']);
+        $this->book($owner, 'Ana Souza', '11911110000');
+        $this->book($owner, 'Bruno Antigo', '11922220000', ['client_email' => 'bruno.antigo@example.com']);
+        $this->book($owner, 'Bruno Lima', '11922220000', ['client_email' => 'bruno@example.com']);
+        $this->book($owner, 'Bruno Lima', '11922220000');
+        $this->actingAsOwner($owner);
+
+        // Act
+        $ana = $this->getJson('/api/schedule/clients?q=Ana');
+        $bruno = $this->getJson('/api/schedule/clients?q=Bruno');
+
+        // Assert
+        $ana->assertOk()->assertExactJson([['name' => 'Ana Souza', 'whatsapp' => '11911110000', 'email' => 'ana@example.com']]);
+        $bruno->assertOk()->assertExactJson([['name' => 'Bruno Lima', 'whatsapp' => '11922220000', 'email' => 'bruno@example.com']]);
+    }
+
+    public function test_email_is_empty_when_no_booking_has_one(): void
+    {
+        // Arrange
+        $owner = $this->barbershop();
+        $this->book($owner, 'Ana Souza', '11911110000');
+        $this->book($owner, 'Ana Souza', '11911110000');
+        $this->actingAsOwner($owner);
+
+        // Act
+        $response = $this->getJson('/api/schedule/clients?q=Ana');
+
+        // Assert
+        $response->assertOk()->assertExactJson([['name' => 'Ana Souza', 'whatsapp' => '11911110000', 'email' => '']]);
+    }
+
+    public function test_email_never_comes_from_another_tenant_or_from_a_colleague(): void
+    {
+        // Arrange
+        $owner = $this->barbershop();
+        $other = $this->barbershop('outra');
+        [$barber, $barberStaff] = $this->barberStaff($owner);
+        $this->book($other, 'Ana Souza', '11911110000', ['client_email' => 'outra@example.com']);
+        $this->book($owner, 'Ana Souza', '11911110000');
+        $this->book($owner, 'Bruno Lima', '11922220000', ['client_email' => 'colega@example.com']);
+        $this->book($owner, 'Bruno Lima', '11922220000', ['staff_id' => $barberStaff]);
+
+        // Act
+        $this->actingAsOwner($owner);
+        $ownerSearch = $this->getJson('/api/schedule/clients?q=Ana')->assertOk();
+        $this->app['auth']->forgetGuards();
+        Passport::actingAs($barber);
+        $barberSearch = $this->getJson('/api/schedule/clients?q=Bruno')->assertOk();
+
+        // Assert
+        $ownerSearch->assertExactJson([['name' => 'Ana Souza', 'whatsapp' => '11911110000', 'email' => '']]);
+        $barberSearch->assertExactJson([['name' => 'Bruno Lima', 'whatsapp' => '11922220000', 'email' => '']]);
+    }
 }

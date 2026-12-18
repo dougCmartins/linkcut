@@ -221,4 +221,57 @@ final class FitInAppointmentTest extends TestCase
         $this->assertSame([['11:00', true], ['15:00', false]], array_map(fn (array $item): array => [$item['starts_at'], $item['is_fit_in']], $today->json()));
         $this->assertSame([['11:00', true], ['15:00', false]], array_map(fn (array $item): array => [$item['starts_at'], $item['is_fit_in']], $requests->json()));
     }
+
+    private function cutLastsOneHour(User $owner): void
+    {
+        $this->inTenant($owner, function (): void {
+            Service::query()->where('name', 'Corte')->update(['duration_minutes' => 60]);
+            app(PublicSettingsCache::class)->forget();
+        });
+    }
+
+    /** @return array<string, array{0: string}> time (Corte lasts 60 min) */
+    public static function timesThatCrossMidnight(): array
+    {
+        return [
+            'ends at 00:30' => ['23:30'],
+            'ends exactly at 00:00' => ['23:00'],
+        ];
+    }
+
+    #[DataProvider('timesThatCrossMidnight')]
+    public function test_fit_in_that_crosses_midnight_is_refused(string $time): void
+    {
+        // Arrange
+        $owner = $this->barbershop();
+        $this->cutLastsOneHour($owner);
+        $this->actingAsOwner($owner);
+
+        // Act
+        $response = $this->postJson('/api/schedule/appointments', $this->payload($owner, overrides: ['time' => $time, 'client_email' => 'novo@example.com']));
+
+        // Assert
+        $response->assertStatus(409)->assertJsonPath('code', 'SLOT_UNAVAILABLE');
+        $this->assertSame(0, $this->bookingCount());
+        $this->assertNull(Client::query()->where('email', 'novo@example.com')->first());
+    }
+
+    public function test_fit_in_that_ends_before_midnight_is_created(): void
+    {
+        // Arrange
+        $owner = $this->barbershop();
+        $this->cutLastsOneHour($owner);
+        $this->actingAsOwner($owner);
+
+        // Act
+        $response = $this->postJson('/api/schedule/appointments', $this->payload($owner, overrides: ['time' => '22:59']));
+
+        // Assert
+        $response->assertCreated()
+            ->assertJsonPath('is_fit_in', true)
+            ->assertJsonPath('starts_at', '22:59')
+            ->assertJsonPath('ends_at', '23:59');
+        $this->assertGreaterThan($response->json('starts_at'), $response->json('ends_at'));
+        $this->assertSame(1, $this->bookingCount());
+    }
 }
