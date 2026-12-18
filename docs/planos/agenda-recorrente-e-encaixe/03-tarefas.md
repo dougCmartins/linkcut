@@ -15,8 +15,8 @@ Comandos de pronto (sem Docker; com Docker use os alvos do `Makefile`):
 | T1 | B1 | Migrations, Data e `CreateBookingRequest` estendidos, exceções novas | 0,75 d | nada | 1 | ✅ |
 | T2 | B2 | `StaffSlotCheck` extraído + `GET schedule/free-times` | 1 d | T1, **0004 aplicada**, **0005 aplicada** | 1 | ✅ |
 | T3 | B3 | `POST schedule/appointments` (cliente, status, avisos, push) | 1 d | T2 (0004 e 0005 por herança) | 1 | ✅ |
-| T4 | B4 | Encaixe (`fit_in`) e flag nas listas | 0,5 d | T3 | 1 | ⏳ |
-| T5 | B5 | `GET schedule/clients` (busca no escopo da 0004) | 0,5 d | T1, **0004 aplicada** | 1 | ⏳ |
+| T4 | B4 | Encaixe (`fit_in`) e flag nas listas | 0,5 d | T3 | 1 | ✅ |
+| T5 | B5 | `GET schedule/clients` (busca no escopo da 0004) | 0,5 d | T1, **0004 aplicada** | 1 | ✅ |
 | T6 | F1 | Front base: rota, api/store/model, i18n | 0,75 d | contrato de T2, T3, T4, T5 | 1 | ⏳ |
 | T7 | F2 | `AppointmentNewView` e entrada no painel | 1 d | T6, T3, T4, T5 | 1 | ⏳ |
 | T8 | F6a | G8 do corte 1 e rótulo "Encaixe" no cartão de hoje | 0,5 d | T7 | 1 | ⏳ |
@@ -128,7 +128,7 @@ Testes exigidos (PHPUnit, AAA): os acima; isolamento por tenant (AC11, AC18); pr
 Gates: G1, G2, G5, G6, G9, G10; G7 n.a. (rota de escrita, sem lista nova; o k6 do público já foi rodado na T2); G3 n.a.; G8 n.a.
 Pronto: `cd backend && vendor/bin/pint --test && php artisan test`.
 
-## T4. Encaixe (`fit_in`) e flag nas listas
+## T4. Encaixe (`fit_in`) e flag nas listas · ✅ (18/12, 26846f6)
 Esforço 0,5 d. Dependência: T3. Status ⏳.
 Objetivo: só a dona agenda por cima de choque, intervalo, bloqueio e fora da jornada; férias continuam recusando (D10 = A).
 ACs literais:
@@ -148,7 +148,7 @@ Testes exigidos (PHPUnit, AAA): os acima; isolamento (AC35: staff de outra unida
 Gates: G1, G2, G5, G6, G9, G10; G7 n.a.; G3 n.a.; G8 n.a.
 Pronto: `cd backend && vendor/bin/pint --test && php artisan test`.
 
-## T5. `GET schedule/clients`
+## T5. `GET schedule/clients` · ✅ (18/12, bf5f279)
 Esforço 0,5 d. Dependência: T1, **0004 aplicada** (`ResolveAgendaScope`, `AgendaScopeData`; parar e avisar se faltarem). Status ⏳.
 Objetivo: achar cliente anterior da unidade por nome ou WhatsApp, sem vazar dado de outra unidade nem do colega.
 ACs literais:

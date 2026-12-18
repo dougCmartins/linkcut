@@ -2,6 +2,14 @@
 
 <!-- uma entrada por rodada fechada; modelo em .claude/skills/linkcut-orquestrador/references/registros.md -->
 
+### 2026-12-18 — agenda pelo painel (0011) — T4 e T5 (rotina 08:45, branch `claude/rotina-linkcut-7r85eh`)
+- **Executor:** `linkcut-implementador` (3 chamadas: T4, T5 e 1 correção de 2 MENOR da T5).
+- **ACs provados:** T4: AC32-AC37 e AC4 (encaixe) em `backend/src/Domain/Orchestrator/CreateAppointment/Tests/Feature/FitInAppointmentTest.php` (11 testes, 54 asserções). T5: AC21-AC25 e AC15 (parte) em `.../Tests/Feature/SearchBookingClientsTest.php` e `backend/tests/Feature/QueryBudgetTest.php`.
+- **Gates:** T4: G1 ✅ · G2 ✅ (712) · G3/G4 n.a. · G5 ✅ · G6 ✅ · G7 n.a. · G8 n.a. · G9 ✅ (1 arquivo fora da lista, justificado) · G10 ✅ (sonnet, ciclo 0). T5: G1 ✅ · G2 ✅ (721, 0 falhas) · G3/G4 n.a. · G5 ✅ · G6 ✅ · G7 ✅ com ressalva (índice) · G8 n.a. · G9 ✅ · G10 ✅ (opus, ciclo 0; 2 MENOR corrigidos)
+- **Commits:** `26846f6`, `bf5f279`, mais o commit de registros e o merge na `main`.
+- **Alucinações:** nenhuma.
+- **Dias:** estimado 0,5 + 0,5 · real: 1 disparo.
+
 ### 2026-12-17 — agenda pelo painel (0011) — T3 (rotina 18:45, branch `claude/rotina-linkcut-zhr5ks`)
 - **Executor:** `linkcut-implementador` (2 chamadas: implementação e 1 ciclo de correção).
 - **ACs provados:** AC1-AC20, AC26-AC31 e AC30b em `backend/src/Domain/Orchestrator/CreateAppointment/Tests/Feature/CreateAppointmentByStaffTest.php` (37 testes, 159 asserções).

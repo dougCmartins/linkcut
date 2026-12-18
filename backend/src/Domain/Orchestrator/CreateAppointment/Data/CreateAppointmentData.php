@@ -40,7 +40,7 @@ final class CreateAppointmentData extends Data
         public readonly ?string $client_email = null,
         #[Nullable, StringType, Max(300)]
         public readonly ?string $client_notes = null,
-        /** Accepted so the contract is stable; the fit-in branch is not built yet (T4), so it changes nothing here. */
+        /** Fit-in (owner only): skips hours, breaks, blocks and clashes, but not vacation or the past. */
         #[BooleanType]
         public readonly bool $fit_in = false,
     ) {}
