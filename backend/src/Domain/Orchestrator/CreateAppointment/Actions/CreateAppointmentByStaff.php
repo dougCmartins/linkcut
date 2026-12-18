@@ -44,6 +44,8 @@ use Illuminate\Support\Facades\DB;
  */
 final class CreateAppointmentByStaff
 {
+    private const MINUTES_PER_DAY = 1440;
+
     public function __construct(
         private readonly ShowBookingOptions $showBookingOptions,
         private readonly FindStaffById $findStaff,
@@ -92,6 +94,10 @@ final class CreateAppointmentByStaff
             if ($data->fit_in) {
                 // Fit-in skips hours, breaks, blocks, clashes and the service weekdays; vacation still refuses (D10).
                 if (AvailableTimes::isOnVacation($data->date, $options->vacation)) {
+                    throw new SlotUnavailableException;
+                }
+                // It must end by 23:59 of the same day: the slot lock compares times inside one date.
+                if (self::minutes($data->time) + $service->duration_minutes >= self::MINUTES_PER_DAY) {
                     throw new SlotUnavailableException;
                 }
             } else {
@@ -156,6 +162,13 @@ final class CreateAppointmentByStaff
             return;
         }
         $this->emails->send($booking, BookingEmailKind::Accepted, staffNames: [$booking->staff_id => $staffName]);
+    }
+
+    private static function minutes(string $time): int
+    {
+        [$hours, $minutes] = array_map('intval', explode(':', $time));
+
+        return $hours * 60 + $minutes;
     }
 
     private static function notes(?string $notes): ?string

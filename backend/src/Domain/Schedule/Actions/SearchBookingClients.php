@@ -10,9 +10,11 @@ use Domain\Schedule\Models\BookingRequest;
 use Spatie\LaravelData\DataCollection;
 
 /**
- * Previous clients of the unit found by name or WhatsApp, one per WhatsApp (the latest booking wins), at most 10.
+ * Previous clients of the unit found by name or WhatsApp, one per WhatsApp: name and WhatsApp of the latest booking,
+ * e-mail of the latest booking of that WhatsApp that has one (a newer booking without e-mail does not erase it), at most 10.
  * Reads only booking_requests (tenant-scoped) inside the agenda scope; the global clients table is never read.
- * One query: the latest matching booking id per WhatsApp is a subquery. The LIKE has no index (small volume, not measured).
+ * One query: the latest matching booking id per WhatsApp is a derived table and the e-mail a correlated subquery,
+ * both under the tenant and agenda scopes. The LIKE has no index (small volume, not measured).
  */
 final class SearchBookingClients
 {
@@ -38,13 +40,22 @@ final class SearchBookingClients
                     $query->orWhereRaw("client_whatsapp LIKE ? ESCAPE '".self::ESCAPE."'", ['%'.$digits.'%']);
                 }
             })
-            ->selectRaw('MAX(id)')
+            ->selectRaw('client_whatsapp, MAX(id) AS latest_id')
             ->groupBy('client_whatsapp');
 
+        $latestEmail = BookingRequest::query()
+            ->visibleTo($scope)
+            ->select('client_email')
+            ->whereColumn('client_whatsapp', 'latest.client_whatsapp')
+            ->where('client_email', '!=', '')
+            ->orderByDesc('id')
+            ->limit(1);
+
         $rows = BookingRequest::query()
-            ->select(['client_name', 'client_whatsapp', 'client_email'])
-            ->whereIn('id', $latestPerWhatsapp)
-            ->orderBy('client_name')
+            ->joinSub($latestPerWhatsapp, 'latest', 'latest.latest_id', '=', 'booking_requests.id')
+            ->select(['booking_requests.client_name', 'booking_requests.client_whatsapp'])
+            ->addSelect(['latest_email' => $latestEmail])
+            ->orderBy('booking_requests.client_name')
             ->limit(self::LIMIT)
             ->get();
 
@@ -52,7 +63,7 @@ final class SearchBookingClients
             $rows->map(fn (BookingRequest $row): ClientSuggestionData => new ClientSuggestionData(
                 name: $row->client_name,
                 whatsapp: $row->client_whatsapp,
-                email: $row->client_email,
+                email: (string) ($row->latest_email ?? ''),
             ))->all(),
             DataCollection::class,
         );

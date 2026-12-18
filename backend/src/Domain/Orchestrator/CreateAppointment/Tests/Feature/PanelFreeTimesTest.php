@@ -5,14 +5,19 @@ declare(strict_types=1);
 namespace Domain\Orchestrator\CreateAppointment\Tests\Feature;
 
 use Domain\Identity\Models\User;
+use Domain\Orchestrator\StaffMove\Tests\Concerns\StaffMoveFixtures;
 use Domain\Schedule\Enums\BookingStatus;
 use Domain\Schedule\Tests\Concerns\ScheduleFixtures;
 use Domain\Settings\Models\BookingSettings;
 use Domain\Settings\Models\Service;
 use Domain\Settings\Support\PublicSettingsCache;
+use Domain\Team\Models\StaffService;
 use Domain\Tenant\Context\CurrentTenant;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Notification;
+use Illuminate\Support\Facades\Queue;
 use Laravel\Passport\Passport;
+use PHPUnit\Framework\Attributes\DataProvider;
 use Tests\TestCase;
 
 /** 2026-10-19 is a Monday; "now" is 10:00 that day. Owner hours: Mon-Fri 09-19, Sat 09-14, Sun closed. */
@@ -20,6 +25,7 @@ final class PanelFreeTimesTest extends TestCase
 {
     use RefreshDatabase;
     use ScheduleFixtures;
+    use StaffMoveFixtures;
 
     protected function setUp(): void
     {
@@ -176,5 +182,110 @@ final class PanelFreeTimesTest extends TestCase
 
         // Assert
         $response->assertUnauthorized();
+    }
+
+    /** @return array<string, mixed> the creation body for the same barber, day and service, without fit_in */
+    private function creationBody(int $staffId, int $serviceId, string $date, string $time): array
+    {
+        return [
+            'staff_id' => $staffId,
+            'service_ids' => [$serviceId],
+            'date' => $date,
+            'time' => $time,
+            'client_name' => 'Maria Lima',
+            'client_whatsapp' => '11912345678',
+        ];
+    }
+
+    public function test_loaned_staff_has_no_free_times_after_the_loan_ends(): void
+    {
+        // Arrange: the main unit lends a barber to the branch until Wednesday 21/10.
+        $owner = $this->barbershop();
+        $branchId = $this->branchOf($owner);
+        [, $origin] = $this->teamBarber($owner);
+        $loanedStaffId = (int) $this->move($origin->id, $branchId, ['kind' => 'loan', 'ends_on' => '2026-10-21'])->assertCreated()->json('to_staff_id');
+        $serviceId = $this->servicesOf($branchId)[0];
+        $headers = ['X-Unit' => (string) $branchId];
+        $url = fn (string $date): string => "/api/schedule/free-times?staff_id={$loanedStaffId}&date={$date}&service_ids[]={$serviceId}";
+        Queue::fake();
+        Notification::fake();
+
+        // Act
+        $lastDay = $this->getJson($url('2026-10-21'), $headers);
+        $after = $this->getJson($url('2026-10-22'), $headers);
+        $creationAfter = $this->postJson('/api/schedule/appointments', $this->creationBody($loanedStaffId, $serviceId, '2026-10-22', '10:00'), $headers);
+
+        // Assert
+        $lastDay->assertOk()->assertJsonPath('is_open', true);
+        $this->assertNotEmpty($lastDay->json('times'));
+        $after->assertNotFound()->assertJsonPath('code', 'STAFF_NOT_FOUND');
+        $this->assertSame([$creationAfter->status(), $creationAfter->json('code')], [$after->status(), $after->json('code')]);
+    }
+
+    /** @return array<string, array{0: list<string>, 1: bool}> services linked to the barber, refused */
+    public static function serviceLinks(): array
+    {
+        return [
+            'linked services miss the asked one' => [['Barba'], true],
+            'no link at all' => [[], false],
+            'linked services cover the asked one' => [['Corte', 'Barba'], false],
+        ];
+    }
+
+    /** @param list<string> $linked */
+    #[DataProvider('serviceLinks')]
+    public function test_staff_that_does_not_do_the_service_is_refused(array $linked, bool $refused): void
+    {
+        // Arrange
+        $owner = $this->barbershop();
+        $staffId = $this->ownerStaffId($owner);
+        $serviceId = $this->serviceId($owner, 'Corte');
+        $linkedIds = array_map(fn (string $name): int => $this->serviceId($owner, $name), $linked);
+        app(CurrentTenant::class)->run($owner->tenant_id, function () use ($staffId, $linkedIds): void {
+            StaffService::query()->where('staff_id', $staffId)->delete();
+            foreach ($linkedIds as $linkedId) {
+                StaffService::query()->create(['staff_id' => $staffId, 'service_id' => $linkedId]);
+            }
+        });
+        Queue::fake();
+        Notification::fake();
+        $this->actingAsOwner($owner);
+
+        // Act
+        $list = $this->getJson($this->url($owner, $staffId, '2026-10-21'));
+        $creation = $this->postJson('/api/schedule/appointments', $this->creationBody($staffId, $serviceId, '2026-10-21', '10:00'));
+
+        // Assert
+        if ($refused) {
+            $list->assertJsonPath('code', 'STAFF_SERVICE_UNAVAILABLE');
+            $this->assertSame([$creation->status(), $creation->json('code')], [$list->status(), $list->json('code')]);
+
+            return;
+        }
+        $list->assertOk()->assertJsonPath('is_open', true);
+        $this->assertContains('10:00', $list->json('times'));
+        $creation->assertCreated();
+    }
+
+    public function test_a_listed_time_is_accepted_by_the_creation(): void
+    {
+        // Arrange
+        $owner = $this->barbershop();
+        $staffId = $this->ownerStaffId($owner);
+        $serviceId = $this->serviceId($owner, 'Corte');
+        $this->bookingRequest($owner, '2026-10-21', '11:00', BookingStatus::Confirmed);
+        Queue::fake();
+        Notification::fake();
+        $this->actingAsOwner($owner);
+        $times = $this->getJson($this->url($owner, $staffId, '2026-10-21'))->assertOk()->json('times');
+        $this->assertNotEmpty($times);
+
+        // Act
+        $first = $this->postJson('/api/schedule/appointments', $this->creationBody($staffId, $serviceId, '2026-10-21', $times[0]));
+        $last = $this->postJson('/api/schedule/appointments', $this->creationBody($staffId, $serviceId, '2026-10-21', $times[count($times) - 1]));
+
+        // Assert
+        $first->assertCreated()->assertJsonPath('starts_at', $times[0])->assertJsonPath('is_fit_in', false);
+        $last->assertCreated()->assertJsonPath('starts_at', $times[count($times) - 1])->assertJsonPath('is_fit_in', false);
     }
 }
