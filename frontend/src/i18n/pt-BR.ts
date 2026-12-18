@@ -963,6 +963,12 @@ export default {
     created: 'Agendamento criado.',
     notifyWhatsapp: 'Avisar no WhatsApp',
     another: 'Novo agendamento',
+    back: 'Voltar ao painel',
+    pickFirst: 'Escolha o profissional, os serviços e o dia para ver os horários.',
+    totalDuration: 'Duração total: {duration}',
+    createdSummary: '{client}, {day}, às {time}.',
+    noStaffRecord: 'Seu usuário não está na equipe desta barbearia. Fale com a dona para poder agendar.',
+    whatsappMessage: 'Oi, {client}! Seu horário na {barbershop} está marcado para {day}, às {time}.',
   },
   errors: {
     // Messages for the API error codes (src/composables/useApiErrors.ts).
@@ -1019,7 +1025,7 @@ export default {
       commissionPeriodClosed: 'Este atendimento está em um período fechado. Reabra o fechamento para alterá-lo.',
       dateInThePast: 'Esta data já passou. Escolha hoje ou um dia à frente.',
       fitInNotAllowed: 'Só a dona da conta pode fazer encaixe.',
-      bookingForbidden: 'Você não pode agendar para outro barbeiro.',
+      bookingForbidden: 'Você não tem acesso a este agendamento.',
       serviceNotFound: 'Um dos serviços não existe mais. Atualize a página.',
       seriesNotFound: 'Esta série de agendamentos não existe mais. Atualize a página.',
       hourOverrideOverlap: 'Este horário se sobrepõe a outro já cadastrado para o mesmo dia.',
