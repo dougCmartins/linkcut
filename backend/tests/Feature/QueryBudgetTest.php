@@ -197,6 +197,26 @@ final class QueryBudgetTest extends TestCase
         $this->assertSame($forOne, $forFive, "1 barber: {$forOne} queries; 5 barbers: {$forFive}");
     }
 
+    public function test_client_search_is_a_single_query_whatever_the_number_of_matches(): void
+    {
+        // Arrange
+        $owner = $this->barbershop();
+        $this->asOwner($owner);
+        $this->bookingRequest($owner, '2026-10-21', '10:00', attributes: ['client_name' => 'Cliente 0', 'client_whatsapp' => '11900000000']);
+        $this->getJson('/api/schedule/clients?q=Cliente')->assertOk();
+        $forOne = $this->countQueries(fn () => $this->getJson('/api/schedule/clients?q=Cliente')->assertOk()->assertJsonCount(1));
+        for ($i = 1; $i < 15; $i++) {
+            $this->bookingRequest($owner, '2026-10-21', '10:00', attributes: ['client_name' => "Cliente {$i}", 'client_whatsapp' => '119000000'.str_pad((string) $i, 2, '0', STR_PAD_LEFT)]);
+        }
+        $this->asOwner($owner);
+
+        // Act
+        $forMany = $this->countQueries(fn () => $this->getJson('/api/schedule/clients?q=Cliente')->assertOk()->assertJsonCount(10));
+
+        // Assert
+        $this->assertSame($forOne, $forMany, "1 match: {$forOne} queries; 10 returned: {$forMany}");
+    }
+
     public function test_the_ownership_transfer_candidates_take_the_same_queries_whatever_the_team_size(): void
     {
         // Arrange
