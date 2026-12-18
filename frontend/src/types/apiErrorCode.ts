@@ -58,6 +58,13 @@ export const ApiErrorCode = {
   OwnershipTransferPending: 'OWNERSHIP_TRANSFER_PENDING',
   OwnershipTransferNotFound: 'OWNERSHIP_TRANSFER_NOT_FOUND',
   OwnershipTransferExpired: 'OWNERSHIP_TRANSFER_EXPIRED',
+  DateInThePast: 'DATE_IN_THE_PAST',
+  FitInNotAllowed: 'FIT_IN_NOT_ALLOWED',
+  BookingForbidden: 'BOOKING_FORBIDDEN',
+  ServiceNotFound: 'SERVICE_NOT_FOUND',
+  SeriesNotFound: 'SERIES_NOT_FOUND',
+  HourOverrideOverlap: 'HOUR_OVERRIDE_OVERLAP',
+  StaffNotBookable: 'STAFF_NOT_BOOKABLE',
 } as const
 
 export type ApiErrorCode = (typeof ApiErrorCode)[keyof typeof ApiErrorCode]
