@@ -115,8 +115,9 @@ Decisão respondida → `docs/planos/_registros/decisoes.md` na hora.
 Roda na nuvem, **3 vezes por dia** (08:45, 13:45 e 18:45, Brasília), sobre o GitHub, até o backlog do foco acabar. Ninguém responde durante a execução.
 A porta de entrada é `docs/decisoes/README.md`; o detalhe de cada módulo está em `docs/planos/<modulo>/`.
 
-**Teto por disparo (para não estourar o limite de uso):** no máximo **1 tarefa** completa (implementar → gates →
-revisão → merge). Se ela fechar e for pequena (P, ≤ ½ dia), pode puxar **mais 1** do mesmo módulo. Tarefa que não fechar
+**Teto por disparo (para não estourar o limite de uso):** até **3 tarefas** completas (implementar → gates →
+revisão → merge), uma depois da outra, seguindo a ordem do painel (podem ser de módulos diferentes). Só comece a próxima
+se a anterior fechou verde; pare antes se o contexto ou o limite de uso estiver apertado. Tarefa que não fechar
 fica `em execução` no `00-status.md`, com a fase em que parou **e o commit WIP**, e o próximo disparo retoma. Cada
 disparo é uma sessão nova, sem memória do anterior: tudo o que o próximo precisa fica no repositório. Na rotina o `linkcut-revisor`
 roda com `model: sonnet` (override na chamada), exceto em tarefa de segurança, LGPD ou migração com dado existente.
