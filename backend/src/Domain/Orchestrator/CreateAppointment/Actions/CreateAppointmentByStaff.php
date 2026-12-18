@@ -23,6 +23,7 @@ use Domain\Schedule\Data\NewBookingRequestData;
 use Domain\Schedule\Enums\BookingStatus;
 use Domain\Schedule\Exceptions\BookingForbiddenException;
 use Domain\Schedule\Exceptions\DateInThePastException;
+use Domain\Schedule\Exceptions\FitInNotAllowedException;
 use Domain\Schedule\Exceptions\SlotUnavailableException;
 use Domain\Settings\Actions\ShowBookingOptions;
 use Domain\Team\Actions\FindStaffById;
@@ -61,6 +62,10 @@ final class CreateAppointmentByStaff
     {
         /** @var User $author */
         $author = Auth::user() ?? throw new BookingForbiddenException;
+        // Owner-only (D6), decided from the role alone, before any query.
+        if ($data->fit_in && $author->role !== UserRole::Owner) {
+            throw new FitInNotAllowedException;
+        }
         $this->assertCanCreateFor($author, $data->staff_id);
 
         // Tenant-scoped; a borrowed barber whose loan ended before the day is "not found" (docs/decisoes/0003).
@@ -84,9 +89,16 @@ final class CreateAppointmentByStaff
         $email = mb_strtolower(trim((string) $data->client_email));
         $booking = DB::transaction(function () use ($data, $options, $service, $serviceIds, $staff, $name, $email, $author): BookingRequestData {
             Tenant::query()->whereKey($this->currentTenant->id())->lockForUpdate()->firstOrFail(['id']);
-            $slots = $this->slotCheck->forDay($staff->id, $data->date, $service, $options, nowMinutes: null);
-            if (! $slots->is_open || ! in_array($data->time, $slots->times, true)) {
-                throw new SlotUnavailableException;
+            if ($data->fit_in) {
+                // Fit-in skips hours, breaks, blocks, clashes and the service weekdays; vacation still refuses (D10).
+                if (AvailableTimes::isOnVacation($data->date, $options->vacation)) {
+                    throw new SlotUnavailableException;
+                }
+            } else {
+                $slots = $this->slotCheck->forDay($staff->id, $data->date, $service, $options, nowMinutes: null);
+                if (! $slots->is_open || ! in_array($data->time, $slots->times, true)) {
+                    throw new SlotUnavailableException;
+                }
             }
 
             // Only after the slot is confirmed: a refused request must not leave a global client behind.
@@ -111,6 +123,7 @@ final class CreateAppointmentByStaff
                 price_in_cents: $service->price_in_cents,
                 client_notes: self::notes($data->client_notes),
                 status: BookingStatus::Confirmed,
+                is_fit_in: $data->fit_in,
                 created_by_user_id: $author->id,
             ));
         });

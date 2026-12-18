@@ -28,7 +28,8 @@ final class CreateBookingRequest
 
         $request = DB::transaction(function () use ($data, $endsAt): BookingRequest {
             Tenant::query()->whereKey($this->currentTenant->id())->lockForUpdate()->firstOrFail(['id']);
-            if (BookingRequest::query()
+            // A fit-in is the one booking allowed to sit over another (it still holds the time afterwards).
+            if (! $data->is_fit_in && BookingRequest::query()
                 ->blocking()
                 ->where('staff_id', $data->staff_id)
                 ->overlapping($data->date, $data->starts_at, $endsAt)
