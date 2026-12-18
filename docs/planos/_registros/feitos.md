@@ -275,3 +275,6 @@ Projetistas fecharam as specs dos módulos 5, 6 e 7 com as respostas do dono ("A
 - **Conta e acesso:** `conta-e-acesso/02-spec.md`, 9 tarefas, D1-D13 (`linkcut-explorador` + `linkcut-projetista`).
 - **Agenda (criar pelo painel, recorrente, encaixe, exceções):** `agenda-recorrente-e-encaixe/02-spec.md`, 17 tarefas em 3 cortes, D1-D10. Achado: a dona não cria agendamento pelo painel hoje.
 - **Comanda:** `comanda/05-atam.md`, `06-cbam.md`, `07-adr-rascunho.md` (domínio novo `Sales`, ADR 0004 proposto), D1-D9; spec depois do ADR.
+
+## 2026-12-18 · 0011 T6 (front base da tela de agendamento)
+- Rota `/painel/agenda/novo`, api/store/model e textos da tela nova (`27dc893`); G3 verde (626 testes); revisão APROVADA. Antes, a revisão do Fable sobre as tarefas T6 a T17 (16 ajustes em `03-tarefas.md`).
