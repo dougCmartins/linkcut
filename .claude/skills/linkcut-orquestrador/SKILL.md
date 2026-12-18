@@ -21,9 +21,9 @@ pelo valor e pela dependência. Mantenha specs aprovadas ao menos 2 módulos à 
 | `linkcut-explorador` | haiku | localiza no código (`arquivo:linha`), mapeia consumidores, marca tem/parcial/falta | editar, opinar |
 | `linkcut-analista-concorrencia` | sonnet | extrai o catálogo dos PDFs de `concorrencias/`; confere amostras do catálogo | web, ler `acesso app barber` |
 | `linkcut-pesquisador-concorrencia` | sonnet | pesquisa na web o que o catálogo local não responde | criar conta, baixar |
-| `linkcut-projetista` | sonnet | spec, plano de tarefas, rascunho da decisão, prompt do Cursor (tudo em docs/planos) | editar o repositório |
+| `linkcut-projetista` | fable | idealiza e projeta (módulo novo, decisão estrutural, spec), plano de tarefas, rascunho da decisão, prompt do Cursor (tudo em docs/planos) | editar o repositório |
 | `linkcut-analista-ds` | sonnet | audita tokens e componentes; diz se um componente existente cobre a tela | editar |
-| `linkcut-implementador` | sonnet | **único que edita código**, só dentro da tarefa aprovada | commit, sair do escopo |
+| `linkcut-implementador` | opus | **único que edita código**, só dentro da tarefa aprovada | commit, sair do escopo |
 | `linkcut-verificador` | haiku | roda G1-G4 (pint, testes, typecheck, vitest, build, audit) e devolve só as falhas | editar, commit |
 | `linkcut-performance` | sonnet | G7: QueryBudgetTest, k6, Lighthouse contra `docs/performance.md` | carga fora de localhost |
 | `linkcut-revisor` | opus | G5, G6 e G10: ACs provados, isolamento, i18n, fronteiras, revisão independente | ver o relatório do executor |
@@ -117,10 +117,10 @@ A porta de entrada é `docs/decisoes/README.md`; o detalhe de cada módulo está
 
 **Teto por disparo (para não estourar o limite de uso):** até **3 tarefas** completas (implementar → gates →
 revisão → merge), uma depois da outra, seguindo a ordem do painel (podem ser de módulos diferentes). Só comece a próxima
-se a anterior fechou verde; pare antes se o contexto ou o limite de uso estiver apertado. Tarefa que não fechar
+se a anterior fechou verde **e era pequena (P, ≤ ½ dia)**: tarefa média ou grande fecha o disparo. Pare antes se o contexto ou o limite de uso estiver apertado. Tarefa que não fechar
 fica `em execução` no `00-status.md`, com a fase em que parou **e o commit WIP**, e o próximo disparo retoma. Cada
 disparo é uma sessão nova, sem memória do anterior: tudo o que o próximo precisa fica no repositório. Na rotina o `linkcut-revisor`
-roda com `model: sonnet` (override na chamada), exceto em tarefa de segurança, LGPD ou migração com dado existente.
+roda sempre com `opus` (sem override); o `linkcut-implementador` usa `opus` e o `linkcut-projetista` usa `fable` sempre que for preciso idealizar ou projetar.
 
 1. **Fase 0 (retomada).** `git fetch origin`. Leia a última seção do relatório mais recente em
    `docs/planos/_registros/rotina/` e os `00-status.md` com tarefa `em execução`.
