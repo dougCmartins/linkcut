@@ -54,8 +54,8 @@ Decidido pela rotina (revisável), porque a spec já responde:
 | T4 | B4 | Encaixe (`fit_in`) e flag nas listas | 0,5 d | T3 | 1 | ✅ |
 | T5 | B5 | `GET schedule/clients` (busca no escopo da 0004) | 0,5 d | T1, **0004 aplicada** | 1 | ✅ |
 | T6 | F1 | Front base: rota, api/store/model, i18n, códigos de erro | 0,75 d | contrato de T2, T3, T4, T5 (aplicadas) | 1 | ✅ (18/12, `27dc893`) |
-| T7a | (P2, P3, P4) | Ajustes de backend antes da tela: horários livres iguais à criação, encaixe até 23:59, e-mail da sugestão | 0,5 d | T2, T4, T5 (aplicadas) | 1 | ⏳ |
-| T7 | F2 | `AppointmentNewView` (avulso, encaixe, busca, resultado) | 1 d | T6, T3, T4, T5, T7a | 1 | ⏳ |
+| T7a | (P2, P3, P4) | Ajustes de backend antes da tela: horários livres iguais à criação, encaixe até 23:59, e-mail da sugestão | 0,5 d | T2, T4, T5 (aplicadas) | 1 | ✅ (18/12, `73914c9`) |
+| T7 | F2 | `AppointmentNewView` (avulso, encaixe, busca, resultado) | 1 d | T6, T3, T4, T5, T7a | 1 | ✅ (18/12, `4ba9c04`) |
 | T8 | F6a | Entrada no painel, rótulo "Encaixe" no cartão de hoje e G8 do corte 1 | 0,5 d | T7 | 1 | ⏳ |
 | T9 | B6 | `POST schedule/appointments/series` | 1 d | T3 (T4 para AC38) | 2 | ⏳ |
 | T10 | B7 | `POST schedule/series/{id}/cancel` | 0,75 d | T9, **0004 aplicada** | 2 | ⏳ |
@@ -230,8 +230,8 @@ Testes exigidos (Vitest, AAA): os quatro acima.
 Gates: G3, G5, G6 (grep de string solta), G9, G10; G1 n.a.; G2 n.a.; G7 n.a.; G8 n.a. (sem tela).
 Pronto: `cd frontend && npm run typecheck && npx vitest run && VITE_API_URL=/api npm run build`.
 
-## T7a. Ajustes de backend antes da tela (P2, P3, P4)
-Esforço 0,5 d. Dependência: T2, T4 e T5 (aplicadas). Vem antes da T7. Status ⏳. Criada em 18/12 pelas decisões da rotina (revisáveis) para P2, P3 e P4; os ACs abaixo não estão na spec (seção 4) e levam o nome da pergunta.
+## T7a. Ajustes de backend antes da tela (P2, P3, P4) · ✅ (18/12, 73914c9)
+Esforço 0,5 d. Dependência: T2, T4 e T5 (aplicadas). Vem antes da T7. Status ✅ (18/12, `73914c9`; gates `06-gates-tarefa-7a.md`; revisão `07-revisao-tarefa-7a.md` APROVADA, 0 achados). Criada em 18/12 pelas decisões da rotina (revisáveis) para P2, P3 e P4; os ACs abaixo não estão na spec (seção 4) e levam o nome da pergunta.
 Objetivo: a tela da T7 não oferece o que a criação recusa, o encaixe não grava horário virando o dia e a sugestão de cliente não perde o e-mail. Só backend, três Actions, sem rota nova, sem migração, sem mudança no formato das respostas.
 ACs literais:
 - AC-P2a: "Dado um profissional emprestado cujo empréstimo termina em 21/10, quando a dona chama `GET schedule/free-times` desse profissional para 21/10, então 200 com a lista de horários; para 22/10, então 404 `STAFF_NOT_FOUND` (a mesma resposta do `POST schedule/appointments`, AC14)." Teste: `B/Orchestrator/CreateAppointment/Tests/Feature/PanelFreeTimesTest::test_loaned_staff_has_no_free_times_after_the_loan_ends` (molde do cenário: `CreateAppointmentByStaffTest.php:364-384`).
@@ -254,8 +254,8 @@ Testes exigidos (PHPUnit, AAA): os acima; isolamento por tenant e privacidade 00
 Gates: G1, G2, G5, G6, G7, G9, G10. G7: duas rotas de lista tocadas (`GET schedule/free-times`, `GET schedule/clients`); os dois casos do `QueryBudgetTest` citados acima seguem verdes sem edição, e a consulta a mais da cobertura de serviço em `free-times` é uma por chamada (anotar a contagem antes e depois no relatório). Nenhuma rota pública tocada: k6 n.a. G3 n.a. (sem front); G8 n.a. (sem tela).
 Pronto: `cd backend && vendor/bin/pint --test && php artisan test`. Para iterar: `php artisan test --filter=PanelFreeTimesTest`, `--filter=FitInAppointmentTest`, `--filter=SearchBookingClientsTest`, `--filter=QueryBudgetTest`.
 
-## T7. `AppointmentNewView` (avulso, encaixe, busca, resultado)
-Esforço 1 d. Dependência: T6, T3, T4, T5, T7a. Antes de começar: T7a aplicada (P2, P3 e P4, decididas pela rotina em 18/12, revisáveis); P5 decidida (esconder o preço do barbeiro sem `seePrices`: AC-T7c abaixo). Nenhuma pergunta aberta bloqueia a T7. Status ⏳.
+## T7. `AppointmentNewView` (avulso, encaixe, busca, resultado) · ✅ (18/12, 4ba9c04)
+Esforço 1 d. Dependência: T6, T3, T4, T5, T7a. Antes de começar: T7a aplicada (P2, P3 e P4, decididas pela rotina em 18/12, revisáveis); P5 decidida (esconder o preço do barbeiro sem `seePrices`: AC-T7c abaixo). Nenhuma pergunta aberta bloqueia a T7. Status ✅ (18/12, `4ba9c04`; gates `06-gates-tarefa-7.md`; revisão `07-revisao-tarefa-7.md`: ciclo 0 CORRIGIR, ciclo 1 APROVADA; MENOR A e B levados à T17).
 Objetivo: a tela de agendar (avulso e encaixe) no celular. O botão de entrada no painel é da T8; aqui a tela é aberta pelo endereço.
 ACs literais:
 - AC77: "Dado a rota `/painel/agenda/novo` (`name: 'appointment-new'`, `requiresAuth`, os dois papéis), quando o barbeiro abre, então o profissional vem fixo no próprio e não há opção de encaixe; a dona escolhe o profissional." Teste: `F/Domain/Schedule/__tests__/AppointmentNewView.test.ts`.
@@ -436,6 +436,7 @@ Pronto: `cd frontend && npm run typecheck && npx vitest run && VITE_API_URL=/api
 
 ## T17. Acabamento, G8 completo, a11y
 Esforço 0,5 d. Dependência: T1 a T15 (T16 só se a 0007 existir). Status ⏳.
+Herdado da T7 (revisão ciclo 1, `07-revisao-tarefa-7.md`): MENOR A (teste da fila de buscas de horários em `AppointmentNewView.vue:104-115`, com a 1ª resposta segurada) e MENOR B (resposta descartada deve zerar `store.error`, `AppointmentNewView.vue:109,113`); MENOR 2 da T7 ciclo 0 (teste do `role="status"` segurando a API falsa).
 ACs literais:
 - AC87: "Dado a tela nova em 375 px, então campos com rótulo, alvos de toque com 44 px, foco visível, erros com `role="alert"` e a data/hora legíveis por leitor de tela." Teste (Revisão 18/12): em `AppointmentNewView.test.ts`, `AppointmentSeriesForm.test.ts` e `StaffHourOverridesSection.test.ts`, um caso cada que acha todo campo por rótulo (`getByLabelText`) e o erro por `role="alert"`; em `AppointmentNewView.test.ts`, o resumo e o resultado trazem o dia e a hora por extenso em texto ou `aria-label` (não só "18/12 10:00" solto). 44 px e foco visível: passos do G8 em 375 px, com o resultado anotado.
 - AC86: "Dado qualquer texto novo, então vem de `F/i18n/pt-BR.ts` ...; `npm run typecheck`, `npx vitest run`, `npm run build` passam." Teste: G6 (grep por string solta nos `.vue` do diff de todo o módulo, com a saída no relatório) + os testes acima.

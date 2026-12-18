@@ -2,6 +2,11 @@
 
 <!-- uma entrada por rodada fechada; modelo em .claude/skills/linkcut-orquestrador/references/registros.md -->
 
+### 2026-12-18 — agenda pelo painel (0011) — T7a e T7 (rotina 18:45, branch `claude/rotina-linkcut-611uk5`)
+- **Executor:** `linkcut-implementador` (T7a opus; T7 sonnet + 1 ciclo de correção). Antes: `linkcut-projetista` (fable) decidiu P2-P5 e criou a T7a.
+- **ACs provados:** T7a: AC-P2a..d, AC-P3a..b, AC-P4a..d em `PanelFreeTimesTest`, `FitInAppointmentTest`, `SearchBookingClientsTest`. T7: AC77-AC83, AC87 (parte), AC-T7b, AC-T7c em `frontend/src/Domain/Schedule/__tests__/AppointmentNewView.test.ts` e `appointmentMessage.test.ts`.
+- **Gates:** T7a: G1 ✅ · G2 ✅ (732, 0 falhas) · G3/G4 n.a. · G5 ✅ · G6 ✅ · G7 ✅ com ressalva (índice) · G8 n.a. · G9 ✅ · G10 ✅ (opus, ciclo 0, 0 achados). T7: G1/G2 n.a. · G3 ✅ (646) · G4 sem novo · G5 ✅ · G6 ✅ · G7 n.a. · G8 n.a. (roteiro com o dono) · G9 ✅ · G10 ✅ (opus, ciclo 1; 2 MENOR para a T17)
+
 ### 2026-12-18 — agenda pelo painel (0011) — T4 e T5 (rotina 08:45, branch `claude/rotina-linkcut-7r85eh`)
 - **Executor:** `linkcut-implementador` (3 chamadas: T4, T5 e 1 correção de 2 MENOR da T5).
 - **ACs provados:** T4: AC32-AC37 e AC4 (encaixe) em `backend/src/Domain/Orchestrator/CreateAppointment/Tests/Feature/FitInAppointmentTest.php` (11 testes, 54 asserções). T5: AC21-AC25 e AC15 (parte) em `.../Tests/Feature/SearchBookingClientsTest.php` e `backend/tests/Feature/QueryBudgetTest.php`.

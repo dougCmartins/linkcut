@@ -99,6 +99,19 @@ Cada passo é uma tarefa de `docs/planos/agenda-recorrente-e-encaixe/03-tarefas.
 ## 7. Execução
 <!-- Preenchido pelo executor. Uma entrada por execução, a mais nova em cima. -->
 
+### 2026-12-18 (rotina 18:45) — P7 (T7) aplicado
+- **Feito:** tela `/painel/agenda/novo` (`AppointmentNewView`): a dona escolhe profissional, serviço, dia e horário livre (ou liga "Encaixe" com hora livre e aviso); busca de cliente com atraso a partir de 2 caracteres; erro da API com `role="alert"` sem perder os dados; resultado com dia por extenso e "Avisar no WhatsApp". Barbeiro: profissional fixo, sem encaixe; sem `seePrices` não vê preço (P5). Barbeiro sem ficha na equipe vê o aviso de bloqueio.
+- **Commits:** `4ba9c04`, mais o merge na `main`.
+- **Provas:** `frontend/src/Domain/Schedule/__tests__/AppointmentNewView.test.ts` (AC77-AC83, AC87 parte, AC-T7b, AC-T7c) e `appointmentMessage.test.ts`; Vitest 646, 0 falhas; typecheck e build ok. Gates em `planos/agenda-recorrente-e-encaixe/06-gates-tarefa-7.md`; revisão `07-revisao-tarefa-7.md` (ciclo 0 CORRIGIR, ciclo 1 APROVADA).
+- **Desvios:** janela de dias pelo `bookingWindowDays` da unidade (a tarefa não fixava); `errors.api.bookingForbidden` com texto neutro (pendência da T6).
+- **Pendente:** G8 com o dono (roteiro em `06-gates-tarefa-7.md`); MENOR A e B na T17; textos novos são rascunho do executor.
+
+### 2026-12-18 (rotina 18:45) — P7a (T7a) aplicado
+- **Feito:** perguntas P2 a P5 do plano decididas pela rotina (revisáveis; `_registros/decisoes.md`) e tarefa nova T7a: `GET schedule/free-times` passa a recusar como a criação (profissional emprestado fora do período: 404 `STAFF_NOT_FOUND`; sem cobertura do serviço: `STAFF_SERVICE_UNAVAILABLE`); encaixe que termina às 00:00 ou depois: `SLOT_UNAVAILABLE`, nada gravado; a sugestão de cliente traz o e-mail não vazio mais recente do mesmo WhatsApp, no tenant e no escopo da 0004. P5: o barbeiro sem `seePrices` não vê preço na tela nova (AC-T7c, T7).
+- **Commits:** `f54aa61` (plano), `73914c9` (código), merge `4be0aaf` na `main`.
+- **Provas:** `PanelFreeTimesTest`, `FitInAppointmentTest`, `SearchBookingClientsTest` (AC-P2a..d, AC-P3a..b, AC-P4a..d); suíte 732 testes, 0 falhas; `QueryBudgetTest` verde sem edição. Gates `planos/agenda-recorrente-e-encaixe/06-gates-tarefa-7a.md`, revisão `07-revisao-tarefa-7a.md` (APROVADA, 0 achados).
+- **Pendente:** índice `(tenant_id, client_whatsapp, id)` para a busca (decisão do dono, R11); advisories novos de symfony/* no `composer audit` (dono).
+
 ### 2026-12-18 (rotina 13:45) — P6 (T6) aplicado
 - **Feito:** camada de dados da tela nova no front: rota `/painel/agenda/novo` (`name: appointment-new`, `requiresAuth`, dona e barbeiro), `appointmentNew.api/store/model` (`POST schedule/appointments` com o corpo exato, `GET free-times`, `GET clients`), textos `appointmentNew.*` e os códigos de erro de T2 a T5 mapeados em `useApiErrors`. A view é um stub; a tela é a T7.
 - **Commit:** `27dc893`.
