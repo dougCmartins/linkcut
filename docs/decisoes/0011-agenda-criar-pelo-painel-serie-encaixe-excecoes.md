@@ -46,9 +46,9 @@ Cada passo é uma tarefa de `docs/planos/agenda-recorrente-e-encaixe/03-tarefas.
   - **Aceite:** AC39 a AC43, AC6 e AC7 (lista), AC15; testes de disponibilidade pública idênticos antes e depois; k6 do público sem piora acima de 50% (ou "com ressalva"). Ver T2.
 - [x] **P3 — Criar agendamento pelo painel (T3).** `POST schedule/appointments` com autorização D1, cliente D2, `confirmed` D8, aviso D5 (respeitando descadastro) e push F124.
   - **Aceite:** AC1 a AC20, AC26 a AC31 incluindo AC30b; nenhum caminho fura `SLOT_UNAVAILABLE`. Ver T3.
-- [ ] **P4 — Encaixe (T4).** `fit_in` só da dona, férias recusam, flag `is_fit_in` nas listas.
+- [x] **P4 — Encaixe (T4).** `fit_in` só da dona, férias recusam, flag `is_fit_in` nas listas.
   - **Aceite:** AC32 a AC37 e AC4 com encaixe. Ver T4.
-- [ ] **P5 — Busca de cliente (T5).** `GET schedule/clients` no escopo da 0004, sem dado de outra unidade nem preço.
+- [x] **P5 — Busca de cliente (T5).** `GET schedule/clients` no escopo da 0004, sem dado de outra unidade nem preço.
   - **Aceite:** AC21 a AC25. Ver T5.
 - [ ] **P6 — Front base (T6).** Rota, api/store/model, i18n.
   - **Aceite:** AC78 (api), AC86 parcial; typecheck, vitest e build verdes. Ver T6.
@@ -98,6 +98,14 @@ Cada passo é uma tarefa de `docs/planos/agenda-recorrente-e-encaixe/03-tarefas.
 
 ## 7. Execução
 <!-- Preenchido pelo executor. Uma entrada por execução, a mais nova em cima. -->
+
+### 2026-12-18 (rotina 08:45) — P4 (T4) e P5 (T5) aplicados
+- **Feito (P4):** `fit_in` em `POST schedule/appointments` só para a dona (barbeiro: 403 `FIT_IN_NOT_ALLOWED` antes de qualquer consulta, nada gravado); o encaixe pula jornada, intervalo, bloqueio, choque e dias do serviço, e mantém data passada, tenant, empréstimo e férias (D10 = A, `SLOT_UNAVAILABLE`); `is_fit_in` nas listas `requests` e `today` (já vinha da T1, sem mudança de lista); o horário do encaixe some da página pública.
+- **Feito (P5):** `GET schedule/clients?q=` (`auth:api` + `tenant`): até 10 clientes distintos por WhatsApp, do escopo da 0004 (barbeiro sem `see_unit_agenda` só vê os próprios), só nome, WhatsApp e e-mail; `LIKE` escapado; busca por telefone só com 2+ dígitos.
+- **Commits:** `26846f6` (T4), `bf5f279` (T5), mais o merge na `main`.
+- **Provas:** `FitInAppointmentTest` (11 testes, 54 asserções: AC32-AC37, AC4 com encaixe); `SearchBookingClientsTest` (AC21-AC25, AC15 parte) e `QueryBudgetTest` (busca constante); suíte 721 testes, 0 falhas; `--filter=PublicBooking` 49/212. Gates em `planos/agenda-recorrente-e-encaixe/06-gates-tarefa-4.md` e `-5.md`; revisões `07-revisao-tarefa-4.md` e `-5.md` (APROVADA, ciclo 0).
+- **Desvios:** (1) `Schedule/Actions/CreateBookingRequest.php` (fora da lista da T4) pula a checagem de choque quando `is_fit_in`; o público não passa a flag; (2) barbeiro que tenta encaixe no colega recebe `FIT_IN_NOT_ALLOWED`, não `BOOKING_FORBIDDEN` (ambos 403); (3) `q` com máximo de 60 caracteres (a spec só pede mínimo 2).
+- **Pendente:** encaixe que passa da meia-noite (MENOR da T4, decidir antes da T7); e-mail da sugestão vem do agendamento mais recente, mesmo vazio (MENOR da T5); índice para a busca de clientes se o `EXPLAIN` pesar (G7).
 
 ### 2026-12-17 (rotina 18:45) — P3 (T3) aplicado
 - **Feito:** rota `POST schedule/appointments` (`Orchestrator/CreateAppointment`, `auth:api` + `tenant`, 201 com `BookingRequestData`): a dona cria para qualquer profissional da unidade e o barbeiro só na própria agenda (403 `BOOKING_FORBIDDEN`); agendamento nasce `confirmed` com `created_by_user_id`; cliente com e-mail vira/usa `Client` global, sem e-mail fica `client_id = null`; data passada 422 `DATE_IN_THE_PAST`; sem janela do público; emprestado depois do fim do empréstimo 404; push só ao barbeiro e à dona da organização, menos o autor; e-mail "confirmado" ao cliente, pulado se ele descadastrou.
