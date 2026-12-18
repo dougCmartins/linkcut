@@ -4,7 +4,7 @@ import type { AppointmentStatus } from '@/types/appointmentStatus'
 
 /** Schedule API (snake_case on the wire, camelCase in the SPA). */
 
-interface BookingRequestBody {
+export interface BookingRequestBody {
   id: number
   client_name: string
   client_whatsapp: string
@@ -22,7 +22,7 @@ interface BookingRequestBody {
   staff_id?: number | null
 }
 
-const toRequest = (body: BookingRequestBody): BookingRequest => ({
+export const toRequest = (body: BookingRequestBody): BookingRequest => ({
   id: body.id,
   clientName: body.client_name,
   clientWhatsapp: body.client_whatsapp,

@@ -99,6 +99,13 @@ Cada passo é uma tarefa de `docs/planos/agenda-recorrente-e-encaixe/03-tarefas.
 ## 7. Execução
 <!-- Preenchido pelo executor. Uma entrada por execução, a mais nova em cima. -->
 
+### 2026-12-18 (rotina 13:45) — P6 (T6) aplicado
+- **Feito:** camada de dados da tela nova no front: rota `/painel/agenda/novo` (`name: appointment-new`, `requiresAuth`, dona e barbeiro), `appointmentNew.api/store/model` (`POST schedule/appointments` com o corpo exato, `GET free-times`, `GET clients`), textos `appointmentNew.*` e os códigos de erro de T2 a T5 mapeados em `useApiErrors`. A view é um stub; a tela é a T7.
+- **Commit:** `27dc893`.
+- **Provas:** G3 verde (typecheck, 626 testes Vitest, build); revisão `planos/agenda-recorrente-e-encaixe/07-revisao-tarefa-6.md` APROVADA (0 IMPORTANTE, 2 MENOR).
+- **Desvios:** `booking.api.ts` só exporta `toRequest` e `BookingRequestBody`, sem mudar o link público; o store não lê `useTeamStore`/`useSettingsStore` (a view da T7 lê).
+- **Pendente:** MENOR 1 (`errors.api.bookingForbidden` diz "agendar", mas o código também vale para aceitar, recusar e concluir do colega) e MENOR 2 (store, acima), ambos na T7. Perguntas P2 a P5 do plano (antes da T7) seguem para a rotina decidir.
+
 ### 2026-12-18 (rotina 08:45) — P4 (T4) e P5 (T5) aplicados
 - **Feito (P4):** `fit_in` em `POST schedule/appointments` só para a dona (barbeiro: 403 `FIT_IN_NOT_ALLOWED` antes de qualquer consulta, nada gravado); o encaixe pula jornada, intervalo, bloqueio, choque e dias do serviço, e mantém data passada, tenant, empréstimo e férias (D10 = A, `SLOT_UNAVAILABLE`); `is_fit_in` nas listas `requests` e `today` (já vinha da T1, sem mudança de lista); o horário do encaixe some da página pública.
 - **Feito (P5):** `GET schedule/clients?q=` (`auth:api` + `tenant`): até 10 clientes distintos por WhatsApp, do escopo da 0004 (barbeiro sem `see_unit_agenda` só vê os próprios), só nome, WhatsApp e e-mail; `LIKE` escapado; busca por telefone só com 2+ dígitos.

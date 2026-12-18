@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest'
+import ptBR from '@/i18n/pt-BR'
 import { UNEXPECTED_ERROR_KEY, useApiErrors } from './useApiErrors'
 import { ApiError } from '@/http/apiError'
 import { ApiErrorCode } from '@/types/apiErrorCode'
@@ -38,5 +39,25 @@ describe('useApiErrors', () => {
 
     // Assert
     expect(left).toEqual([3, null])
+  })
+
+  it.each([
+    [ApiErrorCode.DateInThePast, 'dateInThePast'],
+    [ApiErrorCode.FitInNotAllowed, 'fitInNotAllowed'],
+    [ApiErrorCode.BookingForbidden, 'bookingForbidden'],
+    [ApiErrorCode.ServiceNotFound, 'serviceNotFound'],
+    [ApiErrorCode.SeriesNotFound, 'seriesNotFound'],
+    [ApiErrorCode.HourOverrideOverlap, 'hourOverrideOverlap'],
+    [ApiErrorCode.StaffNotBookable, 'staffNotBookable'],
+  ])('maps %s to %s, a key that exists in pt-BR', (code, key) => {
+    // Arrange
+    const { messageKey } = useApiErrors()
+
+    // Act
+    const result = messageKey(new ApiError(code, 422))
+
+    // Assert
+    expect(result).toBe(key)
+    expect(Object.keys(ptBR.errors.api)).toContain(key)
   })
 })
