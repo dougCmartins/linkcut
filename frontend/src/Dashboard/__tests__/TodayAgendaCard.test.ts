@@ -98,4 +98,20 @@ describe('TodayAgendaCard', () => {
     expect(screen.queryByRole('button', { name: completeName })).toBeNull()
     expect(screen.queryByRole('link', { name: 'Lembrar Lucas Andrade no WhatsApp' })).toBeNull()
   })
+
+  it('shows the "Encaixe" label as text when it is a fit-in', () => {
+    // Arrange & Act
+    renderWithPlugins(TodayAgendaCard, { props: { request: { ...request, isFitIn: true }, priceInCents: 5000, isBusy: false } })
+
+    // Assert
+    expect(screen.getByText('Encaixe')).toBeTruthy()
+  })
+
+  it('has no "Encaixe" label when it is not a fit-in', () => {
+    // Arrange & Act
+    renderWithPlugins(TodayAgendaCard, { props: { request: { ...request, isFitIn: false }, priceInCents: 5000, isBusy: false } })
+
+    // Assert
+    expect(screen.queryByText('Encaixe')).toBeNull()
+  })
 })
