@@ -1,7 +1,7 @@
 import { defineStore } from 'pinia'
 import { ref } from 'vue'
-import { createAppointment, fetchFreeTimes, searchClients } from './appointmentNew.api'
-import { EMPTY_APPOINTMENT_FORM, type ClientSuggestion, type FreeTimes, type NewAppointmentInput } from './appointmentNew.model'
+import { createAppointment, createSeries, fetchFreeTimes, searchClients } from './appointmentNew.api'
+import { EMPTY_APPOINTMENT_FORM, type ClientSuggestion, type FreeTimes, type NewAppointmentInput, type SeriesPeriodicity, type SeriesResult } from './appointmentNew.model'
 import type { BookingRequest } from './booking.model'
 
 /**
@@ -13,6 +13,11 @@ export const useAppointmentNewStore = defineStore('appointmentNew', () => {
   const freeTimes = ref<FreeTimes | null>(null)
   const suggestions = ref<ClientSuggestion[]>([])
   const created = ref<BookingRequest | null>(null)
+  // "Repetir": the same visit every week or two weeks (never together with fit-in).
+  const repeat = ref(false)
+  const periodicity = ref<SeriesPeriodicity>('weekly')
+  const occurrences = ref(4)
+  const seriesResult = ref<SeriesResult | null>(null)
   const error = ref<unknown>(null)
   const isLoadingTimes = ref(false)
   const isSearching = ref(false)
@@ -47,7 +52,12 @@ export const useAppointmentNewStore = defineStore('appointmentNew', () => {
     isSubmitting.value = true
     error.value = null
     try {
-      created.value = await createAppointment(form.value)
+      if (repeat.value && !form.value.fitIn) {
+        const { fitIn: _fitIn, ...visit } = form.value
+        seriesResult.value = await createSeries({ ...visit, periodicity: periodicity.value, occurrences: occurrences.value })
+      } else {
+        created.value = await createAppointment(form.value)
+      }
       return true
     } catch (caught) {
       error.value = caught
@@ -62,8 +72,12 @@ export const useAppointmentNewStore = defineStore('appointmentNew', () => {
     freeTimes.value = null
     suggestions.value = []
     created.value = null
+    repeat.value = false
+    periodicity.value = 'weekly'
+    occurrences.value = 4
+    seriesResult.value = null
     error.value = null
   }
 
-  return { form, freeTimes, suggestions, created, error, isLoadingTimes, isSearching, isSubmitting, loadFreeTimes, search, submit, reset }
+  return { form, freeTimes, suggestions, created, repeat, periodicity, occurrences, seriesResult, error, isLoadingTimes, isSearching, isSubmitting, loadFreeTimes, search, submit, reset }
 })
