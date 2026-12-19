@@ -60,7 +60,7 @@ Cada passo é uma tarefa de `docs/planos/agenda-recorrente-e-encaixe/03-tarefas.
 ### Corte 2: série
 - [x] **P9 — Criar série (T9).** ✅ (19/12, `9647fc1`) `POST schedule/appointments/series`, atômica, pula e relata (D3, D4), push resumo, sem e-mail por ocorrência.
   - **Aceite:** AC38, AC44 a AC53; tempo e consultas da série de 12 medidos e registrados. Ver T9.
-- [ ] **P10 — Cancelar série (T10).** `POST schedule/series/{id}/cancel`, total ou parcial, sem e-mail.
+- [x] **P10 — Cancelar série (T10).** ✅ (19/12, `a63e742`) `POST schedule/series/{id}/cancel`, total ou parcial, sem e-mail.
   - **Aceite:** AC54 a AC62. Ver T10.
 - [ ] **P11 — Front da série (T11).** "Repetir", resultado com criadas e puladas, WhatsApp.
   - **Aceite:** AC81, AC82 e AC83 (série); G8. Ver T11. Fim do corte 2.
@@ -159,3 +159,9 @@ Cada passo é uma tarefa de `docs/planos/agenda-recorrente-e-encaixe/03-tarefas.
 - **Provas:** `CreateBookingRequestTest`, `BookingRequestDataTest`, `BookingSeriesTest` (AC-T1a, AC-T1b, AC37 dados, AC-T1c); suíte 655 testes, 0 falhas. Gates em `planos/agenda-recorrente-e-encaixe/06-gates-tarefa-1.md`, revisão em `07-revisao-tarefa-1.md` (APROVADA, ciclo 0).
 - **Conferências:** R5 sem ajuste (nenhuma igualdade exata de `BookingRequestData`); sem chaves de lang para códigos de erro (padrão do envelope).
 - **Pendente:** 2 MENOR (cobertura do caminho público dos campos novos, para a T3/T4; `booking_series.created_by_user_id` sem FK, como na spec).
+
+### 2026-12-19 (rotina 13:45) — P10 (T10) aplicado
+- **Feito:** `POST schedule/series/{id}/cancel` (`Orchestrator/AppointmentSeries`, 200): cancela as ocorrências pendentes e confirmadas da série (de hoje em diante, ou entre `from_date` e `to_date`), uma a uma por `CancelBookingRequest`, numa transação com lock da unidade; devolve `cancelled` e `kept`; sem e-mail; concluídas e Finance intactos; repetir dá `cancelled = 0`. Barbeiro só cancela ocorrências com o próprio `staff_id` (critério 0004); dona cancela todas. MENOR 2 e 4 da T9: `PanelBooking` (autorização e recusas comuns) e `NewBookingSeriesData`.
+- **Commit:** `a63e742`, mais o merge na `main`.
+- **Provas:** `CancelAppointmentSeriesTest` (AC54-AC62, AC15 e 2 testes de reatribuição); suíte 770 testes, 0 falhas; pint ok. Gates `planos/agenda-recorrente-e-encaixe/06-gates-tarefa-10.md`; revisão `07-revisao-tarefa-10.md` (ciclo 0 CORRIGIR, ciclo 1 APROVADA).
+- **Desvios:** `to_date` sem `from_date` dá 422 (não estava na spec); `kept` definido pelo executor; sem teste de concorrência real (SQLite não trava).

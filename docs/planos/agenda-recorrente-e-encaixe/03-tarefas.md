@@ -59,7 +59,7 @@ Decidido pela rotina (revisável), porque a spec já responde:
 | T7 | F2 | `AppointmentNewView` (avulso, encaixe, busca, resultado) | 1 d | T6, T3, T4, T5, T7a | 1 | ✅ (18/12, `4ba9c04`) |
 | T8 | F6a | Entrada no painel, rótulo "Encaixe" no cartão de hoje e G8 do corte 1 | 0,5 d | T7 | 1 | ✅ (19/12, `9bb9be0`) |
 | T9 | B6 | `POST schedule/appointments/series` | 1 d | T3 (T4 para AC38) | 2 | ✅ (19/12, `9647fc1`) |
-| T10 | B7 | `POST schedule/series/{id}/cancel` | 0,75 d | T9, **0004 aplicada** | 2 | ⏳ |
+| T10 | B7 | `POST schedule/series/{id}/cancel` | 0,75 d | T9, **0004 aplicada** | 2 | ✅ (19/12, `a63e742`) |
 | T11 | F3 | Front da série | 1 d | T7, T9 | 2 | ⏳ |
 | T12 | B8 | Exceção de jornada: backend (tabela, Actions, rotas) | 1 d | **0005 aplicada** (mesmo `ManageStaffSchedule`) | 3 | ⏳ |
 | T13 | B9 | `HoursForDate` ligado à disponibilidade, pedido público e painel | 1 d | T12, T2 | 3 | ⏳ |
@@ -319,9 +319,9 @@ Testes exigidos (PHPUnit, AAA): os acima; `ArchitectureTest` e `QueryBudgetTest`
 Gates: G1, G2, G5, G6, G9, G10; G7 n.a. (escrita; sem lista nova; medição do lock registrada); G3 n.a.; G8 n.a.
 Pronto: `cd backend && vendor/bin/pint --test && php artisan test`.
 
-## T10. `POST schedule/series/{id}/cancel`
+## T10. `POST schedule/series/{id}/cancel` · ✅ (19/12, a63e742)
 Revisão da T9 (19/12), levar para cá: MENOR 2 (autorização, recusas e mapeamento copiados de `CreateAppointmentByStaff` em `B/Orchestrator/AppointmentSeries/Actions/CreateAppointmentSeries.php`: extrair o que a T10 também usar) e MENOR 4 (`B/Schedule/Actions/CreateBookingSeries.php:13` recebe 6 escalares: trocar por um Data).
-Esforço 0,75 d. Dependência: T9, **0004 aplicada** (`AssertCanActOnBooking`, `B/Orchestrator/StaffAgenda/Actions/AssertCanActOnBooking.php:18`; critério de dono da agenda). Status ⏳.
+Esforço 0,75 d. Dependência: T9, **0004 aplicada** (`AssertCanActOnBooking`, `B/Orchestrator/StaffAgenda/Actions/AssertCanActOnBooking.php:18`; critério de dono da agenda). Status ✅ (19/12, `a63e742`; gates `06-gates-tarefa-10.md`; revisão `07-revisao-tarefa-10.md` ciclo 1 APROVADA). Nota para a T16: `to_date` sem `from_date` dá 422 (não estava na spec); barbeiro cancela só as ocorrências com o próprio `staff_id`; `kept` = ocorrências que seguem ocupando horário.
 ACs literais:
 - AC54: "Dado uma série com ocorrências pendentes, confirmadas, concluídas e já canceladas, quando a dona chama `POST schedule/series/{id}/cancel` sem datas, então as pendentes e confirmadas de hoje em diante viram `cancelled`, as demais não mudam, e a resposta traz `cancelled` e `kept`." Teste: `B/Orchestrator/AppointmentSeries/Tests/Feature/CancelAppointmentSeriesTest::test_cancels_the_pending_and_confirmed_from_today`.
 - AC55: "Dado `from_date` e `to_date`, quando cancela, então só as ocorrências nesse intervalo (inclusive) mudam." Teste: `::test_partial_cancel_by_date_range`.

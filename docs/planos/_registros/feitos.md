@@ -292,3 +292,6 @@ Projetistas fecharam as specs dos módulos 5, 6 e 7 com as respostas do dono ("A
 
 ## 2026-12-19 · 0011 T9 (série de agendamentos)
 - `POST schedule/appointments/series`: semanal/quinzenal, 2-12, atômica, pula e relata ocupadas, push resumo (`9647fc1`); suíte 755, 0 falhas; revisão APROVADA no ciclo 1 (Action `CreateBookingSeries` no Schedule).
+
+## 2026-12-19 · 0011 T10 (cancelar série)
+- `POST schedule/series/{id}/cancel`: total ou por intervalo, sem e-mail, idempotente, barbeiro só nas ocorrências dele (`a63e742`); suíte 770, 0 falhas; revisão APROVADA no ciclo 1; MENOR 2 e 4 da T9 resolvidos.
