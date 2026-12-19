@@ -58,7 +58,7 @@ Decidido pela rotina (revisável), porque a spec já responde:
 | T7a | (P2, P3, P4) | Ajustes de backend antes da tela: horários livres iguais à criação, encaixe até 23:59, e-mail da sugestão | 0,5 d | T2, T4, T5 (aplicadas) | 1 | ✅ (18/12, `73914c9`) |
 | T7 | F2 | `AppointmentNewView` (avulso, encaixe, busca, resultado) | 1 d | T6, T3, T4, T5, T7a | 1 | ✅ (18/12, `4ba9c04`) |
 | T8 | F6a | Entrada no painel, rótulo "Encaixe" no cartão de hoje e G8 do corte 1 | 0,5 d | T7 | 1 | ✅ (19/12, `9bb9be0`) |
-| T9 | B6 | `POST schedule/appointments/series` | 1 d | T3 (T4 para AC38) | 2 | ⏳ |
+| T9 | B6 | `POST schedule/appointments/series` | 1 d | T3 (T4 para AC38) | 2 | ✅ (19/12, `9647fc1`) |
 | T10 | B7 | `POST schedule/series/{id}/cancel` | 0,75 d | T9, **0004 aplicada** | 2 | ⏳ |
 | T11 | F3 | Front da série | 1 d | T7, T9 | 2 | ⏳ |
 | T12 | B8 | Exceção de jornada: backend (tabela, Actions, rotas) | 1 d | **0005 aplicada** (mesmo `ManageStaffSchedule`) | 3 | ⏳ |
@@ -292,8 +292,8 @@ Testes exigidos (Vitest, AAA): os acima.
 Gates: G3, G5, G6, G8, G9, G10; G1, G2, G7 n.a. (sem PHP). Fecha o corte 1; abrir a revisão do dono (corte entregável).
 Pronto: `cd frontend && npm run typecheck && npx vitest run && VITE_API_URL=/api npm run build`.
 
-## T9. `POST schedule/appointments/series`
-Esforço 1 d. Dependência: T3 (T4 para AC38). P6 decidida pela rotina em 19/12 (sim; ver Perguntas). Status ⏳.
+## T9. `POST schedule/appointments/series` · ✅ (19/12, 9647fc1)
+Esforço 1 d. Dependência: T3 (T4 para AC38). P6 decidida pela rotina em 19/12 (sim; ver Perguntas). Status ✅ (19/12, `9647fc1`; gates `06-gates-tarefa-9.md`; revisão `07-revisao-tarefa-9.md` ciclo 1 APROVADA; 4 MENOR com destino abaixo).
 Objetivo: série semanal ou quinzenal, atômica, que pula e relata ocorrências ocupadas (D4 = B).
 ACs literais:
 - AC44: "Dado a dona, uma data de início e `periodicity = weekly`, `occurrences = 4`, quando cria a série, então 201 com 4 agendamentos `confirmed` nos dias D, D+7, D+14, D+21, mesmo profissional, serviços e hora, todos com o mesmo `series_id`, e uma linha em `booking_series`." Teste: `B/Orchestrator/AppointmentSeries/Tests/Feature/CreateAppointmentSeriesTest::test_weekly_series_creates_every_occurrence`.
@@ -320,6 +320,7 @@ Gates: G1, G2, G5, G6, G9, G10; G7 n.a. (escrita; sem lista nova; medição do l
 Pronto: `cd backend && vendor/bin/pint --test && php artisan test`.
 
 ## T10. `POST schedule/series/{id}/cancel`
+Revisão da T9 (19/12), levar para cá: MENOR 2 (autorização, recusas e mapeamento copiados de `CreateAppointmentByStaff` em `B/Orchestrator/AppointmentSeries/Actions/CreateAppointmentSeries.php`: extrair o que a T10 também usar) e MENOR 4 (`B/Schedule/Actions/CreateBookingSeries.php:13` recebe 6 escalares: trocar por um Data).
 Esforço 0,75 d. Dependência: T9, **0004 aplicada** (`AssertCanActOnBooking`, `B/Orchestrator/StaffAgenda/Actions/AssertCanActOnBooking.php:18`; critério de dono da agenda). Status ⏳.
 ACs literais:
 - AC54: "Dado uma série com ocorrências pendentes, confirmadas, concluídas e já canceladas, quando a dona chama `POST schedule/series/{id}/cancel` sem datas, então as pendentes e confirmadas de hoje em diante viram `cancelled`, as demais não mudam, e a resposta traz `cancelled` e `kept`." Teste: `B/Orchestrator/AppointmentSeries/Tests/Feature/CancelAppointmentSeriesTest::test_cancels_the_pending_and_confirmed_from_today`.
@@ -355,6 +356,7 @@ Gates: G3, G5, G6, G8, G9, G10; G1, G2, G7 n.a. G8: série de 4 semanas com uma 
 Pronto: `cd frontend && npm run typecheck && npx vitest run && VITE_API_URL=/api npm run build`. Fecha o corte 2.
 
 ## T12. Exceção de jornada: backend
+Revisão da T9 (19/12): acrescentar ao `CreateAppointmentSeriesTest` o caso de uma ocorrência só caindo em dia fechado por exceção de jornada (AC47, motivo "dia fechado"; hoje só o AC48 cobre o dia fechado, com a série inteira).
 Esforço 1 d. Dependência: **0005 aplicada** (mesmo `ManageStaffSchedule.php`, `ensureOwner`; conferido em 18/12). Status ⏳.
 Objetivo: CRUD da exceção por período, só dona, com aviso de agendamentos fora do novo horário. A leitura na disponibilidade é da T13.
 ACs literais:
@@ -436,6 +438,7 @@ Gates: G3, G5, G6, G8, G9, G10; G1, G2 (só se tocar backend), G7 n.a. G8: grade
 Pronto: `cd frontend && npm run typecheck && npx vitest run && VITE_API_URL=/api npm run build`.
 
 ## T17. Acabamento, G8 completo, a11y
+Revisão da T9 (19/12): MENOR 3, consultas por ocorrência dentro do lock (12 ocorrências = 76 consultas, ~25 ms); ler a jornada uma vez para o intervalo, como `02-spec.md:192`, e pôr a série no `QueryBudgetTest`.
 Revisão da T8 (19/12): incluir o rótulo "Encaixe" também em `F/Dashboard/UpcomingAppointmentCard.vue` (a spec, `02-spec.md:43`, pede o rótulo "nas listas").
 Esforço 0,5 d. Dependência: T1 a T15 (T16 só se a 0007 existir). Status ⏳.
 Herdado da T7 (revisão ciclo 1, `07-revisao-tarefa-7.md`): MENOR A (teste da fila de buscas de horários em `AppointmentNewView.vue:104-115`, com a 1ª resposta segurada) e MENOR B (resposta descartada deve zerar `store.error`, `AppointmentNewView.vue:109,113`); MENOR 2 da T7 ciclo 0 (teste do `role="status"` segurando a API falsa).

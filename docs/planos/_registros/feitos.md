@@ -289,3 +289,6 @@ Projetistas fecharam as specs dos módulos 5, 6 e 7 com as respostas do dono ("A
 
 ## 2026-12-19 · 0011 T8 (entrada no painel e rótulo "Encaixe")
 - Botão "Novo agendamento" no painel, rótulo "Encaixe" no cartão de hoje, `isFitIn`/`seriesId` no modelo (`9bb9be0`); Vitest 652; revisão APROVADA, 0 achados. Corte 1 da 0011 completo.
+
+## 2026-12-19 · 0011 T9 (série de agendamentos)
+- `POST schedule/appointments/series`: semanal/quinzenal, 2-12, atômica, pula e relata ocupadas, push resumo (`9647fc1`); suíte 755, 0 falhas; revisão APROVADA no ciclo 1 (Action `CreateBookingSeries` no Schedule).
