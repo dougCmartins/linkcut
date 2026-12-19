@@ -14,23 +14,17 @@ use Domain\Identity\Models\User;
 use Domain\Notification\Enums\BookingEmailKind;
 use Domain\Orchestrator\ClientEmails\Support\BookingEmails;
 use Domain\Orchestrator\CreateAppointment\Data\CreateAppointmentData;
-use Domain\Orchestrator\CreateAppointment\Exceptions\ServiceNotFoundException;
+use Domain\Orchestrator\CreateAppointment\Support\PanelBooking;
 use Domain\Orchestrator\PublicBooking\Support\AvailableTimes;
 use Domain\Orchestrator\PublicBooking\Support\StaffSlotCheck;
 use Domain\Schedule\Actions\CreateBookingRequest;
 use Domain\Schedule\Data\BookingRequestData;
-use Domain\Schedule\Data\NewBookingRequestData;
-use Domain\Schedule\Enums\BookingStatus;
-use Domain\Schedule\Exceptions\BookingForbiddenException;
 use Domain\Schedule\Exceptions\DateInThePastException;
 use Domain\Schedule\Exceptions\FitInNotAllowedException;
 use Domain\Schedule\Exceptions\SlotUnavailableException;
 use Domain\Settings\Actions\ShowBookingOptions;
 use Domain\Team\Actions\FindStaffById;
-use Domain\Team\Actions\FindStaffByUser;
 use Domain\Team\Data\StaffIdData;
-use Domain\Team\Exceptions\StaffServiceUnavailableException;
-use Domain\Team\Support\StaffServiceCoverage;
 use Domain\Tenant\Context\CurrentTenant;
 use Domain\Tenant\Context\TenantClock;
 use Domain\Tenant\Models\Tenant;
@@ -49,7 +43,7 @@ final class CreateAppointmentByStaff
     public function __construct(
         private readonly ShowBookingOptions $showBookingOptions,
         private readonly FindStaffById $findStaff,
-        private readonly FindStaffByUser $findStaffByUser,
+        private readonly PanelBooking $panelBooking,
         private readonly StaffSlotCheck $slotCheck,
         private readonly CreateBookingRequest $createBookingRequest,
         private readonly FindOrCreateClient $findOrCreateClient,
@@ -62,13 +56,13 @@ final class CreateAppointmentByStaff
 
     public function handle(CreateAppointmentData $data): BookingRequestData
     {
-        /** @var User $author */
-        $author = Auth::user() ?? throw new BookingForbiddenException;
+        /** @var User|null $user */
+        $user = Auth::user();
         // Owner-only (D6), decided from the role alone, before any query.
-        if ($data->fit_in && $author->role !== UserRole::Owner) {
+        if ($data->fit_in && $user?->role !== UserRole::Owner) {
             throw new FitInNotAllowedException;
         }
-        $this->assertCanCreateFor($author, $data->staff_id);
+        $author = $this->panelBooking->authorFor($data->staff_id);
 
         // Tenant-scoped; a borrowed barber whose loan ended before the day is "not found" (docs/decisoes/0003).
         $staff = $this->findStaff->handle(new StaffIdData(id: $data->staff_id), bookableOn: $data->date);
@@ -78,14 +72,7 @@ final class CreateAppointmentByStaff
 
         $options = $this->showBookingOptions->handle();
         $serviceIds = array_map('intval', $data->service_ids);
-        $offered = array_map(fn ($item): int => $item->id, $options->services->all());
-        if (array_diff($serviceIds, $offered) !== []) {
-            throw new ServiceNotFoundException;
-        }
-        $service = AvailableTimes::services($options, $serviceIds);
-        if (StaffServiceCoverage::filter([$staff->id], $serviceIds) === []) {
-            throw new StaffServiceUnavailableException;
-        }
+        $service = PanelBooking::chosenService($options, $serviceIds, $staff->id);
 
         $name = trim($data->client_name);
         $email = mb_strtolower(trim((string) $data->client_email));
@@ -114,23 +101,19 @@ final class CreateAppointmentByStaff
                 phone: PhoneNumber::digits($data->client_whatsapp),
             ));
 
-            return $this->createBookingRequest->handle(new NewBookingRequestData(
-                staff_id: $staff->id,
-                client_name: $name,
-                client_whatsapp: PhoneNumber::digits($data->client_whatsapp),
-                service_id: $service->id,
-                service_ids: $serviceIds,
-                service_name: $service->name,
-                duration_minutes: $service->duration_minutes,
+            return $this->createBookingRequest->handle(PanelBooking::newBooking(
+                staffId: $staff->id,
+                service: $service,
+                serviceIds: $serviceIds,
                 date: $data->date,
-                starts_at: $data->time,
-                client_email: $client?->email ?? $email,
-                client_id: $client?->id,
-                price_in_cents: $service->price_in_cents,
-                client_notes: self::notes($data->client_notes),
-                status: BookingStatus::Confirmed,
-                is_fit_in: $data->fit_in,
-                created_by_user_id: $author->id,
+                time: $data->time,
+                clientName: $name,
+                clientWhatsapp: $data->client_whatsapp,
+                clientEmail: $email,
+                client: $client,
+                clientNotes: $data->client_notes,
+                authorId: $author->id,
+                isFitIn: $data->fit_in,
             ));
         });
 
@@ -138,18 +121,6 @@ final class CreateAppointmentByStaff
         $this->notifyStaff->handle($booking, $author->id);
 
         return $booking;
-    }
-
-    /** The owner books for any barber of the unit; a barber only for their own record in this unit (closed when none). */
-    private function assertCanCreateFor(User $author, int $staffId): void
-    {
-        if ($author->role === UserRole::Owner) {
-            return;
-        }
-        $own = $this->findStaffByUser->handle($author->id);
-        if ($own === null || $own->id !== $staffId || $own->tenant_id !== $this->currentTenant->id()) {
-            throw new BookingForbiddenException;
-        }
     }
 
     /** E-mail "confirmed" for a client who has an e-mail and did not opt out (the e-mail was typed by someone else). */
@@ -169,12 +140,5 @@ final class CreateAppointmentByStaff
         [$hours, $minutes] = array_map('intval', explode(':', $time));
 
         return $hours * 60 + $minutes;
-    }
-
-    private static function notes(?string $notes): ?string
-    {
-        $clean = trim((string) preg_replace('/\s+/u', ' ', (string) $notes));
-
-        return $clean === '' ? null : $clean;
     }
 }

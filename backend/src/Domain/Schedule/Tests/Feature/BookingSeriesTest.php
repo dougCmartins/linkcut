@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Domain\Schedule\Tests\Feature;
 
 use Domain\Schedule\Actions\CreateBookingSeries;
+use Domain\Schedule\Data\NewBookingSeriesData;
 use Domain\Schedule\Models\BookingSeries;
 use Domain\Schedule\Tests\Concerns\ScheduleFixtures;
 use Domain\Tenant\Context\CurrentTenant;
@@ -44,14 +45,14 @@ final class BookingSeriesTest extends TestCase
         $staffId = $this->ownerStaffId($owner);
 
         // Act
-        $seriesId = app(CurrentTenant::class)->run($owner->tenant_id, fn (): int => app(CreateBookingSeries::class)->handle(
-            staffId: $staffId,
-            clientId: null,
-            createdByUserId: $owner->id,
+        $seriesId = app(CurrentTenant::class)->run($owner->tenant_id, fn (): int => app(CreateBookingSeries::class)->handle(new NewBookingSeriesData(
+            staff_id: $staffId,
+            client_id: null,
+            created_by_user_id: $owner->id,
             periodicity: 'biweekly',
             occurrences: 4,
-            startsOn: '2026-10-21',
-        ));
+            starts_on: '2026-10-21',
+        )));
 
         // Assert
         $series = BookingSeries::withoutGlobalScopes()->findOrFail($seriesId);
