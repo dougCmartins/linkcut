@@ -60,7 +60,7 @@ Decidido pela rotina (revisável), porque a spec já responde:
 | T8 | F6a | Entrada no painel, rótulo "Encaixe" no cartão de hoje e G8 do corte 1 | 0,5 d | T7 | 1 | ✅ (19/12, `9bb9be0`) |
 | T9 | B6 | `POST schedule/appointments/series` | 1 d | T3 (T4 para AC38) | 2 | ✅ (19/12, `9647fc1`) |
 | T10 | B7 | `POST schedule/series/{id}/cancel` | 0,75 d | T9, **0004 aplicada** | 2 | ✅ (19/12, `a63e742`) |
-| T11 | F3 | Front da série | 1 d | T7, T9 | 2 | ⏳ |
+| T11 | F3 | Front da série | 1 d | T7, T9 | 2 | ✅ |
 | T12 | B8 | Exceção de jornada: backend (tabela, Actions, rotas) | 1 d | **0005 aplicada** (mesmo `ManageStaffSchedule`) | 3 | ⏳ |
 | T13 | B9 | `HoursForDate` ligado à disponibilidade, pedido público e painel | 1 d | T12, T2 | 3 | ⏳ |
 | T14 | F4 | Seção "Horário por período" | 0,75 d | T12, T6 (chave do erro) | 3 | ⏳ |
@@ -341,7 +341,7 @@ Testes exigidos (PHPUnit, AAA): os acima; isolamento por tenant (AC59); privacid
 Gates: G1, G2, G5, G6, G9, G10; G7 n.a.; G3 n.a.; G8 n.a.
 Pronto: `cd backend && vendor/bin/pint --test && php artisan test`.
 
-## T11. Front da série
+## T11. Front da série · ✅ (19/12, cf511cd)
 Esforço 1 d. Dependência: T7, T9. Status ⏳. (Revisão 18/12: "Cancelar série" no front é só da T16; ver P1.)
 ACs literais:
 - AC81: "Dado "Repetir" ligado, quando escolhe periodicidade e quantidade (2 a 12), então o envio vai a `POST schedule/appointments/series` e o resultado lista as datas criadas e as puladas com o motivo traduzido (`errors.api.*`)." Teste: `F/Domain/Schedule/__tests__/AppointmentSeriesForm.test.ts` e `AppointmentNewView.test.ts`. O motivo da ocorrência pulada é um código no corpo de sucesso (`SLOT_UNAVAILABLE` ou `STAFF_NOT_BOOKABLE`), não um erro: `useApiErrors` hoje só traduz erro capturado (`F/composables/useApiErrors.ts:69-71`). Acrescentar ali uma função que recebe o código e devolve a chave (mesmo mapa), com caso em `F/composables/useApiErrors.test.ts`.
