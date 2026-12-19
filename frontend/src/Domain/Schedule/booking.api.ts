@@ -20,6 +20,8 @@ export interface BookingRequestBody {
   price_in_cents?: number | null
   client_notes?: string | null
   staff_id?: number | null
+  is_fit_in?: boolean | null
+  series_id?: number | null
 }
 
 export const toRequest = (body: BookingRequestBody): BookingRequest => ({
@@ -37,6 +39,8 @@ export const toRequest = (body: BookingRequestBody): BookingRequest => ({
   priceInCents: body.price_in_cents ?? null,
   clientNotes: body.client_notes ?? null,
   staffId: body.staff_id ?? null,
+  isFitIn: body.is_fit_in ?? false,
+  seriesId: body.series_id ?? null,
 })
 
 const publicPath = (slug: string) => `/public/${encodeURIComponent(slug)}`
