@@ -40,6 +40,7 @@ Nenhuma bloqueia a T6. P2 a P5 foram decididas pela rotina em 18/12 (revisáveis
 - **P5 (privacidade de preço).** `ServiceCard` mostra o preço (`ServiceCard.vue:12`) e o painel esconde valores do barbeiro sem `seePrices` (`DashboardView.vue:50`). A spec não diz se o barbeiro sem essa chave vê preço na tela de agendar. Esconder o preço para ele, ou mostrar?
   - **Decidido pela rotina 18/12 (revisável):** esconder; virou o AC-T7c da T7 (só front, sem backend). Motivo: a API já zera os campos de dinheiro para o barbeiro sem `see_prices` em toda resposta JSON (`backend/bootstrap/app.php:50`; `backend/app/Http/Middleware/RedactMoneyForStaff.php:58` e `:121-122`, decisão 0001 P3 citada na linha 18), então o `price_in_cents` dos serviços chega `null` e o `ServiceCard` mostraria "R$ 0,00" (`F/Domain/Schedule/ServiceCard.vue:12,42`; `F/utils/currency.ts:4-5`). "Mostrar" exigiria abrir exceção no middleware, contra a decisão 0001.
 - **P6 (série e cliente global).** Na T3 o cliente global passou a ser criado dentro da transação, depois da checagem de horário, para o "nada é gravado" (`00-status.md`, linha da T3). O AC48 só fala de agendamento e `booking_series`. A série segue o mesmo padrão (nenhum `Client` criado quando todas as ocorrências falham)? A T9 está escrita assumindo que sim; confirmar.
+  - **Decidido pela rotina 19/12 (revisável):** sim. A série segue o padrão da T3: o `Client` global só é resolvido dentro da transação, depois de haver ao menos uma ocorrência livre; se todas falham (AC48), nenhum `Client`, nenhum agendamento e nenhuma `booking_series`. Motivo: o "nada é gravado" da T3 (`00-status.md`, linha da T3) vale para qualquer recusa do pedido inteiro, e um `Client` órfão criado por um pedido recusado é dado pessoal gravado sem uso (LGPD).
 
 Decidido pela rotina (revisável), porque a spec já responde:
 - **R-a.** O formulário não envia `client_notes`. O `CreateAppointmentData` aceita o campo (`CreateAppointmentData.php:41-42`), mas o AC78 fixa o "corpo exato" com oito campos, sem ele.
@@ -56,7 +57,7 @@ Decidido pela rotina (revisável), porque a spec já responde:
 | T6 | F1 | Front base: rota, api/store/model, i18n, códigos de erro | 0,75 d | contrato de T2, T3, T4, T5 (aplicadas) | 1 | ✅ (18/12, `27dc893`) |
 | T7a | (P2, P3, P4) | Ajustes de backend antes da tela: horários livres iguais à criação, encaixe até 23:59, e-mail da sugestão | 0,5 d | T2, T4, T5 (aplicadas) | 1 | ✅ (18/12, `73914c9`) |
 | T7 | F2 | `AppointmentNewView` (avulso, encaixe, busca, resultado) | 1 d | T6, T3, T4, T5, T7a | 1 | ✅ (18/12, `4ba9c04`) |
-| T8 | F6a | Entrada no painel, rótulo "Encaixe" no cartão de hoje e G8 do corte 1 | 0,5 d | T7 | 1 | ⏳ |
+| T8 | F6a | Entrada no painel, rótulo "Encaixe" no cartão de hoje e G8 do corte 1 | 0,5 d | T7 | 1 | ✅ (19/12, `9bb9be0`) |
 | T9 | B6 | `POST schedule/appointments/series` | 1 d | T3 (T4 para AC38) | 2 | ⏳ |
 | T10 | B7 | `POST schedule/series/{id}/cancel` | 0,75 d | T9, **0004 aplicada** | 2 | ⏳ |
 | T11 | F3 | Front da série | 1 d | T7, T9 | 2 | ⏳ |
@@ -278,8 +279,8 @@ Testes exigidos (Vitest, AAA): os acima.
 Gates: G3, G5, G6, G8, G9, G10; G1 n.a.; G2 n.a.; G7 n.a. (sem rota de servidor nova). G8: celular (375 px) e desktop, logins do `make seed` (`dona@cortefino.app`, `barbeiro@cortefino.app`), abrindo `/painel/agenda/novo` pelo endereço: agendar avulso, erro `SLOT_UNAVAILABLE` mantendo os dados, encaixe só para a dona, barbeiro com profissional fixo, barbeiro sem `seePrices` sem nenhum valor em dinheiro na tela (AC-T7c); anotar o que viu.
 Pronto: `cd frontend && npm run typecheck && npx vitest run && VITE_API_URL=/api npm run build`.
 
-## T8. Entrada no painel, rótulo "Encaixe" no cartão de hoje e G8 do corte 1
-Esforço 0,5 d. Dependência: T7. Status ⏳.
+## T8. Entrada no painel, rótulo "Encaixe" no cartão de hoje e G8 do corte 1 · ✅ (19/12, 9bb9be0)
+Esforço 0,5 d. Dependência: T7. Status ✅ (19/12, `9bb9be0`; gates `06-gates-tarefa-8.md`; revisão `07-revisao-tarefa-8.md` APROVADA; G8 do corte 1 com o dono).
 ACs literais:
 - AC84: "Dado `isFitIn = true`, quando o cartão da agenda de hoje é renderizado, então mostra o rótulo "Encaixe" (texto, não só cor)." Teste: `F/Dashboard/__tests__/TodayAgendaCard.test.ts` (existe; estender com `isFitIn` verdadeiro e falso).
 - AC-T8a (técnico): "Dado o modelo de agendamento do front, então `isFitIn` e `seriesId` chegam do campo `is_fit_in`/`series_id`." O mapeamento vive em `toRequest` (`F/Domain/Schedule/booking.api.ts:25-40`) e o tipo em `BookingRequest` (`F/Domain/Schedule/booking.model.ts:6-32`); sem o campo na resposta, `isFitIn = false` e `seriesId = null`. Teste: criar `F/Domain/Schedule/__tests__/booking.api.test.ts` (não existe) com os dois casos.
@@ -292,7 +293,7 @@ Gates: G3, G5, G6, G8, G9, G10; G1, G2, G7 n.a. (sem PHP). Fecha o corte 1; abri
 Pronto: `cd frontend && npm run typecheck && npx vitest run && VITE_API_URL=/api npm run build`.
 
 ## T9. `POST schedule/appointments/series`
-Esforço 1 d. Dependência: T3 (T4 para AC38). Antes de começar: resposta de P6. Status ⏳.
+Esforço 1 d. Dependência: T3 (T4 para AC38). P6 decidida pela rotina em 19/12 (sim; ver Perguntas). Status ⏳.
 Objetivo: série semanal ou quinzenal, atômica, que pula e relata ocorrências ocupadas (D4 = B).
 ACs literais:
 - AC44: "Dado a dona, uma data de início e `periodicity = weekly`, `occurrences = 4`, quando cria a série, então 201 com 4 agendamentos `confirmed` nos dias D, D+7, D+14, D+21, mesmo profissional, serviços e hora, todos com o mesmo `series_id`, e uma linha em `booking_series`." Teste: `B/Orchestrator/AppointmentSeries/Tests/Feature/CreateAppointmentSeriesTest::test_weekly_series_creates_every_occurrence`.
@@ -435,6 +436,7 @@ Gates: G3, G5, G6, G8, G9, G10; G1, G2 (só se tocar backend), G7 n.a. G8: grade
 Pronto: `cd frontend && npm run typecheck && npx vitest run && VITE_API_URL=/api npm run build`.
 
 ## T17. Acabamento, G8 completo, a11y
+Revisão da T8 (19/12): incluir o rótulo "Encaixe" também em `F/Dashboard/UpcomingAppointmentCard.vue` (a spec, `02-spec.md:43`, pede o rótulo "nas listas").
 Esforço 0,5 d. Dependência: T1 a T15 (T16 só se a 0007 existir). Status ⏳.
 Herdado da T7 (revisão ciclo 1, `07-revisao-tarefa-7.md`): MENOR A (teste da fila de buscas de horários em `AppointmentNewView.vue:104-115`, com a 1ª resposta segurada) e MENOR B (resposta descartada deve zerar `store.error`, `AppointmentNewView.vue:109,113`); MENOR 2 da T7 ciclo 0 (teste do `role="status"` segurando a API falsa).
 ACs literais:
