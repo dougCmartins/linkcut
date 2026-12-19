@@ -389,6 +389,7 @@ final class CreateAppointmentByStaffTest extends TestCase
         return [
             'free times' => ['getJson', '/api/schedule/free-times?staff_id=1&date=2026-10-21&service_ids[]=1'],
             'create' => ['postJson', '/api/schedule/appointments'],
+            'create series' => ['postJson', '/api/schedule/appointments/series'],
         ];
     }
 

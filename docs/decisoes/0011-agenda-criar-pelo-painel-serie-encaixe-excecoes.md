@@ -54,11 +54,11 @@ Cada passo é uma tarefa de `docs/planos/agenda-recorrente-e-encaixe/03-tarefas.
   - **Aceite:** AC78 (api), AC86 parcial; typecheck, vitest e build verdes. Ver T6.
 - [ ] **P7 — Tela de agendar (T7).** `AppointmentNewView` e botão "Novo agendamento" no painel.
   - **Aceite:** AC77 a AC80, AC82, AC83, AC87 parcial; smoke G8 no celular e no desktop. Ver T7.
-- [ ] **P8 — Fecho do corte 1 (T8).** Rótulo "Encaixe" no cartão de hoje e G8 do corte.
+- [x] **P8 — Fecho do corte 1 (T8).** ✅ (19/12, `9bb9be0`) Rótulo "Encaixe" no cartão de hoje e G8 do corte.
   - **Aceite:** AC84 e G8 do corte 1. Ver T8. Fim do corte 1 (entregável).
 
 ### Corte 2: série
-- [ ] **P9 — Criar série (T9).** `POST schedule/appointments/series`, atômica, pula e relata (D3, D4), push resumo, sem e-mail por ocorrência.
+- [x] **P9 — Criar série (T9).** ✅ (19/12, `9647fc1`) `POST schedule/appointments/series`, atômica, pula e relata (D3, D4), push resumo, sem e-mail por ocorrência.
   - **Aceite:** AC38, AC44 a AC53; tempo e consultas da série de 12 medidos e registrados. Ver T9.
 - [ ] **P10 — Cancelar série (T10).** `POST schedule/series/{id}/cancel`, total ou parcial, sem e-mail.
   - **Aceite:** AC54 a AC62. Ver T10.
@@ -98,6 +98,19 @@ Cada passo é uma tarefa de `docs/planos/agenda-recorrente-e-encaixe/03-tarefas.
 
 ## 7. Execução
 <!-- Preenchido pelo executor. Uma entrada por execução, a mais nova em cima. -->
+
+### 2026-12-19 (rotina 08:45) — P9 (T9) aplicado
+- **Feito:** `POST schedule/appointments/series` (`Orchestrator/AppointmentSeries`, `auth:api` + `tenant`, 201): série semanal ou quinzenal de 2 a 12 ocorrências, numa transação com o lock da unidade; ocorrência ocupada (choque, bloqueio, férias, fim de empréstimo) é pulada e relatada em `skipped` com `date` e `code`; tudo ocupado = `SLOT_UNAVAILABLE` e nada gravado (nem `Client`, P6); barbeiro só na própria agenda; encaixe em série recusado (422); um push resumo, sem e-mail por ocorrência. A série é gravada pela Action nova `Schedule/Actions/CreateBookingSeries`.
+- **Commit:** `9647fc1`, mais o merge na `main`.
+- **Provas:** `CreateAppointmentSeriesTest` (AC44-AC53, AC38, AC15, AC-T9a) e `BookingSeriesTest`; suíte 755 testes, 0 falhas; `ArchitectureTest` e `QueryBudgetTest` verdes. Gates `planos/agenda-recorrente-e-encaixe/06-gates-tarefa-9.md`; revisão `07-revisao-tarefa-9.md` (ciclo 0 CORRIGIR, ciclo 1 APROVADA).
+- **Desvios:** "dia fechado" testado no AC48 (série inteira), não no AC47 (só com a T12); `NotifyStaffOfPanelBooking` ganhou o parâmetro de ocorrências para o resumo.
+- **Pendente:** MENOR 2 e 4 na T10 (extrair a autorização copiada; Data na `CreateBookingSeries`); MENOR 3 na T17 (consultas por ocorrência dentro do lock: 12 ocorrências = 76 consultas, ~25 ms de lock).
+
+### 2026-12-19 (rotina 08:45) — P8 (T8) aplicado
+- **Feito:** botão "Novo agendamento" no painel (dona e barbeiro) levando a `/painel/agenda/novo`; rótulo "Encaixe" (texto) no cartão da agenda de hoje; `isFitIn`/`seriesId` mapeados de `is_fit_in`/`series_id` no `toRequest` (sem o campo: `false`/`null`).
+- **Commit:** `9bb9be0`, mais o merge na `main`.
+- **Provas:** `TodayAgendaCard.test.ts` (AC84), `booking.api.test.ts` novo (AC-T8a), `DashboardView.test.ts` com os dois papéis (AC-T8b); Vitest 652, 0 falhas; typecheck e build ok. Gates `planos/agenda-recorrente-e-encaixe/06-gates-tarefa-8.md`; revisão `07-revisao-tarefa-8.md` APROVADA, 0 achados.
+- **Pendente:** G8 do corte 1 com o dono (roteiro em `06-gates-tarefa-8.md`); `UpcomingAppointmentCard.vue` sem o rótulo "Encaixe" (levado à T17); textos novos ("Novo agendamento", "Encaixe") são rascunho do executor.
 
 ### 2026-12-18 (rotina 18:45) — P7 (T7) aplicado
 - **Feito:** tela `/painel/agenda/novo` (`AppointmentNewView`): a dona escolhe profissional, serviço, dia e horário livre (ou liga "Encaixe" com hora livre e aviso); busca de cliente com atraso a partir de 2 caracteres; erro da API com `role="alert"` sem perder os dados; resultado com dia por extenso e "Avisar no WhatsApp". Barbeiro: profissional fixo, sem encaixe; sem `seePrices` não vê preço (P5). Barbeiro sem ficha na equipe vê o aviso de bloqueio.

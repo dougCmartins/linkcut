@@ -109,3 +109,8 @@
 - **P5:** decidido pela rotina (revisável) — o barbeiro sem `seePrices` não vê preço na tela de agendar (lista, resumo e resultado). Por quê: a API já zera os campos de dinheiro para ele (`backend/bootstrap/app.php:50`, `RedactMoneyForStaff.php:58`, `:121-122`, decisão 0001 P3) e o `ServiceCard` mostraria "R$ 0,00" (`frontend/src/Domain/Schedule/ServiceCard.vue:12,42`).
 - **Quem:** rotina (decidido pela rotina, revisável)
 - **Onde vale:** `docs/planos/agenda-recorrente-e-encaixe/03-tarefas.md` (seção "Perguntas"; tarefa nova T7a para P2, P3 e P4; AC-T7c da T7 para P5).
+
+## 2026-12-19 · 0011 P6 (série e cliente global)
+- **P6:** decidido pela rotina (revisável) — a série segue o padrão da T3: o `Client` global só é resolvido dentro da transação, depois de haver ao menos uma ocorrência livre; se todas falham (AC48), nenhum `Client`, agendamento ou `booking_series` é gravado. Por quê: o "nada é gravado" da T3 vale para toda recusa do pedido inteiro; um `Client` criado por pedido recusado é dado pessoal sem uso.
+- **Quem:** rotina (decidido pela rotina, revisável)
+- **Onde vale:** `docs/planos/agenda-recorrente-e-encaixe/03-tarefas.md` (Perguntas, P6; T9, AC48).
