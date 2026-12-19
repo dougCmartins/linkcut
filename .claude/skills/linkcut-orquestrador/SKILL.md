@@ -21,11 +21,12 @@ pelo valor e pela dependência. Mantenha specs aprovadas ao menos 2 módulos à 
 | `linkcut-explorador` | haiku | localiza no código (`arquivo:linha`), mapeia consumidores, marca tem/parcial/falta | editar, opinar |
 | `linkcut-analista-concorrencia` | sonnet | extrai o catálogo dos PDFs de `concorrencias/`; confere amostras do catálogo | web, ler `acesso app barber` |
 | `linkcut-pesquisador-concorrencia` | sonnet | pesquisa na web o que o catálogo local não responde | criar conta, baixar |
-| `linkcut-projetista` | sonnet | spec, plano de tarefas, rascunho da decisão, prompt do Cursor (tudo em docs/planos) | editar o repositório |
+| `linkcut-projetista` | fable (projeto) / sonnet (quebra em tarefas) | idealiza e projeta (módulo novo, decisão estrutural, spec), revisa e melhora tarefas existentes; com `sonnet` quebra a spec em tarefas; rascunho da decisão, prompt do Cursor (tudo em docs/planos) | editar o repositório |
 | `linkcut-analista-ds` | sonnet | audita tokens e componentes; diz se um componente existente cobre a tela | editar |
-| `linkcut-implementador` | sonnet | **único que edita código**, só dentro da tarefa aprovada | commit, sair do escopo |
+| `linkcut-implementador` | sonnet / opus | **único que edita código**, só dentro da tarefa aprovada | commit, sair do escopo |
 | `linkcut-verificador` | haiku | roda G1-G4 (pint, testes, typecheck, vitest, build, audit) e devolve só as falhas | editar, commit |
 | `linkcut-performance` | sonnet | G7: QueryBudgetTest, k6, Lighthouse contra `docs/performance.md` | carga fora de localhost |
+| `linkcut-cacador-bugs` | opus | varre a suíte, a análise estática e o que mudou; mantém `docs/planos/bugs/README.md` | corrigir código |
 | `linkcut-revisor` | opus | G5, G6 e G10: ACs provados, isolamento, i18n, fronteiras, revisão independente | ver o relatório do executor |
 
 | Skill | Quando você a segue |
@@ -78,15 +79,18 @@ fazendo o trabalho de um subagente, pare e delegue.
    tem credenciais: **ninguém lê, cita ou repassa.**
 3. Não desligar `ArchitectureTest` nem `QueryBudgetTest`; não usar `--no-verify`; nenhum subagente faz `git add`,
    `commit`, `push`, `stash`, `checkout` ou `reset`.
-4. Não decidir pelo dono o que muda produto, preço, escopo do MVP ou ADR aceito: vira parada.
+4. Não decidir pelo dono **preço/cobrança** nem **contrariar ADR aceito**: vira parada. O resto (escopo do MVP, regra de
+   negócio, texto) a rotina decide com o `linkcut-projetista` em `fable`, com base no material que já existe, e registra em
+   `decisoes.md` como `decidido pela rotina (revisável)`; o dono pode mudar depois (decisão do dono de 2026-12-18).
 5. Toda afirmação sobre código tem `arquivo:linha`; sobre concorrente, a fonte (arquivo + página ou URL + data).
    Sem fonte: "não verificado".
 
 ## Pontos de parada (obrigatórios)
 
 Pare e espere o dono só nestes casos. O que não depende do item continua.
-- decisão `[DECIDIR Dn]` da spec (escopo, regra de negócio, texto que o cliente vê);
-- decisão estrutural → `arquiteto-software` antes;
+- no chat: decisão `[DECIDIR Dn]` da spec (na **rotina**, o Fable decide e registra; ver Limites, item 4);
+- preço/cobrança ou contrariar ADR aceito;
+- decisão estrutural → `arquiteto-software` antes (na rotina, feita pelo `linkcut-projetista` em `fable`);
 - `❌` de gate que não se resolve com correção direta;
 - algo que exige push, PR ou deploy.
 
@@ -115,11 +119,12 @@ Decisão respondida → `docs/planos/_registros/decisoes.md` na hora.
 Roda na nuvem, **3 vezes por dia** (08:45, 13:45 e 18:45, Brasília), sobre o GitHub, até o backlog do foco acabar. Ninguém responde durante a execução.
 A porta de entrada é `docs/decisoes/README.md`; o detalhe de cada módulo está em `docs/planos/<modulo>/`.
 
-**Teto por disparo (para não estourar o limite de uso):** no máximo **1 tarefa** completa (implementar → gates →
-revisão → merge). Se ela fechar e for pequena (P, ≤ ½ dia), pode puxar **mais 1** do mesmo módulo. Tarefa que não fechar
+**Teto por disparo (para não estourar o limite de uso):** até **3 tarefas** completas (implementar → gates →
+revisão → merge), uma depois da outra, seguindo a ordem do painel (podem ser de módulos diferentes). Só comece a próxima
+se a anterior fechou verde **e era pequena (P, ≤ ½ dia)**: tarefa média ou grande fecha o disparo. Pare antes se o contexto ou o limite de uso estiver apertado. Tarefa que não fechar
 fica `em execução` no `00-status.md`, com a fase em que parou **e o commit WIP**, e o próximo disparo retoma. Cada
 disparo é uma sessão nova, sem memória do anterior: tudo o que o próximo precisa fica no repositório. Na rotina o `linkcut-revisor`
-roda com `model: sonnet` (override na chamada), exceto em tarefa de segurança, LGPD ou migração com dado existente.
+roda sempre com `opus` (sem override); o `linkcut-implementador` usa `sonnet` em tarefa de complexidade baixa ou média e `opus` (override na chamada) em complexidade alta (tamanho G, segurança, LGPD, migração com dado, pagamento ou mudança entre domínios); na dúvida, `opus`; e o `linkcut-projetista` usa `fable` sempre que for preciso idealizar ou projetar.
 
 1. **Fase 0 (retomada).** `git fetch origin`. Leia a última seção do relatório mais recente em
    `docs/planos/_registros/rotina/` e os `00-status.md` com tarefa `em execução`.
@@ -129,22 +134,43 @@ roda com `model: sonnet` (override na chamada), exceto em tarefa de segurança, 
    Mudança não commitada que não é sua: não toque, registre no relatório e pare.
    **Ao parar sem fechar a tarefa** (teto, erro, ❌): commit `wip(<domínio>): <tarefa> stopped at <fase>` na branch, push
    **só da branch** (nunca na `main`) e anote no `00-status.md` a fase, o commit e o próximo passo concreto.
-2. **Escolha o trabalho**, nesta ordem. Tarefa com `· 🤖 Cursor (<branch>)` no título é do Cursor (delegada pelo dono,
+2. **Escolha o trabalho**, nesta ordem. A rotina **puxa a fila sozinha**: não espera o dono para projetar nem para
+   aprovar (decisão do dono de 2026-12-18). Tarefa com `· 🤖 Cursor (<branch>)` no título é do Cursor (delegada pelo dono,
    `docs/delegacao/`): **pule**, não retome e não toque nos arquivos dela; tarefa que depende dela espera, como qualquer
    dependência. Ela só volta para a rotina depois de revisada (`linkcut-delegar-tarefas`, modo B), já `✅`.
-   a. tarefa aberta (`em execução`) de um módulo → retome na fase em que parou;
-   b. próxima tarefa de módulo com spec `aprovada` e `03-tarefas.md`, **na ordem do backlog do painel**
-      (`docs/planos/README.md`), respeitando as dependências entre módulos e tarefas;
-   c. decisão `Decidido` em `docs/decisoes/` sem `03-tarefas.md` em `docs/planos/<modulo>/` → `linkcut-projetista` gera as
-      tarefas a partir dela (a decisão já é do dono);
-   d. nada executável → só o relatório (a rotina não cria spec nova: Panorama é com o dono).
+   a. tarefa aberta (`em execução`) → retome na fase em que parou;
+   b. bug **crítico ou alto** `aberto` em `docs/planos/bugs/README.md` → corrija (ver "Esteira de bugs");
+   c. próxima tarefa de módulo com spec `aprovada` e `03-tarefas.md`, **na ordem do backlog do painel**, respeitando as
+      dependências. **Antes da primeira tarefa de um módulo** (sem a linha `Tarefas revisadas pelo Fable` no
+      `00-status.md`): `linkcut-projetista` em `fable` revisa o `03-tarefas.md` contra a spec e o código (ACs vagos, tarefa
+      > 1 dia, teste ou gate faltando, ordem, lacuna da concorrência esquecida), reescreve o que precisar e anota a linha
+      com a data. Conta como parte da tarefa, não como tarefa;
+   d. decisão `Decidido` sem `03-tarefas.md` → `linkcut-projetista` com `model: sonnet` quebra em tarefas, depois o passo
+      de revisão do Fable (item c);
+   e. **módulo novo**: fila com menos de 2 módulos executáveis, ou nada acima para fazer → pegue o próximo módulo do backlog
+      do painel sem pasta (ou spec `rascunho`) e rode a **esteira de projeto**: `linkcut-explorador` (o que já existe) →
+      `linkcut-projetista` em `fable` escreve a spec usando o catálogo, as lacunas e o material de `docs/planos`, decide cada
+      `[DECIDIR Dn]` com recomendação fundamentada e marca `status: aprovada` → `linkcut-analista-ds` se tem tela nova →
+      `linkcut-projetista` com `model: sonnet` grava `03-tarefas.md` e `04-decisao-rascunho.md` → você copia para
+      `docs/decisoes/NNNN-<modulo>.md`, marca `Decidido`, põe o módulo na **Fila da rotina** do painel e commita.
+      Projetar um módulo conta como **1 tarefa média** no teto (fecha o disparo). Só pare se cair em preço/cobrança ou
+      contrariar ADR aceito: aí anote em "Perguntas para o dono" e siga para o próximo módulo;
+   f. bug **médio ou baixo** `aberto` → corrija (até 2 por disparo, contam como tarefas pequenas);
+   g. nada disso → só o relatório.
+
+   **Esteira de bugs.** O `linkcut-cacador-bugs` (rotina própria, 1 vez por dia às 07:30) mantém o quadro
+   `docs/planos/bugs/README.md`. Para corrigir: marque o bug `🔄`, `linkcut-implementador` com `model: sonnet` (`opus` se
+   for de segurança, tenant ou perda de dado) escreve o teste que reproduz e a correção → Fases 5 e 6 como qualquer
+   tarefa (commit `fix(<domínio>): <bug> (B-NNNN)`) → marque `✅ (DD/MM, <commit>)` no quadro. Não fechou em 2 ciclos:
+   volta para `aberto` com a nota do que foi tentado.
 3. **Execute** Fases 4 a 6 com o `linkcut-implementador`, dentro do teto. G8 (navegador) não existe na nuvem: `n.a.`
    com o roteiro de smoke anotado no `00-status.md` para o dono. Tarefa verde → commit na branch, merge na `main`
    (`--no-ff`), push da `main` e da branch. Push recusado ou conflito: não force; registre e pare.
 4. **Módulo só fecha** quando todas as tarefas de `03-tarefas.md` estão `✅` e o `09-relatorio.md` está escrito: aí o
    status vira `Aplicado` no `00-status.md`, no `docs/decisoes/README.md` e no painel.
-5. **Nunca decida pelo dono.** Spec `rascunho`, `[DECIDIR Dn]` aberto, decisão estrutural, `❌` que não se resolve em 2
-   ciclos: pule o item, anote a pergunta em `docs/planos/README.md` ("Perguntas para o dono") e siga para o próximo.
+5. **Decida e registre; pare só no que é do dono.** Spec `rascunho` e `[DECIDIR Dn]`: a esteira de projeto resolve (item 2e).
+   Preço/cobrança, contrariar ADR aceito ou `❌` que não se resolve em 2 ciclos: pule o item, anote em
+   `docs/planos/README.md` ("Perguntas para o dono") e siga para o próximo.
 6. **Atualize os artefatos** a cada tarefa fechada: `docs/planos/README.md` (painel), `00-status.md` do módulo, seção 7 da
    decisão, `docs/decisoes/README.md`, `docs/proximos-passos.md`, `_registros/feitos.md` e `_registros/alucinacoes.md`.
    **Quadro de tarefas (todo disparo, mesmo sem tarefa fechada):** marque o título da tarefa em `03-tarefas.md` com

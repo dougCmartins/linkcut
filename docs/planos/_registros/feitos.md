@@ -2,6 +2,35 @@
 
 <!-- uma entrada por rodada fechada; modelo em .claude/skills/linkcut-orquestrador/references/registros.md -->
 
+### 2026-12-18 — agenda pelo painel (0011) — T7a e T7 (rotina 18:45, branch `claude/rotina-linkcut-611uk5`)
+- **Executor:** `linkcut-implementador` (T7a opus; T7 sonnet + 1 ciclo de correção). Antes: `linkcut-projetista` (fable) decidiu P2-P5 e criou a T7a.
+- **ACs provados:** T7a: AC-P2a..d, AC-P3a..b, AC-P4a..d em `PanelFreeTimesTest`, `FitInAppointmentTest`, `SearchBookingClientsTest`. T7: AC77-AC83, AC87 (parte), AC-T7b, AC-T7c em `frontend/src/Domain/Schedule/__tests__/AppointmentNewView.test.ts` e `appointmentMessage.test.ts`.
+- **Gates:** T7a: G1 ✅ · G2 ✅ (732, 0 falhas) · G3/G4 n.a. · G5 ✅ · G6 ✅ · G7 ✅ com ressalva (índice) · G8 n.a. · G9 ✅ · G10 ✅ (opus, ciclo 0, 0 achados). T7: G1/G2 n.a. · G3 ✅ (646) · G4 sem novo · G5 ✅ · G6 ✅ · G7 n.a. · G8 n.a. (roteiro com o dono) · G9 ✅ · G10 ✅ (opus, ciclo 1; 2 MENOR para a T17)
+
+### 2026-12-18 — agenda pelo painel (0011) — T4 e T5 (rotina 08:45, branch `claude/rotina-linkcut-7r85eh`)
+- **Executor:** `linkcut-implementador` (3 chamadas: T4, T5 e 1 correção de 2 MENOR da T5).
+- **ACs provados:** T4: AC32-AC37 e AC4 (encaixe) em `backend/src/Domain/Orchestrator/CreateAppointment/Tests/Feature/FitInAppointmentTest.php` (11 testes, 54 asserções). T5: AC21-AC25 e AC15 (parte) em `.../Tests/Feature/SearchBookingClientsTest.php` e `backend/tests/Feature/QueryBudgetTest.php`.
+- **Gates:** T4: G1 ✅ · G2 ✅ (712) · G3/G4 n.a. · G5 ✅ · G6 ✅ · G7 n.a. · G8 n.a. · G9 ✅ (1 arquivo fora da lista, justificado) · G10 ✅ (sonnet, ciclo 0). T5: G1 ✅ · G2 ✅ (721, 0 falhas) · G3/G4 n.a. · G5 ✅ · G6 ✅ · G7 ✅ com ressalva (índice) · G8 n.a. · G9 ✅ · G10 ✅ (opus, ciclo 0; 2 MENOR corrigidos)
+- **Commits:** `26846f6`, `bf5f279`, mais o commit de registros e o merge na `main`.
+- **Alucinações:** nenhuma.
+- **Dias:** estimado 0,5 + 0,5 · real: 1 disparo.
+
+### 2026-12-17 — agenda pelo painel (0011) — T3 (rotina 18:45, branch `claude/rotina-linkcut-zhr5ks`)
+- **Executor:** `linkcut-implementador` (2 chamadas: implementação e 1 ciclo de correção).
+- **ACs provados:** AC1-AC20, AC26-AC31 e AC30b em `backend/src/Domain/Orchestrator/CreateAppointment/Tests/Feature/CreateAppointmentByStaffTest.php` (37 testes, 159 asserções).
+- **Gates:** G1 ✅ · G2 ✅ (701 testes, 0 falhas) · G3 n.a. · G4 n.a. · G5 ✅ · G6 ✅ · G7 n.a. (rota de escrita) · G8 n.a. (sem tela) · G9 ✅ · G10 ✅ (sonnet, ciclo 0 CORRIGIR → ciclo 1 APROVADA)
+- **Commits:** `577663f`, mais o commit de registros e o merge na `main`.
+- **Alucinações:** nenhuma.
+- **Dias:** estimado 1 · real: 1 disparo.
+
+### 2026-12-17 — agenda pelo painel (0011) — T2 (rotina 13:45, branch `claude/rotina-linkcut-7s8eci`)
+- **Executor:** `linkcut-implementador` (1 chamada, sem ciclo de correção).
+- **ACs provados:** AC39-AC42, AC6/AC7 (base), AC15 (parte) em `backend/src/Domain/Orchestrator/CreateAppointment/Tests/Feature/PanelFreeTimesTest.php`; AC43 em `backend/tests/Feature/QueryBudgetTest.php:177-198`; AC-T2a (`--filter=PublicBooking` 49/212 antes e depois).
+- **Gates:** G1 ✅ · G2 ✅ (664 testes, 0 falhas) · G3 n.a. · G4 n.a. · G5 ✅ · G6 ✅ · G7 com ressalva (k6 com o dono) · G8 n.a. · G9 ✅ · G10 ✅ (sonnet, ciclo 0)
+- **Commits:** `e71ee84`, mais o commit de registros e o merge na `main`.
+- **Alucinações:** nenhuma.
+- **Dias:** estimado 1 · real: 1 disparo.
+
 ### 2026-12-17 — agenda pelo painel (0011) — T1 (rotina 08:45, branch `claude/rotina-linkcut-2x3nnt`)
 - **Executor:** `linkcut-implementador` (1 chamada, sem ciclo de correção).
 - **ACs provados:** AC-T1a, AC-T1b em `backend/src/Domain/Schedule/Tests/Feature/CreateBookingRequestTest.php`; AC37 (dados) em `BookingRequestDataTest.php`; AC-T1c em `BookingSeriesTest.php`.
@@ -251,3 +280,18 @@ Projetistas fecharam as specs dos módulos 5, 6 e 7 com as respostas do dono ("A
 - **Conta e acesso:** `conta-e-acesso/02-spec.md`, 9 tarefas, D1-D13 (`linkcut-explorador` + `linkcut-projetista`).
 - **Agenda (criar pelo painel, recorrente, encaixe, exceções):** `agenda-recorrente-e-encaixe/02-spec.md`, 17 tarefas em 3 cortes, D1-D10. Achado: a dona não cria agendamento pelo painel hoje.
 - **Comanda:** `comanda/05-atam.md`, `06-cbam.md`, `07-adr-rascunho.md` (domínio novo `Sales`, ADR 0004 proposto), D1-D9; spec depois do ADR.
+
+## 2026-12-18 · 0011 T6 (front base da tela de agendamento)
+- Rota `/painel/agenda/novo`, api/store/model e textos da tela nova (`27dc893`); G3 verde (626 testes); revisão APROVADA. Antes, a revisão do Fable sobre as tarefas T6 a T17 (16 ajustes em `03-tarefas.md`).
+
+## 2026-12-19 · B-0001 (auditoria de dependências do front)
+- `npm audit --omit=dev --audit-level=high` volta a sair 0: vue-i18n 11.4.15→11.5.2 e vite 8.3.4→8.4.4 (`cb36f89`); revisão APROVADA no ciclo 1 (`bugs/B-0001-revisao.md`).
+
+## 2026-12-19 · 0011 T8 (entrada no painel e rótulo "Encaixe")
+- Botão "Novo agendamento" no painel, rótulo "Encaixe" no cartão de hoje, `isFitIn`/`seriesId` no modelo (`9bb9be0`); Vitest 652; revisão APROVADA, 0 achados. Corte 1 da 0011 completo.
+
+## 2026-12-19 · 0011 T9 (série de agendamentos)
+- `POST schedule/appointments/series`: semanal/quinzenal, 2-12, atômica, pula e relata ocupadas, push resumo (`9647fc1`); suíte 755, 0 falhas; revisão APROVADA no ciclo 1 (Action `CreateBookingSeries` no Schedule).
+
+## 2026-12-19 · 0011 T10 (cancelar série)
+- `POST schedule/series/{id}/cancel`: total ou por intervalo, sem e-mail, idempotente, barbeiro só nas ocorrências dele (`a63e742`); suíte 770, 0 falhas; revisão APROVADA no ciclo 1; MENOR 2 e 4 da T9 resolvidos.

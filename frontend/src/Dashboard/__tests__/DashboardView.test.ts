@@ -363,4 +363,16 @@ describe('DashboardView', () => {
     expect(barberNotice).toBeNull()
     expect(await screen.findByText(/Cadastre o endereço da barbearia/)).toBeTruthy()
   })
+
+  it.each(['owner', 'barber'] as const)('the %s has the "Novo agendamento" button to the new appointment screen', async (role) => {
+    // Arrange & Act
+    renderWithPlugins(DashboardView, {}, () => {
+      signInAsOwner()
+      useAuthStore().session!.user.role = role
+    })
+
+    // Assert
+    const link = await screen.findByRole('link', { name: /Novo agendamento/ })
+    expect(link.getAttribute('href')).toBe('/painel/agenda/novo')
+  })
 })

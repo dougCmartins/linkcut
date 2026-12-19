@@ -42,25 +42,25 @@ Cada passo é uma tarefa de `docs/planos/agenda-recorrente-e-encaixe/03-tarefas.
 ### Corte 1: agendar pelo painel e encaixe
 - [x] **P1 — Base de dados e tipos (T1).** Migrations `booking_series` e colunas `series_id`, `is_fit_in`, `created_by_user_id` em `booking_requests`; `NewBookingRequestData`, `BookingRequestData` e `CreateBookingRequest` estendidos; exceções novas.
   - **Aceite:** testes de T1 verdes; pedido público continua `pending` e `is_fit_in = false`; testes atuais do público passam sem edição. Ver `03-tarefas.md` T1.
-- [ ] **P2 — Regra de horário compartilhada e horários livres do painel (T2).** Extrair `StaffSlotCheck` sem mudar o público; `GET schedule/free-times`.
+- [x] **P2 — Regra de horário compartilhada e horários livres do painel (T2).** Extrair `StaffSlotCheck` sem mudar o público; `GET schedule/free-times`.
   - **Aceite:** AC39 a AC43, AC6 e AC7 (lista), AC15; testes de disponibilidade pública idênticos antes e depois; k6 do público sem piora acima de 50% (ou "com ressalva"). Ver T2.
-- [ ] **P3 — Criar agendamento pelo painel (T3).** `POST schedule/appointments` com autorização D1, cliente D2, `confirmed` D8, aviso D5 (respeitando descadastro) e push F124.
+- [x] **P3 — Criar agendamento pelo painel (T3).** `POST schedule/appointments` com autorização D1, cliente D2, `confirmed` D8, aviso D5 (respeitando descadastro) e push F124.
   - **Aceite:** AC1 a AC20, AC26 a AC31 incluindo AC30b; nenhum caminho fura `SLOT_UNAVAILABLE`. Ver T3.
-- [ ] **P4 — Encaixe (T4).** `fit_in` só da dona, férias recusam, flag `is_fit_in` nas listas.
+- [x] **P4 — Encaixe (T4).** `fit_in` só da dona, férias recusam, flag `is_fit_in` nas listas.
   - **Aceite:** AC32 a AC37 e AC4 com encaixe. Ver T4.
-- [ ] **P5 — Busca de cliente (T5).** `GET schedule/clients` no escopo da 0004, sem dado de outra unidade nem preço.
+- [x] **P5 — Busca de cliente (T5).** `GET schedule/clients` no escopo da 0004, sem dado de outra unidade nem preço.
   - **Aceite:** AC21 a AC25. Ver T5.
 - [ ] **P6 — Front base (T6).** Rota, api/store/model, i18n.
   - **Aceite:** AC78 (api), AC86 parcial; typecheck, vitest e build verdes. Ver T6.
 - [ ] **P7 — Tela de agendar (T7).** `AppointmentNewView` e botão "Novo agendamento" no painel.
   - **Aceite:** AC77 a AC80, AC82, AC83, AC87 parcial; smoke G8 no celular e no desktop. Ver T7.
-- [ ] **P8 — Fecho do corte 1 (T8).** Rótulo "Encaixe" no cartão de hoje e G8 do corte.
+- [x] **P8 — Fecho do corte 1 (T8).** ✅ (19/12, `9bb9be0`) Rótulo "Encaixe" no cartão de hoje e G8 do corte.
   - **Aceite:** AC84 e G8 do corte 1. Ver T8. Fim do corte 1 (entregável).
 
 ### Corte 2: série
-- [ ] **P9 — Criar série (T9).** `POST schedule/appointments/series`, atômica, pula e relata (D3, D4), push resumo, sem e-mail por ocorrência.
+- [x] **P9 — Criar série (T9).** ✅ (19/12, `9647fc1`) `POST schedule/appointments/series`, atômica, pula e relata (D3, D4), push resumo, sem e-mail por ocorrência.
   - **Aceite:** AC38, AC44 a AC53; tempo e consultas da série de 12 medidos e registrados. Ver T9.
-- [ ] **P10 — Cancelar série (T10).** `POST schedule/series/{id}/cancel`, total ou parcial, sem e-mail.
+- [x] **P10 — Cancelar série (T10).** ✅ (19/12, `a63e742`) `POST schedule/series/{id}/cancel`, total ou parcial, sem e-mail.
   - **Aceite:** AC54 a AC62. Ver T10.
 - [ ] **P11 — Front da série (T11).** "Repetir", resultado com criadas e puladas, WhatsApp.
   - **Aceite:** AC81, AC82 e AC83 (série); G8. Ver T11. Fim do corte 2.
@@ -99,9 +99,69 @@ Cada passo é uma tarefa de `docs/planos/agenda-recorrente-e-encaixe/03-tarefas.
 ## 7. Execução
 <!-- Preenchido pelo executor. Uma entrada por execução, a mais nova em cima. -->
 
+### 2026-12-19 (rotina 08:45) — P9 (T9) aplicado
+- **Feito:** `POST schedule/appointments/series` (`Orchestrator/AppointmentSeries`, `auth:api` + `tenant`, 201): série semanal ou quinzenal de 2 a 12 ocorrências, numa transação com o lock da unidade; ocorrência ocupada (choque, bloqueio, férias, fim de empréstimo) é pulada e relatada em `skipped` com `date` e `code`; tudo ocupado = `SLOT_UNAVAILABLE` e nada gravado (nem `Client`, P6); barbeiro só na própria agenda; encaixe em série recusado (422); um push resumo, sem e-mail por ocorrência. A série é gravada pela Action nova `Schedule/Actions/CreateBookingSeries`.
+- **Commit:** `9647fc1`, mais o merge na `main`.
+- **Provas:** `CreateAppointmentSeriesTest` (AC44-AC53, AC38, AC15, AC-T9a) e `BookingSeriesTest`; suíte 755 testes, 0 falhas; `ArchitectureTest` e `QueryBudgetTest` verdes. Gates `planos/agenda-recorrente-e-encaixe/06-gates-tarefa-9.md`; revisão `07-revisao-tarefa-9.md` (ciclo 0 CORRIGIR, ciclo 1 APROVADA).
+- **Desvios:** "dia fechado" testado no AC48 (série inteira), não no AC47 (só com a T12); `NotifyStaffOfPanelBooking` ganhou o parâmetro de ocorrências para o resumo.
+- **Pendente:** MENOR 2 e 4 na T10 (extrair a autorização copiada; Data na `CreateBookingSeries`); MENOR 3 na T17 (consultas por ocorrência dentro do lock: 12 ocorrências = 76 consultas, ~25 ms de lock).
+
+### 2026-12-19 (rotina 08:45) — P8 (T8) aplicado
+- **Feito:** botão "Novo agendamento" no painel (dona e barbeiro) levando a `/painel/agenda/novo`; rótulo "Encaixe" (texto) no cartão da agenda de hoje; `isFitIn`/`seriesId` mapeados de `is_fit_in`/`series_id` no `toRequest` (sem o campo: `false`/`null`).
+- **Commit:** `9bb9be0`, mais o merge na `main`.
+- **Provas:** `TodayAgendaCard.test.ts` (AC84), `booking.api.test.ts` novo (AC-T8a), `DashboardView.test.ts` com os dois papéis (AC-T8b); Vitest 652, 0 falhas; typecheck e build ok. Gates `planos/agenda-recorrente-e-encaixe/06-gates-tarefa-8.md`; revisão `07-revisao-tarefa-8.md` APROVADA, 0 achados.
+- **Pendente:** G8 do corte 1 com o dono (roteiro em `06-gates-tarefa-8.md`); `UpcomingAppointmentCard.vue` sem o rótulo "Encaixe" (levado à T17); textos novos ("Novo agendamento", "Encaixe") são rascunho do executor.
+
+### 2026-12-18 (rotina 18:45) — P7 (T7) aplicado
+- **Feito:** tela `/painel/agenda/novo` (`AppointmentNewView`): a dona escolhe profissional, serviço, dia e horário livre (ou liga "Encaixe" com hora livre e aviso); busca de cliente com atraso a partir de 2 caracteres; erro da API com `role="alert"` sem perder os dados; resultado com dia por extenso e "Avisar no WhatsApp". Barbeiro: profissional fixo, sem encaixe; sem `seePrices` não vê preço (P5). Barbeiro sem ficha na equipe vê o aviso de bloqueio.
+- **Commits:** `4ba9c04`, mais o merge na `main`.
+- **Provas:** `frontend/src/Domain/Schedule/__tests__/AppointmentNewView.test.ts` (AC77-AC83, AC87 parte, AC-T7b, AC-T7c) e `appointmentMessage.test.ts`; Vitest 646, 0 falhas; typecheck e build ok. Gates em `planos/agenda-recorrente-e-encaixe/06-gates-tarefa-7.md`; revisão `07-revisao-tarefa-7.md` (ciclo 0 CORRIGIR, ciclo 1 APROVADA).
+- **Desvios:** janela de dias pelo `bookingWindowDays` da unidade (a tarefa não fixava); `errors.api.bookingForbidden` com texto neutro (pendência da T6).
+- **Pendente:** G8 com o dono (roteiro em `06-gates-tarefa-7.md`); MENOR A e B na T17; textos novos são rascunho do executor.
+
+### 2026-12-18 (rotina 18:45) — P7a (T7a) aplicado
+- **Feito:** perguntas P2 a P5 do plano decididas pela rotina (revisáveis; `_registros/decisoes.md`) e tarefa nova T7a: `GET schedule/free-times` passa a recusar como a criação (profissional emprestado fora do período: 404 `STAFF_NOT_FOUND`; sem cobertura do serviço: `STAFF_SERVICE_UNAVAILABLE`); encaixe que termina às 00:00 ou depois: `SLOT_UNAVAILABLE`, nada gravado; a sugestão de cliente traz o e-mail não vazio mais recente do mesmo WhatsApp, no tenant e no escopo da 0004. P5: o barbeiro sem `seePrices` não vê preço na tela nova (AC-T7c, T7).
+- **Commits:** `f54aa61` (plano), `73914c9` (código), merge `4be0aaf` na `main`.
+- **Provas:** `PanelFreeTimesTest`, `FitInAppointmentTest`, `SearchBookingClientsTest` (AC-P2a..d, AC-P3a..b, AC-P4a..d); suíte 732 testes, 0 falhas; `QueryBudgetTest` verde sem edição. Gates `planos/agenda-recorrente-e-encaixe/06-gates-tarefa-7a.md`, revisão `07-revisao-tarefa-7a.md` (APROVADA, 0 achados).
+- **Pendente:** índice `(tenant_id, client_whatsapp, id)` para a busca (decisão do dono, R11); advisories novos de symfony/* no `composer audit` (dono).
+
+### 2026-12-18 (rotina 13:45) — P6 (T6) aplicado
+- **Feito:** camada de dados da tela nova no front: rota `/painel/agenda/novo` (`name: appointment-new`, `requiresAuth`, dona e barbeiro), `appointmentNew.api/store/model` (`POST schedule/appointments` com o corpo exato, `GET free-times`, `GET clients`), textos `appointmentNew.*` e os códigos de erro de T2 a T5 mapeados em `useApiErrors`. A view é um stub; a tela é a T7.
+- **Commit:** `27dc893`.
+- **Provas:** G3 verde (typecheck, 626 testes Vitest, build); revisão `planos/agenda-recorrente-e-encaixe/07-revisao-tarefa-6.md` APROVADA (0 IMPORTANTE, 2 MENOR).
+- **Desvios:** `booking.api.ts` só exporta `toRequest` e `BookingRequestBody`, sem mudar o link público; o store não lê `useTeamStore`/`useSettingsStore` (a view da T7 lê).
+- **Pendente:** MENOR 1 (`errors.api.bookingForbidden` diz "agendar", mas o código também vale para aceitar, recusar e concluir do colega) e MENOR 2 (store, acima), ambos na T7. Perguntas P2 a P5 do plano (antes da T7) seguem para a rotina decidir.
+
+### 2026-12-18 (rotina 08:45) — P4 (T4) e P5 (T5) aplicados
+- **Feito (P4):** `fit_in` em `POST schedule/appointments` só para a dona (barbeiro: 403 `FIT_IN_NOT_ALLOWED` antes de qualquer consulta, nada gravado); o encaixe pula jornada, intervalo, bloqueio, choque e dias do serviço, e mantém data passada, tenant, empréstimo e férias (D10 = A, `SLOT_UNAVAILABLE`); `is_fit_in` nas listas `requests` e `today` (já vinha da T1, sem mudança de lista); o horário do encaixe some da página pública.
+- **Feito (P5):** `GET schedule/clients?q=` (`auth:api` + `tenant`): até 10 clientes distintos por WhatsApp, do escopo da 0004 (barbeiro sem `see_unit_agenda` só vê os próprios), só nome, WhatsApp e e-mail; `LIKE` escapado; busca por telefone só com 2+ dígitos.
+- **Commits:** `26846f6` (T4), `bf5f279` (T5), mais o merge na `main`.
+- **Provas:** `FitInAppointmentTest` (11 testes, 54 asserções: AC32-AC37, AC4 com encaixe); `SearchBookingClientsTest` (AC21-AC25, AC15 parte) e `QueryBudgetTest` (busca constante); suíte 721 testes, 0 falhas; `--filter=PublicBooking` 49/212. Gates em `planos/agenda-recorrente-e-encaixe/06-gates-tarefa-4.md` e `-5.md`; revisões `07-revisao-tarefa-4.md` e `-5.md` (APROVADA, ciclo 0).
+- **Desvios:** (1) `Schedule/Actions/CreateBookingRequest.php` (fora da lista da T4) pula a checagem de choque quando `is_fit_in`; o público não passa a flag; (2) barbeiro que tenta encaixe no colega recebe `FIT_IN_NOT_ALLOWED`, não `BOOKING_FORBIDDEN` (ambos 403); (3) `q` com máximo de 60 caracteres (a spec só pede mínimo 2).
+- **Pendente:** encaixe que passa da meia-noite (MENOR da T4, decidir antes da T7); e-mail da sugestão vem do agendamento mais recente, mesmo vazio (MENOR da T5); índice para a busca de clientes se o `EXPLAIN` pesar (G7).
+
+### 2026-12-17 (rotina 18:45) — P3 (T3) aplicado
+- **Feito:** rota `POST schedule/appointments` (`Orchestrator/CreateAppointment`, `auth:api` + `tenant`, 201 com `BookingRequestData`): a dona cria para qualquer profissional da unidade e o barbeiro só na própria agenda (403 `BOOKING_FORBIDDEN`); agendamento nasce `confirmed` com `created_by_user_id`; cliente com e-mail vira/usa `Client` global, sem e-mail fica `client_id = null`; data passada 422 `DATE_IN_THE_PAST`; sem janela do público; emprestado depois do fim do empréstimo 404; push só ao barbeiro e à dona da organização, menos o autor; e-mail "confirmado" ao cliente, pulado se ele descadastrou.
+- **Commits:** `577663f`, mais o merge na `main`.
+- **Provas:** `CreateAppointmentByStaffTest` (37 testes, 159 asserções: AC1-AC20, AC26-AC31, AC30b); suíte 701 testes, 0 falhas; `--filter=PublicBooking` 49/212. Gates em `planos/agenda-recorrente-e-encaixe/06-gates-tarefa-3.md`, revisão em `07-revisao-tarefa-3.md` (ciclo 0 CORRIGIR, ciclo 1 APROVADA).
+- **Desvios:** (1) o cliente é resolvido dentro da transação, depois da checagem de horário, e não antes como na seção 5 da spec, para que uma recusa não grave `Client`; (2) erro novo `SERVICE_NOT_FOUND` (404) para serviço de outra unidade, como o AC11 literal (o público devolve 422).
+- **Pendente:** 7 MENOR (em `06-gates-tarefa-3.md`); perguntas ao dono no painel: `client_id` na resposta (AC18) e lista de horários livres sem `bookableOn`/cobertura de serviço.
+
+### 2026-12-17 (rotina 13:45) — P2 (T2) aplicado
+- **Feito:** regra de "horário livre" extraída de `RequestBooking::candidate` para `Orchestrator/PublicBooking/Support/StaffSlotCheck` (+ `StaffDaySlots`), sem mudar o público; rota `GET schedule/free-times` (`Orchestrator/CreateAppointment`, `auth:api` + `tenant`): dona consulta qualquer profissional da unidade, barbeiro só o próprio (403 `BOOKING_FORBIDDEN`), outra unidade 404, sem janela do público e sem corte de "agora". Resposta `staff_id`, `date`, `is_open`, `times`.
+- **Commits:** `e71ee84`, mais o merge na `main`.
+- **Provas:** `PanelFreeTimesTest` (8 testes: AC39-AC42, AC6 e AC7 base, AC15, `available_weekdays`), `QueryBudgetTest::test_panel_free_times_query_count_is_constant` (AC43); `--filter=PublicBooking` 49/212 antes e depois (AC-T2a); suíte 664 testes, 0 falhas. Gates em `planos/agenda-recorrente-e-encaixe/06-gates-tarefa-2.md`, revisão em `07-revisao-tarefa-2.md` (APROVADA, ciclo 0).
+- **Pendente:** k6 `loadtest/public.js` com o dono (stack fora na nuvem); 3 MENOR (a T3 deve conferir `bookableOn` do barbeiro emprestado; 404 de outra unidade só confere status; aquecimento da medição com 5 profissionais). Em férias `is_open` fica `true` com `times = []`.
+
 ### 2026-12-17 (rotina 08:45) — P1 (T1) aplicado
 - **Feito:** tabela `booking_series` (com `BelongsToTenant`) e, em `booking_requests`, `series_id`, `is_fit_in` (padrão `false`) e `created_by_user_id` (FKs `nullOnDelete`); `NewBookingRequestData` aceita `client_id` nulo, `status`, `is_fit_in`, `series_id` e autor; `BookingRequestData` ganha `is_fit_in` e `series_id` (aditivo); `CreateBookingRequest` grava o status recebido (o link público segue `pending`). Exceções `DATE_IN_THE_PAST` (422), `FIT_IN_NOT_ALLOWED` (403), `SERIES_NOT_FOUND` (404).
 - **Commits:** `979c063`, mais o merge na `main`.
 - **Provas:** `CreateBookingRequestTest`, `BookingRequestDataTest`, `BookingSeriesTest` (AC-T1a, AC-T1b, AC37 dados, AC-T1c); suíte 655 testes, 0 falhas. Gates em `planos/agenda-recorrente-e-encaixe/06-gates-tarefa-1.md`, revisão em `07-revisao-tarefa-1.md` (APROVADA, ciclo 0).
 - **Conferências:** R5 sem ajuste (nenhuma igualdade exata de `BookingRequestData`); sem chaves de lang para códigos de erro (padrão do envelope).
 - **Pendente:** 2 MENOR (cobertura do caminho público dos campos novos, para a T3/T4; `booking_series.created_by_user_id` sem FK, como na spec).
+
+### 2026-12-19 (rotina 13:45) — P10 (T10) aplicado
+- **Feito:** `POST schedule/series/{id}/cancel` (`Orchestrator/AppointmentSeries`, 200): cancela as ocorrências pendentes e confirmadas da série (de hoje em diante, ou entre `from_date` e `to_date`), uma a uma por `CancelBookingRequest`, numa transação com lock da unidade; devolve `cancelled` e `kept`; sem e-mail; concluídas e Finance intactos; repetir dá `cancelled = 0`. Barbeiro só cancela ocorrências com o próprio `staff_id` (critério 0004); dona cancela todas. MENOR 2 e 4 da T9: `PanelBooking` (autorização e recusas comuns) e `NewBookingSeriesData`.
+- **Commit:** `a63e742`, mais o merge na `main`.
+- **Provas:** `CancelAppointmentSeriesTest` (AC54-AC62, AC15 e 2 testes de reatribuição); suíte 770 testes, 0 falhas; pint ok. Gates `planos/agenda-recorrente-e-encaixe/06-gates-tarefa-10.md`; revisão `07-revisao-tarefa-10.md` (ciclo 0 CORRIGIR, ciclo 1 APROVADA).
+- **Desvios:** `to_date` sem `from_date` dá 422 (não estava na spec); `kept` definido pelo executor; sem teste de concorrência real (SQLite não trava).

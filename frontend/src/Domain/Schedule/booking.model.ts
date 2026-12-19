@@ -29,6 +29,10 @@ export interface BookingRequest {
   clientNotes: string | null
   /** The barber who attends (missing in bookings older than the team). */
   staffId?: number | null
+  /** Added outside the free slots ("Encaixe"); false when the API does not say. */
+  isFitIn?: boolean
+  /** The recurring series it belongs to, or null. */
+  seriesId?: number | null
 }
 
 /** What the client sends from the booking modal. */

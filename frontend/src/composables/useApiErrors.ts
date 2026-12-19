@@ -56,6 +56,13 @@ const MESSAGE_KEYS: Partial<Record<string, string>> = {
   [ApiErrorCode.OwnershipTransferPending]: 'ownershipTransferPending',
   [ApiErrorCode.OwnershipTransferNotFound]: 'ownershipTransferNotFound',
   [ApiErrorCode.OwnershipTransferExpired]: 'ownershipTransferExpired',
+  [ApiErrorCode.DateInThePast]: 'dateInThePast',
+  [ApiErrorCode.FitInNotAllowed]: 'fitInNotAllowed',
+  [ApiErrorCode.BookingForbidden]: 'bookingForbidden',
+  [ApiErrorCode.ServiceNotFound]: 'serviceNotFound',
+  [ApiErrorCode.SeriesNotFound]: 'seriesNotFound',
+  [ApiErrorCode.HourOverrideOverlap]: 'hourOverrideOverlap',
+  [ApiErrorCode.StaffNotBookable]: 'staffNotBookable',
 }
 
 export const UNEXPECTED_ERROR_KEY = 'unexpected'

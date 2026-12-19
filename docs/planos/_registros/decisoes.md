@@ -100,3 +100,17 @@
 - **Quem:** dono
 - **Por quê:** pedido do dono.
 - **Onde vale:** `docs/planos/README.md`
+
+### 2026-12-18 — agenda pelo painel (0011) — P2 a P5 da revisão das tarefas, antes da T7
+- **Decisão:** decidido pela rotina (revisável); nenhuma é preço/cobrança nem contraria ADR (`docs/planos/agenda-recorrente-e-encaixe/00-status.md:25`). O dono pode rever qualquer uma sem migração.
+- **P2:** decidido pela rotina (revisável) — `GET schedule/free-times` passa a recusar como a criação: profissional com `bookableOn` da data e cobertura de serviço (`STAFF_NOT_FOUND`, `STAFF_SERVICE_UNAVAILABLE`). Por quê: a criação confere as duas coisas (`CreateAppointmentByStaff.php:72`, `:84-86`) e a lista não (`ListPanelFreeTimes.php:38`, `:42-43`).
+- **P3:** decidido pela rotina (revisável) — encaixe que passa de 23:59 é recusado com `SLOT_UNAVAILABLE`, nada gravado; sem código de erro novo. Por quê: `ends_at` é calculado só em `H:i` (`Schedule/Actions/CreateBookingRequest.php:27`) e a reserva compara horas dentro do mesmo dia (`Schedule/Models/BookingRequest.php:87`), então o encaixe não reservaria o horário.
+- **P4:** decidido pela rotina (revisável) — a sugestão de cliente traz o e-mail não vazio mais recente do mesmo WhatsApp, dentro do mesmo tenant e do escopo da 0004; nome e WhatsApp seguem os do agendamento mais recente; sem migração nem índice. Por quê: hoje vem o e-mail da linha de maior id, mesmo vazio (`Schedule/Actions/SearchBookingClients.php:41-46`, `:55`).
+- **P5:** decidido pela rotina (revisável) — o barbeiro sem `seePrices` não vê preço na tela de agendar (lista, resumo e resultado). Por quê: a API já zera os campos de dinheiro para ele (`backend/bootstrap/app.php:50`, `RedactMoneyForStaff.php:58`, `:121-122`, decisão 0001 P3) e o `ServiceCard` mostraria "R$ 0,00" (`frontend/src/Domain/Schedule/ServiceCard.vue:12,42`).
+- **Quem:** rotina (decidido pela rotina, revisável)
+- **Onde vale:** `docs/planos/agenda-recorrente-e-encaixe/03-tarefas.md` (seção "Perguntas"; tarefa nova T7a para P2, P3 e P4; AC-T7c da T7 para P5).
+
+## 2026-12-19 · 0011 P6 (série e cliente global)
+- **P6:** decidido pela rotina (revisável) — a série segue o padrão da T3: o `Client` global só é resolvido dentro da transação, depois de haver ao menos uma ocorrência livre; se todas falham (AC48), nenhum `Client`, agendamento ou `booking_series` é gravado. Por quê: o "nada é gravado" da T3 vale para toda recusa do pedido inteiro; um `Client` criado por pedido recusado é dado pessoal sem uso.
+- **Quem:** rotina (decidido pela rotina, revisável)
+- **Onde vale:** `docs/planos/agenda-recorrente-e-encaixe/03-tarefas.md` (Perguntas, P6; T9, AC48).
