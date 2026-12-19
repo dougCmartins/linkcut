@@ -17,6 +17,7 @@ require base_path('src/Domain/Orchestrator/StaffAgenda/Routes/api.php');
 require base_path('src/Domain/Orchestrator/PublicBooking/Routes/api.php');
 require base_path('src/Domain/Orchestrator/CompleteAppointment/Routes/api.php');
 require base_path('src/Domain/Orchestrator/CreateAppointment/Routes/api.php');
+require base_path('src/Domain/Orchestrator/AppointmentSeries/Routes/api.php');
 require base_path('src/Domain/Orchestrator/AnswerBookingRequest/Routes/api.php');
 require base_path('src/Domain/Notification/Routes/api.php');
 require base_path('src/Domain/Client/Routes/api.php');
