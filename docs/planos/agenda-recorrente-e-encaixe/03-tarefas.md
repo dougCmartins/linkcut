@@ -63,7 +63,7 @@ Decidido pela rotina (revisável), porque a spec já responde:
 | T11 | F3 | Front da série | 1 d | T7, T9 | 2 | ✅ |
 | T12 | B8 | Exceção de jornada: backend (tabela, Actions, rotas) | 1 d | **0005 aplicada** (mesmo `ManageStaffSchedule`) | 3 | ✅ (20/12, 8b26ed6) |
 | T13 | B9 | `HoursForDate` ligado à disponibilidade, pedido público e painel | 1 d | T12, T2 | 3 | ✅ (20/12, 8728e57) |
-| T14 | F4 | Seção "Horário por período" | 0,75 d | T12, T6 (chave do erro) | 3 | ⏳ |
+| T14 | F4 | Seção "Horário por período" | 0,75 d | T12, T6 (chave do erro) | 3 | ✅ (20/12, bcceebd) |
 | T15 | B10 | F60: `services_off_grid` e aviso | 0,5 d | nada | 3 | ⏳ |
 | T16 | F5 | Integração com a grade da 0007 | 0,75 d | **0007 T8, T9 e T10 aplicadas**, T10, T4, T7, T11 | 3 | ⏳ (aguardando 0007) |
 | T17 | F6b | Acabamento, G8 completo, a11y | 0,5 d | todas as anteriores (T16 só se a 0007 existir) | 3 | ⏳ |
@@ -399,7 +399,7 @@ Testes exigidos (PHPUnit, AAA): os acima; isolamento por tenant; `ArchitectureTe
 Gates: G1, G2, G5, G6, G7, G9, G10. G7: rota pública tocada: k6 `loadtest/public.js` contra a base de `docs/performance.md` (p95 21 ms página, 15 ms horários), piora acima de 50% = `❌`; `QueryBudgetTest` (AC72). Stack fora: fecha "com ressalva" com o comando pendente. G3 n.a.; G8 n.a.
 Pronto: `cd backend && vendor/bin/pint --test && php artisan test`; depois o k6 do G7.
 
-## T14. Seção "Horário por período"
+## T14. Seção "Horário por período" · ✅ (20/12, bcceebd)
 Esforço 0,75 d. Dependência: T12, T6 (a chave `errors.api.hourOverrideOverlap` e o código em `apiErrorCode.ts` nascem lá). Status ⏳.
 ACs literais:
 - AC85: "Dado a tela da agenda da equipe da dona (`/painel/equipe/:id/agenda`, `F/router.ts:93-94`), quando abre, então a seção "Horário por período" lista, cria e remove exceções e mostra o aviso de `conflicting_bookings`." Teste: `F/Domain/Team/__tests__/StaffHourOverridesSection.test.ts` (criar) e `staffSchedule.store.test.ts` (existe; estender).

@@ -70,7 +70,7 @@ Cada passo é uma tarefa de `docs/planos/agenda-recorrente-e-encaixe/03-tarefas.
   - **Aceite:** AC63 a AC65, AC69, AC70, AC73. Ver T12.
 - [x] **P13 — Exceção vale na disponibilidade (T13).** `HoursForDate` em `ShowAvailability`, pedido público e painel.
   - **Aceite:** AC66 a AC68, AC71, AC72; sem exceção, o público responde como antes; k6 do público. Ver T13.
-- [ ] **P14 — Seção "Horário por período" (T14).**
+- [x] **P14 — Seção "Horário por período" (T14).**
   - **Aceite:** AC85; G8. Ver T14.
 - [ ] **P15 — Aviso de tempo padrão (T15).** `services_off_grid` e aviso na aba Agenda.
   - **Aceite:** AC74 a AC76. Ver T15.
@@ -175,6 +175,12 @@ Cada passo é uma tarefa de `docs/planos/agenda-recorrente-e-encaixe/03-tarefas.
 ### 2026-12-19 (rotina 18:45) — P11 (T11) aplicado
 - **Feito:** `AppointmentSeriesForm` (Repetir, periodicidade, 2 a 12), envio a `POST schedule/appointments/series`, resultado com datas criadas e puladas (motivo traduzido), mensagem de WhatsApp da série; Repetir desabilitado com Encaixe. Corte 2 completo.
 - **Commit:** `cf511cd`. **Provas:** 664 testes, 0 falhas; typecheck e build ok; revisão APROVADA. G8 com o dono.
+
+### 2026-12-20 (rotina 18:45) — P14 (T14) aplicado
+- **Feito:** seção "Horário por período" na agenda da equipe (lista, cria, remove, aviso de conflitos).
+- **Commit:** `bcceebd`, mais o merge na `main`.
+- **Provas:** `StaffHourOverridesSection.test.ts`, `StaffAgendaView.test.ts`, `MyAgendaView.test.ts`, `staffSchedule.api/store.test.ts`; Vitest 677, 0 falhas. Revisão `07-revisao-tarefa-14.md` APROVADA. G8 com o dono.
+- **Desvios:** nenhum.
 
 ### 2026-12-20 (rotina 13:45) — P13 (T13) aplicado
 - **Feito:** `HoursForDate` + `ListStaffHourOverridesInRange`; disponibilidade pública, pedido público, horários livres e criação do painel e série seguem a exceção de jornada.

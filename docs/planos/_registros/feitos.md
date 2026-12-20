@@ -304,3 +304,5 @@ Projetistas fecharam as specs dos módulos 5, 6 e 7 com as respostas do dono ("A
 
 ## 2026-12-20 · 0011 T13 (HoursForDate na disponibilidade)
 - Exceção de jornada vale na disponibilidade pública, no pedido público, nos horários livres e na criação do painel e da série (`8728e57`); suíte 809, 0 falhas; revisão APROVADA; k6 pendente.
+## 2026-12-20 · 0011 T14 (seção Horário por período)
+- Seção na agenda da equipe: lista, cria, remove exceções, aviso de conflitos (`bcceebd`); Vitest 677, 0 falhas; revisão APROVADA; G8 com o dono.
