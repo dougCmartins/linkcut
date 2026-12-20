@@ -23,6 +23,7 @@ use Domain\Settings\Models\Service;
 use Domain\Settings\Support\PublicSettingsCache;
 use Domain\Team\Models\Staff;
 use Domain\Team\Models\StaffBusinessHour;
+use Domain\Team\Models\StaffHourOverride;
 use Domain\Team\Models\StaffTimeBlock;
 use Domain\Team\Support\SeedStaffSchedule;
 use Domain\Tenant\Context\CurrentTenant;
@@ -181,6 +182,27 @@ final class CreateAppointmentByStaffTest extends TestCase
         $response->assertStatus(409)->assertJsonPath('code', 'SLOT_UNAVAILABLE');
         $this->assertSame(0, $this->bookingCount());
         $this->assertNull(Client::query()->where('email', 'maria@example.com')->first());
+    }
+
+    public function test_creation_follows_the_override(): void
+    {
+        // Arrange (Sunday 25 opened 09–12; Wednesday 21 narrowed to 10–16)
+        $owner = $this->barbershop();
+        $staffId = $this->ownerStaffId($owner);
+        $this->inTenant($owner, function () use ($staffId): void {
+            StaffHourOverride::query()->create(['staff_id' => $staffId, 'starts_on' => '2026-10-25', 'ends_on' => '2026-10-25', 'is_open' => true, 'opens_at' => '09:00', 'closes_at' => '12:00']);
+            StaffHourOverride::query()->create(['staff_id' => $staffId, 'starts_on' => '2026-10-21', 'ends_on' => '2026-10-21', 'is_open' => true, 'opens_at' => '10:00', 'closes_at' => '16:00']);
+        });
+        $this->actingAsOwner($owner);
+
+        // Act
+        $insideOverride = $this->postJson('/api/schedule/appointments', $this->payload($owner, overrides: ['date' => '2026-10-25', 'time' => '09:00']));
+        $weeklyOnly = $this->postJson('/api/schedule/appointments', $this->payload($owner, overrides: ['date' => '2026-10-21', 'time' => '09:00', 'client_email' => 'outra@example.com']));
+
+        // Assert
+        $insideOverride->assertCreated()->assertJsonPath('date', '2026-10-25')->assertJsonPath('starts_at', '09:00');
+        $weeklyOnly->assertStatus(409)->assertJsonPath('code', 'SLOT_UNAVAILABLE');
+        $this->assertSame(1, $this->bookingCount());
     }
 
     public function test_vacation_blocks_creation(): void

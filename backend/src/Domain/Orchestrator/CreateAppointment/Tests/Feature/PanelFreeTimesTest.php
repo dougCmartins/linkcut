@@ -11,6 +11,7 @@ use Domain\Schedule\Tests\Concerns\ScheduleFixtures;
 use Domain\Settings\Models\BookingSettings;
 use Domain\Settings\Models\Service;
 use Domain\Settings\Support\PublicSettingsCache;
+use Domain\Team\Models\StaffHourOverride;
 use Domain\Team\Models\StaffService;
 use Domain\Tenant\Context\CurrentTenant;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -90,6 +91,28 @@ final class PanelFreeTimesTest extends TestCase
 
         // Assert
         $response->assertOk()->assertJsonPath('is_open', false)->assertJsonPath('times', []);
+    }
+
+    public function test_panel_follows_the_override(): void
+    {
+        // Arrange (Sunday 25 opened 09–12, Wednesday 21 closed; Tuesday 20 keeps the weekly hours)
+        $owner = $this->barbershop();
+        $staffId = $this->ownerStaffId($owner);
+        app(CurrentTenant::class)->run($owner->tenant_id, function () use ($staffId): void {
+            StaffHourOverride::query()->create(['staff_id' => $staffId, 'starts_on' => '2026-10-25', 'ends_on' => '2026-10-25', 'is_open' => true, 'opens_at' => '09:00', 'closes_at' => '12:00']);
+            StaffHourOverride::query()->create(['staff_id' => $staffId, 'starts_on' => '2026-10-21', 'ends_on' => '2026-10-21', 'is_open' => false]);
+        });
+        $this->actingAsOwner($owner);
+
+        // Act
+        $sunday = $this->getJson($this->url($owner, $staffId, '2026-10-25'));
+        $wednesday = $this->getJson($this->url($owner, $staffId, '2026-10-21'));
+        $tuesday = $this->getJson($this->url($owner, $staffId, '2026-10-20'));
+
+        // Assert
+        $sunday->assertOk()->assertJsonPath('is_open', true)->assertJsonPath('times', ['09:00', '09:30', '10:00', '10:30', '11:00']);
+        $wednesday->assertOk()->assertJsonPath('is_open', false)->assertJsonPath('times', []);
+        $tuesday->assertOk()->assertJsonPath('is_open', true)->assertJsonPath('times.0', '09:00');
     }
 
     public function test_scope_and_tenant(): void

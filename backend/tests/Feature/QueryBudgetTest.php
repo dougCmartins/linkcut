@@ -108,7 +108,8 @@ final class QueryBudgetTest extends TestCase
 
         // Assert
         // Staff-scoped booking (P4): settings, eligible staff, hours/blocks, lock, client, booking, targeted push users.
-        $this->assertLessThanOrEqual(24, $queries, "a booking took {$queries} queries");
+        // 0011 T13 adds 1 staff_hour_overrides read per StaffSlotCheck::forDay (src/Domain/Orchestrator/PublicBooking/Support/StaffSlotCheck.php).
+        $this->assertLessThanOrEqual(25, $queries, "a booking took {$queries} queries");
     }
 
     public function test_the_public_staff_filtered_by_service_takes_one_query_more_whatever_the_team_size(): void
@@ -295,6 +296,50 @@ final class QueryBudgetTest extends TestCase
 
         // Assert
         $this->assertSame($forOne, $forThree, "1 returning barber: {$forOne} queries; 3: {$forThree}");
+    }
+
+    public function test_availability_query_count_with_overrides(): void
+    {
+        // Arrange (a team of three; the overrides fall inside the 7-day window)
+        $owner = $this->barbershop();
+        $cutId = $this->serviceId($owner, 'Corte');
+        $staffIds = [$this->ownerStaffId($owner)];
+        foreach (range(1, 2) as $ignored) {
+            [, $barberStaffId] = $this->barberStaff($owner);
+            app(CurrentTenant::class)->run($owner->tenant_id, fn () => SeedStaffSchedule::forStaff($owner->tenant_id, $barberStaffId));
+            $staffIds[] = $barberStaffId;
+        }
+        $addOverride = function (int $staffId, string $date, bool $isOpen) use ($owner): void {
+            app(CurrentTenant::class)->run($owner->tenant_id, fn () => StaffHourOverride::query()->create([
+                'staff_id' => $staffId,
+                'starts_on' => $date,
+                'ends_on' => $date,
+                'is_open' => $isOpen,
+                'opens_at' => $isOpen ? '10:00' : null,
+                'closes_at' => $isOpen ? '16:00' : null,
+            ]));
+        };
+        $url = "/api/public/rafael/availability?service_ids[]={$cutId}";
+        $this->getJson($url)->assertOk();
+        $withNone = $this->countQueries(fn () => $this->getJson($url)->assertOk());
+        $addOverride($staffIds[0], '2026-10-20', false);
+        $withOne = $this->countQueries(fn () => $this->getJson($url)->assertOk());
+        foreach (['2026-10-21', '2026-10-22', '2026-10-23', '2026-10-25'] as $index => $date) {
+            $addOverride($staffIds[0], $date, $index % 2 === 0);
+        }
+        $withFive = $this->countQueries(fn () => $this->getJson($url)->assertOk());
+        $addOverride($staffIds[1], '2026-10-21', true);
+        $addOverride($staffIds[2], '2026-10-22', false);
+
+        // Act
+        $withThreeBarbers = $this->countQueries(fn () => $this->getJson($url)->assertOk());
+
+        // Assert
+        $this->assertSame(
+            [$withNone, $withNone, $withNone],
+            [$withOne, $withFive, $withThreeBarbers],
+            "0 overrides: {$withNone}; 1: {$withOne}; 5: {$withFive}; 3 barbers with overrides: {$withThreeBarbers}",
+        );
     }
 
     public function test_public_staff_with_photos_takes_the_same_queries_whatever_the_team_size(): void
