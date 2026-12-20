@@ -61,7 +61,7 @@ Decidido pela rotina (revisável), porque a spec já responde:
 | T9 | B6 | `POST schedule/appointments/series` | 1 d | T3 (T4 para AC38) | 2 | ✅ (19/12, `9647fc1`) |
 | T10 | B7 | `POST schedule/series/{id}/cancel` | 0,75 d | T9, **0004 aplicada** | 2 | ✅ (19/12, `a63e742`) |
 | T11 | F3 | Front da série | 1 d | T7, T9 | 2 | ✅ |
-| T12 | B8 | Exceção de jornada: backend (tabela, Actions, rotas) | 1 d | **0005 aplicada** (mesmo `ManageStaffSchedule`) | 3 | ⏳ |
+| T12 | B8 | Exceção de jornada: backend (tabela, Actions, rotas) | 1 d | **0005 aplicada** (mesmo `ManageStaffSchedule`) | 3 | ✅ (20/12, 8b26ed6) |
 | T13 | B9 | `HoursForDate` ligado à disponibilidade, pedido público e painel | 1 d | T12, T2 | 3 | ⏳ |
 | T14 | F4 | Seção "Horário por período" | 0,75 d | T12, T6 (chave do erro) | 3 | ⏳ |
 | T15 | B10 | F60: `services_off_grid` e aviso | 0,5 d | nada | 3 | ⏳ |
@@ -355,8 +355,8 @@ Testes exigidos (Vitest, AAA): os acima.
 Gates: G3, G5, G6, G8, G9, G10; G1, G2, G7 n.a. G8: série de 4 semanas com uma ocorrência ocupada no navegador (celular e desktop), resultado com criadas e puladas.
 Pronto: `cd frontend && npm run typecheck && npx vitest run && VITE_API_URL=/api npm run build`. Fecha o corte 2.
 
-## T12. Exceção de jornada: backend
-Revisão da T9 (19/12): acrescentar ao `CreateAppointmentSeriesTest` o caso de uma ocorrência só caindo em dia fechado por exceção de jornada (AC47, motivo "dia fechado"; hoje só o AC48 cobre o dia fechado, com a série inteira).
+## T12. Exceção de jornada: backend · ✅ (20/12, 8b26ed6)
+Revisão da T9 (19/12; movida para a T13 em 20/12, porque só passa quando a série lê a exceção): acrescentar ao `CreateAppointmentSeriesTest` o caso de uma ocorrência só caindo em dia fechado por exceção de jornada (AC47, motivo "dia fechado"; hoje só o AC48 cobre o dia fechado, com a série inteira).
 Esforço 1 d. Dependência: **0005 aplicada** (mesmo `ManageStaffSchedule.php`, `ensureOwner`; conferido em 18/12). Status ⏳.
 Objetivo: CRUD da exceção por período, só dona, com aviso de agendamentos fora do novo horário. A leitura na disponibilidade é da T13.
 ACs literais:
@@ -378,6 +378,7 @@ Gates: G1, G2, G5, G6, G7, G9, G10. G7: lista nova no `QueryBudgetTest` ou justi
 Pronto: `cd backend && vendor/bin/pint --test && php artisan test`.
 
 ## T13. `HoursForDate` ligado à disponibilidade, ao pedido público e ao painel
+Pendente da T12/T9: acrescentar ao `CreateAppointmentSeriesTest` o caso de uma ocorrência só em dia fechado por exceção (AC47); a leitura `ShowAvailability` deve usar a tabela `staff_hour_overrides` da T12 (`ManageStaffSchedule` usa o nome `hourOverrides`, não `listHourOverrides`).
 Esforço 1 d. Dependência: T12, T2. Status ⏳.
 Objetivo: a exceção vale em todo lugar onde a jornada vale, sem somar consultas (R1, R2). Toca a rota pública: medir.
 ACs literais:

@@ -66,7 +66,7 @@ Cada passo é uma tarefa de `docs/planos/agenda-recorrente-e-encaixe/03-tarefas.
   - **Aceite:** AC81, AC82 e AC83 (série); G8. Ver T11. Fim do corte 2.
 
 ### Corte 3: exceção por período, tempo padrão, grade
-- [ ] **P12 — Exceção de jornada, backend (T12).** Tabela, Actions, rotas em `StaffSchedule`, `conflicting_bookings`.
+- [x] **P12 — Exceção de jornada, backend (T12).** Tabela, Actions, rotas em `StaffSchedule`, `conflicting_bookings`.
   - **Aceite:** AC63 a AC65, AC69, AC70, AC73. Ver T12.
 - [ ] **P13 — Exceção vale na disponibilidade (T13).** `HoursForDate` em `ShowAvailability`, pedido público e painel.
   - **Aceite:** AC66 a AC68, AC71, AC72; sem exceção, o público responde como antes; k6 do público. Ver T13.
@@ -98,6 +98,12 @@ Cada passo é uma tarefa de `docs/planos/agenda-recorrente-e-encaixe/03-tarefas.
 
 ## 7. Execução
 <!-- Preenchido pelo executor. Uma entrada por execução, a mais nova em cima. -->
+
+### 2026-12-20 (rotina 08:45) — P12 (T12) aplicado
+- **Feito:** tabela `staff_hour_overrides`, CRUD `team/staff/{id}/hour-overrides` (só dona), sobreposição 422 `HOUR_OVERRIDE_OVERLAP` sob transação, `conflicting_bookings`.
+- **Commit:** `8b26ed6`, mais o merge na `main`.
+- **Provas:** `StaffHourOverridesTest`, `QueryBudgetTest`, `ArchitectureTest`; suíte 792 testes, 0 falhas. Revisão `planos/agenda-recorrente-e-encaixe/07-revisao-tarefa-12.md` APROVADA.
+- **Desvios:** caso AC47 da T9 movido para a T13; método `hourOverrides` (não `listHourOverrides`).
 
 ### 2026-12-19 (rotina 08:45) — P9 (T9) aplicado
 - **Feito:** `POST schedule/appointments/series` (`Orchestrator/AppointmentSeries`, `auth:api` + `tenant`, 201): série semanal ou quinzenal de 2 a 12 ocorrências, numa transação com o lock da unidade; ocorrência ocupada (choque, bloqueio, férias, fim de empréstimo) é pulada e relatada em `skipped` com `date` e `code`; tudo ocupado = `SLOT_UNAVAILABLE` e nada gravado (nem `Client`, P6); barbeiro só na própria agenda; encaixe em série recusado (422); um push resumo, sem e-mail por ocorrência. A série é gravada pela Action nova `Schedule/Actions/CreateBookingSeries`.

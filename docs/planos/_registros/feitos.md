@@ -298,3 +298,6 @@ Projetistas fecharam as specs dos módulos 5, 6 e 7 com as respostas do dono ("A
 
 ## 2026-12-19 · 0011 T11 (front da série)
 - Tela de série em `/painel/agenda/novo`: Repetir, criadas e puladas com motivo, WhatsApp (`cf511cd`); 664 testes; revisão APROVADA; corte 2 completo.
+
+## 2026-12-20 · 0011 T12 (exceção de jornada, backend)
+- CRUD de exceção de jornada por período (só dona), sobreposição 422 e `conflicting_bookings` (`8b26ed6`); suíte 792, 0 falhas; revisão APROVADA.
