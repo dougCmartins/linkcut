@@ -16,6 +16,7 @@ use Domain\Settings\Data\DefaultSettingsData;
 use Domain\Settings\Models\Image;
 use Domain\Settings\Models\ProfileSettings;
 use Domain\Team\Models\Staff;
+use Domain\Team\Models\StaffHourOverride;
 use Domain\Team\Support\SeedStaffSchedule;
 use Domain\Tenant\Context\CurrentTenant;
 use Domain\Tenant\Enums\OrganizationType;
@@ -215,6 +216,36 @@ final class QueryBudgetTest extends TestCase
 
         // Assert
         $this->assertSame($forOne, $forMany, "1 match: {$forOne} queries; 10 returned: {$forMany}");
+    }
+
+    public function test_hour_overrides_list_takes_the_same_queries_for_one_or_five_overrides(): void
+    {
+        // Arrange
+        $owner = $this->barbershop();
+        $staffId = $this->ownerStaffId($owner);
+        $url = "/api/team/staff/{$staffId}/hour-overrides";
+        $addOverride = function (int $index) use ($owner, $staffId): void {
+            app(CurrentTenant::class)->run($owner->tenant_id, fn () => StaffHourOverride::query()->create([
+                'staff_id' => $staffId,
+                'starts_on' => sprintf('2026-11-%02d', 1 + $index * 2),
+                'ends_on' => sprintf('2026-11-%02d', 1 + $index * 2),
+                'is_open' => false,
+            ]));
+        };
+        $addOverride(0);
+        $this->asOwner($owner);
+        $this->getJson($url)->assertOk();
+        $forOne = $this->countQueries(fn () => $this->getJson($url)->assertOk()->assertJsonCount(1));
+        for ($i = 1; $i < 5; $i++) {
+            $addOverride($i);
+        }
+        $this->asOwner($owner);
+
+        // Act
+        $forFive = $this->countQueries(fn () => $this->getJson($url)->assertOk()->assertJsonCount(5));
+
+        // Assert
+        $this->assertSame($forOne, $forFive, "1 override: {$forOne} queries; 5 overrides: {$forFive}");
     }
 
     public function test_the_ownership_transfer_candidates_take_the_same_queries_whatever_the_team_size(): void
