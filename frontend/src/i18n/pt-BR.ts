@@ -972,6 +972,22 @@ export default {
     noStaffRecord: 'Seu usuário não está na equipe desta barbearia. Fale com a dona para poder agendar.',
     whatsappMessage: 'Oi, {client}! Seu horário na {barbershop} está marcado para {day}, às {time}.',
   },
+  appointmentSeries: {
+    repeat: 'Repetir',
+    repeatHint: 'Marca o mesmo horário nas próximas semanas.',
+    repeatBlockedByFitIn: 'Não dá para repetir um encaixe.',
+    periodicity: 'Frequência',
+    weekly: 'Toda semana',
+    biweekly: 'A cada 2 semanas',
+    occurrences: 'Quantidade de agendamentos',
+    occurrencesHint: 'De 2 a 12, contando o primeiro.',
+    created: 'Série criada.',
+    createdCount: '{count} agendamento(s) marcado(s) para {client}, sempre às {time}.',
+    createdDates: 'Datas marcadas',
+    skippedDates: 'Datas puladas',
+    skippedItem: '{day}: {reason}',
+    whatsappMessage: 'Oi, {client}! Seus horários na {barbershop} estão marcados, sempre às {time}:\n{dates}',
+  },
   errors: {
     // Messages for the API error codes (src/composables/useApiErrors.ts).
     api: {

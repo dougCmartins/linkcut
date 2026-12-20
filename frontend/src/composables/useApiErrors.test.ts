@@ -22,6 +22,17 @@ describe('useApiErrors', () => {
     expect(keys).toEqual(['invalidCredentials', 'sessionExpired', 'network', UNEXPECTED_ERROR_KEY, UNEXPECTED_ERROR_KEY])
   })
 
+  it('maps a bare code from a success body to the same keys', () => {
+    // Arrange
+    const { codeMessageKey } = useApiErrors()
+
+    // Act
+    const keys = [codeMessageKey('SLOT_UNAVAILABLE'), codeMessageKey('STAFF_NOT_BOOKABLE'), codeMessageKey('NOPE')]
+
+    // Assert
+    expect(keys).toEqual(['slotUnavailable', 'staffNotBookable', UNEXPECTED_ERROR_KEY])
+  })
+
   it('reads attempts_left of a wrong code', () => {
     // Arrange
     const { attemptsLeft } = useApiErrors()

@@ -333,4 +333,7 @@ A análise está no [ATAM](arquitetura/contas-e-filiais-atam.md), no [CBAM](arqu
 - **LGPD:** exportação e exclusão cobrem os dados novos.
 
 **Para pedir a revisão:** mande o número da PR (ou PRs) ao Claude.
+- **2026-12-20 (08:45):** decisão [0011](decisoes/0011-agenda-criar-pelo-painel-serie-encaixe-excecoes.md): P12 (exceção de jornada, backend, `8b26ed6`) na `main`. Próximo: T13.
+- **2026-12-19 (18:45):** decisão [0011](decisoes/0011-agenda-criar-pelo-painel-serie-encaixe-excecoes.md): P11 (front da série, `cf511cd`) na `main`; corte 2 completo. Próximo: T12.
 - **2026-12-19 (13:45):** decisão [0011](decisoes/0011-agenda-criar-pelo-painel-serie-encaixe-excecoes.md): P10 (`POST schedule/series/{id}/cancel`, `a63e742`) na `main`. Próximo: T11 ou T12.
+- **2026-12-20 (13:45):** decisão [0011](decisoes/0011-agenda-criar-pelo-painel-serie-encaixe-excecoes.md): P13 (`HoursForDate` na disponibilidade, `8728e57`) na `main`. Próximo: T14.

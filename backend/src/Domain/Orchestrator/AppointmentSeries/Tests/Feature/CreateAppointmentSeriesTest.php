@@ -15,6 +15,7 @@ use Domain\Schedule\Tests\Concerns\ScheduleFixtures;
 use Domain\Settings\Models\BookingSettings;
 use Domain\Settings\Support\PublicSettingsCache;
 use Domain\Team\Models\StaffBusinessHour;
+use Domain\Team\Models\StaffHourOverride;
 use Domain\Team\Models\StaffTimeBlock;
 use Domain\Team\Support\SeedStaffSchedule;
 use Domain\Tenant\Context\CurrentTenant;
@@ -173,6 +174,7 @@ final class CreateAppointmentSeriesTest extends TestCase
             'clash' => ['clash', 'SLOT_UNAVAILABLE'],
             'block' => ['block', 'SLOT_UNAVAILABLE'],
             'vacation' => ['vacation', 'SLOT_UNAVAILABLE'],
+            'day closed by an hours override' => ['override', 'SLOT_UNAVAILABLE'],
             'loan ended' => ['loan', 'STAFF_NOT_BOOKABLE'],
         ];
     }
@@ -191,6 +193,10 @@ final class CreateAppointmentSeriesTest extends TestCase
         if ($reason === 'block') {
             $staffId = $payload['staff_id'];
             $this->inTenant($owner, fn () => StaffTimeBlock::query()->create(['staff_id' => $staffId, 'starts_at' => '2026-10-28 09:00', 'ends_at' => '2026-10-28 12:00']));
+        }
+        if ($reason === 'override') {
+            $staffId = $payload['staff_id'];
+            $this->inTenant($owner, fn () => StaffHourOverride::query()->create(['staff_id' => $staffId, 'starts_on' => '2026-10-28', 'ends_on' => '2026-10-28', 'is_open' => false]));
         }
         if ($reason === 'vacation') {
             $this->inTenant($owner, function (): void {
