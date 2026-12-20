@@ -80,4 +80,51 @@ describe('staffSchedule store', () => {
     // Assert
     expect(store.conflictingBookings).toBeNull()
   })
+
+  describe('hour overrides', () => {
+    const override = { id: 7, staff_id: 2, starts_on: '2026-12-24', ends_on: '2026-12-24', is_open: false, opens_at: null, closes_at: null, break_starts_at: null, break_ends_at: null, note: null }
+    const NEW_OVERRIDE = { startsOn: '2026-12-20', endsOn: '2026-12-20', isOpen: true, opensAt: '10:00', closesAt: '14:00', breakStartsAt: null, breakEndsAt: null, note: null }
+
+    function installOverridesApi(conflicting: number) {
+      return installFakeApi({
+        'GET /team/staff/:id/hours': () => ({ status: 200, body: [] }),
+        'GET /team/staff/:id/services': () => ({ status: 200, body: { service_ids: [] } }),
+        'GET /team/staff/:id/blocks': () => ({ status: 200, body: [] }),
+        'GET /team/staff/:id/hour-overrides': () => ({ status: 200, body: [override] }),
+        'POST /team/staff/:id/hour-overrides': ({ body }: FakeCall) => ({ status: 201, body: { id: 8, staff_id: 2, ...(body as object), conflicting_bookings: conflicting } }),
+        'DELETE /team/staff/:id/hour-overrides/:overrideId': () => ({ status: 204 }),
+      })
+    }
+
+    it('load fetches the overrides; add keeps them sorted and keeps the conflict count', async () => {
+      // Arrange
+      installOverridesApi(2)
+      const store = useStaffScheduleStore()
+      await store.load(2)
+
+      // Act
+      await store.addHourOverride(NEW_OVERRIDE)
+
+      // Assert
+      expect(store.hourOverrides.map((item) => item.id)).toEqual([8, 7])
+      expect(store.overrideConflicts).toBe(2)
+    })
+
+    it('shows no warning for zero conflicts and clears it on remove', async () => {
+      // Arrange
+      installOverridesApi(0)
+      const store = useStaffScheduleStore()
+      await store.load(2)
+      await store.addHourOverride(NEW_OVERRIDE)
+      expect(store.overrideConflicts).toBeNull()
+      store.overrideConflicts = 4
+
+      // Act
+      await store.removeHourOverride(7)
+
+      // Assert
+      expect(store.hourOverrides.map((item) => item.id)).toEqual([8])
+      expect(store.overrideConflicts).toBeNull()
+    })
+  })
 })

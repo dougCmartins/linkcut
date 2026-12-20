@@ -3,7 +3,7 @@ import { fireEvent, screen, within } from '@testing-library/vue'
 import StaffAgendaView from '../StaffAgendaView.vue'
 import { installFakeSettingsApi } from '@/Domain/Settings/__tests__/fakeSettingsApi'
 import { useAuthStore } from '@/Domain/Identity/auth.store'
-import type { FakeCall } from '@/utils/testFetch'
+import { envelope, type FakeCall } from '@/utils/testFetch'
 import { renderWithPlugins } from '@/utils/testRender'
 
 const WEEK = Array.from({ length: 7 }, (_, weekday) => ({
@@ -15,7 +15,7 @@ const WEEK = Array.from({ length: 7 }, (_, weekday) => ({
   break_ends_at: null,
 }))
 
-function installAgendaApi() {
+function installAgendaApi(extra: Record<string, (call: FakeCall) => { status: number; body?: unknown }> = {}) {
   let blocks = [{ id: 4, staff_id: 2, starts_at: '2026-11-26 13:00', ends_at: '2026-11-26 18:00', recurrence: 'weekly', weekdays: [3], note: null }]
   return installFakeSettingsApi(undefined, {
     'GET /team/staff': () => ({
@@ -33,6 +33,8 @@ function installAgendaApi() {
       return { status: 201, body: created }
     },
     'DELETE /team/staff/:id/blocks/:blockId': () => ({ status: 204 }),
+    'GET /team/staff/:id/hour-overrides': () => ({ status: 200, body: [] }),
+    ...extra,
   })
 }
 
@@ -134,5 +136,70 @@ describe('StaffAgendaView', () => {
     })
     await vi.waitFor(() => expect(calls.some((call) => call.method === 'DELETE' && call.path === '/team/staff/2/blocks/4')).toBe(true))
     await vi.waitFor(() => expect(screen.queryByText('toda quarta-feira, 13:00–18:00')).toBeNull())
+  })
+
+  it('shows the hour override section, with the conflict warning after creating one for a closed day', async () => {
+    // Arrange
+    const { calls } = installAgendaApi({
+      'POST /team/staff/:id/hour-overrides': ({ body }: FakeCall) => ({
+        status: 201,
+        body: { id: 8, staff_id: 2, break_starts_at: null, break_ends_at: null, note: null, ...(body as object), conflicting_bookings: 2 },
+      }),
+      'DELETE /team/staff/:id/hour-overrides/:overrideId': () => ({ status: 204 }),
+    })
+    await renderAgenda()
+    expect(screen.getByText('Horário por período')).toBeTruthy()
+
+    // Act
+    await fireEvent.click(screen.getByRole('button', { name: 'Adicionar período' }))
+    await fireEvent.update(screen.getByLabelText('De'), '2026-12-20')
+    await fireEvent.click(screen.getByRole('button', { name: 'Salvar período' }))
+    const warning = await screen.findByText(/2 agendamentos fora desse horário/)
+    await fireEvent.click(screen.getByRole('button', { name: /Remover o período/ }))
+
+    // Assert
+    expect(warning.getAttribute('role')).toBe('status')
+    expect(calls.find((call) => call.method === 'POST')?.body).toMatchObject({
+      starts_on: '2026-12-20',
+      ends_on: '2026-12-20',
+      is_open: true,
+      opens_at: '09:00',
+      closes_at: '18:00',
+    })
+    await vi.waitFor(() => expect(calls.some((call) => call.method === 'DELETE' && call.path === '/team/staff/2/hour-overrides/8')).toBe(true))
+    await vi.waitFor(() => expect(screen.queryByText(/2 agendamentos fora desse horário/)).toBeNull())
+  })
+
+  it('lists the existing periods', async () => {
+    // Arrange
+    installAgendaApi({
+      'GET /team/staff/:id/hour-overrides': () => ({
+        status: 200,
+        body: [
+          { id: 3, staff_id: 2, starts_on: '2026-12-24', ends_on: '2026-12-24', is_open: false, opens_at: null, closes_at: null, break_starts_at: null, break_ends_at: null, note: 'Natal' },
+        ],
+      }),
+    })
+
+    // Act
+    await renderAgenda()
+
+    // Assert
+    expect(screen.getByText(/fechado/)).toBeTruthy()
+    expect(screen.getByText('Natal')).toBeTruthy()
+  })
+
+  it('shows the overlap error with role alert when the API refuses with HOUR_OVERRIDE_OVERLAP', async () => {
+    // Arrange
+    installAgendaApi({ 'POST /team/staff/:id/hour-overrides': () => envelope('HOUR_OVERRIDE_OVERLAP', 422) })
+    await renderAgenda()
+
+    // Act
+    await fireEvent.click(screen.getByRole('button', { name: 'Adicionar período' }))
+    await fireEvent.click(screen.getByRole('button', { name: 'Salvar período' }))
+
+    // Assert
+    const alert = await screen.findByText('Este horário se sobrepõe a outro já cadastrado para o mesmo dia.')
+    expect(alert.closest('[role="alert"]')).not.toBeNull()
   })
 })

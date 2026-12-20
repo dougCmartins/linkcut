@@ -1,5 +1,13 @@
 import { http } from '@/http/client'
-import type { CreatedStaffTimeBlock, NewStaffTimeBlock, StaffDayHours, StaffTimeBlock } from './staffSchedule.model'
+import type {
+  CreatedStaffHourOverride,
+  CreatedStaffTimeBlock,
+  NewStaffHourOverride,
+  NewStaffTimeBlock,
+  StaffDayHours,
+  StaffHourOverride,
+  StaffTimeBlock,
+} from './staffSchedule.model'
 
 /** A barber's hours, services and blocks (owner only; snake_case on the wire). */
 
@@ -26,6 +34,18 @@ interface CreatedBlockBody extends BlockBody {
   conflicting_bookings?: number | null
 }
 
+interface HourOverrideBody {
+  id: number
+  starts_on: string
+  ends_on: string
+  is_open: boolean
+  opens_at: string | null
+  closes_at: string | null
+  break_starts_at: string | null
+  break_ends_at: string | null
+  note: string | null
+}
+
 const base = (staffId: number) => `/team/staff/${staffId}`
 
 const toHours = (body: HourBody): StaffDayHours => ({
@@ -43,6 +63,18 @@ const toBlock = (body: BlockBody): StaffTimeBlock => ({
   endsAt: body.ends_at,
   recurrence: body.recurrence,
   weekdays: body.weekdays,
+  note: body.note,
+})
+
+const toHourOverride = (body: HourOverrideBody): StaffHourOverride => ({
+  id: body.id,
+  startsOn: body.starts_on,
+  endsOn: body.ends_on,
+  isOpen: body.is_open,
+  opensAt: body.opens_at,
+  closesAt: body.closes_at,
+  breakStartsAt: body.break_starts_at,
+  breakEndsAt: body.break_ends_at,
   note: body.note,
 })
 
@@ -114,4 +146,31 @@ export async function clearStaffBlocks(
     body: { starts_at: period.startsAt, ends_at: period.endsAt },
   })
   return { removed: data.removed, recurringUntouched: data.recurring_untouched }
+}
+
+export async function fetchStaffHourOverrides(staffId: number): Promise<StaffHourOverride[]> {
+  const { data } = await http<HourOverrideBody[]>(`${base(staffId)}/hour-overrides`)
+  return data.map(toHourOverride)
+}
+
+/** The create answer carries how many bookings of the period fall outside the new hours. */
+export async function createStaffHourOverride(staffId: number, override: NewStaffHourOverride): Promise<CreatedStaffHourOverride> {
+  const { data } = await http<HourOverrideBody & { conflicting_bookings?: number | null }>(`${base(staffId)}/hour-overrides`, {
+    method: 'POST',
+    body: {
+      starts_on: override.startsOn,
+      ends_on: override.endsOn,
+      is_open: override.isOpen,
+      opens_at: override.isOpen ? override.opensAt : null,
+      closes_at: override.isOpen ? override.closesAt : null,
+      break_starts_at: override.isOpen ? override.breakStartsAt : null,
+      break_ends_at: override.isOpen ? override.breakEndsAt : null,
+      note: override.note?.trim() || null,
+    },
+  })
+  return { ...toHourOverride(data), conflictingBookings: data.conflicting_bookings ?? 0 }
+}
+
+export async function deleteStaffHourOverride(staffId: number, overrideId: number): Promise<void> {
+  await http<null>(`${base(staffId)}/hour-overrides/${overrideId}`, { method: 'DELETE' })
 }

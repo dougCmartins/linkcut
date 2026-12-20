@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { createAppointment, fetchFreeTimes, searchClients } from '../appointmentNew.api'
+import { createAppointment, createSeries, fetchFreeTimes, searchClients } from '../appointmentNew.api'
 import type { NewAppointmentInput } from '../appointmentNew.model'
 import { installFakeApi } from '@/utils/testFetch'
 
@@ -88,5 +88,51 @@ describe('appointmentNew api', () => {
     // Assert
     expect(calls[0]?.path).toBe('/schedule/clients?q=Jos%C3%A9%20%C3%81%26')
     expect(result).toEqual([{ name: 'José Ávila', whatsapp: '11988887777', email: '' }])
+  })
+
+  it('AC-T11b: creates the series with the one-off fields without fit_in plus periodicity and occurrences, and returns camelCase', async () => {
+    // Arrange
+    const row = {
+      id: 9,
+      client_name: 'Bruno Lima',
+      client_whatsapp: '11999990000',
+      service_id: 2,
+      service_name: 'Corte',
+      duration_minutes: 30,
+      date: '2026-12-21',
+      starts_at: '10:00',
+      ends_at: '10:30',
+      status: 'confirmed',
+      client_distance_meters: null,
+      service_ids: [2, 3],
+      staff_id: 4,
+      series_id: 7,
+    }
+    const { calls } = installFakeApi({
+      'POST /schedule/appointments/series': () => ({
+        status: 201,
+        body: { series_id: 7, created: [row], skipped: [{ date: '2026-12-28', code: 'SLOT_UNAVAILABLE' }] },
+      }),
+    })
+    const { fitIn: _fitIn, ...visit } = INPUT
+
+    // Act
+    const result = await createSeries({ ...visit, periodicity: 'weekly', occurrences: 4 })
+
+    // Assert
+    expect(calls[0]?.body).toEqual({
+      staff_id: 4,
+      service_ids: [2, 3],
+      date: '2026-12-21',
+      time: '10:00',
+      client_name: 'Bruno Lima',
+      client_whatsapp: '11999990000',
+      client_email: null,
+      periodicity: 'weekly',
+      occurrences: 4,
+    })
+    expect(result.seriesId).toBe(7)
+    expect(result.created[0]).toMatchObject({ id: 9, time: '10:00', seriesId: 7 })
+    expect(result.skipped).toEqual([{ date: '2026-12-28', code: 'SLOT_UNAVAILABLE' }])
   })
 })

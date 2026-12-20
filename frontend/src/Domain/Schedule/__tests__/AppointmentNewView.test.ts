@@ -69,6 +69,14 @@ async function renderScreen(options: Options = {}) {
       status: 201,
       body: { ...CREATED, price_in_cents: options.hidePrices ? null : 5000 },
     }),
+    'POST /schedule/appointments/series': () => ({
+      status: 201,
+      body: {
+        series_id: 7,
+        created: [CREATED, { ...CREATED, id: 78, date: '2027-01-04', series_id: 7 }],
+        skipped: [{ date: '2026-12-28', code: 'SLOT_UNAVAILABLE' }],
+      },
+    }),
     ...options.routes,
   })
   const rendered = renderWithPlugins(
@@ -391,5 +399,98 @@ describe('AppointmentNewView', () => {
 
     // Assert
     expect(await screen.findByRole('radio', { name: '09:00' })).toBeTruthy()
+  })
+
+  it('AC81: with "Repetir" on sends the series with periodicity and occurrences and lists created and skipped dates', async () => {
+    // Arrange
+    const { calls } = await renderScreen()
+    await fillAsOwner()
+    await fireEvent.click(screen.getByRole('switch', { name: 'Repetir' }))
+    await fireEvent.click(screen.getByRole('radio', { name: 'A cada 2 semanas' }))
+    await fireEvent.update(screen.getByLabelText('Quantidade de agendamentos'), '3')
+
+    // Act
+    await fireEvent.click(screen.getByRole('button', { name: 'Agendar' }))
+
+    // Assert
+    await screen.findByText('Série criada.')
+    const post = calls.find((call) => call.method === 'POST' && call.path === '/schedule/appointments/series')!
+    expect(post.body).toEqual({
+      staff_id: 2,
+      service_ids: [1],
+      date: post.body!.date,
+      time: '09:00',
+      client_name: 'Bruno Lima',
+      client_whatsapp: '11999990000',
+      client_email: null,
+      periodicity: 'biweekly',
+      occurrences: 3,
+    })
+    expect(calls.some((call) => call.method === 'POST' && call.path === '/schedule/appointments')).toBe(false)
+    expect(screen.getByText(/segunda-feira, 4 de janeiro, 09:00/)).toBeTruthy()
+    expect(screen.getByText(/28 de dezembro: Este horário acabou de ser ocupado/)).toBeTruthy()
+  })
+
+  it('AC83: after a series offers "Avisar no WhatsApp" listing the booked dates', async () => {
+    // Arrange
+    await renderScreen()
+    await fillAsOwner()
+    await fireEvent.click(screen.getByRole('switch', { name: 'Repetir' }))
+
+    // Act
+    await fireEvent.click(screen.getByRole('button', { name: 'Agendar' }))
+
+    // Assert
+    const link = (await screen.findByRole('link', { name: 'Avisar no WhatsApp' })) as HTMLAnchorElement
+    const text = decodeURIComponent(link.href.split('?text=')[1]!)
+    expect(text).toContain('Oi, Bruno!')
+    expect(text).toContain('- segunda-feira, 21 de dezembro')
+    expect(text).toContain('- segunda-feira, 4 de janeiro')
+  })
+
+  it('AC82: a series refused by the API keeps the data and shows the alert', async () => {
+    // Arrange
+    await renderScreen({ routes: { 'POST /schedule/appointments/series': () => envelope('SLOT_UNAVAILABLE', 409) } })
+    await fillAsOwner()
+    await fireEvent.click(screen.getByRole('switch', { name: 'Repetir' }))
+    await fireEvent.update(screen.getByLabelText('Quantidade de agendamentos'), '5')
+
+    // Act
+    await fireEvent.click(screen.getByRole('button', { name: 'Agendar' }))
+
+    // Assert
+    expect((await screen.findByRole('alert')).textContent).toContain('Este horário acabou de ser ocupado')
+    expect((screen.getByLabelText('Nome do cliente') as HTMLInputElement).value).toBe('Bruno Lima')
+    expect((screen.getByLabelText('Quantidade de agendamentos') as HTMLInputElement).value).toBe('5')
+    expect(screen.getByRole('radio', { name: '09:00' }).getAttribute('aria-checked')).toBe('true')
+  })
+
+  it('AC-T11a: with fit-in on "Repetir" is disabled, and turning fit-in on drops a "Repetir" already on', async () => {
+    // Arrange
+    await renderScreen()
+    await fireEvent.click(screen.getByRole('switch', { name: 'Repetir' }))
+    expect(screen.getByLabelText('Quantidade de agendamentos')).toBeTruthy()
+
+    // Act
+    await fireEvent.click(screen.getByRole('switch', { name: 'Encaixe' }))
+
+    // Assert
+    const repeat = screen.getByRole('switch', { name: 'Repetir' })
+    expect(repeat.matches(':disabled')).toBe(true)
+    expect(repeat.getAttribute('aria-checked')).toBe('false')
+    expect(screen.queryByLabelText('Quantidade de agendamentos')).toBeNull()
+  })
+
+  it('AC81: a quantity outside 2 to 12 blocks the submit', async () => {
+    // Arrange
+    await renderScreen()
+    await fillAsOwner()
+    await fireEvent.click(screen.getByRole('switch', { name: 'Repetir' }))
+
+    // Act
+    await fireEvent.update(screen.getByLabelText('Quantidade de agendamentos'), '13')
+
+    // Assert
+    expect((screen.getByRole('button', { name: 'Agendar' }) as HTMLButtonElement).disabled).toBe(true)
   })
 })

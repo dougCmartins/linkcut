@@ -67,6 +67,8 @@ describe('MyAgendaView', () => {
     // Assert
     const reads = calls.filter((call) => call.path.startsWith('/team/staff/')).map((call) => `${call.method} ${call.path}`)
     expect(reads).toEqual(['GET /team/staff/2/blocks'])
+    expect(screen.queryByText('Horário por período')).toBeNull()
+    expect(calls.some((call) => call.path.includes('hour-overrides'))).toBe(false)
     expect(screen.queryByText('Horários')).toBeNull()
   })
 

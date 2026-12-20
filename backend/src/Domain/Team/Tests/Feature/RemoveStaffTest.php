@@ -100,7 +100,8 @@ final class RemoveStaffTest extends TestCase
 
         // Act
         $deletes = $routes->filter(fn ($route): bool => in_array('DELETE', $route->methods(), true) && str_contains($route->uri(), 'staff')
-            && ! str_contains($route->uri(), 'blocks'));
+            && ! str_contains($route->uri(), 'blocks')
+            && ! str_contains($route->uri(), 'hour-overrides'));
 
         // Assert
         $this->assertSame([], $deletes->map(fn ($route): string => $route->uri())->values()->all());

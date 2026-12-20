@@ -1,4 +1,4 @@
-import type { ClientSuggestion, FreeTimes, NewAppointmentInput } from './appointmentNew.model'
+import type { ClientSuggestion, FreeTimes, NewAppointmentInput, NewSeriesInput, SeriesResult } from './appointmentNew.model'
 import { toRequest, type BookingRequestBody } from './booking.api'
 import type { BookingRequest } from './booking.model'
 import { http } from '@/http/client'
@@ -36,4 +36,31 @@ export async function createAppointment(input: NewAppointmentInput): Promise<Boo
     },
   })
   return toRequest(data)
+}
+
+/** Books the same visit every week or every two weeks. Rejects with SLOT_UNAVAILABLE when no occurrence fits, FIT_IN_NOT_ALLOWED and others. */
+export async function createSeries(input: NewSeriesInput): Promise<SeriesResult> {
+  const { data } = await http<{
+    series_id: number
+    created: BookingRequestBody[]
+    skipped: { date: string; code: string }[]
+  }>('/schedule/appointments/series', {
+    method: 'POST',
+    body: {
+      staff_id: input.staffId,
+      service_ids: input.serviceIds.map(Number),
+      date: input.date,
+      time: input.time,
+      client_name: input.clientName,
+      client_whatsapp: input.clientWhatsapp,
+      client_email: input.clientEmail.trim() || null,
+      periodicity: input.periodicity,
+      occurrences: input.occurrences,
+    },
+  })
+  return {
+    seriesId: data.series_id,
+    created: data.created.map(toRequest),
+    skipped: data.skipped.map((item) => ({ date: item.date, code: item.code })),
+  }
 }
