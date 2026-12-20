@@ -6,9 +6,12 @@ namespace Domain\Orchestrator\StaffSchedule\Controllers;
 
 use Domain\Orchestrator\StaffSchedule\Actions\ManageStaffSchedule;
 use Domain\Team\Data\ClearStaffTimeBlocksData;
+use Domain\Team\Data\CreatedStaffHourOverrideData;
 use Domain\Team\Data\CreatedStaffTimeBlockData;
+use Domain\Team\Data\CreateStaffHourOverrideData;
 use Domain\Team\Data\CreateStaffTimeBlockData;
 use Domain\Team\Data\StaffBusinessHourData;
+use Domain\Team\Data\StaffHourOverrideData;
 use Domain\Team\Data\StaffIdData;
 use Domain\Team\Data\StaffTimeBlockData;
 use Domain\Team\Data\UpdateStaffHoursData;
@@ -63,6 +66,24 @@ final class StaffScheduleController
     public function destroyBlock(int $id, int $blockId, ManageStaffSchedule $action): Response
     {
         $action->deleteBlock(self::staff($id), $blockId);
+
+        return response()->noContent();
+    }
+
+    /** @return DataCollection<int, StaffHourOverrideData> */
+    public function hourOverrides(int $id, ManageStaffSchedule $action): DataCollection
+    {
+        return $action->hourOverrides(self::staff($id));
+    }
+
+    public function storeHourOverride(int $id, CreateStaffHourOverrideData $data, ManageStaffSchedule $action): CreatedStaffHourOverrideData
+    {
+        return $action->createHourOverride(self::staff($id), $data);
+    }
+
+    public function destroyHourOverride(int $id, int $overrideId, ManageStaffSchedule $action): Response
+    {
+        $action->deleteHourOverride(self::staff($id), $overrideId);
 
         return response()->noContent();
     }

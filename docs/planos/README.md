@@ -11,7 +11,7 @@ Planos, tarefas e registros do projeto, versionados para a rotina diária execut
   relatórios por módulo no Drive do dono); aqui estão o catálogo (`concorrencia/00-catalogo.md`, F01-F232), as lacunas
   (`concorrencia/01-lacunas.md`) e o agrupamento em módulos e ondas (`concorrencia/02-modulos.md`).
 
-Atualizado: 2026-12-19 (rotina 08:45) · **Sem data-alvo** (decisão do dono de 07/12): a rotina roda **3 vezes por dia** (08:45, 13:45, 18:45)
+Atualizado: 2026-12-20 (rotina 08:45) · **Sem data-alvo** (decisão do dono de 07/12): a rotina roda **3 vezes por dia** (08:45, 13:45, 18:45)
 e o painel mostra a previsão pelo ritmo real, com **margem de 30%**.
 Backlog do foco: **~150 dias de tarefa** em 3 ondas (onda 1 ~71 · onda 2 ~41 · onda 3 ~38 + estudo de pagamento); as specs de 07/12 subiram os módulos 5 (2→9) e 6 (5→13).
 Previsão inicial: com ~2 tarefas fechadas por dia útil, ~75 dias úteis + 30% ≈ **98 dias úteis (fim de abr/2027)**.
@@ -25,7 +25,7 @@ Gargalo real: specs e decisões do dono, que precisam ficar ao menos 2 módulos 
 - **0005 aplicada** (11/12, 13:45): T1-T8 ✅ na `main` (T8 `4283d5f`; relatório `bloqueios-e-disponibilidade/09-relatorio.md`); k6 da T5 e smokes da T6, T7 e T8 com o dono (roteiros em `bloqueios-e-disponibilidade/00-status.md`).
 - **0010 aplicada** (15/12, 13:45): T1-T11 ✅ na `main` (T11 `8889770`; relatório `conta-e-acesso/09-relatorio.md`). Smokes da T4, T6, T8 e T11 com o dono (roteiros em `conta-e-acesso/00-status.md`).
 - **0006 aplicada** (16/12, 18:45): T1-T5 ✅ na `main` (T4 `9bfdbc1`; relatório `preco-e-tempo-por-profissional/09-relatorio.md`). Smoke de ponta a ponta (AC34), smoke T3/T4, Lighthouse do link da bio e k6 da T1 com o dono (roteiros em `06-gates-tarefa-5.md` e `-4.md`).
-- **0011 em execução** (18/12, 08:45 e 13:45): T1 ✅ (`979c063`), T2 ✅ (`e71ee84`), T3 ✅ (`577663f`), T4 ✅ (`26846f6`), T5 ✅ (`bf5f279`), T6 ✅ (`27dc893`) na `main`; 18/12 18:45: P2-P5 decididas pela rotina (revisáveis), T7a ✅ (`73914c9`, backend) e T7 ✅ (`4ba9c04`, tela `/painel/agenda/novo`) na `main`; 19/12 08:45: T8 ✅ (`9bb9be0`, botão no painel e rótulo "Encaixe"; **corte 1 completo**) e T9 ✅ (`9647fc1`, série de agendamentos) e 19/12 13:45: T10 ✅ (`a63e742`, cancelar série) na `main`; k6 da T2 e smoke do corte 1 com o dono (roteiro em `agenda-recorrente-e-encaixe/06-gates-tarefa-8.md`). **Próximo da rotina:** 0011 T10 (cancelar série, 0,75 d).
+- **0011 em execução** (18/12, 08:45 e 13:45): T1 ✅ (`979c063`), T2 ✅ (`e71ee84`), T3 ✅ (`577663f`), T4 ✅ (`26846f6`), T5 ✅ (`bf5f279`), T6 ✅ (`27dc893`) na `main`; 18/12 18:45: P2-P5 decididas pela rotina (revisáveis), T7a ✅ (`73914c9`, backend) e T7 ✅ (`4ba9c04`, tela `/painel/agenda/novo`) na `main`; 19/12 08:45: T8 ✅ (`9bb9be0`, botão no painel e rótulo "Encaixe"; **corte 1 completo**) e T9 ✅ (`9647fc1`, série de agendamentos) e 19/12 13:45: T10 ✅ (`a63e742`, cancelar série) e 18:45: T11 ✅ (`cf511cd`, front da série; **corte 2 completo**) na `main`; k6 da T2 e smoke do corte 1 com o dono (roteiro em `agenda-recorrente-e-encaixe/06-gates-tarefa-8.md`). 20/12 08:45: T12 ✅ (`8b26ed6`, exceção de jornada, backend). **Próximo da rotina:** 0011 T13 (`HoursForDate` na disponibilidade, 1 d).
 - **0008 aplicada** (08/12, 13:45): T1-T4 ✅ na `main`. Só o smoke no navegador fica com o dono (roteiro em `telas-da-dona/00-status.md`).
 - **0004 aplicada** (07/12): só o smoke no navegador fica com o dono.
 - **Fila da rotina:** 0011 → 0007 → 0012. Quadro de tarefas: [`quadro.md`](quadro.md).

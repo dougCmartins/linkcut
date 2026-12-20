@@ -18,9 +18,10 @@ import DayPicker from './DayPicker.vue'
 import ServiceCard from './ServiceCard.vue'
 import StaffPicker from './StaffPicker.vue'
 import TimeSlotPicker from './TimeSlotPicker.vue'
+import AppointmentSeriesForm from './AppointmentSeriesForm.vue'
 import { buildAppointmentMessage } from './appointmentMessage'
 import { useAppointmentNewStore } from './appointmentNew.store'
-import type { ClientSuggestion } from './appointmentNew.model'
+import { MAX_OCCURRENCES, MIN_OCCURRENCES, type ClientSuggestion } from './appointmentNew.model'
 import type { PublicStaff } from './booking.model'
 
 /**
@@ -64,12 +65,16 @@ const summary = computed(() =>
 )
 const errorMessage = computed(() => (store.error ? t(`errors.api.${messageKey(store.error)}`) : ''))
 const canPickTime = computed(() => form.value.staffId > 0 && form.value.serviceIds.length > 0 && form.value.date !== '')
+const seriesIsValid = computed(
+  () => !store.repeat || (Number.isInteger(store.occurrences) && store.occurrences >= MIN_OCCURRENCES && store.occurrences <= MAX_OCCURRENCES),
+)
 const canSubmit = computed(
   () =>
     canPickTime.value &&
     form.value.time !== '' &&
     form.value.clientName.trim() !== '' &&
     isValidWhatsappNumber(form.value.clientWhatsapp) &&
+    seriesIsValid.value &&
     !store.isSubmitting,
 )
 
@@ -88,16 +93,25 @@ async function submit(): Promise<void> {
 }
 
 const whatsappUrl = computed(() => {
-  const created = store.created
+  const created = store.seriesResult?.created[0] ?? store.created
   if (!created || !created.clientWhatsapp) return ''
   const message = buildAppointmentMessage((key, params) => t(key, params), {
     clientName: created.clientName,
     date: created.date,
     time: created.time,
     barbershopName: settings.profile.name,
+    seriesDates: store.seriesResult?.created.map((booking) => booking.date),
   })
   return buildWhatsappUrl(created.clientWhatsapp, message)
 })
+
+// A fit-in cannot repeat (the API refuses it): turning it on turns "Repetir" off.
+watch(
+  () => form.value.fitIn,
+  (isFitIn) => {
+    if (isFitIn) store.repeat = false
+  },
+)
 
 // Any change in who, what or when drops the chosen time; the free times are looked up again (not in fit-in).
 // The lookups run one after the other and a stale one is dropped, so an old answer never replaces the current list.
@@ -106,7 +120,7 @@ let lookups: Promise<void> = Promise.resolve()
 watch(lookupKey, (key) => {
   store.form.time = ''
   store.freeTimes = null
-  if (store.created || form.value.fitIn || !canPickTime.value) return
+  if (store.created || store.seriesResult || form.value.fitIn || !canPickTime.value) return
   lookups = lookups.then(async () => {
     if (key !== lookupKey()) return
     await store.loadFreeTimes()
@@ -142,6 +156,22 @@ onMounted(async () => {
 
     <p v-if="errorMessage" class="mt-4 rounded-card bg-danger/10 px-3 py-2 text-sm font-semibold text-danger" role="alert">{{ errorMessage }}</p>
     <p v-if="isLoadingBase" class="mt-10 text-center text-sm text-muted" role="status">{{ t('team.loading') }}</p>
+
+    <section v-else-if="store.seriesResult" class="mt-6 grid gap-4 rounded-card bg-surface p-5 ring-1 ring-line shadow-soft" aria-live="polite">
+      <h2 class="text-lg">{{ t('appointmentSeries.created') }}</h2>
+      <p class="text-sm break-words">
+        {{
+          t('appointmentSeries.createdCount', {
+            count: store.seriesResult.created.length,
+            client: store.seriesResult.created[0]?.clientName ?? '',
+            time: store.seriesResult.created[0]?.time ?? '',
+          })
+        }}
+      </p>
+      <AppointmentSeriesForm v-model:repeat="store.repeat" v-model:periodicity="store.periodicity" v-model:occurrences="store.occurrences" :blocked="false" :result="store.seriesResult" />
+      <BaseButton v-if="whatsappUrl" :href="whatsappUrl" size="lg" block>{{ t('appointmentNew.notifyWhatsapp') }}</BaseButton>
+      <BaseButton variant="secondary" size="lg" block @click="startOver">{{ t('appointmentNew.another') }}</BaseButton>
+    </section>
 
     <section v-else-if="store.created" class="mt-6 grid gap-4 rounded-card bg-surface p-5 ring-1 ring-line shadow-soft" aria-live="polite">
       <h2 class="text-lg">{{ t('appointmentNew.created') }}</h2>
@@ -182,6 +212,8 @@ onMounted(async () => {
         <ToggleSwitch v-model="store.form.fitIn" :label="t('appointmentNew.fitIn')" />
         <p v-if="form.fitIn" class="text-xs text-muted">{{ t('appointmentNew.fitInHint') }}</p>
       </div>
+
+      <AppointmentSeriesForm v-model:repeat="store.repeat" v-model:periodicity="store.periodicity" v-model:occurrences="store.occurrences" :blocked="form.fitIn" />
 
       <div>
         <h2 class="text-base">{{ t('appointmentNew.date') }}</h2>

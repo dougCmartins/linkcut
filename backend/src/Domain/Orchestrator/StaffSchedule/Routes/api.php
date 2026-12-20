@@ -14,4 +14,7 @@ Route::middleware(['auth:api', 'tenant'])->prefix('team/staff/{id}')->whereNumbe
     Route::post('blocks', [StaffScheduleController::class, 'storeBlock']);
     Route::post('blocks/clear', [StaffScheduleController::class, 'clearBlocks']);
     Route::delete('blocks/{blockId}', [StaffScheduleController::class, 'destroyBlock'])->whereNumber('blockId');
+    Route::get('hour-overrides', [StaffScheduleController::class, 'hourOverrides']);
+    Route::post('hour-overrides', [StaffScheduleController::class, 'storeHourOverride']);
+    Route::delete('hour-overrides/{overrideId}', [StaffScheduleController::class, 'destroyHourOverride'])->whereNumber('overrideId');
 });
