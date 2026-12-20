@@ -68,7 +68,7 @@ Cada passo é uma tarefa de `docs/planos/agenda-recorrente-e-encaixe/03-tarefas.
 ### Corte 3: exceção por período, tempo padrão, grade
 - [x] **P12 — Exceção de jornada, backend (T12).** Tabela, Actions, rotas em `StaffSchedule`, `conflicting_bookings`.
   - **Aceite:** AC63 a AC65, AC69, AC70, AC73. Ver T12.
-- [ ] **P13 — Exceção vale na disponibilidade (T13).** `HoursForDate` em `ShowAvailability`, pedido público e painel.
+- [x] **P13 — Exceção vale na disponibilidade (T13).** `HoursForDate` em `ShowAvailability`, pedido público e painel.
   - **Aceite:** AC66 a AC68, AC71, AC72; sem exceção, o público responde como antes; k6 do público. Ver T13.
 - [ ] **P14 — Seção "Horário por período" (T14).**
   - **Aceite:** AC85; G8. Ver T14.
@@ -175,3 +175,9 @@ Cada passo é uma tarefa de `docs/planos/agenda-recorrente-e-encaixe/03-tarefas.
 ### 2026-12-19 (rotina 18:45) — P11 (T11) aplicado
 - **Feito:** `AppointmentSeriesForm` (Repetir, periodicidade, 2 a 12), envio a `POST schedule/appointments/series`, resultado com datas criadas e puladas (motivo traduzido), mensagem de WhatsApp da série; Repetir desabilitado com Encaixe. Corte 2 completo.
 - **Commit:** `cf511cd`. **Provas:** 664 testes, 0 falhas; typecheck e build ok; revisão APROVADA. G8 com o dono.
+
+### 2026-12-20 (rotina 13:45) — P13 (T13) aplicado
+- **Feito:** `HoursForDate` + `ListStaffHourOverridesInRange`; disponibilidade pública, pedido público, horários livres e criação do painel e série seguem a exceção de jornada.
+- **Commit:** `8728e57`, mais o merge na `main`.
+- **Provas:** `HourOverrideAvailabilityTest`, `HoursForDateTest`, `PanelFreeTimesTest`, `CreateAppointmentByStaffTest`, `CreateAppointmentSeriesTest` (AC47), `QueryBudgetTest`; suíte 809 testes, 0 falhas. Revisão `planos/agenda-recorrente-e-encaixe/07-revisao-tarefa-13.md` APROVADA.
+- **Desvios:** teto do pedido público 24→25 (1 leitura de exceções). k6 do G7 pendente (ressalva).

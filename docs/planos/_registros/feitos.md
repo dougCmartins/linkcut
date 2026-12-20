@@ -301,3 +301,6 @@ Projetistas fecharam as specs dos módulos 5, 6 e 7 com as respostas do dono ("A
 
 ## 2026-12-20 · 0011 T12 (exceção de jornada, backend)
 - CRUD de exceção de jornada por período (só dona), sobreposição 422 e `conflicting_bookings` (`8b26ed6`); suíte 792, 0 falhas; revisão APROVADA.
+
+## 2026-12-20 · 0011 T13 (HoursForDate na disponibilidade)
+- Exceção de jornada vale na disponibilidade pública, no pedido público, nos horários livres e na criação do painel e da série (`8728e57`); suíte 809, 0 falhas; revisão APROVADA; k6 pendente.

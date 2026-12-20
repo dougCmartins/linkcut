@@ -62,7 +62,7 @@ Decidido pela rotina (revisável), porque a spec já responde:
 | T10 | B7 | `POST schedule/series/{id}/cancel` | 0,75 d | T9, **0004 aplicada** | 2 | ✅ (19/12, `a63e742`) |
 | T11 | F3 | Front da série | 1 d | T7, T9 | 2 | ✅ |
 | T12 | B8 | Exceção de jornada: backend (tabela, Actions, rotas) | 1 d | **0005 aplicada** (mesmo `ManageStaffSchedule`) | 3 | ✅ (20/12, 8b26ed6) |
-| T13 | B9 | `HoursForDate` ligado à disponibilidade, pedido público e painel | 1 d | T12, T2 | 3 | ⏳ |
+| T13 | B9 | `HoursForDate` ligado à disponibilidade, pedido público e painel | 1 d | T12, T2 | 3 | ✅ (20/12, 8728e57) |
 | T14 | F4 | Seção "Horário por período" | 0,75 d | T12, T6 (chave do erro) | 3 | ⏳ |
 | T15 | B10 | F60: `services_off_grid` e aviso | 0,5 d | nada | 3 | ⏳ |
 | T16 | F5 | Integração com a grade da 0007 | 0,75 d | **0007 T8, T9 e T10 aplicadas**, T10, T4, T7, T11 | 3 | ⏳ (aguardando 0007) |
@@ -377,7 +377,7 @@ Testes exigidos (PHPUnit, AAA): os acima; isolamento por tenant (AC63 profission
 Gates: G1, G2, G5, G6, G7, G9, G10. G7: lista nova no `QueryBudgetTest` ou justificativa; G3 n.a.; G8 n.a.
 Pronto: `cd backend && vendor/bin/pint --test && php artisan test`.
 
-## T13. `HoursForDate` ligado à disponibilidade, ao pedido público e ao painel
+## T13. `HoursForDate` ligado à disponibilidade, ao pedido público e ao painel · ✅ (20/12, 8728e57)
 Pendente da T12/T9: acrescentar ao `CreateAppointmentSeriesTest` o caso de uma ocorrência só em dia fechado por exceção (AC47); a leitura `ShowAvailability` deve usar a tabela `staff_hour_overrides` da T12 (`ManageStaffSchedule` usa o nome `hourOverrides`, não `listHourOverrides`).
 Esforço 1 d. Dependência: T12, T2. Status ⏳.
 Objetivo: a exceção vale em todo lugar onde a jornada vale, sem somar consultas (R1, R2). Toca a rota pública: medir.
