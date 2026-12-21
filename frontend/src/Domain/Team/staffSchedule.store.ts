@@ -1,7 +1,7 @@
 import { defineStore } from 'pinia'
 import { computed, ref } from 'vue'
 import * as api from './staffSchedule.api'
-import type { NewStaffTimeBlock, StaffDayHours, StaffTimeBlock } from './staffSchedule.model'
+import type { NewStaffHourOverride, NewStaffTimeBlock, StaffDayHours, StaffHourOverride, StaffTimeBlock } from './staffSchedule.model'
 
 const same = (a: unknown, b: unknown) => JSON.stringify(a) === JSON.stringify(b)
 
@@ -15,6 +15,9 @@ export const useStaffScheduleStore = defineStore('staffSchedule', () => {
   const blocks = ref<StaffTimeBlock[]>([])
   /** Bookings overlapped by the block just created; null = no warning. */
   const conflictingBookings = ref<number | null>(null)
+  const hourOverrides = ref<StaffHourOverride[]>([])
+  /** Bookings left outside the hours of the override just created; null = no warning. */
+  const overrideConflicts = ref<number | null>(null)
 
   const isHoursDirty = computed(() => !same(hours.value, savedHours.value))
   const isServicesDirty = computed(() => !same([...serviceIds.value].sort(), [...savedServiceIds.value].sort()))
@@ -25,17 +28,20 @@ export const useStaffScheduleStore = defineStore('staffSchedule', () => {
 
   async function load(id: number): Promise<void> {
     staffId.value = id
-    const [loadedHours, loadedServices, loadedBlocks] = await Promise.all([
+    const [loadedHours, loadedServices, loadedBlocks, loadedOverrides] = await Promise.all([
       api.fetchStaffHours(id),
       api.fetchStaffServices(id),
       api.fetchStaffBlocks(id),
+      api.fetchStaffHourOverrides(id),
     ])
     hours.value = loadedHours
     savedHours.value = loadedHours
     serviceIds.value = loadedServices
     savedServiceIds.value = loadedServices
     blocks.value = loadedBlocks
+    hourOverrides.value = loadedOverrides
     conflictingBookings.value = null
+    overrideConflicts.value = null
   }
 
   /** The barber's own screen: only the blocks (hours and services are the owner's). */
@@ -80,8 +86,24 @@ export const useStaffScheduleStore = defineStore('staffSchedule', () => {
     conflictingBookings.value = null
   }
 
+  async function addHourOverride(override: NewStaffHourOverride): Promise<void> {
+    if (staffId.value === null) return
+    const { conflictingBookings: conflicts, ...created } = await api.createStaffHourOverride(staffId.value, override)
+    hourOverrides.value = [...hourOverrides.value, created].sort((a, b) => a.startsOn.localeCompare(b.startsOn))
+    overrideConflicts.value = conflicts > 0 ? conflicts : null
+  }
+
+  async function removeHourOverride(overrideId: number): Promise<void> {
+    if (staffId.value === null) return
+    await api.deleteStaffHourOverride(staffId.value, overrideId)
+    hourOverrides.value = hourOverrides.value.filter((override) => override.id !== overrideId)
+    overrideConflicts.value = null
+  }
+
   return {
     staffId,
+    hourOverrides,
+    overrideConflicts,
     hours,
     serviceIds,
     blocks,
@@ -95,5 +117,7 @@ export const useStaffScheduleStore = defineStore('staffSchedule', () => {
     discard,
     addBlock,
     removeBlock,
+    addHourOverride,
+    removeHourOverride,
   }
 })

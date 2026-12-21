@@ -33,6 +33,7 @@ export function createEmptySettings(): AppSettings {
       slotIntervalMinutes: 30,
       bookingWindowDays: 7,
       vacation: { isEnabled: false, startsOn: null, endsOn: null, message: '' },
+      servicesOffGrid: [],
     },
     theme: { ...DEFAULT_THEME },
   }

@@ -14,6 +14,7 @@ final class ScheduleSettingsData extends Data
     /**
      * @param  DataCollection<int, ServiceData>  $services
      * @param  DataCollection<int, BusinessHourData>  $weekly_hours
+     * @param  list<int>  $services_off_grid  Read only: ids of services whose duration is not a multiple of the slot interval.
      */
     public function __construct(
         #[DataCollectionOf(ServiceData::class)]
@@ -23,5 +24,6 @@ final class ScheduleSettingsData extends Data
         public readonly int $slot_interval_minutes,
         public readonly int $booking_window_days,
         public readonly VacationData $vacation,
+        public readonly array $services_off_grid = [],
     ) {}
 }

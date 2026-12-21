@@ -60,11 +60,11 @@ Decidido pela rotina (revisável), porque a spec já responde:
 | T8 | F6a | Entrada no painel, rótulo "Encaixe" no cartão de hoje e G8 do corte 1 | 0,5 d | T7 | 1 | ✅ (19/12, `9bb9be0`) |
 | T9 | B6 | `POST schedule/appointments/series` | 1 d | T3 (T4 para AC38) | 2 | ✅ (19/12, `9647fc1`) |
 | T10 | B7 | `POST schedule/series/{id}/cancel` | 0,75 d | T9, **0004 aplicada** | 2 | ✅ (19/12, `a63e742`) |
-| T11 | F3 | Front da série | 1 d | T7, T9 | 2 | ⏳ |
-| T12 | B8 | Exceção de jornada: backend (tabela, Actions, rotas) | 1 d | **0005 aplicada** (mesmo `ManageStaffSchedule`) | 3 | ⏳ |
-| T13 | B9 | `HoursForDate` ligado à disponibilidade, pedido público e painel | 1 d | T12, T2 | 3 | ⏳ |
-| T14 | F4 | Seção "Horário por período" | 0,75 d | T12, T6 (chave do erro) | 3 | ⏳ |
-| T15 | B10 | F60: `services_off_grid` e aviso | 0,5 d | nada | 3 | ⏳ |
+| T11 | F3 | Front da série | 1 d | T7, T9 | 2 | ✅ |
+| T12 | B8 | Exceção de jornada: backend (tabela, Actions, rotas) | 1 d | **0005 aplicada** (mesmo `ManageStaffSchedule`) | 3 | ✅ (20/12, 8b26ed6) |
+| T13 | B9 | `HoursForDate` ligado à disponibilidade, pedido público e painel | 1 d | T12, T2 | 3 | ✅ (20/12, 8728e57) |
+| T14 | F4 | Seção "Horário por período" | 0,75 d | T12, T6 (chave do erro) | 3 | ✅ (20/12, bcceebd) |
+| T15 | B10 | F60: `services_off_grid` e aviso | 0,5 d | nada | 3 | ✅ (21/12, `3b6d41c`) |
 | T16 | F5 | Integração com a grade da 0007 | 0,75 d | **0007 T8, T9 e T10 aplicadas**, T10, T4, T7, T11 | 3 | ⏳ (aguardando 0007) |
 | T17 | F6b | Acabamento, G8 completo, a11y | 0,5 d | todas as anteriores (T16 só se a 0007 existir) | 3 | ⏳ |
 
@@ -341,7 +341,7 @@ Testes exigidos (PHPUnit, AAA): os acima; isolamento por tenant (AC59); privacid
 Gates: G1, G2, G5, G6, G9, G10; G7 n.a.; G3 n.a.; G8 n.a.
 Pronto: `cd backend && vendor/bin/pint --test && php artisan test`.
 
-## T11. Front da série
+## T11. Front da série · ✅ (19/12, cf511cd)
 Esforço 1 d. Dependência: T7, T9. Status ⏳. (Revisão 18/12: "Cancelar série" no front é só da T16; ver P1.)
 ACs literais:
 - AC81: "Dado "Repetir" ligado, quando escolhe periodicidade e quantidade (2 a 12), então o envio vai a `POST schedule/appointments/series` e o resultado lista as datas criadas e as puladas com o motivo traduzido (`errors.api.*`)." Teste: `F/Domain/Schedule/__tests__/AppointmentSeriesForm.test.ts` e `AppointmentNewView.test.ts`. O motivo da ocorrência pulada é um código no corpo de sucesso (`SLOT_UNAVAILABLE` ou `STAFF_NOT_BOOKABLE`), não um erro: `useApiErrors` hoje só traduz erro capturado (`F/composables/useApiErrors.ts:69-71`). Acrescentar ali uma função que recebe o código e devolve a chave (mesmo mapa), com caso em `F/composables/useApiErrors.test.ts`.
@@ -355,8 +355,8 @@ Testes exigidos (Vitest, AAA): os acima.
 Gates: G3, G5, G6, G8, G9, G10; G1, G2, G7 n.a. G8: série de 4 semanas com uma ocorrência ocupada no navegador (celular e desktop), resultado com criadas e puladas.
 Pronto: `cd frontend && npm run typecheck && npx vitest run && VITE_API_URL=/api npm run build`. Fecha o corte 2.
 
-## T12. Exceção de jornada: backend
-Revisão da T9 (19/12): acrescentar ao `CreateAppointmentSeriesTest` o caso de uma ocorrência só caindo em dia fechado por exceção de jornada (AC47, motivo "dia fechado"; hoje só o AC48 cobre o dia fechado, com a série inteira).
+## T12. Exceção de jornada: backend · ✅ (20/12, 8b26ed6)
+Revisão da T9 (19/12; movida para a T13 em 20/12, porque só passa quando a série lê a exceção): acrescentar ao `CreateAppointmentSeriesTest` o caso de uma ocorrência só caindo em dia fechado por exceção de jornada (AC47, motivo "dia fechado"; hoje só o AC48 cobre o dia fechado, com a série inteira).
 Esforço 1 d. Dependência: **0005 aplicada** (mesmo `ManageStaffSchedule.php`, `ensureOwner`; conferido em 18/12). Status ⏳.
 Objetivo: CRUD da exceção por período, só dona, com aviso de agendamentos fora do novo horário. A leitura na disponibilidade é da T13.
 ACs literais:
@@ -377,7 +377,8 @@ Testes exigidos (PHPUnit, AAA): os acima; isolamento por tenant (AC63 profission
 Gates: G1, G2, G5, G6, G7, G9, G10. G7: lista nova no `QueryBudgetTest` ou justificativa; G3 n.a.; G8 n.a.
 Pronto: `cd backend && vendor/bin/pint --test && php artisan test`.
 
-## T13. `HoursForDate` ligado à disponibilidade, ao pedido público e ao painel
+## T13. `HoursForDate` ligado à disponibilidade, ao pedido público e ao painel · ✅ (20/12, 8728e57)
+Pendente da T12/T9: acrescentar ao `CreateAppointmentSeriesTest` o caso de uma ocorrência só em dia fechado por exceção (AC47); a leitura `ShowAvailability` deve usar a tabela `staff_hour_overrides` da T12 (`ManageStaffSchedule` usa o nome `hourOverrides`, não `listHourOverrides`).
 Esforço 1 d. Dependência: T12, T2. Status ⏳.
 Objetivo: a exceção vale em todo lugar onde a jornada vale, sem somar consultas (R1, R2). Toca a rota pública: medir.
 ACs literais:
@@ -398,7 +399,7 @@ Testes exigidos (PHPUnit, AAA): os acima; isolamento por tenant; `ArchitectureTe
 Gates: G1, G2, G5, G6, G7, G9, G10. G7: rota pública tocada: k6 `loadtest/public.js` contra a base de `docs/performance.md` (p95 21 ms página, 15 ms horários), piora acima de 50% = `❌`; `QueryBudgetTest` (AC72). Stack fora: fecha "com ressalva" com o comando pendente. G3 n.a.; G8 n.a.
 Pronto: `cd backend && vendor/bin/pint --test && php artisan test`; depois o k6 do G7.
 
-## T14. Seção "Horário por período"
+## T14. Seção "Horário por período" · ✅ (20/12, bcceebd)
 Esforço 0,75 d. Dependência: T12, T6 (a chave `errors.api.hourOverrideOverlap` e o código em `apiErrorCode.ts` nascem lá). Status ⏳.
 ACs literais:
 - AC85: "Dado a tela da agenda da equipe da dona (`/painel/equipe/:id/agenda`, `F/router.ts:93-94`), quando abre, então a seção "Horário por período" lista, cria e remove exceções e mostra o aviso de `conflicting_bookings`." Teste: `F/Domain/Team/__tests__/StaffHourOverridesSection.test.ts` (criar) e `staffSchedule.store.test.ts` (existe; estender).
@@ -411,7 +412,7 @@ Testes exigidos (Vitest, AAA): os acima.
 Gates: G3, G5, G6, G8, G9, G10; G1, G2, G7 n.a. G8: celular e desktop com `dona@cortefino.app`: criar exceção de um dia aberto num dia fechado, ver o aviso de conflito, remover.
 Pronto: `cd frontend && npm run typecheck && npx vitest run && VITE_API_URL=/api npm run build`.
 
-## T15. F60: `services_off_grid` e aviso
+## T15. F60: `services_off_grid` e aviso · ✅ (21/12, 3b6d41c)
 Esforço 0,5 d. Dependência: nenhuma. Status ⏳.
 ACs literais:
 - AC74: "Dado intervalo de 30 min e um serviço de 45 min, quando a dona abre a aba Agenda (`ShowScheduleSettings`), então `services_off_grid` traz o id do serviço; com todos múltiplos, `[]`. Salvar não é bloqueado." Teste: `B/Settings/Tests/Feature/ServicesOffGridTest::test_lists_services_not_multiple_of_the_interval`.

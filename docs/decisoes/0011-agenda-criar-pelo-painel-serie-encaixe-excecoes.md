@@ -62,17 +62,17 @@ Cada passo é uma tarefa de `docs/planos/agenda-recorrente-e-encaixe/03-tarefas.
   - **Aceite:** AC38, AC44 a AC53; tempo e consultas da série de 12 medidos e registrados. Ver T9.
 - [x] **P10 — Cancelar série (T10).** ✅ (19/12, `a63e742`) `POST schedule/series/{id}/cancel`, total ou parcial, sem e-mail.
   - **Aceite:** AC54 a AC62. Ver T10.
-- [ ] **P11 — Front da série (T11).** "Repetir", resultado com criadas e puladas, WhatsApp.
+- [x] **P11 — Front da série (T11).** ✅ (19/12, `cf511cd`) "Repetir", resultado com criadas e puladas, WhatsApp.
   - **Aceite:** AC81, AC82 e AC83 (série); G8. Ver T11. Fim do corte 2.
 
 ### Corte 3: exceção por período, tempo padrão, grade
-- [ ] **P12 — Exceção de jornada, backend (T12).** Tabela, Actions, rotas em `StaffSchedule`, `conflicting_bookings`.
+- [x] **P12 — Exceção de jornada, backend (T12).** Tabela, Actions, rotas em `StaffSchedule`, `conflicting_bookings`.
   - **Aceite:** AC63 a AC65, AC69, AC70, AC73. Ver T12.
-- [ ] **P13 — Exceção vale na disponibilidade (T13).** `HoursForDate` em `ShowAvailability`, pedido público e painel.
+- [x] **P13 — Exceção vale na disponibilidade (T13).** `HoursForDate` em `ShowAvailability`, pedido público e painel.
   - **Aceite:** AC66 a AC68, AC71, AC72; sem exceção, o público responde como antes; k6 do público. Ver T13.
-- [ ] **P14 — Seção "Horário por período" (T14).**
+- [x] **P14 — Seção "Horário por período" (T14).**
   - **Aceite:** AC85; G8. Ver T14.
-- [ ] **P15 — Aviso de tempo padrão (T15).** `services_off_grid` e aviso na aba Agenda.
+- [x] **P15 — Aviso de tempo padrão (T15).** `services_off_grid` e aviso na aba Agenda.
   - **Aceite:** AC74 a AC76. Ver T15.
 - [ ] **P16 — Integração com a grade (T16), só com a 0007 T8 a T10 aplicadas.** "Agendar aqui", rótulo "Encaixe", cancelar esta/série.
   - **Aceite:** AC88. Ver T16. Sem a 0007, este passo é pulado e avisado; o módulo fecha sem ele.
@@ -98,6 +98,12 @@ Cada passo é uma tarefa de `docs/planos/agenda-recorrente-e-encaixe/03-tarefas.
 
 ## 7. Execução
 <!-- Preenchido pelo executor. Uma entrada por execução, a mais nova em cima. -->
+
+### 2026-12-20 (rotina 08:45) — P12 (T12) aplicado
+- **Feito:** tabela `staff_hour_overrides`, CRUD `team/staff/{id}/hour-overrides` (só dona), sobreposição 422 `HOUR_OVERRIDE_OVERLAP` sob transação, `conflicting_bookings`.
+- **Commit:** `8b26ed6`, mais o merge na `main`.
+- **Provas:** `StaffHourOverridesTest`, `QueryBudgetTest`, `ArchitectureTest`; suíte 792 testes, 0 falhas. Revisão `planos/agenda-recorrente-e-encaixe/07-revisao-tarefa-12.md` APROVADA.
+- **Desvios:** caso AC47 da T9 movido para a T13; método `hourOverrides` (não `listHourOverrides`).
 
 ### 2026-12-19 (rotina 08:45) — P9 (T9) aplicado
 - **Feito:** `POST schedule/appointments/series` (`Orchestrator/AppointmentSeries`, `auth:api` + `tenant`, 201): série semanal ou quinzenal de 2 a 12 ocorrências, numa transação com o lock da unidade; ocorrência ocupada (choque, bloqueio, férias, fim de empréstimo) é pulada e relatada em `skipped` com `date` e `code`; tudo ocupado = `SLOT_UNAVAILABLE` e nada gravado (nem `Client`, P6); barbeiro só na própria agenda; encaixe em série recusado (422); um push resumo, sem e-mail por ocorrência. A série é gravada pela Action nova `Schedule/Actions/CreateBookingSeries`.
@@ -165,3 +171,25 @@ Cada passo é uma tarefa de `docs/planos/agenda-recorrente-e-encaixe/03-tarefas.
 - **Commit:** `a63e742`, mais o merge na `main`.
 - **Provas:** `CancelAppointmentSeriesTest` (AC54-AC62, AC15 e 2 testes de reatribuição); suíte 770 testes, 0 falhas; pint ok. Gates `planos/agenda-recorrente-e-encaixe/06-gates-tarefa-10.md`; revisão `07-revisao-tarefa-10.md` (ciclo 0 CORRIGIR, ciclo 1 APROVADA).
 - **Desvios:** `to_date` sem `from_date` dá 422 (não estava na spec); `kept` definido pelo executor; sem teste de concorrência real (SQLite não trava).
+
+### 2026-12-19 (rotina 18:45) — P11 (T11) aplicado
+- **Feito:** `AppointmentSeriesForm` (Repetir, periodicidade, 2 a 12), envio a `POST schedule/appointments/series`, resultado com datas criadas e puladas (motivo traduzido), mensagem de WhatsApp da série; Repetir desabilitado com Encaixe. Corte 2 completo.
+- **Commit:** `cf511cd`. **Provas:** 664 testes, 0 falhas; typecheck e build ok; revisão APROVADA. G8 com o dono.
+
+### 2026-12-21 (rotina 08:45) — P15 (T15) aplicado
+- **Feito:** `services_off_grid` (somente leitura) em `ShowScheduleSettings`/`ScheduleSettingsData`; aviso na aba Agenda com nomes e intervalo salvo, escondido enquanto o rascunho do intervalo difere do salvo.
+- **Commit:** `3b6d41c`, mais o merge na `main`.
+- **Provas:** `ServicesOffGridTest`, `ScheduleSettingsTab.test.ts`, `settings.api.test.ts`; suíte 811, Vitest 681, 0 falhas; revisão `07-revisao-tarefa-15.md` APROVADA (ciclo 1). G8 com o dono.
+- **Desvios:** `settings.defaults.ts` e `fakeSettingsApi.ts` ganharam `servicesOffGrid: []` (exigido pelo typecheck).
+
+### 2026-12-20 (rotina 18:45) — P14 (T14) aplicado
+- **Feito:** seção "Horário por período" na agenda da equipe (lista, cria, remove, aviso de conflitos).
+- **Commit:** `bcceebd`, mais o merge na `main`.
+- **Provas:** `StaffHourOverridesSection.test.ts`, `StaffAgendaView.test.ts`, `MyAgendaView.test.ts`, `staffSchedule.api/store.test.ts`; Vitest 677, 0 falhas. Revisão `07-revisao-tarefa-14.md` APROVADA. G8 com o dono.
+- **Desvios:** nenhum.
+
+### 2026-12-20 (rotina 13:45) — P13 (T13) aplicado
+- **Feito:** `HoursForDate` + `ListStaffHourOverridesInRange`; disponibilidade pública, pedido público, horários livres e criação do painel e série seguem a exceção de jornada.
+- **Commit:** `8728e57`, mais o merge na `main`.
+- **Provas:** `HourOverrideAvailabilityTest`, `HoursForDateTest`, `PanelFreeTimesTest`, `CreateAppointmentByStaffTest`, `CreateAppointmentSeriesTest` (AC47), `QueryBudgetTest`; suíte 809 testes, 0 falhas. Revisão `planos/agenda-recorrente-e-encaixe/07-revisao-tarefa-13.md` APROVADA.
+- **Desvios:** teto do pedido público 24→25 (1 leitura de exceções). k6 do G7 pendente (ressalva).

@@ -13,11 +13,13 @@ use Domain\Settings\Data\BusinessHourData;
 use Domain\Settings\Data\PublicServiceData;
 use Domain\Team\Actions\ListStaffBlockRangesForDate;
 use Domain\Team\Actions\ListStaffBusinessHours;
-use Domain\Team\Data\StaffBusinessHourData;
+use Domain\Team\Actions\ListStaffHourOverridesInRange;
 use Domain\Team\Data\StaffIdData;
+use Domain\Team\Support\HoursForDate;
 
 /**
- * The one rule of "this time is free for this barber": the barber's hours of the day, break, time blocks,
+ * The one rule of "this time is free for this barber": the barber's hours of the day (an hours override of the
+ * date wins over the weekly row), break, time blocks,
  * taken bookings, vacation and the weekdays the service is offered on. Shared by the public page and the panel.
  * The caller owns what differs: the public booking window and the cut of "now" (`$nowMinutes`, null = no cut).
  */
@@ -27,6 +29,7 @@ final class StaffSlotCheck
         private readonly ListBusySlots $listBusySlots,
         private readonly ListStaffBusinessHours $listHours,
         private readonly ListStaffBlockRangesForDate $listBlocks,
+        private readonly ListStaffHourOverridesInRange $listOverrides,
     ) {}
 
     public function forDay(
@@ -42,9 +45,12 @@ final class StaffSlotCheck
             return StaffDaySlots::closed();
         }
 
-        $hoursCollection = $this->listHours->handle(new StaffIdData(id: $staffId));
-        /** @var StaffBusinessHourData|null $match */
-        $match = collect($hoursCollection->all())->first(fn (StaffBusinessHourData $item): bool => $item->weekday === $day->dayOfWeek);
+        $staff = new StaffIdData(id: $staffId);
+        $match = HoursForDate::resolve(
+            $this->listHours->handle($staff)->all(),
+            $this->listOverrides->handle($staff, $date, $date)->all(),
+            $date,
+        );
         $hours = $match === null ? null : new BusinessHourData(
             weekday: $match->weekday,
             is_open: $match->is_open,

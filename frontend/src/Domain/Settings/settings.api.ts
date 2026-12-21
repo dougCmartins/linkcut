@@ -97,6 +97,7 @@ interface ScheduleBody {
   slot_interval_minutes: number
   booking_window_days: number
   vacation: { is_enabled: boolean; starts_on: string | null; ends_on: string | null; message: string | null }
+  services_off_grid?: number[]
 }
 
 interface ThemeBody {
@@ -198,6 +199,7 @@ function toSchedule(body: ScheduleBody): ScheduleSettings {
       endsOn: body.vacation.ends_on,
       message: body.vacation.message ?? '',
     },
+    servicesOffGrid: body.services_off_grid ?? [],
   }
 }
 

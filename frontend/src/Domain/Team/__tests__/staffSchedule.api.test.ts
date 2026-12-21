@@ -1,5 +1,14 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { clearStaffBlocks, createStaffBlock, fetchStaffHours, saveStaffHours, saveStaffServices } from '../staffSchedule.api'
+import {
+  clearStaffBlocks,
+  createStaffBlock,
+  createStaffHourOverride,
+  deleteStaffHourOverride,
+  fetchStaffHourOverrides,
+  fetchStaffHours,
+  saveStaffHours,
+  saveStaffServices,
+} from '../staffSchedule.api'
 import { installFakeApi, type FakeCall } from '@/utils/testFetch'
 
 describe('staffSchedule.api', () => {
@@ -95,5 +104,59 @@ describe('staffSchedule.api', () => {
     expect(created.conflictingBookings).toBe(2)
     expect(calls[1]?.body).toEqual({ starts_at: '2026-11-01 00:00', ends_at: '2026-11-30 23:59' })
     expect(cleared).toEqual({ removed: 3, recurringUntouched: 1 })
+  })
+
+  it('reads the hour overrides in camelCase', async () => {
+    // Arrange
+    installFakeApi({
+      'GET /team/staff/:id/hour-overrides': () => ({
+        status: 200,
+        body: [{ id: 1, staff_id: 5, starts_on: '2026-12-20', ends_on: '2026-12-21', is_open: true, opens_at: '10:00', closes_at: '14:00', break_starts_at: null, break_ends_at: null, note: 'x' }],
+      }),
+    })
+
+    // Act
+    const overrides = await fetchStaffHourOverrides(5)
+
+    // Assert
+    expect(overrides).toEqual([
+      { id: 1, startsOn: '2026-12-20', endsOn: '2026-12-21', isOpen: true, opensAt: '10:00', closesAt: '14:00', breakStartsAt: null, breakEndsAt: null, note: 'x' },
+    ])
+  })
+
+  it('creates an hour override in snake_case, returns conflictingBookings, and deletes by id', async () => {
+    // Arrange
+    const { calls } = installFakeApi({
+      'POST /team/staff/:id/hour-overrides': ({ body }: FakeCall) => ({ status: 201, body: { id: 9, staff_id: 5, ...(body as object), conflicting_bookings: 3 } }),
+      'DELETE /team/staff/:id/hour-overrides/:overrideId': () => ({ status: 204 }),
+    })
+
+    // Act
+    const created = await createStaffHourOverride(5, {
+      startsOn: '2026-12-20',
+      endsOn: '2026-12-20',
+      isOpen: false,
+      opensAt: '09:00',
+      closesAt: '18:00',
+      breakStartsAt: null,
+      breakEndsAt: null,
+      note: ' Natal ',
+    })
+    await deleteStaffHourOverride(5, 9)
+
+    // Assert
+    expect(calls[0]?.path).toBe('/team/staff/5/hour-overrides')
+    expect(calls[0]?.body).toEqual({
+      starts_on: '2026-12-20',
+      ends_on: '2026-12-20',
+      is_open: false,
+      opens_at: null,
+      closes_at: null,
+      break_starts_at: null,
+      break_ends_at: null,
+      note: 'Natal',
+    })
+    expect(created).toMatchObject({ id: 9, startsOn: '2026-12-20', isOpen: false, conflictingBookings: 3 })
+    expect(calls[1]).toMatchObject({ method: 'DELETE', path: '/team/staff/5/hour-overrides/9' })
   })
 })

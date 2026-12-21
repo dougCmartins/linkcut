@@ -295,3 +295,16 @@ Projetistas fecharam as specs dos módulos 5, 6 e 7 com as respostas do dono ("A
 
 ## 2026-12-19 · 0011 T10 (cancelar série)
 - `POST schedule/series/{id}/cancel`: total ou por intervalo, sem e-mail, idempotente, barbeiro só nas ocorrências dele (`a63e742`); suíte 770, 0 falhas; revisão APROVADA no ciclo 1; MENOR 2 e 4 da T9 resolvidos.
+
+## 2026-12-19 · 0011 T11 (front da série)
+- Tela de série em `/painel/agenda/novo`: Repetir, criadas e puladas com motivo, WhatsApp (`cf511cd`); 664 testes; revisão APROVADA; corte 2 completo.
+
+## 2026-12-20 · 0011 T12 (exceção de jornada, backend)
+- CRUD de exceção de jornada por período (só dona), sobreposição 422 e `conflicting_bookings` (`8b26ed6`); suíte 792, 0 falhas; revisão APROVADA.
+
+## 2026-12-20 · 0011 T13 (HoursForDate na disponibilidade)
+- Exceção de jornada vale na disponibilidade pública, no pedido público, nos horários livres e na criação do painel e da série (`8728e57`); suíte 809, 0 falhas; revisão APROVADA; k6 pendente.
+## 2026-12-20 · 0011 T14 (seção Horário por período)
+- Seção na agenda da equipe: lista, cria, remove exceções, aviso de conflitos (`bcceebd`); Vitest 677, 0 falhas; revisão APROVADA; G8 com o dono.
+## 2026-12-21 · 0011 T15 (services_off_grid e aviso)
+- Aba Agenda avisa serviços cuja duração não é múltiplo do intervalo (`3b6d41c`); suíte 811, Vitest 681, 0 falhas; revisão APROVADA (ciclo 1); G8 com o dono.
