@@ -383,6 +383,33 @@ final class QueryBudgetTest extends TestCase
         );
     }
 
+    public function test_agenda_grid_query_count_is_constant_for_a_barber(): void
+    {
+        // Arrange (a barber with see_unit_agenda; the owner's staff is switched off, so the unit starts with one barber)
+        $owner = $this->barbershop();
+        $ownerStaffId = $this->ownerStaffId($owner);
+        app(CurrentTenant::class)->run($owner->tenant_id, fn () => Staff::query()->whereKey($ownerStaffId)->update(['active' => false]));
+        [$barber, $barberStaffId] = $this->barberStaff($owner, seeUnitAgenda: true);
+        app(CurrentTenant::class)->run($owner->tenant_id, fn () => SeedStaffSchedule::forStaff($owner->tenant_id, $barberStaffId));
+        $url = '/api/schedule/grid?date=2026-10-21';
+        $this->bookingRequest($owner, '2026-10-21', '09:00', BookingStatus::Confirmed, attributes: ['staff_id' => $barberStaffId]);
+        $this->asOwner($barber);
+        $this->getJson($url)->assertOk();
+        $oneBarber = $this->countQueries(fn () => $this->getJson($url)->assertOk()->assertJsonCount(1, 'columns'));
+        foreach (range(1, 4) as $ignored) {
+            [, $colleagueId] = $this->barberStaff($owner);
+            app(CurrentTenant::class)->run($owner->tenant_id, fn () => SeedStaffSchedule::forStaff($owner->tenant_id, $colleagueId));
+            $this->bookingRequest($owner, '2026-10-21', '09:00', BookingStatus::Confirmed, attributes: ['staff_id' => $colleagueId]);
+        }
+        $this->asOwner($barber);
+
+        // Act
+        $fiveBarbers = $this->countQueries(fn () => $this->getJson($url)->assertOk()->assertJsonCount(5, 'columns'));
+
+        // Assert
+        $this->assertSame($oneBarber, $fiveBarbers, "1 barber: {$oneBarber} queries; 5 barbers: {$fiveBarbers}");
+    }
+
     public function test_public_staff_with_photos_takes_the_same_queries_whatever_the_team_size(): void
     {
         // Arrange
