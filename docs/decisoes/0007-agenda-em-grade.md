@@ -33,7 +33,7 @@ Cada passo corresponde a uma tarefa de `docs/planos/agenda-em-grade/03-tarefas.m
 
 - [ ] **P1 — `BaseSheet` (T1).** Extrair a casca de folha inferior em `components/ui/BaseSheet.vue` a partir de `ShareSheet.vue` e `ReassignSheet.vue`, sem migrar as folhas existentes.
   - **Aceite:** `BaseSheet.test.ts` prova dialog/aria-modal, id único, foco e devolução, Tab preso, Esc só da folha, trava de rolagem e `safe-area` (AC30); `npm run typecheck`, `npx vitest run`, `npm run build` passam.
-- [ ] **P2 — Leituras em lote no backend (T2).** Depende da 0004. `ListBookingRequestsForDate`, `ListStaffDayScheduleForStaff` e extração do cálculo de faixa de bloqueio (sem mudar a disponibilidade).
+- [x] **P2 — Leituras em lote no backend (T2).** Depende da 0004. `ListBookingRequestsForDate`, `ListStaffDayScheduleForStaff` e extração do cálculo de faixa de bloqueio (sem mudar a disponibilidade).
   - **Aceite:** testes das duas ações (bloqueio semanal expandido com `id`, intervalo, status sem rejeitado, isolamento por tenant) passam; testes atuais de disponibilidade passam sem alteração; `ArchitectureTest` verde; `vendor/bin/pint --test` e `php artisan test` passam.
 - [ ] **P3 — `GET schedule/grid` (T3).** Depende de P2, da 0004 e da 0005. Action `ShowAgendaGrid`, Data, controller, rota, `can_block`, `can_cancel`, contato só onde permitido.
   - **Aceite:** AC1 a AC11, AC16 (grade), AC16b e AC16c com os testes nomeados em `AgendaGridTest`; `QueryBudgetTest::test_agenda_grid_query_count_is_constant_by_staff` passa; resposta sem preço nem custo.

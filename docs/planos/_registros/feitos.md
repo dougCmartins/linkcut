@@ -308,3 +308,5 @@ Projetistas fecharam as specs dos módulos 5, 6 e 7 com as respostas do dono ("A
 - Seção na agenda da equipe: lista, cria, remove exceções, aviso de conflitos (`bcceebd`); Vitest 677, 0 falhas; revisão APROVADA; G8 com o dono.
 ## 2026-12-21 · 0011 T15 (services_off_grid e aviso)
 - Aba Agenda avisa serviços cuja duração não é múltiplo do intervalo (`3b6d41c`); suíte 811, Vitest 681, 0 falhas; revisão APROVADA (ciclo 1); G8 com o dono.
+## 2026-12-21 · 0007 T2 (jornada do dia e bloqueios em lote)
+- `ListStaffDaySchedules` (3 consultas, com exceção de jornada) e `StaffBlockDayRange` extraído sem mudar a rota pública (`520c453`); suíte 837, 0 falhas; revisão APROVADA (ciclo 1); k6 pendente.

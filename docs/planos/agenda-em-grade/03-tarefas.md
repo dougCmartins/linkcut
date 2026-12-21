@@ -56,7 +56,7 @@ Nenhuma é preço ou cobrança, nem contraria ADR aceito. Perguntas abertas: nen
 | # | Tarefa | Esforço | Depende de | Status |
 |---|---|---|---|---|
 | T1 | `BaseSheet` (extração da casca de folha) | 0,5 d | nada | ✅ (07/12, `5667bac` + `d38fe77`) |
-| T2 | Backend `Team`: jornada do dia (com exceção da 0011) e bloqueios em lote | 1 d | 0004, 0005 e 0011 T13 (aplicadas) | ⏳ |
+| T2 | Backend `Team`: jornada do dia (com exceção da 0011) e bloqueios em lote | 1 d | 0004, 0005 e 0011 T13 (aplicadas) | ✅ (21/12, `520c453`) |
 | T2b | Backend: agendamentos do dia (`Schedule`) e colunas do dia (`Team`) | 0,5 d | 0004 (aplicada) | ⏳ |
 | T3 | Backend: `GET schedule/grid` para a dona (ação, Data, rota, orçamento) | 1 d | T2, T2b | ⏳ |
 | T3b | Backend: `GET schedule/grid` para o barbeiro (visibilidade, contato, `can_block`, `can_cancel`) | 0,75 d | T3 | ⏳ |
@@ -93,7 +93,7 @@ Gates: G1 n.a. (sem PHP); G2 n.a.; G3, G5, G6, G9, G10 aplicáveis; G7 n.a. (sem
 Pronto: `cd frontend && npm run typecheck && npx vitest run src/components/ui && VITE_API_URL=/api npm run build`.
 Entregue (para a T9): o título usa `useId` (`BaseSheet.vue:20,108,114`), o fechar reusa `share.close`, e a casca **não** tem altura máxima nem rolagem interna (`BaseSheet.vue:110`).
 
-## T2. Backend `Team`: jornada do dia e bloqueios em lote
+## T2. Backend `Team`: jornada do dia e bloqueios em lote · ✅ (21/12, 520c453)
 Esforço 1 d. Dependência: 0004, 0005 e 0011 T13 aplicadas (conferido em 21/12). Status ⏳.
 Objetivo: uma leitura do `Team` que devolve, para uma lista de profissionais e uma data, a jornada daquele dia (com a exceção de jornada da 0011) e os bloqueios do dia com `id`, em 3 consultas, com a mesma regra que a agenda pública usa.
 Revisão 21/12: a leitura de agendamentos saiu daqui (T2b); entraram as exceções de jornada; o G7 deixou de ser "n.a."; o índice e o carregamento das rotas foram conferidos (itens 3, 4 e 6 da revisão).

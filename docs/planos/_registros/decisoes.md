@@ -114,3 +114,7 @@
 - **P6:** decidido pela rotina (revisável) — a série segue o padrão da T3: o `Client` global só é resolvido dentro da transação, depois de haver ao menos uma ocorrência livre; se todas falham (AC48), nenhum `Client`, agendamento ou `booking_series` é gravado. Por quê: o "nada é gravado" da T3 vale para toda recusa do pedido inteiro; um `Client` criado por pedido recusado é dado pessoal sem uso.
 - **Quem:** rotina (decidido pela rotina, revisável)
 - **Onde vale:** `docs/planos/agenda-recorrente-e-encaixe/03-tarefas.md` (Perguntas, P6; T9, AC48).
+
+## 2026-12-21 · 0007 revisão das tarefas pelo Fable (R1 a R15)
+- **Decidido pela rotina (revisável):** R1 a R15 em `docs/planos/agenda-em-grade/03-tarefas.md`; nenhuma é preço nem contraria ADR aceito. As que mais mudam a spec: R1 (3 consultas em vez de 2, jornada por `HoursForDate`), R2 (coluna extra para quem não trabalha no dia mas tem atendimento), R4 (jornada fechada devolve horas nulas), R6 (férias da barbearia não pintam a grade, fora do MVP), R10 (recarrega ao voltar à aba, sem `useLiveRefresh`/polling). T2b e T3b criadas (T4-T11 não renumeradas); total ~10,75 dias.
+- **Quem:** rotina, `linkcut-projetista` em fable.
