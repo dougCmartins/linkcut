@@ -72,7 +72,7 @@ Cada passo é uma tarefa de `docs/planos/agenda-recorrente-e-encaixe/03-tarefas.
   - **Aceite:** AC66 a AC68, AC71, AC72; sem exceção, o público responde como antes; k6 do público. Ver T13.
 - [x] **P14 — Seção "Horário por período" (T14).**
   - **Aceite:** AC85; G8. Ver T14.
-- [ ] **P15 — Aviso de tempo padrão (T15).** `services_off_grid` e aviso na aba Agenda.
+- [x] **P15 — Aviso de tempo padrão (T15).** `services_off_grid` e aviso na aba Agenda.
   - **Aceite:** AC74 a AC76. Ver T15.
 - [ ] **P16 — Integração com a grade (T16), só com a 0007 T8 a T10 aplicadas.** "Agendar aqui", rótulo "Encaixe", cancelar esta/série.
   - **Aceite:** AC88. Ver T16. Sem a 0007, este passo é pulado e avisado; o módulo fecha sem ele.
@@ -175,6 +175,12 @@ Cada passo é uma tarefa de `docs/planos/agenda-recorrente-e-encaixe/03-tarefas.
 ### 2026-12-19 (rotina 18:45) — P11 (T11) aplicado
 - **Feito:** `AppointmentSeriesForm` (Repetir, periodicidade, 2 a 12), envio a `POST schedule/appointments/series`, resultado com datas criadas e puladas (motivo traduzido), mensagem de WhatsApp da série; Repetir desabilitado com Encaixe. Corte 2 completo.
 - **Commit:** `cf511cd`. **Provas:** 664 testes, 0 falhas; typecheck e build ok; revisão APROVADA. G8 com o dono.
+
+### 2026-12-21 (rotina 08:45) — P15 (T15) aplicado
+- **Feito:** `services_off_grid` (somente leitura) em `ShowScheduleSettings`/`ScheduleSettingsData`; aviso na aba Agenda com nomes e intervalo salvo, escondido enquanto o rascunho do intervalo difere do salvo.
+- **Commit:** `3b6d41c`, mais o merge na `main`.
+- **Provas:** `ServicesOffGridTest`, `ScheduleSettingsTab.test.ts`, `settings.api.test.ts`; suíte 811, Vitest 681, 0 falhas; revisão `07-revisao-tarefa-15.md` APROVADA (ciclo 1). G8 com o dono.
+- **Desvios:** `settings.defaults.ts` e `fakeSettingsApi.ts` ganharam `servicesOffGrid: []` (exigido pelo typecheck).
 
 ### 2026-12-20 (rotina 18:45) — P14 (T14) aplicado
 - **Feito:** seção "Horário por período" na agenda da equipe (lista, cria, remove, aviso de conflitos).

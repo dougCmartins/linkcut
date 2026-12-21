@@ -64,7 +64,7 @@ Decidido pela rotina (revisável), porque a spec já responde:
 | T12 | B8 | Exceção de jornada: backend (tabela, Actions, rotas) | 1 d | **0005 aplicada** (mesmo `ManageStaffSchedule`) | 3 | ✅ (20/12, 8b26ed6) |
 | T13 | B9 | `HoursForDate` ligado à disponibilidade, pedido público e painel | 1 d | T12, T2 | 3 | ✅ (20/12, 8728e57) |
 | T14 | F4 | Seção "Horário por período" | 0,75 d | T12, T6 (chave do erro) | 3 | ✅ (20/12, bcceebd) |
-| T15 | B10 | F60: `services_off_grid` e aviso | 0,5 d | nada | 3 | ⏳ |
+| T15 | B10 | F60: `services_off_grid` e aviso | 0,5 d | nada | 3 | ✅ (21/12, `3b6d41c`) |
 | T16 | F5 | Integração com a grade da 0007 | 0,75 d | **0007 T8, T9 e T10 aplicadas**, T10, T4, T7, T11 | 3 | ⏳ (aguardando 0007) |
 | T17 | F6b | Acabamento, G8 completo, a11y | 0,5 d | todas as anteriores (T16 só se a 0007 existir) | 3 | ⏳ |
 
@@ -412,7 +412,7 @@ Testes exigidos (Vitest, AAA): os acima.
 Gates: G3, G5, G6, G8, G9, G10; G1, G2, G7 n.a. G8: celular e desktop com `dona@cortefino.app`: criar exceção de um dia aberto num dia fechado, ver o aviso de conflito, remover.
 Pronto: `cd frontend && npm run typecheck && npx vitest run && VITE_API_URL=/api npm run build`.
 
-## T15. F60: `services_off_grid` e aviso
+## T15. F60: `services_off_grid` e aviso · ✅ (21/12, 3b6d41c)
 Esforço 0,5 d. Dependência: nenhuma. Status ⏳.
 ACs literais:
 - AC74: "Dado intervalo de 30 min e um serviço de 45 min, quando a dona abre a aba Agenda (`ShowScheduleSettings`), então `services_off_grid` traz o id do serviço; com todos múltiplos, `[]`. Salvar não é bloqueado." Teste: `B/Settings/Tests/Feature/ServicesOffGridTest::test_lists_services_not_multiple_of_the_interval`.
