@@ -35,7 +35,7 @@ Cada passo corresponde a uma tarefa de `docs/planos/agenda-em-grade/03-tarefas.m
   - **Aceite:** `BaseSheet.test.ts` prova dialog/aria-modal, id único, foco e devolução, Tab preso, Esc só da folha, trava de rolagem e `safe-area` (AC30); `npm run typecheck`, `npx vitest run`, `npm run build` passam.
 - [x] **P2 — Leituras em lote no backend (T2).** Depende da 0004. `ListBookingRequestsForDate`, `ListStaffDayScheduleForStaff` e extração do cálculo de faixa de bloqueio (sem mudar a disponibilidade).
   - **Aceite:** testes das duas ações (bloqueio semanal expandido com `id`, intervalo, status sem rejeitado, isolamento por tenant) passam; testes atuais de disponibilidade passam sem alteração; `ArchitectureTest` verde; `vendor/bin/pint --test` e `php artisan test` passam.
-- [x] **P3 — `GET schedule/grid` (T3).** (caminho da dona; o do barbeiro é a T3b) Depende de P2, da 0004 e da 0005. Action `ShowAgendaGrid`, Data, controller, rota, `can_block`, `can_cancel`, contato só onde permitido.
+- [x] **P3 — `GET schedule/grid` (T3).** (dona `e8e42cd`; barbeiro, T3b, `a9a9c90`) Depende de P2, da 0004 e da 0005. Action `ShowAgendaGrid`, Data, controller, rota, `can_block`, `can_cancel`, contato só onde permitido.
   - **Aceite:** AC1 a AC11, AC16 (grade), AC16b e AC16c com os testes nomeados em `AgendaGridTest`; `QueryBudgetTest::test_agenda_grid_query_count_is_constant_by_staff` passa; resposta sem preço nem custo.
 - [ ] **P4 — Cancelar pela equipe (T4).** `POST schedule/requests/{id}/cancel` com `CancelAppointmentByStaff`; sem prazo mínimo, sem e-mail novo.
   - **Aceite:** AC12, AC12b, AC13, AC14, AC15 e AC16 (cancelar) com os testes de `CancelAppointmentTest`; horário volta à disponibilidade pública; nenhum e-mail enviado; gates G1, G2 verdes.
@@ -69,6 +69,13 @@ Cada passo corresponde a uma tarefa de `docs/planos/agenda-em-grade/03-tarefas.m
 
 ## 7. Execução
 <!-- Preenchido pelo executor. Uma entrada por execução, a mais nova em cima. -->
+
+### 2026-12-21 (rotina 18:45) — T3b
+- **Feito:** `GET schedule/grid` para o barbeiro `a9a9c90`: só a própria coluna sem `see_unit_agenda`, contato e nota só no que é dele, `can_block`/`can_cancel` pelo papel, `columns: []` sem ler agendamento quando não tem registro na unidade.
+- **Evidência:** suíte 884 testes OK; 13 consultas constantes para o barbeiro. Gates em `planos/agenda-em-grade/06-gates-tarefa-3b.md`; revisão `07-revisao-tarefa-3b.md` (APROVADA).
+- **Pendente:** T4 a T11 (a T4 leva a metade "cancelar" do AC-T3g).
+- **Perguntas:** R16 (nota escrita pela dona visível ao barbeiro na própria coluna), não bloqueia.
+- **Riscos ou desvios:** R16 e R17 decididas pela rotina (revisáveis).
 
 ### 2026-12-21 (rotina 13:45) — T2b e T3
 - **Feito:** T2b (`ListBookingRequestsForDate` no `Schedule`, `ListAgendaStaff` + `AgendaStaffData` no `Team`, 1 consulta cada) `5265e64`; T3 / P3 (`GET schedule/grid` para a dona: `Orchestrator/AgendaGrid`, data real validada, sem campo de dinheiro, coluna extra, horas nulas quando fechado, `is_fit_in`/`series_id`/`multi_day`; barbeiro recebe `columns: []` até a T3b) `e8e42cd`.
