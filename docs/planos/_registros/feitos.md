@@ -310,3 +310,7 @@ Projetistas fecharam as specs dos módulos 5, 6 e 7 com as respostas do dono ("A
 - Aba Agenda avisa serviços cuja duração não é múltiplo do intervalo (`3b6d41c`); suíte 811, Vitest 681, 0 falhas; revisão APROVADA (ciclo 1); G8 com o dono.
 ## 2026-12-21 · 0007 T2 (jornada do dia e bloqueios em lote)
 - `ListStaffDaySchedules` (3 consultas, com exceção de jornada) e `StaffBlockDayRange` extraído sem mudar a rota pública (`520c453`); suíte 837, 0 falhas; revisão APROVADA (ciclo 1); k6 pendente.
+## 2026-12-21 · 0007 T2b (agendamentos e colunas do dia)
+- `ListBookingRequestsForDate` e `ListAgendaStaff` (1 consulta cada, `works_on_day` na mesma consulta) (`5265e64`); suíte 853, 0 falhas; revisão APROVADA, 2 MENOR aplicados.
+## 2026-12-21 · 0007 T3 (`GET schedule/grid` para a dona)
+- Endpoint da grade, 7 consultas constantes, barbeiro com `columns: []` até a T3b (`e8e42cd`); suíte 874, 0 falhas; revisão APROVADA (2 MENOR para a T3b).

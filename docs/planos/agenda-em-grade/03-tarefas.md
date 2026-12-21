@@ -37,7 +37,7 @@ Fora deste módulo, por decisão: arrastar para bloquear vários horários (F01,
 ### Decidido pela rotina em 21/12 (revisável)
 Nenhuma é preço ou cobrança, nem contraria ADR aceito. Perguntas abertas: nenhuma.
 - **R1. Três consultas na leitura em lote do `Team`** (a spec diz 2, `02-spec.md:117`). Fato: a jornada do dia depende de `staff_hour_overrides` (0011 T12), tabela que não existia quando a spec foi escrita. O AC11 (consultas iguais com 1 e 5 barbeiros) continua valendo.
-- **R2. Coluna extra para quem não trabalha no dia mas tem atendimento nele** (barbeiro desativado, removido, emprestado). Vem com `is_open = false`, horas nulas e `can_block = false`. Fato: sem isso um atendimento pendente ou confirmado some da grade da dona. O AC1 não muda (o inativo do AC1 não tem atendimento).
+- **R2. Coluna extra para quem não trabalha no dia mas tem atendimento nele** (barbeiro desativado, removido, emprestado). Vem com `is_open = false`, horas nulas e `can_block = false`. Fato: sem isso um atendimento pendente ou confirmado some da grade da dona. O AC1 não muda (o inativo do AC1 não tem atendimento). Ampliada na T3 (21/12, revisão M1): a coluna extra vem para atendimento em **qualquer** status listado (também concluído e cancelado), para nenhum atendimento da grade ficar sem coluna; o caso de teste com só cancelado entra na T3b.
 - **R3. Quem é coluna no dia** = o mesmo critério de "agendável no dia" da agenda pública (`B/Team/Actions/ListActiveStaffForServices.php:22-27`: ativo e `bookableOn`, ou emprestado que já voltou), sem o filtro de serviço. Fato: decisões 0003 e 0009 já definem quem atende em cada dia.
 - **R4. Jornada fechada devolve `opens_at`, `closes_at` e intervalo nulos.** Fato: `HoursForDate.php:18,33-34` devolve `00:00` na exceção fechada.
 - **R5. `is_fit_in` e `series_id` no atendimento da grade** e `multi_day` no bloqueio (campos aditivos). Fato: a 0011 T16 precisa dos dois primeiros (`agenda-recorrente-e-encaixe/03-tarefas.md:435`); o terceiro evita apagar sem aviso um bloqueio de vários dias (`DELETE` apaga o bloqueio inteiro).
@@ -57,8 +57,8 @@ Nenhuma é preço ou cobrança, nem contraria ADR aceito. Perguntas abertas: nen
 |---|---|---|---|---|
 | T1 | `BaseSheet` (extração da casca de folha) | 0,5 d | nada | ✅ (07/12, `5667bac` + `d38fe77`) |
 | T2 | Backend `Team`: jornada do dia (com exceção da 0011) e bloqueios em lote | 1 d | 0004, 0005 e 0011 T13 (aplicadas) | ✅ (21/12, `520c453`) |
-| T2b | Backend: agendamentos do dia (`Schedule`) e colunas do dia (`Team`) | 0,5 d | 0004 (aplicada) | ⏳ |
-| T3 | Backend: `GET schedule/grid` para a dona (ação, Data, rota, orçamento) | 1 d | T2, T2b | ⏳ |
+| T2b | Backend: agendamentos do dia (`Schedule`) e colunas do dia (`Team`) | 0,5 d | 0004 (aplicada) | ✅ (21/12, `5265e64`) |
+| T3 | Backend: `GET schedule/grid` para a dona (ação, Data, rota, orçamento) | 1 d | T2, T2b | ✅ (21/12, `e8e42cd`) |
 | T3b | Backend: `GET schedule/grid` para o barbeiro (visibilidade, contato, `can_block`, `can_cancel`) | 0,75 d | T3 | ⏳ |
 | T4 | Backend: `POST schedule/requests/{id}/cancel` | 0,75 d | 0004 (aplicada) | ⏳ |
 | T5 | Front base: rota, api/store/model, layout puro, i18n | 1 d | T3, T3b e T4 (contrato) | ⏳ |
@@ -69,7 +69,7 @@ Nenhuma é preço ou cobrança, nem contraria ADR aceito. Perguntas abertas: nen
 | T10 | `AgendaActionSheet`: atendimento, cancelar e "Avisar no WhatsApp" | 0,75 d | T9, T4 | ⏳ |
 | T11 | Acabamento: 375 px real, contraste 12 combinações, a11y, G8 completo | 0,5 d | T10 | ⏳ |
 
-Total 10,75 dias (era ~9; +0,5 da T2b, +0,75 da T3b, +0,25 da T5 e +0,25 de escopo real na T2); faltam 10,25. Prontas agora, sem depender uma da outra: **T2**, **T2b** e **T4**. Ordem sugerida: T2, T2b, T3, T3b, T4, T5 a T11 (T4 pode entrar em qualquer ponto antes da T5). A 0011 T16 destrava quando a T10 fechar.
+Total 10,75 dias (era ~9; +0,5 da T2b, +0,75 da T3b, +0,25 da T5 e +0,25 de escopo real na T2); faltam 10,25 (21/12 13:45: faltam 8,75, T2b e T3 ✅). Prontas agora, sem depender uma da outra: **T2**, **T2b** e **T4**. Ordem sugerida: T2, T2b, T3, T3b, T4, T5 a T11 (T4 pode entrar em qualquer ponto antes da T5). A 0011 T16 destrava quando a T10 fechar.
 
 Regras duras (parar e avisar o orquestrador; não improvisar):
 - Se `B/Team/Support/HoursForDate.php` ou `B/Team/Actions/ListStaffHourOverridesInRange.php` não existirem, a T2 pára (0011 T12 e T13 fora da `main`).
@@ -116,7 +116,7 @@ Testes exigidos (PHPUnit, AAA): os acima; `ArchitectureTest` verde (`Team` não 
 Gates: G1, G2, G5, G6, G7, G9, G10. G7: código da rota pública tocado pela extração: k6 `loadtest/public.js` contra a base de `docs/performance.md` (p95 21 ms página, 15 ms horários); stack fora = fecha "com ressalva" e registra o comando `docker run --rm --network host -v $PWD/loadtest:/k6 grafana/k6 run /k6/public.js`. G3 n.a. (sem front); G8 n.a. (sem tela).
 Pronto: `cd backend && vendor/bin/pint --test && php artisan test`.
 
-## T2b. Backend: agendamentos do dia e colunas do dia
+## T2b. Backend: agendamentos do dia e colunas do dia · ✅ (21/12, 5265e64)
 Esforço 0,5 d. Dependência: 0004 aplicada (`AgendaScopeData`, `scopeVisibleTo`). Pode andar junto com a T2. Status ⏳. Criada na Revisão 21/12 (saiu da T2 e da T3).
 Objetivo: as duas leituras que faltam para a grade, cada uma no seu domínio, sem N+1.
 ACs literais:
@@ -137,7 +137,7 @@ Testes exigidos (PHPUnit, AAA): os acima; `ArchitectureTest` verde.
 Gates: G1, G2, G5, G6, G9, G10; G7 n.a. (sem endpoint; o orçamento do endpoint é da T3; nenhum código da rota pública tocado); G3 n.a.; G8 n.a.
 Pronto: `cd backend && vendor/bin/pint --test && php artisan test`.
 
-## T3. Backend: `GET schedule/grid` para a dona
+## T3. Backend: `GET schedule/grid` para a dona · ✅ (21/12, e8e42cd)
 Esforço 1 d. Dependências: T2, T2b. Status ⏳.
 Objetivo: o endpoint da grade com o caminho da dona completo. O barbeiro é da T3b; nesta tarefa o barbeiro recebe `columns: []` (falha fechada), provado por teste, para a rota nunca ficar aberta entre as duas tarefas.
 Revisão 21/12: dividida (T3b); horas nulas quando fechado; coluna extra; campos `is_fit_in`, `series_id`, `multi_day`; rota registrada em `backend/routes/api.php`; nomes de campo conferidos contra o middleware de dinheiro.
@@ -191,6 +191,7 @@ Arquivos:
 Não tocar: `ResolveAgendaScope.php`, `AssertCanActOnBooking.php`, `ManageStaffSchedule.php`, `RedactMoneyForStaff.php`, Data da T3 (o contrato não muda), frontend, migrações.
 Testes exigidos (PHPUnit, AAA): os acima; o teste `test_barber_gets_no_columns_yet` da T3 sai (substituído); `ArchitectureTest`, `QueryBudgetTest`.
 Gates: G1, G2, G5, G6, G7 (caso do barbeiro no `QueryBudgetTest`; anotar a contagem), G9, G10; G3 n.a.; G8 n.a.
+Herdado da revisão da T3 (21/12, `07-revisao-tarefa-3.md`): M1 — em `test_staff_not_working_but_booked_gets_a_column`, um caso com barbeiro desativado que só tem atendimento cancelado (vem a coluna extra, R2 ampliada); M2 — provar com `DB::listen` que o barbeiro sem escopo não lê `booking_requests` (AC-T3f).
 Pronto: `cd backend && vendor/bin/pint --test && php artisan test`.
 
 ## T4. Backend: cancelar pela equipe

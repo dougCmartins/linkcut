@@ -342,6 +342,47 @@ final class QueryBudgetTest extends TestCase
         );
     }
 
+    public function test_agenda_grid_query_count_is_constant_by_staff(): void
+    {
+        // Arrange (owner path; 2026-10-21 is a Wednesday)
+        $owner = $this->barbershop();
+        $staffIds = [$this->ownerStaffId($owner)];
+        $url = '/api/schedule/grid?date=2026-10-21';
+        $this->bookingRequest($owner, '2026-10-21', '09:00', BookingStatus::Confirmed);
+        $this->asOwner($owner);
+        $this->getJson($url)->assertOk();
+        $oneBarber = $this->countQueries(fn () => $this->getJson($url)->assertOk()->assertJsonCount(1, 'columns'));
+        foreach (range(1, 4) as $ignored) {
+            [, $barberStaffId] = $this->barberStaff($owner);
+            app(CurrentTenant::class)->run($owner->tenant_id, fn () => SeedStaffSchedule::forStaff($owner->tenant_id, $barberStaffId));
+            $staffIds[] = $barberStaffId;
+        }
+        $this->asOwner($owner);
+        $fiveBarbers = $this->countQueries(fn () => $this->getJson($url)->assertOk()->assertJsonCount(5, 'columns'));
+        foreach (range(1, 19) as $index) {
+            $this->bookingRequest($owner, '2026-10-21', '10:00', BookingStatus::Pending, attributes: ['staff_id' => $staffIds[$index % 5]]);
+        }
+        $this->asOwner($owner);
+        $twentyBookings = $this->countQueries(fn () => $this->getJson($url)->assertOk());
+        foreach ($staffIds as $staffId) {
+            app(CurrentTenant::class)->run($owner->tenant_id, fn () => StaffHourOverride::query()->create([
+                'staff_id' => $staffId, 'starts_on' => '2026-10-21', 'ends_on' => '2026-10-21',
+                'is_open' => true, 'opens_at' => '10:00', 'closes_at' => '16:00',
+            ]));
+        }
+        $this->asOwner($owner);
+
+        // Act
+        $fiveOverrides = $this->countQueries(fn () => $this->getJson($url)->assertOk()->assertJsonPath('columns.4.opens_at', '10:00'));
+
+        // Assert
+        $this->assertSame(
+            [$oneBarber, $oneBarber, $oneBarber],
+            [$fiveBarbers, $twentyBookings, $fiveOverrides],
+            "1 barber, 1 booking, 0 overrides: {$oneBarber}; 5 barbers: {$fiveBarbers}; 20 bookings: {$twentyBookings}; 5 overrides: {$fiveOverrides}",
+        );
+    }
+
     public function test_public_staff_with_photos_takes_the_same_queries_whatever_the_team_size(): void
     {
         // Arrange

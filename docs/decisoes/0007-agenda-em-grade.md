@@ -35,7 +35,7 @@ Cada passo corresponde a uma tarefa de `docs/planos/agenda-em-grade/03-tarefas.m
   - **Aceite:** `BaseSheet.test.ts` prova dialog/aria-modal, id único, foco e devolução, Tab preso, Esc só da folha, trava de rolagem e `safe-area` (AC30); `npm run typecheck`, `npx vitest run`, `npm run build` passam.
 - [x] **P2 — Leituras em lote no backend (T2).** Depende da 0004. `ListBookingRequestsForDate`, `ListStaffDayScheduleForStaff` e extração do cálculo de faixa de bloqueio (sem mudar a disponibilidade).
   - **Aceite:** testes das duas ações (bloqueio semanal expandido com `id`, intervalo, status sem rejeitado, isolamento por tenant) passam; testes atuais de disponibilidade passam sem alteração; `ArchitectureTest` verde; `vendor/bin/pint --test` e `php artisan test` passam.
-- [ ] **P3 — `GET schedule/grid` (T3).** Depende de P2, da 0004 e da 0005. Action `ShowAgendaGrid`, Data, controller, rota, `can_block`, `can_cancel`, contato só onde permitido.
+- [x] **P3 — `GET schedule/grid` (T3).** (caminho da dona; o do barbeiro é a T3b) Depende de P2, da 0004 e da 0005. Action `ShowAgendaGrid`, Data, controller, rota, `can_block`, `can_cancel`, contato só onde permitido.
   - **Aceite:** AC1 a AC11, AC16 (grade), AC16b e AC16c com os testes nomeados em `AgendaGridTest`; `QueryBudgetTest::test_agenda_grid_query_count_is_constant_by_staff` passa; resposta sem preço nem custo.
 - [ ] **P4 — Cancelar pela equipe (T4).** `POST schedule/requests/{id}/cancel` com `CancelAppointmentByStaff`; sem prazo mínimo, sem e-mail novo.
   - **Aceite:** AC12, AC12b, AC13, AC14, AC15 e AC16 (cancelar) com os testes de `CancelAppointmentTest`; horário volta à disponibilidade pública; nenhum e-mail enviado; gates G1, G2 verdes.
@@ -69,6 +69,16 @@ Cada passo corresponde a uma tarefa de `docs/planos/agenda-em-grade/03-tarefas.m
 
 ## 7. Execução
 <!-- Preenchido pelo executor. Uma entrada por execução, a mais nova em cima. -->
+
+### 2026-12-21 (rotina 13:45) — T2b e T3
+- **Feito:** T2b (`ListBookingRequestsForDate` no `Schedule`, `ListAgendaStaff` + `AgendaStaffData` no `Team`, 1 consulta cada) `5265e64`; T3 / P3 (`GET schedule/grid` para a dona: `Orchestrator/AgendaGrid`, data real validada, sem campo de dinheiro, coluna extra, horas nulas quando fechado, `is_fit_in`/`series_id`/`multi_day`; barbeiro recebe `columns: []` até a T3b) `e8e42cd`.
+- **Evidência:** suíte 874 testes OK; `AgendaGridTest` 20 testes; `QueryBudgetTest::test_agenda_grid_query_count_is_constant_by_staff` (7 consultas com 1/5 barbeiros, 1/20 atendimentos, 0/5 exceções). Gates em `planos/agenda-em-grade/06-gates-tarefa-2b.md` e `-3.md`; revisões `07-revisao-tarefa-2b.md` e `-3.md` (APROVADAS).
+- **Pendente:** T3b (barbeiro), T4 a T11.
+- **Perguntas:** nenhuma. R2 ampliada pela rotina (coluna extra para qualquer status, revisável).
+- **Riscos ou desvios:** `staff_moves` sem índice em `from_staff_id`/`to_staff_id` (já em Perguntas para o dono).
+
+### 2026-12-21 (rotina 08:45) — T2 / P2
+- **Feito:** jornada do dia com exceção e bloqueios em lote (`ListStaffDaySchedules`, `StaffBlockDayRange`) `520c453`. Detalhe em `planos/agenda-em-grade/06-gates-tarefa-2.md`. (Entrada registrada às 13:45; faltou no disparo anterior.)
 
 ### 2026-12-07 — revisão do Claude (modo B da delegação)
 - **Revisado:** T1 `BaseSheet` conferido contra o AC30. Problema: com duas folhas empilhadas, o Esc fechava as duas (os dois listeners estavam no `window`). Corrigido com uma pilha de folhas abertas (só a de cima responde ao Esc/Tab; o body só destrava quando a última fecha) e teste `closes only the top sheet with Escape when two are stacked`. Commit `d38fe77`.
