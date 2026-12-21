@@ -118,3 +118,8 @@
 ## 2026-12-21 · 0007 revisão das tarefas pelo Fable (R1 a R15)
 - **Decidido pela rotina (revisável):** R1 a R15 em `docs/planos/agenda-em-grade/03-tarefas.md`; nenhuma é preço nem contraria ADR aceito. As que mais mudam a spec: R1 (3 consultas em vez de 2, jornada por `HoursForDate`), R2 (coluna extra para quem não trabalha no dia mas tem atendimento), R4 (jornada fechada devolve horas nulas), R6 (férias da barbearia não pintam a grade, fora do MVP), R10 (recarrega ao voltar à aba, sem `useLiveRefresh`/polling). T2b e T3b criadas (T4-T11 não renumeradas); total ~10,75 dias.
 - **Quem:** rotina, `linkcut-projetista` em fable.
+
+## 2026-12-21 · 0007 T3b (R16 e R17)
+- **Decidido pela rotina (revisável):** R16, nota do bloqueio de colega não aparece para o barbeiro na grade; R17, coluna extra fica com `can_block = false` mesmo que a rota de bloqueio aceite.
+- **Quem:** rotina.
+- **Onde vale:** `docs/planos/agenda-em-grade/03-tarefas.md` (R16, R17).

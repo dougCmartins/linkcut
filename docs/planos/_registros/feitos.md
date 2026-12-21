@@ -314,3 +314,5 @@ Projetistas fecharam as specs dos módulos 5, 6 e 7 com as respostas do dono ("A
 - `ListBookingRequestsForDate` e `ListAgendaStaff` (1 consulta cada, `works_on_day` na mesma consulta) (`5265e64`); suíte 853, 0 falhas; revisão APROVADA, 2 MENOR aplicados.
 ## 2026-12-21 · 0007 T3 (`GET schedule/grid` para a dona)
 - Endpoint da grade, 7 consultas constantes, barbeiro com `columns: []` até a T3b (`e8e42cd`); suíte 874, 0 falhas; revisão APROVADA (2 MENOR para a T3b).
+## 2026-12-21 · 0007 T3b (`GET schedule/grid` para o barbeiro)
+- Visibilidade por `see_unit_agenda`, contato e nota só do próprio, 13 consultas constantes (`a9a9c90`); suíte 884, 0 falhas; revisão APROVADA, 3 MENOR tratados.

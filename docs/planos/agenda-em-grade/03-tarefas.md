@@ -51,6 +51,8 @@ Nenhuma é preço ou cobrança, nem contraria ADR aceito. Perguntas abertas: nen
 - **R13. Teclado da grade:** o foco anda por horário e coluna; horário coberto por evento foca o evento; fechado e intervalo recebem foco e são lidos, mas Enter não faz nada (`aria-disabled`).
 - **R14. Mensagem de cancelamento do WhatsApp em `F/Domain/Schedule/appointmentMessage.ts`** (criado pela 0011), não num arquivo novo.
 - **R15. Teste do AC16 dividido** em um por arquivo (`test_grid_requires_authentication`, `test_cancel_requires_authentication`); o nome único da spec estava em duas classes.
+- **R16. Nota do bloqueio é dado pessoal** (21/12, T3b): `blocks[].note` vem nulo nas colunas de colegas quando quem chama é barbeiro; a dona vê todas e o barbeiro vê as próprias. Fato: `GET team/staff/{id}/blocks` de um colega já responde 403 para ele. Sem `manage_own_blocks`, essa rota dá 403 até na própria ficha, mas a grade mostra ao barbeiro a nota da própria coluna (também a escrita pela dona): em "Perguntas para o dono".
+- **R17. Coluna extra com `can_block = false` é só mais restritiva que a rota** (21/12, T3b): a rota de bloqueio (`B/Orchestrator/StaffSchedule/Actions/ManageStaffSchedule.php:154-174`) não confere se o barbeiro trabalha no dia. O AC-T3g vale para as colunas de quem trabalha no dia; na coluna extra a grade só deixa de oferecer o bloqueio.
 
 ## Ordem e dependências
 | # | Tarefa | Esforço | Depende de | Status |
@@ -59,7 +61,7 @@ Nenhuma é preço ou cobrança, nem contraria ADR aceito. Perguntas abertas: nen
 | T2 | Backend `Team`: jornada do dia (com exceção da 0011) e bloqueios em lote | 1 d | 0004, 0005 e 0011 T13 (aplicadas) | ✅ (21/12, `520c453`) |
 | T2b | Backend: agendamentos do dia (`Schedule`) e colunas do dia (`Team`) | 0,5 d | 0004 (aplicada) | ✅ (21/12, `5265e64`) |
 | T3 | Backend: `GET schedule/grid` para a dona (ação, Data, rota, orçamento) | 1 d | T2, T2b | ✅ (21/12, `e8e42cd`) |
-| T3b | Backend: `GET schedule/grid` para o barbeiro (visibilidade, contato, `can_block`, `can_cancel`) | 0,75 d | T3 | ⏳ |
+| T3b | Backend: `GET schedule/grid` para o barbeiro (visibilidade, contato, `can_block`, `can_cancel`) | 0,75 d | T3 | ✅ (21/12, `a9a9c90`) |
 | T4 | Backend: `POST schedule/requests/{id}/cancel` | 0,75 d | 0004 (aplicada) | ⏳ |
 | T5 | Front base: rota, api/store/model, layout puro, i18n | 1 d | T3, T3b e T4 (contrato) | ⏳ |
 | T6 | `AgendaGrid`: estrutura, sticky, colunas, linhas, posição, fechado/intervalo | 1 d | T5 | ⏳ |
@@ -69,7 +71,7 @@ Nenhuma é preço ou cobrança, nem contraria ADR aceito. Perguntas abertas: nen
 | T10 | `AgendaActionSheet`: atendimento, cancelar e "Avisar no WhatsApp" | 0,75 d | T9, T4 | ⏳ |
 | T11 | Acabamento: 375 px real, contraste 12 combinações, a11y, G8 completo | 0,5 d | T10 | ⏳ |
 
-Total 10,75 dias (era ~9; +0,5 da T2b, +0,75 da T3b, +0,25 da T5 e +0,25 de escopo real na T2); faltam 10,25 (21/12 13:45: faltam 8,75, T2b e T3 ✅). Prontas agora, sem depender uma da outra: **T2**, **T2b** e **T4**. Ordem sugerida: T2, T2b, T3, T3b, T4, T5 a T11 (T4 pode entrar em qualquer ponto antes da T5). A 0011 T16 destrava quando a T10 fechar.
+Total 10,75 dias (era ~9; +0,5 da T2b, +0,75 da T3b, +0,25 da T5 e +0,25 de escopo real na T2); faltam 10,25 (21/12 13:45: faltam 8,75, T2b e T3 ✅; 18:45: faltam 8, T3b ✅). Prontas agora, sem depender uma da outra: **T2**, **T2b** e **T4**. Ordem sugerida: T2, T2b, T3, T3b, T4, T5 a T11 (T4 pode entrar em qualquer ponto antes da T5). A 0011 T16 destrava quando a T10 fechar.
 
 Regras duras (parar e avisar o orquestrador; não improvisar):
 - Se `B/Team/Support/HoursForDate.php` ou `B/Team/Actions/ListStaffHourOverridesInRange.php` não existirem, a T2 pára (0011 T12 e T13 fora da `main`).
@@ -170,7 +172,7 @@ Testes exigidos (PHPUnit, AAA): os acima, `ArchitectureTest`, `QueryBudgetTest`.
 Gates: G1, G2, G5, G6, G7 (endpoint novo de lista no `QueryBudgetTest`; anotar a contagem da dona no relatório), G9, G10; G3 n.a.; G8 n.a. (sem tela).
 Pronto: `cd backend && vendor/bin/pint --test && php artisan test`.
 
-## T3b. Backend: `GET schedule/grid` para o barbeiro
+## T3b. Backend: `GET schedule/grid` para o barbeiro · ✅ (21/12, a9a9c90)
 Esforço 0,75 d. Dependência: T3. Status ⏳. Criada na Revisão 21/12 (saiu da T3). Dado pessoal de cliente e permissão: revisão com atenção de segurança.
 Objetivo: o barbeiro vê o que a 0004 deixa, só tem o contato dos próprios clientes e só recebe `can_block` e `can_cancel` onde as rotas de escrita aceitariam.
 ACs literais:
@@ -208,6 +210,7 @@ ACs literais:
 - AC-T4a (Revisão 21/12; privacidade 0004): "Dado um barbeiro com `see_unit_agenda = true`, quando cancela o atendimento de um colega, então 403 `BOOKING_FORBIDDEN` e o status não muda (a chave é só de leitura)." `test_see_unit_agenda_does_not_allow_cancelling_a_colleague`.
 - AC-T4b (Revisão 21/12; falha fechada): "Dado um barbeiro sem registro de equipe na unidade atual, então 403 e nada muda." `test_barber_without_staff_in_the_unit_cannot_cancel`.
 - AC-T4c (Revisão 21/12; duas pessoas ao mesmo tempo): "Dado o mesmo atendimento cancelado duas vezes em seguida, então a segunda chamada recebe `InvalidStatusTransitionException` e o atendimento continua `cancelled`." `test_second_cancel_is_refused` (a trava de linha já existe em `B/Schedule/Actions/ChangeBookingStatus.php:21-25`).
+- AC-T3g (metade do cancelar, herdada da T3b): "Dado `can_cancel = true` num atendimento da grade, então `POST schedule/requests/{id}/cancel` responde 200 para o mesmo usuário; dado `false`, não responde 200." Completar `AgendaGridTest::test_flags_match_what_the_write_routes_accept` (arquivo a mais desta tarefa).
 - AC-T4d (Revisão 21/12; série da 0011): "Dado uma ocorrência de série, quando cancelada por esta rota, então só ela muda; as outras ocorrências e a linha de `booking_series` ficam como estavam." `test_cancelling_one_occurrence_keeps_the_series`.
 Arquivos:
 - Criar `B/Orchestrator/CancelAppointment/Actions/CancelAppointmentByStaff.php`, `Controllers/CancelAppointmentController.php`, `Routes/api.php` (`POST schedule/requests/{id}/cancel`, `whereNumber('id')`, `auth:api` + `tenant`; molde `B/Orchestrator/CompleteAppointment/Routes/api.php:8-12`), `Tests/Feature/CancelAppointmentTest.php`.

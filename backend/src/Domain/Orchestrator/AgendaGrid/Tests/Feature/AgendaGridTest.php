@@ -6,14 +6,18 @@ namespace Domain\Orchestrator\AgendaGrid\Tests\Feature;
 
 use Carbon\CarbonImmutable;
 use Closure;
+use Domain\Identity\Enums\UserRole;
 use Domain\Identity\Models\User;
+use Domain\Orchestrator\StaffSchedule\Tests\Concerns\StaffBlocksFixtures;
 use Domain\Schedule\Enums\BookingStatus;
 use Domain\Schedule\Models\BookingSeries;
-use Domain\Schedule\Tests\Concerns\ScheduleFixtures;
+use Domain\Settings\Actions\CreateDefaultSettings;
+use Domain\Settings\Data\DefaultSettingsData;
 use Domain\Team\Enums\StaffTimeBlockRecurrence;
 use Domain\Team\Models\Staff;
 use Domain\Team\Models\StaffBusinessHour;
 use Domain\Team\Models\StaffHourOverride;
+use Domain\Team\Models\StaffPermission;
 use Domain\Team\Models\StaffTimeBlock;
 use Domain\Team\Support\SeedStaffSchedule;
 use Domain\Tenant\Context\CurrentTenant;
@@ -26,13 +30,13 @@ use PHPUnit\Framework\Attributes\DataProvider;
 use Tests\TestCase;
 
 /**
- * GET schedule/grid, owner path (docs/planos/agenda-em-grade T3). The owner staff works Mon–Fri 09–19, Sat 09–14,
+ * GET schedule/grid for the owner and the barber (docs/planos/agenda-em-grade T3, T3b). The owner staff works Mon–Fri 09–19, Sat 09–14,
  * Sun closed. "Now" is Monday 2026-10-19 08:00; 2026-10-21 is a Wednesday and 2026-10-25 a Sunday.
  */
 final class AgendaGridTest extends TestCase
 {
     use RefreshDatabase;
-    use ScheduleFixtures;
+    use StaffBlocksFixtures;
 
     private const WEDNESDAY = '2026-10-21';
 
@@ -349,10 +353,12 @@ final class AgendaGridTest extends TestCase
         // Arrange
         $owner = $this->barbershop();
         $bookedId = $this->staff($owner, 'Desativado com cliente', active: false);
+        $cancelledOnlyId = $this->staff($owner, 'Desativado com cancelado', active: false);
         $this->staff($owner, 'Desativado sem cliente', active: false);
         $this->block($owner, $bookedId, self::WEDNESDAY.' 15:00', self::WEDNESDAY.' 16:00');
         $this->bookingRequest($owner, self::WEDNESDAY, '10:00', BookingStatus::Pending, attributes: ['staff_id' => $bookedId]);
         $this->bookingRequest($owner, self::WEDNESDAY, '11:00', BookingStatus::Confirmed, attributes: ['staff_id' => $bookedId]);
+        $this->bookingRequest($owner, self::WEDNESDAY, '12:00', BookingStatus::Cancelled, attributes: ['staff_id' => $cancelledOnlyId]);
         $this->actingAsOwner($owner);
 
         // Act
@@ -360,12 +366,16 @@ final class AgendaGridTest extends TestCase
 
         // Assert
         $response->assertOk();
-        $this->assertSame([$this->ownerStaffId($owner), $bookedId], array_column($response->json('columns'), 'staff_id'));
+        $this->assertSame([$this->ownerStaffId($owner), $bookedId, $cancelledOnlyId], array_column($response->json('columns'), 'staff_id'));
         $column = $response->json('columns.1');
         $this->assertSame([false, null, null, null, null], $this->hoursOf($column));
         $this->assertFalse($column['can_block']);
         $this->assertSame([], $column['blocks']);
         $this->assertSame(['10:00', '11:00'], array_column($column['appointments'], 'starts_at'));
+        $cancelledOnly = $response->json('columns.2');
+        $this->assertSame([false, null, null, null, null], $this->hoursOf($cancelledOnly));
+        $this->assertFalse($cancelledOnly['can_block']);
+        $this->assertSame(['cancelled'], array_column($cancelledOnly['appointments'], 'status'));
     }
 
     public function test_grid_exposes_fit_in_series_and_multi_day(): void
@@ -402,26 +412,283 @@ final class AgendaGridTest extends TestCase
         );
     }
 
-    public function test_barber_gets_no_columns_yet(): void
+    public function test_barber_without_unit_agenda_permission_gets_only_own_column(): void
+    {
+        // Arrange: colleagues who work, and one who only comes as an extra column (deactivated, but booked)
+        $owner = $this->barbershop();
+        [$barber, $barberStaffId] = $this->barberStaff($owner);
+        $deactivatedId = $this->staff($owner, 'Desativado com cliente', active: false);
+        $this->bookingRequest($owner, self::WEDNESDAY, '09:00', BookingStatus::Confirmed, attributes: ['client_name' => 'Cliente da dona']);
+        $this->bookingRequest($owner, self::WEDNESDAY, '10:00', BookingStatus::Confirmed, attributes: ['staff_id' => $deactivatedId, 'client_name' => 'Cliente do desativado']);
+        $this->block($owner, $this->ownerStaffId($owner), self::WEDNESDAY.' 15:00', self::WEDNESDAY.' 16:00', note: 'Dentista da dona');
+        $this->actingAsOwner($barber);
+
+        // Act
+        $withoutBooking = $this->grid(self::WEDNESDAY);
+        $this->bookingRequest($owner, self::WEDNESDAY, '11:00', BookingStatus::Pending, attributes: ['staff_id' => $barberStaffId]);
+        $withBooking = $this->grid(self::WEDNESDAY);
+
+        // Assert
+        $withoutBooking->assertOk()->assertJsonPath('date', self::WEDNESDAY)->assertJsonPath('columns.0.appointments', []);
+        $withBooking->assertOk();
+        $this->assertSame(['11:00'], array_column($withBooking->json('columns.0.appointments'), 'starts_at'));
+        foreach ([$withoutBooking, $withBooking] as $response) {
+            $this->assertSame([$barberStaffId], array_column($response->json('columns'), 'staff_id'));
+            $this->assertStringNotContainsString('Cliente da dona', $response->getContent());
+            $this->assertStringNotContainsString('Cliente do desativado', $response->getContent());
+            $this->assertStringNotContainsString('Dentista da dona', $response->getContent());
+        }
+    }
+
+    public function test_barber_with_unit_agenda_permission_sees_all_columns_but_not_colleagues_contacts(): void
     {
         // Arrange
         $owner = $this->barbershop();
         [$barber, $barberStaffId] = $this->barberStaff($owner, seeUnitAgenda: true);
-        $this->bookingRequest($owner, self::WEDNESDAY, '10:00', BookingStatus::Confirmed, attributes: ['staff_id' => $barberStaffId]);
+        $colleagueId = $this->staff($owner, 'Bruno');
+        $this->bookingRequest($owner, self::WEDNESDAY, '09:00', BookingStatus::Confirmed, attributes: ['client_whatsapp' => '11911111111']);
+        $this->bookingRequest($owner, self::WEDNESDAY, '10:00', BookingStatus::Confirmed, attributes: ['staff_id' => $barberStaffId, 'client_whatsapp' => '11922222222']);
+        $this->bookingRequest($owner, self::WEDNESDAY, '11:00', BookingStatus::Confirmed, attributes: ['staff_id' => $colleagueId, 'client_whatsapp' => '11933333333', 'client_name' => 'Cliente do Bruno']);
         $this->actingAsOwner($barber);
 
         // Act
         $response = $this->grid(self::WEDNESDAY);
 
         // Assert
-        $response->assertOk()
-            ->assertJsonPath('date', self::WEDNESDAY)
-            ->assertJsonPath('columns', []);
+        $response->assertOk()->assertJsonPath('columns.2.appointments.0.client_name', 'Cliente do Bruno');
+        $this->assertSame(
+            [$this->ownerStaffId($owner) => [null], $barberStaffId => ['11922222222'], $colleagueId => [null]],
+            $this->appointmentFieldByColumn($response, 'client_whatsapp'),
+        );
+        $this->assertStringNotContainsString('11911111111', $response->getContent());
+        $this->assertStringNotContainsString('11933333333', $response->getContent());
+    }
+
+    public function test_can_block_follows_owner_and_manage_own_blocks(): void
+    {
+        // Arrange
+        $owner = $this->barbershop();
+        $ownerStaffId = $this->ownerStaffId($owner);
+        [$barber, $barberStaffId] = $this->barberStaff($owner, seeUnitAgenda: true);
+
+        // Act
+        $this->actingAsOwner($owner);
+        $asOwner = $this->grid(self::WEDNESDAY);
+        $this->actingAsOwner($barber);
+        $withoutKey = $this->grid(self::WEDNESDAY);
+        $this->grantOwnBlocks($owner, $barberStaffId);
+        $withKey = $this->grid(self::WEDNESDAY);
+
+        // Assert
+        $canBlock = fn (TestResponse $response): array => array_column($response->assertOk()->json('columns'), 'can_block', 'staff_id');
+        $this->assertSame([$ownerStaffId => true, $barberStaffId => true], $canBlock($asOwner));
+        $this->assertSame([$ownerStaffId => false, $barberStaffId => false], $canBlock($withoutKey));
+        $this->assertSame([$ownerStaffId => false, $barberStaffId => true], $canBlock($withKey));
+    }
+
+    public function test_can_cancel_follows_role_and_status(): void
+    {
+        // Arrange
+        $owner = $this->barbershop();
+        $ownerStaffId = $this->ownerStaffId($owner);
+        [$barber, $barberStaffId] = $this->barberStaff($owner, seeUnitAgenda: true);
+        foreach ([$ownerStaffId, $barberStaffId] as $staffId) {
+            $this->bookingRequest($owner, self::WEDNESDAY, '09:00', BookingStatus::Pending, attributes: ['staff_id' => $staffId]);
+            $this->bookingRequest($owner, self::WEDNESDAY, '10:00', BookingStatus::Confirmed, attributes: ['staff_id' => $staffId]);
+            $this->bookingRequest($owner, self::WEDNESDAY, '11:00', BookingStatus::Completed, attributes: ['staff_id' => $staffId]);
+            $this->bookingRequest($owner, self::WEDNESDAY, '12:00', BookingStatus::Cancelled, attributes: ['staff_id' => $staffId]);
+        }
+
+        // Act
+        $this->actingAsOwner($owner);
+        $asOwner = $this->grid(self::WEDNESDAY);
+        $this->actingAsOwner($barber);
+        $asBarber = $this->grid(self::WEDNESDAY);
+
+        // Assert: in each column, pending, confirmed, completed, cancelled
+        $byStatus = [true, true, false, false];
+        $this->assertSame(
+            [$ownerStaffId => $byStatus, $barberStaffId => $byStatus],
+            $this->appointmentFieldByColumn($asOwner, 'can_cancel'),
+        );
+        $this->assertSame(
+            [$ownerStaffId => [false, false, false, false], $barberStaffId => $byStatus],
+            $this->appointmentFieldByColumn($asBarber, 'can_cancel'),
+        );
+    }
+
+    public function test_whatsapp_only_where_the_user_may_see_it(): void
+    {
+        // Arrange
+        $owner = $this->barbershop();
+        $ownerStaffId = $this->ownerStaffId($owner);
+        [$barberWithKey, $withKeyId] = $this->barberStaff($owner, seeUnitAgenda: true);
+        [$barberWithoutKey, $withoutKeyId] = $this->barberStaff($owner);
+        $this->bookingRequest($owner, self::WEDNESDAY, '09:00', BookingStatus::Confirmed, attributes: ['client_whatsapp' => '11911111111']);
+        $this->bookingRequest($owner, self::WEDNESDAY, '09:00', BookingStatus::Confirmed, attributes: ['staff_id' => $withKeyId, 'client_whatsapp' => '11922222222']);
+        $this->bookingRequest($owner, self::WEDNESDAY, '09:00', BookingStatus::Confirmed, attributes: ['staff_id' => $withoutKeyId, 'client_whatsapp' => '11933333333']);
+
+        // Act
+        $this->actingAsOwner($owner);
+        $asOwner = $this->grid(self::WEDNESDAY);
+        $this->actingAsOwner($barberWithKey);
+        $withKey = $this->grid(self::WEDNESDAY);
+        $this->actingAsOwner($barberWithoutKey);
+        $withoutKey = $this->grid(self::WEDNESDAY);
+
+        // Assert
+        $this->assertSame(
+            [$ownerStaffId => ['11911111111'], $withKeyId => ['11922222222'], $withoutKeyId => ['11933333333']],
+            $this->appointmentFieldByColumn($asOwner, 'client_whatsapp'),
+        );
+        $this->assertSame(
+            [$ownerStaffId => [null], $withKeyId => ['11922222222'], $withoutKeyId => [null]],
+            $this->appointmentFieldByColumn($withKey, 'client_whatsapp'),
+        );
+        $this->assertSame([$withoutKeyId => ['11933333333']], $this->appointmentFieldByColumn($withoutKey, 'client_whatsapp'));
+    }
+
+    public function test_block_note_only_where_the_user_may_see_it(): void
+    {
+        // Arrange
+        $owner = $this->barbershop();
+        $ownerStaffId = $this->ownerStaffId($owner);
+        [$barber, $barberStaffId] = $this->barberStaff($owner, seeUnitAgenda: true);
+        $this->block($owner, $ownerStaffId, self::WEDNESDAY.' 15:00', self::WEDNESDAY.' 16:00', note: 'Dentista');
+        $this->block($owner, $barberStaffId, self::WEDNESDAY.' 17:00', self::WEDNESDAY.' 18:00', note: 'Academia');
+
+        // Act
+        $this->actingAsOwner($owner);
+        $asOwner = $this->grid(self::WEDNESDAY);
+        $this->actingAsOwner($barber);
+        $asBarber = $this->grid(self::WEDNESDAY);
+
+        // Assert: the colleague's block still comes, without its note
+        $blocks = fn (TestResponse $response): array => array_map(
+            fn (array $columnBlocks): array => array_column($columnBlocks, 'note', 'starts_at'),
+            array_column($response->assertOk()->json('columns'), 'blocks', 'staff_id'),
+        );
+        $this->assertSame([$ownerStaffId => ['15:00' => 'Dentista'], $barberStaffId => ['17:00' => 'Academia']], $blocks($asOwner));
+        $this->assertSame([$ownerStaffId => ['15:00' => null], $barberStaffId => ['17:00' => 'Academia']], $blocks($asBarber));
+        $this->assertStringNotContainsString('Dentista', $asBarber->getContent());
+    }
+
+    public function test_barber_never_gets_another_tenant_data(): void
+    {
+        // Arrange: the barber sees their whole unit; another barbershop and another unit of the same organization stay out
+        $owner = $this->barbershop('rafael');
+        [$barber, $barberStaffId] = $this->barberStaff($owner, seeUnitAgenda: true);
+        $branch = Tenant::factory()->create(['organization_id' => $owner->organization_id, 'slug' => 'filial']);
+        app(CurrentTenant::class)->run($branch->id, fn () => app(CreateDefaultSettings::class)->handle(new DefaultSettingsData));
+        $branchUser = User::factory()->create(['tenant_id' => $branch->id, 'organization_id' => $owner->organization_id]);
+        foreach ([$branchUser, $this->barbershop('outra')] as $foreign) {
+            $foreignStaffId = $this->staff($foreign, 'Barbeiro de fora');
+            $this->bookingRequest($foreign, self::WEDNESDAY, '10:00', BookingStatus::Confirmed, attributes: ['staff_id' => $foreignStaffId, 'client_name' => 'Cliente de fora']);
+            $this->block($foreign, $foreignStaffId, self::WEDNESDAY.' 15:00', self::WEDNESDAY.' 16:00', note: 'Bloqueio de fora');
+        }
+        $this->actingAsOwner($barber);
+
+        // Act
+        $response = $this->grid(self::WEDNESDAY);
+
+        // Assert
+        $response->assertOk();
+        $this->assertSame([$this->ownerStaffId($owner), $barberStaffId], array_column($response->json('columns'), 'staff_id'));
+        $this->assertSame([[], []], array_column($response->json('columns'), 'appointments'));
+        $this->assertSame([[], []], array_column($response->json('columns'), 'blocks'));
+        $this->assertStringNotContainsString('de fora', $response->getContent());
+    }
+
+    /** @return array<string, array{0: bool}> */
+    public static function staffElsewhere(): array
+    {
+        return [
+            'no staff record at all' => [false],
+            'a staff record only in another unit' => [true],
+        ];
+    }
+
+    #[DataProvider('staffElsewhere')]
+    public function test_barber_without_staff_in_the_unit_gets_nothing(bool $hasStaffInAnotherUnit): void
+    {
+        // Arrange
+        $owner = $this->barbershop();
+        $this->bookingRequest($owner, self::WEDNESDAY, '10:00', BookingStatus::Confirmed);
+        $barber = User::factory()->create([
+            'tenant_id' => $owner->tenant_id,
+            'organization_id' => $owner->organization_id,
+            'role' => UserRole::Barber,
+        ]);
+        if ($hasStaffInAnotherUnit) {
+            $this->inTenant($this->barbershop('outra'), function () use ($barber): void {
+                $staff = Staff::query()->create(['user_id' => $barber->id, 'name' => 'Barbeiro', 'active' => true]);
+                StaffPermission::query()->create(['staff_id' => $staff->id, 'see_unit_agenda' => true, 'manage_own_blocks' => true]);
+            });
+        }
+        $this->actingAsOwner($barber);
+        $bookingReads = [];
+        DB::listen(function (QueryExecuted $query) use (&$bookingReads): void {
+            if (str_contains($query->sql, 'booking_requests')) {
+                $bookingReads[] = $query->sql;
+            }
+        });
+
+        // Act
+        $response = $this->grid(self::WEDNESDAY);
+
+        // Assert
+        $response->assertOk()->assertExactJson(['date' => self::WEDNESDAY, 'columns' => []]);
+        $this->assertSame([], $bookingReads);
+    }
+
+    /** The cancel half of AC-T3g comes with T4, which creates POST schedule/requests/{id}/cancel. */
+    public function test_flags_match_what_the_write_routes_accept(): void
+    {
+        // Arrange
+        $owner = $this->barbershop();
+        $ownerStaffId = $this->ownerStaffId($owner);
+        [$allowed, $allowedId] = $this->barberStaff($owner, seeUnitAgenda: true);
+        [$denied, $deniedId] = $this->barberStaff($owner, seeUnitAgenda: true);
+        [$ownColumnOnly, $ownColumnOnlyId] = $this->barberStaff($owner);
+        $this->grantOwnBlocks($owner, $allowedId);
+        $this->grantOwnBlocks($owner, $ownColumnOnlyId);
+
+        // Act
+        $flags = [];
+        $statuses = [];
+        foreach (['owner' => $owner, 'allowed' => $allowed, 'denied' => $denied, 'own column only' => $ownColumnOnly] as $who => $user) {
+            $this->actingAsOwner($user);
+            foreach ($this->grid(self::WEDNESDAY)->assertOk()->json('columns') as $column) {
+                $flags[$who][$column['staff_id']] = $column['can_block'];
+                $statuses[$who][$column['staff_id']] = $this->postJson("/api/team/staff/{$column['staff_id']}/blocks", $this->payload())->status();
+            }
+        }
+
+        // Assert
+        $this->assertSame([
+            'owner' => [$ownerStaffId => true, $allowedId => true, $deniedId => true, $ownColumnOnlyId => true],
+            'allowed' => [$ownerStaffId => false, $allowedId => true, $deniedId => false, $ownColumnOnlyId => false],
+            'denied' => [$ownerStaffId => false, $allowedId => false, $deniedId => false, $ownColumnOnlyId => false],
+            'own column only' => [$ownColumnOnlyId => true],
+        ], $flags);
+        $this->assertSame(
+            array_map(fn (array $columns): array => array_map(fn (bool $canBlock): int => $canBlock ? 201 : 403, $columns), $flags),
+            $statuses,
+        );
     }
 
     private function grid(string $date): TestResponse
     {
         return $this->getJson('/api/schedule/grid?date='.urlencode($date));
+    }
+
+    /** @return array<int, list<mixed>> one field of every appointment, by staff id */
+    private function appointmentFieldByColumn(TestResponse $response, string $field): array
+    {
+        return array_map(
+            fn (array $appointments): array => array_column($appointments, $field),
+            array_column($response->assertOk()->json('columns'), 'appointments', 'staff_id'),
+        );
     }
 
     /**
