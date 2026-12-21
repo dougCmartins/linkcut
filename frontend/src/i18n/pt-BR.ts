@@ -716,6 +716,7 @@ export default {
       closesAt: 'Fecha',
       closed: 'Fechado',
       bookingTitle: 'Regras de agendamento',
+      servicesOffGridWarning: 'Com intervalo de {interval} min, estes serviços não encaixam direito na grade: {names}. Você ainda pode salvar.',
       slotInterval: 'Intervalo entre horários',
       bookingWindow: 'O cliente pode agendar com até',
       minutes: '{count} min',

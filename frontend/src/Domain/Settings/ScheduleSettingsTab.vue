@@ -45,7 +45,20 @@ function applyServiceStaff(serviceId: number, staffIds: number[]): void {
   })
 }
 
-const intervalOptions = SLOT_INTERVAL_OPTIONS.map((minutes) => ({
+const offGridNames = computed(() =>
+  schedule.value.services
+    .filter((service) => schedule.value.servicesOffGrid.includes(Number(service.id)))
+    .map((service) => service.name)
+    .join(', '),
+)
+
+// servicesOffGrid is computed by the server for the saved interval, so the warning only applies while the draft still matches it.
+const savedInterval = computed(() => store.schedule.slotIntervalMinutes)
+const showOffGridWarning = computed(
+  () => offGridNames.value !== '' && schedule.value.slotIntervalMinutes === savedInterval.value,
+)
+
+const intervalOptions =SLOT_INTERVAL_OPTIONS.map((minutes) => ({
   value: minutes as number,
   label: t('settings.schedule.minutes', { count: minutes }),
 }))
@@ -116,6 +129,9 @@ function removeService(index: number): void {
 
     <SettingsCard :title="t('settings.schedule.bookingTitle')">
       <ChoiceChips v-model="schedule.slotIntervalMinutes" :options="intervalOptions" :label="t('settings.schedule.slotInterval')" />
+      <p v-if="showOffGridWarning" class="text-sm text-muted" role="status">
+        {{ t('settings.schedule.servicesOffGridWarning', { interval: savedInterval, names: offGridNames }) }}
+      </p>
       <ChoiceChips v-model="schedule.bookingWindowDays" :options="windowOptions" :label="t('settings.schedule.bookingWindow')" />
     </SettingsCard>
 

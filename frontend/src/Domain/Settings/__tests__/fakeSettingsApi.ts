@@ -66,6 +66,7 @@ export function createTestSettings(): AppSettings {
       slotIntervalMinutes: 30,
       bookingWindowDays: 7,
       vacation: { isEnabled: false, startsOn: null, endsOn: null, message: 'Estou de férias!' },
+      servicesOffGrid: [],
     },
     theme: {
       palette: ThemePalette.Default,

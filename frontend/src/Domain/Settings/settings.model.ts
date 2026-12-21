@@ -172,6 +172,8 @@ export interface ScheduleSettings {
   slotIntervalMinutes: number
   bookingWindowDays: number
   vacation: VacationLock
+  /** Read only: ids of services whose duration is not a multiple of the slot interval. */
+  servicesOffGrid: number[]
 }
 
 export interface ThemeSettings {

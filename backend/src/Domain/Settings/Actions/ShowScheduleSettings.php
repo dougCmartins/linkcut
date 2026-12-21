@@ -19,7 +19,13 @@ final class ShowScheduleSettings
     public function handle(): ScheduleSettingsData
     {
         $booking = BookingSettings::query()->firstOrFail();
-        $services = Service::query()->ordered()->get()
+        $records = Service::query()->ordered()->get();
+        $offGrid = $records
+            ->filter(fn (Service $service): bool => $service->duration_minutes % $booking->slot_interval_minutes !== 0)
+            ->pluck('id')
+            ->values()
+            ->all();
+        $services = $records
             ->map(fn (Service $service): ServiceData => new ServiceData(
                 id: $service->id,
                 name: $service->name,
@@ -43,6 +49,7 @@ final class ShowScheduleSettings
             weekly_hours: new DataCollection(BusinessHourData::class, $hours),
             slot_interval_minutes: $booking->slot_interval_minutes,
             booking_window_days: $booking->booking_window_days,
+            services_off_grid: $offGrid,
             vacation: new VacationData(
                 is_enabled: $booking->vacation_enabled,
                 starts_on: $booking->vacation_starts_on?->format('Y-m-d'),
