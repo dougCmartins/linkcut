@@ -37,7 +37,7 @@ Cada passo corresponde a uma tarefa de `docs/planos/agenda-em-grade/03-tarefas.m
   - **Aceite:** testes das duas ações (bloqueio semanal expandido com `id`, intervalo, status sem rejeitado, isolamento por tenant) passam; testes atuais de disponibilidade passam sem alteração; `ArchitectureTest` verde; `vendor/bin/pint --test` e `php artisan test` passam.
 - [x] **P3 — `GET schedule/grid` (T3).** (dona `e8e42cd`; barbeiro, T3b, `a9a9c90`) Depende de P2, da 0004 e da 0005. Action `ShowAgendaGrid`, Data, controller, rota, `can_block`, `can_cancel`, contato só onde permitido.
   - **Aceite:** AC1 a AC11, AC16 (grade), AC16b e AC16c com os testes nomeados em `AgendaGridTest`; `QueryBudgetTest::test_agenda_grid_query_count_is_constant_by_staff` passa; resposta sem preço nem custo.
-- [ ] **P4 — Cancelar pela equipe (T4).** `POST schedule/requests/{id}/cancel` com `CancelAppointmentByStaff`; sem prazo mínimo, sem e-mail novo.
+- [x] **P4 — Cancelar pela equipe (T4).** ✅ 22/12 `ac57f18`. `POST schedule/requests/{id}/cancel` com `CancelAppointmentByStaff`; sem prazo mínimo, sem e-mail novo.
   - **Aceite:** AC12, AC12b, AC13, AC14, AC15 e AC16 (cancelar) com os testes de `CancelAppointmentTest`; horário volta à disponibilidade pública; nenhum e-mail enviado; gates G1, G2 verdes.
 - [ ] **P5 — Front base (T5).** Rota `/painel/agenda`, api/store/model, `useAgendaGridLayout`, `agendaStatusStyle`, i18n `agendaGrid.*`.
   - **Aceite:** `agendaGrid.api.test.ts`, `useAgendaGridLayout.test.ts` e `agendaStatusStyle.test.ts` passam (janela de horas, snake↔camel, cores distintas por status, datas sem `new Date(string)`); `typecheck` e `build` passam.
@@ -69,6 +69,13 @@ Cada passo corresponde a uma tarefa de `docs/planos/agenda-em-grade/03-tarefas.m
 
 ## 7. Execução
 <!-- Preenchido pelo executor. Uma entrada por execução, a mais nova em cima. -->
+
+### 2026-12-22 (rotina 08:45) — T4 / P4
+- **Feito:** `POST schedule/requests/{id}/cancel` (`Orchestrator/CancelAppointment`) `ac57f18`: autoriza por `AssertCanActOnBooking` (dona qualquer um da unidade, barbeiro só o próprio; `see_unit_agenda` não dá direito de cancelar), sem prazo, sem e-mail nem push; ocorrência de série cancela só ela. `AgendaGridTest` confere `can_cancel` contra a rota (AC-T3g completo).
+- **Evidência:** suíte 898 testes OK; `CancelAppointmentTest` 11 testes. Gates em `planos/agenda-em-grade/06-gates-tarefa-4.md`; revisão `07-revisao-tarefa-4.md` (APROVADA, 12/12 ACs, 2 MENOR).
+- **Pendente:** T5 a T11 (front).
+- **Perguntas:** nenhuma.
+- **Riscos ou desvios:** o POST responde 200 (não 201), como `AppointmentSeriesController`; o status do atendimento é lido de novo depois da autorização (M1 da revisão, previsto no plano).
 
 ### 2026-12-21 (rotina 18:45) — T3b
 - **Feito:** `GET schedule/grid` para o barbeiro `a9a9c90`: só a própria coluna sem `see_unit_agenda`, contato e nota só no que é dele, `can_block`/`can_cancel` pelo papel, `columns: []` sem ler agendamento quando não tem registro na unidade.
