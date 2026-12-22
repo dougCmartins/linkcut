@@ -63,7 +63,7 @@ Nenhuma é preço ou cobrança, nem contraria ADR aceito. Perguntas abertas: nen
 | T3 | Backend: `GET schedule/grid` para a dona (ação, Data, rota, orçamento) | 1 d | T2, T2b | ✅ (21/12, `e8e42cd`) |
 | T3b | Backend: `GET schedule/grid` para o barbeiro (visibilidade, contato, `can_block`, `can_cancel`) | 0,75 d | T3 | ✅ (21/12, `a9a9c90`) |
 | T4 | Backend: `POST schedule/requests/{id}/cancel` | 0,75 d | 0004 (aplicada) | ✅ (22/12, `ac57f18`) |
-| T5 | Front base: rota, api/store/model, layout puro, i18n | 1 d | T3, T3b e T4 (contrato) | ⏳ |
+| T5 | Front base: rota, api/store/model, layout puro, i18n | 1 d | T3, T3b e T4 (contrato) | ✅ (22/12, `c629929`) |
 | T6 | `AgendaGrid`: estrutura, sticky, colunas, linhas, posição, fechado/intervalo | 1 d | T5 | ⏳ |
 | T7 | `AgendaGrid`: eventos, cores/rótulos, teclado e leitor de tela | 1 d | T6 | ⏳ |
 | T8 | `AgendaGridView` + `AgendaDayNav` + estados + legenda + link na dashboard | 1 d | T5, T7 | ⏳ |
@@ -71,7 +71,7 @@ Nenhuma é preço ou cobrança, nem contraria ADR aceito. Perguntas abertas: nen
 | T10 | `AgendaActionSheet`: atendimento, cancelar e "Avisar no WhatsApp" | 0,75 d | T9, T4 | ⏳ |
 | T11 | Acabamento: 375 px real, contraste 12 combinações, a11y, G8 completo | 0,5 d | T10 | ⏳ |
 
-Total 10,75 dias (era ~9; +0,5 da T2b, +0,75 da T3b, +0,25 da T5 e +0,25 de escopo real na T2); faltam 10,25 (21/12 13:45: faltam 8,75, T2b e T3 ✅; 18:45: faltam 8, T3b ✅; 22/12 08:45: faltam 7,25, T4 ✅). Prontas agora, sem depender uma da outra: **T2**, **T2b** e **T4**. Ordem sugerida: T2, T2b, T3, T3b, T4, T5 a T11 (T4 pode entrar em qualquer ponto antes da T5). A 0011 T16 destrava quando a T10 fechar.
+Total 10,75 dias (era ~9; +0,5 da T2b, +0,75 da T3b, +0,25 da T5 e +0,25 de escopo real na T2); faltam 10,25 (21/12 13:45: faltam 8,75, T2b e T3 ✅; 18:45: faltam 8, T3b ✅; 22/12 08:45: faltam 7,25, T4 ✅; 13:45: faltam 6,25, T5 ✅). Prontas agora, sem depender uma da outra: **T2**, **T2b** e **T4**. Ordem sugerida: T2, T2b, T3, T3b, T4, T5 a T11 (T4 pode entrar em qualquer ponto antes da T5). A 0011 T16 destrava quando a T10 fechar.
 
 Regras duras (parar e avisar o orquestrador; não improvisar):
 - Se `B/Team/Support/HoursForDate.php` ou `B/Team/Actions/ListStaffHourOverridesInRange.php` não existirem, a T2 pára (0011 T12 e T13 fora da `main`).
@@ -222,7 +222,7 @@ Testes exigidos (PHPUnit, AAA): os acima, `ArchitectureTest`.
 Gates: G1, G2, G5, G6, G9, G10; G7 n.a. (escrita, não lista; nenhum código da rota pública tocado); G3 n.a.; G8 n.a.
 Pronto: `cd backend && vendor/bin/pint --test && php artisan test`.
 
-## T5. Front base: rota, api/store/model, layout puro, i18n
+## T5. Front base: rota, api/store/model, layout puro, i18n · ✅ (22/12, c629929)
 Esforço 1 d (era 0,75; entraram sobreposição, "somar dias" e a corrida de respostas). Dependências: T3, T3b e T4 (contrato das respostas). Status ⏳.
 Contrato a consumir (sucesso sem envelope):
 - `GET /schedule/grid?date=YYYY-MM-DD` (sem `date` = hoje da unidade) → `{ date, columns: [{ staff_id, staff_name, is_open, opens_at, closes_at, break_starts_at, break_ends_at, can_block, appointments: [{ id, staff_id, client_name, client_whatsapp|null, service_name, starts_at, ends_at, status, can_cancel, is_fit_in, series_id|null }], blocks: [{ id, starts_at, ends_at, note|null, recurring, multi_day }] }] }`. Horas em `HH:mm`, nulas quando `is_open = false`.
@@ -252,6 +252,7 @@ Pronto: `cd frontend && npm run typecheck && npx vitest run && VITE_API_URL=/api
 
 ## T6. `AgendaGrid`: estrutura
 Esforço 1 d. Dependência: T5. Status ⏳.
+Herdado da T5 (22/12): o layout devolve `lane`, `lanes` e `span` (`PositionedEvent` em `F/Domain/Schedule/useAgendaGridLayout.ts`). A grade usa `left = lane/lanes` e `width = span/lanes`, e a chave da lista de eventos inclui `kind` (atendimento e bloqueio podem ter o mesmo id).
 ACs literais:
 - AC17 (estrutura): "há 1 eixo de horas, 3 cabeçalhos com o nome do barbeiro e cada atendimento aparece na linha do seu horário, com altura proporcional à duração." `F/components/ui/AgendaGrid.test.ts` (R12).
 - AC19: "coluna com `is_open = false` fica cinza com o texto 'Sem horário de trabalho neste dia' e tocar nela não abre folha nenhuma; o mesmo vale para o que está fora de `opens_at`-`closes_at` e para o intervalo (rótulo 'Intervalo')." `AgendaGrid.test.ts`. Os textos chegam por prop (a grade não importa i18n de domínio).
@@ -289,7 +290,10 @@ Pronto: `cd frontend && npm run typecheck && npx vitest run src/components/ui &&
 
 ## T8. `AgendaGridView` + `AgendaDayNav` + estados + legenda + link
 Esforço 1 d. Dependências: T5, T7. Status ⏳.
+Herdado da T5 (22/12, `07-revisao-tarefa-5.md`): "Tentar de novo" chama `retry()` (repete o dia que falhou); voltar para a aba e recarregar depois de uma ação chama `reload()` (dia mostrado).
 ACs literais:
+- AC-T8b (22/12, M5 da revisão da T5): "Dado a grade aberta, quando a unidade ativa muda, então a grade antiga some e a view carrega a da unidade nova." `AgendaGridView.test.ts` (`selectUnit` só limpa o store, `F/Domain/Tenant/organization.store.ts`).
+- AC-T8c (22/12, M2 da revisão da T5): "Dado uma carga em andamento, então 'Dia anterior', 'Hoje' e 'Próximo dia' ficam desabilitados." `AgendaDayNav.test.ts`.
 - AC17 (carga): "Dado a resposta com 3 colunas e atendimentos, quando `/painel/agenda` abre, há 1 eixo de horas, 3 cabeçalhos e cada atendimento na linha do seu horário." `F/Domain/Schedule/__tests__/AgendaGridView.test.ts`.
 - AC25: "Dado os botões 'Dia anterior', 'Hoje', 'Próximo dia', a grade pede `schedule/grid?date=` com a data certa (sem `new Date(string)`, usando `utils/date`) e mostra o esqueleto com a altura final enquanto carrega; botões `BaseButton size="lg"` com `aria-label`; data com `aria-live="polite"`." `AgendaDayNav.test.ts`, `AgendaGridView.test.ts`. "Hoje" pede sem `date` (R9); a data mostrada é a da resposta, por extenso (`formatLongDate`, `F/utils/date.ts:35`).
 - AC26: "Dado falha na carga, aparece o erro com 'Tentar de novo' (a grade anterior não é apagada se já havia dados); dado resposta sem colunas, aparece o vazio explicando o motivo." `AgendaGridView.test.ts`.

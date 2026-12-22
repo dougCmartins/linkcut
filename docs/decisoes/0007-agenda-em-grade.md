@@ -39,7 +39,7 @@ Cada passo corresponde a uma tarefa de `docs/planos/agenda-em-grade/03-tarefas.m
   - **Aceite:** AC1 a AC11, AC16 (grade), AC16b e AC16c com os testes nomeados em `AgendaGridTest`; `QueryBudgetTest::test_agenda_grid_query_count_is_constant_by_staff` passa; resposta sem preço nem custo.
 - [x] **P4 — Cancelar pela equipe (T4).** ✅ 22/12 `ac57f18`. `POST schedule/requests/{id}/cancel` com `CancelAppointmentByStaff`; sem prazo mínimo, sem e-mail novo.
   - **Aceite:** AC12, AC12b, AC13, AC14, AC15 e AC16 (cancelar) com os testes de `CancelAppointmentTest`; horário volta à disponibilidade pública; nenhum e-mail enviado; gates G1, G2 verdes.
-- [ ] **P5 — Front base (T5).** Rota `/painel/agenda`, api/store/model, `useAgendaGridLayout`, `agendaStatusStyle`, i18n `agendaGrid.*`.
+- [x] **P5 — Front base (T5).** Rota `/painel/agenda`, api/store/model, `useAgendaGridLayout`, `agendaStatusStyle`, i18n `agendaGrid.*`.
   - **Aceite:** `agendaGrid.api.test.ts`, `useAgendaGridLayout.test.ts` e `agendaStatusStyle.test.ts` passam (janela de horas, snake↔camel, cores distintas por status, datas sem `new Date(string)`); `typecheck` e `build` passam.
 - [ ] **P6 — `AgendaGrid`: estrutura (T6).** Contêiner único de rolagem, eixo e cabeçalho sticky, colunas de 140 px mínimo, linhas de 30 min com 44 px mínimo, coluna fechada e intervalo.
   - **Aceite:** `AgendaGrid.test.ts` cobre AC17 (estrutura), AC19 e as classes de AC28; `vitest` e `build` passam.
@@ -69,6 +69,13 @@ Cada passo corresponde a uma tarefa de `docs/planos/agenda-em-grade/03-tarefas.m
 
 ## 7. Execução
 <!-- Preenchido pelo executor. Uma entrada por execução, a mais nova em cima. -->
+
+### 2026-12-22 (rotina 13:45) — T5 / P5
+- **Feito:** front base da grade `c629929`: rota `/painel/agenda` (dona e barbeiro, tela ainda vazia), api, store, model, `useAgendaGridLayout`, `agendaStatusStyle`, `addDays` e textos `agendaGrid.status.*`.
+- **Evidência:** typecheck e build OK; Vitest 741 testes. Gates em `planos/agenda-em-grade/06-gates-tarefa-5.md`; revisão `07-revisao-tarefa-5.md` (APROVADA no ciclo 1, 10/10 ACs).
+- **Pendente:** T6 a T11.
+- **Perguntas:** nenhuma.
+- **Riscos ou desvios:** a grade guarda nome e WhatsApp de clientes, então o store é limpo na saída e na troca de unidade (`App.vue`, `organization.store.ts`, fora da lista original); recarregar após a troca é da T8 (AC-T8b).
 
 ### 2026-12-22 (rotina 08:45) — T4 / P4
 - **Feito:** `POST schedule/requests/{id}/cancel` (`Orchestrator/CancelAppointment`) `ac57f18`: autoriza por `AssertCanActOnBooking` (dona qualquer um da unidade, barbeiro só o próprio; `see_unit_agenda` não dá direito de cancelar), sem prazo, sem e-mail nem push; ocorrência de série cancela só ela. `AgendaGridTest` confere `can_cancel` contra a rota (AC-T3g completo).

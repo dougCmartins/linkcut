@@ -318,3 +318,5 @@ Projetistas fecharam as specs dos módulos 5, 6 e 7 com as respostas do dono ("A
 - Visibilidade por `see_unit_agenda`, contato e nota só do próprio, 13 consultas constantes (`a9a9c90`); suíte 884, 0 falhas; revisão APROVADA, 3 MENOR tratados.
 ## 2026-12-22 · 0007 T4 (cancelar pela equipe)
 - `POST schedule/requests/{id}/cancel` com `AssertCanActOnBooking`, sem aviso automático (`ac57f18`); suíte 898, 0 falhas; revisão APROVADA, 2 MENOR (leitura repetida prevista no plano; volta do horário provada só no atendimento da dona).
+## 2026-12-22 · 0007 T5 (front base da grade)
+- Rota, api, store, model, layout puro e estilos por status (`c629929`); Vitest 741, 0 falhas; revisão APROVADA no ciclo 1 (I1 de privacidade corrigido: store limpo na saída e na troca de unidade); M2 e M5 passados para a T8.
