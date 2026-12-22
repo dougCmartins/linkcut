@@ -11,6 +11,7 @@ import { setHttpUnitIdProvider } from '@/http/client'
 import { useSettingsStore } from '@/Domain/Settings/settings.store'
 import { useTenantStore } from '@/Domain/Tenant/tenant.store'
 import { useAgendaStore } from '@/Domain/Schedule/agenda.store'
+import { useAgendaGridStore } from '@/Domain/Schedule/agendaGrid.store'
 import { useMonthToDateStore } from '@/Domain/Finance/monthToDate.store'
 import { useTeamStore } from '@/Domain/Team/team.store'
 
@@ -94,6 +95,7 @@ export const useOrganizationStore = defineStore('organization', () => {
     settings.clear()
     tenant.clear()
     team.clear()
+    useAgendaGridStore().clear()
     await Promise.all([
       settings.ensureLoaded(),
       tenant.ensureLoaded(),

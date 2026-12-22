@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { capitalize, formatLongDate, formatWeekdayShort, fromIsoDate, nextDays, toIsoDate } from './date'
+import { addDays, capitalize, formatLongDate, formatWeekdayShort, fromIsoDate, nextDays, toIsoDate } from './date'
 
 describe('nextDays', () => {
   it('returns consecutive days starting today at midnight', () => {
@@ -62,5 +62,22 @@ describe('formatWeekdayShort', () => {
 
     // Assert
     expect(weekday).toBe('seg')
+  })
+})
+
+describe('addDays', () => {
+  it.each([
+    ['2026-12-21', 1, '2026-12-22'],
+    ['2026-12-21', -1, '2026-12-20'],
+    ['2026-10-31', 1, '2026-11-01'],
+    ['2026-03-01', -1, '2026-02-28'],
+    ['2026-12-31', 1, '2027-01-01'],
+    ['2027-01-01', -1, '2026-12-31'],
+  ])('%s plus %i day(s) is %s', (from, days, expected) => {
+    // Arrange / Act
+    const result = addDays(from, days)
+
+    // Assert
+    expect(result).toBe(expected)
   })
 })

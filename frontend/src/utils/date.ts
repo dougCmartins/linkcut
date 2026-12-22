@@ -21,6 +21,13 @@ export function fromIsoDate(isoDate: string): Date {
   return new Date(year, month - 1, day)
 }
 
+/** The ISO date `days` after (negative: before) the given ISO date. */
+export function addDays(isoDate: string, days: number): string {
+  const date = fromIsoDate(isoDate)
+  date.setDate(date.getDate() + days)
+  return toIsoDate(date)
+}
+
 export function formatWeekdayShort(date: Date, locale = 'pt-BR'): string {
   return new Intl.DateTimeFormat(locale, { weekday: 'short' }).format(date).replace('.', '')
 }
