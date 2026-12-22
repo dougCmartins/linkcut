@@ -641,7 +641,7 @@ final class AgendaGridTest extends TestCase
         $this->assertSame([], $bookingReads);
     }
 
-    /** The cancel half of AC-T3g comes with T4, which creates POST schedule/requests/{id}/cancel. */
+    /** AC-T3g: can_block against POST team/staff/{id}/blocks (T3b) and can_cancel against POST schedule/requests/{id}/cancel (T4). */
     public function test_flags_match_what_the_write_routes_accept(): void
     {
         // Arrange
@@ -652,6 +652,9 @@ final class AgendaGridTest extends TestCase
         [$ownColumnOnly, $ownColumnOnlyId] = $this->barberStaff($owner);
         $this->grantOwnBlocks($owner, $allowedId);
         $this->grantOwnBlocks($owner, $ownColumnOnlyId);
+        foreach ([$ownerStaffId, $allowedId, $deniedId, $ownColumnOnlyId] as $staffId) {
+            $this->bookingRequest($owner, self::WEDNESDAY, '14:00', BookingStatus::Confirmed, attributes: ['staff_id' => $staffId]);
+        }
 
         // Act
         $flags = [];
@@ -661,6 +664,18 @@ final class AgendaGridTest extends TestCase
             foreach ($this->grid(self::WEDNESDAY)->assertOk()->json('columns') as $column) {
                 $flags[$who][$column['staff_id']] = $column['can_block'];
                 $statuses[$who][$column['staff_id']] = $this->postJson("/api/team/staff/{$column['staff_id']}/blocks", $this->payload())->status();
+            }
+        }
+        // Cancelling changes the grid: the barbers go first, so the owner still finds what is left to cancel.
+        $cancelFlags = [];
+        $cancelled = [];
+        foreach (['allowed' => $allowed, 'denied' => $denied, 'own column only' => $ownColumnOnly, 'owner' => $owner] as $who => $user) {
+            $this->actingAsOwner($user);
+            foreach ($this->grid(self::WEDNESDAY)->assertOk()->json('columns') as $column) {
+                foreach ($column['appointments'] as $appointment) {
+                    $cancelFlags[$who][$column['staff_id']][] = $appointment['can_cancel'];
+                    $cancelled[$who][$column['staff_id']][] = $this->postJson("/api/schedule/requests/{$appointment['id']}/cancel")->status() === 200;
+                }
             }
         }
 
@@ -675,6 +690,13 @@ final class AgendaGridTest extends TestCase
             array_map(fn (array $columns): array => array_map(fn (bool $canBlock): int => $canBlock ? 201 : 403, $columns), $flags),
             $statuses,
         );
+        $this->assertSame([
+            'allowed' => [$ownerStaffId => [false], $allowedId => [true], $deniedId => [false], $ownColumnOnlyId => [false]],
+            'denied' => [$ownerStaffId => [false], $allowedId => [false], $deniedId => [true], $ownColumnOnlyId => [false]],
+            'own column only' => [$ownColumnOnlyId => [true]],
+            'owner' => [$ownerStaffId => [true], $allowedId => [false], $deniedId => [false], $ownColumnOnlyId => [false]],
+        ], $cancelFlags);
+        $this->assertSame($cancelFlags, $cancelled);
     }
 
     private function grid(string $date): TestResponse
