@@ -62,7 +62,7 @@ Nenhuma é preço ou cobrança, nem contraria ADR aceito. Perguntas abertas: nen
 | T2b | Backend: agendamentos do dia (`Schedule`) e colunas do dia (`Team`) | 0,5 d | 0004 (aplicada) | ✅ (21/12, `5265e64`) |
 | T3 | Backend: `GET schedule/grid` para a dona (ação, Data, rota, orçamento) | 1 d | T2, T2b | ✅ (21/12, `e8e42cd`) |
 | T3b | Backend: `GET schedule/grid` para o barbeiro (visibilidade, contato, `can_block`, `can_cancel`) | 0,75 d | T3 | ✅ (21/12, `a9a9c90`) |
-| T4 | Backend: `POST schedule/requests/{id}/cancel` | 0,75 d | 0004 (aplicada) | ⏳ |
+| T4 | Backend: `POST schedule/requests/{id}/cancel` | 0,75 d | 0004 (aplicada) | ✅ (22/12, `ac57f18`) |
 | T5 | Front base: rota, api/store/model, layout puro, i18n | 1 d | T3, T3b e T4 (contrato) | ⏳ |
 | T6 | `AgendaGrid`: estrutura, sticky, colunas, linhas, posição, fechado/intervalo | 1 d | T5 | ⏳ |
 | T7 | `AgendaGrid`: eventos, cores/rótulos, teclado e leitor de tela | 1 d | T6 | ⏳ |
@@ -71,7 +71,7 @@ Nenhuma é preço ou cobrança, nem contraria ADR aceito. Perguntas abertas: nen
 | T10 | `AgendaActionSheet`: atendimento, cancelar e "Avisar no WhatsApp" | 0,75 d | T9, T4 | ⏳ |
 | T11 | Acabamento: 375 px real, contraste 12 combinações, a11y, G8 completo | 0,5 d | T10 | ⏳ |
 
-Total 10,75 dias (era ~9; +0,5 da T2b, +0,75 da T3b, +0,25 da T5 e +0,25 de escopo real na T2); faltam 10,25 (21/12 13:45: faltam 8,75, T2b e T3 ✅; 18:45: faltam 8, T3b ✅). Prontas agora, sem depender uma da outra: **T2**, **T2b** e **T4**. Ordem sugerida: T2, T2b, T3, T3b, T4, T5 a T11 (T4 pode entrar em qualquer ponto antes da T5). A 0011 T16 destrava quando a T10 fechar.
+Total 10,75 dias (era ~9; +0,5 da T2b, +0,75 da T3b, +0,25 da T5 e +0,25 de escopo real na T2); faltam 10,25 (21/12 13:45: faltam 8,75, T2b e T3 ✅; 18:45: faltam 8, T3b ✅; 22/12 08:45: faltam 7,25, T4 ✅). Prontas agora, sem depender uma da outra: **T2**, **T2b** e **T4**. Ordem sugerida: T2, T2b, T3, T3b, T4, T5 a T11 (T4 pode entrar em qualquer ponto antes da T5). A 0011 T16 destrava quando a T10 fechar.
 
 Regras duras (parar e avisar o orquestrador; não improvisar):
 - Se `B/Team/Support/HoursForDate.php` ou `B/Team/Actions/ListStaffHourOverridesInRange.php` não existirem, a T2 pára (0011 T12 e T13 fora da `main`).
@@ -196,7 +196,7 @@ Gates: G1, G2, G5, G6, G7 (caso do barbeiro no `QueryBudgetTest`; anotar a conta
 Herdado da revisão da T3 (21/12, `07-revisao-tarefa-3.md`): M1 — em `test_staff_not_working_but_booked_gets_a_column`, um caso com barbeiro desativado que só tem atendimento cancelado (vem a coluna extra, R2 ampliada); M2 — provar com `DB::listen` que o barbeiro sem escopo não lê `booking_requests` (AC-T3f).
 Pronto: `cd backend && vendor/bin/pint --test && php artisan test`.
 
-## T4. Backend: cancelar pela equipe
+## T4. Backend: cancelar pela equipe · ✅ (22/12, ac57f18)
 Esforço 0,75 d. Dependência: 0004 aplicada (`AssertCanActOnBooking`). Não depende da T2, T2b, T3 nem T3b. Status ⏳.
 Revisão 21/12: autorização pela Action da 0004; rota registrada em `backend/routes/api.php`; ACs novos de privacidade, corrida e série.
 ACs literais:

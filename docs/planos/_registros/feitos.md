@@ -316,3 +316,5 @@ Projetistas fecharam as specs dos módulos 5, 6 e 7 com as respostas do dono ("A
 - Endpoint da grade, 7 consultas constantes, barbeiro com `columns: []` até a T3b (`e8e42cd`); suíte 874, 0 falhas; revisão APROVADA (2 MENOR para a T3b).
 ## 2026-12-21 · 0007 T3b (`GET schedule/grid` para o barbeiro)
 - Visibilidade por `see_unit_agenda`, contato e nota só do próprio, 13 consultas constantes (`a9a9c90`); suíte 884, 0 falhas; revisão APROVADA, 3 MENOR tratados.
+## 2026-12-22 · 0007 T4 (cancelar pela equipe)
+- `POST schedule/requests/{id}/cancel` com `AssertCanActOnBooking`, sem aviso automático (`ac57f18`); suíte 898, 0 falhas; revisão APROVADA, 2 MENOR (leitura repetida prevista no plano; volta do horário provada só no atendimento da dona).
