@@ -41,7 +41,7 @@ Cada passo corresponde a uma tarefa de `docs/planos/agenda-em-grade/03-tarefas.m
   - **Aceite:** AC12, AC12b, AC13, AC14, AC15 e AC16 (cancelar) com os testes de `CancelAppointmentTest`; horário volta à disponibilidade pública; nenhum e-mail enviado; gates G1, G2 verdes.
 - [x] **P5 — Front base (T5).** Rota `/painel/agenda`, api/store/model, `useAgendaGridLayout`, `agendaStatusStyle`, i18n `agendaGrid.*`.
   - **Aceite:** `agendaGrid.api.test.ts`, `useAgendaGridLayout.test.ts` e `agendaStatusStyle.test.ts` passam (janela de horas, snake↔camel, cores distintas por status, datas sem `new Date(string)`); `typecheck` e `build` passam.
-- [ ] **P6 — `AgendaGrid`: estrutura (T6).** Contêiner único de rolagem, eixo e cabeçalho sticky, colunas de 140 px mínimo, linhas de 30 min com 44 px mínimo, coluna fechada e intervalo.
+- [x] **P6 — `AgendaGrid`: estrutura (T6).** Contêiner único de rolagem, eixo e cabeçalho sticky, colunas de 140 px mínimo, linhas de 30 min com 44 px mínimo, coluna fechada e intervalo.
   - **Aceite:** `AgendaGrid.test.ts` cobre AC17 (estrutura), AC19 e as classes de AC28; `vitest` e `build` passam.
 - [ ] **P7 — `AgendaGrid`: eventos e acessibilidade (T7).** Evento interno com variantes, rótulos de texto, teclado (roving tabindex, setas, Enter) e `aria-label`.
   - **Aceite:** `AgendaGrid.test.ts` cobre AC18, AC31 e o bloqueio com rótulo e borda; `vitest` e `build` passam.
@@ -69,6 +69,13 @@ Cada passo corresponde a uma tarefa de `docs/planos/agenda-em-grade/03-tarefas.m
 
 ## 7. Execução
 <!-- Preenchido pelo executor. Uma entrada por execução, a mais nova em cima. -->
+
+### 2026-12-22 (rotina 18:45) — T6 / P6
+- **Feito:** `AgendaGrid` genérico (eixo de horas, cabeçalho fixo, colunas fechadas, intervalo, faixas do layout, `slot-select`) `2714625`.
+- **Evidência:** Vitest 750 testes OK, typecheck e build OK; revisão APROVADA (`planos/agenda-em-grade/07-revisao-tarefa-6.md`), gates em `06-gates-tarefa-6.md`.
+- **Pendente:** T7 a T11.
+- **Perguntas:** nenhuma.
+- **Riscos ou desvios:** campo `occupies` no evento (a T8 preenche); altura `max-h-[70dvh]` a conferir no smoke da T8.
 
 ### 2026-12-22 (rotina 13:45) — T5 / P5
 - **Feito:** front base da grade `c629929`: rota `/painel/agenda` (dona e barbeiro, tela ainda vazia), api, store, model, `useAgendaGridLayout`, `agendaStatusStyle`, `addDays` e textos `agendaGrid.status.*`.

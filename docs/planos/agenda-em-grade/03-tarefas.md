@@ -250,8 +250,8 @@ Testes exigidos (Vitest, AAA): os acima.
 Gates: G3, G5, G6, G9, G10; G1, G2, G7 n.a.; G8 n.a. (sem tela ainda).
 Pronto: `cd frontend && npm run typecheck && npx vitest run && VITE_API_URL=/api npm run build` (o Vitest inteiro: os testes de rota e de `utils` ficam fora de `src/Domain/Schedule`).
 
-## T6. `AgendaGrid`: estrutura
-Esforço 1 d. Dependência: T5. Status ⏳.
+## T6. `AgendaGrid`: estrutura · ✅ (22/12, 2714625)
+Esforço 1 d. Dependência: T5. Status ✅ (`2714625`).
 Herdado da T5 (22/12): o layout devolve `lane`, `lanes` e `span` (`PositionedEvent` em `F/Domain/Schedule/useAgendaGridLayout.ts`). A grade usa `left = lane/lanes` e `width = span/lanes`, e a chave da lista de eventos inclui `kind` (atendimento e bloqueio podem ter o mesmo id).
 ACs literais:
 - AC17 (estrutura): "há 1 eixo de horas, 3 cabeçalhos com o nome do barbeiro e cada atendimento aparece na linha do seu horário, com altura proporcional à duração." `F/components/ui/AgendaGrid.test.ts` (R12).
@@ -270,6 +270,7 @@ Gates: G3, G5, G6, G9, G10; G8 n.a. aqui (sem rota ligada a dados; o primeiro sm
 Pronto: `cd frontend && npm run typecheck && npx vitest run src/components/ui && VITE_API_URL=/api npm run build`.
 
 ## T7. `AgendaGrid`: eventos, cores e acessibilidade
+Herdado da T6 (22/12): as células já são `<button>` com `aria-label` provisório e todas entram no Tab (roving tabindex e motivo no rótulo são desta tarefa); ao mover o foco por setas, prever `scroll-padding`/`scroll-margin` para a célula não parar sob o cabeçalho ou o eixo fixos. Para a T8: o evento da grade exige `occupies` (`false` só no cancelado), que o layout da T5 não devolve; `isSlotFree` do layout repete a regra da grade (usar ou remover).
 Esforço 1 d. Dependência: T6. Status ⏳.
 ACs literais:
 - AC18: "Dado atendimentos pendente, confirmado, concluído e cancelado, cada um tem classe de cor distinta e rótulo de texto do status (a cor nunca é a única pista; pendente e confirmado se distinguem por borda e rótulo)." `AgendaGrid.test.ts` + `agendaStatusStyle.test.ts`.

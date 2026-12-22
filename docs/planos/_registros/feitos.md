@@ -320,3 +320,5 @@ Projetistas fecharam as specs dos módulos 5, 6 e 7 com as respostas do dono ("A
 - `POST schedule/requests/{id}/cancel` com `AssertCanActOnBooking`, sem aviso automático (`ac57f18`); suíte 898, 0 falhas; revisão APROVADA, 2 MENOR (leitura repetida prevista no plano; volta do horário provada só no atendimento da dona).
 ## 2026-12-22 · 0007 T5 (front base da grade)
 - Rota, api, store, model, layout puro e estilos por status (`c629929`); Vitest 741, 0 falhas; revisão APROVADA no ciclo 1 (I1 de privacidade corrigido: store limpo na saída e na troca de unidade); M2 e M5 passados para a T8.
+## 2026-12-22 · 0007 T6 (AgendaGrid, estrutura)
+- Componente genérico da grade (`2714625`); Vitest 750, 0 falhas; revisão APROVADA, 4 MENOR (M1/M2 para a T8).
