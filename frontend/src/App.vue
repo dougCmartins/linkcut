@@ -5,6 +5,7 @@ import PaletteToggle from '@/components/ui/PaletteToggle.vue'
 import UndoToast from '@/components/ui/UndoToast.vue'
 import { useI18n } from 'vue-i18n'
 import { useConsentStore } from '@/Legal/consent.store'
+import { useAgendaGridStore } from '@/Domain/Schedule/agendaGrid.store'
 import { useBookingStore } from '@/Domain/Schedule/booking.store'
 import { useAuthStore } from '@/Domain/Identity/auth.store'
 import { usePublicPageStore } from '@/Domain/Settings/publicPage.store'
@@ -35,6 +36,7 @@ const publicPageStore = usePublicPageStore()
 const tenantStore = useTenantStore()
 const organizationStore = useOrganizationStore()
 const teamStore = useTeamStore()
+const agendaGridStore = useAgendaGridStore()
 const { visitorMode } = useVisitorMode(() => publicPageStore.slug)
 
 // Public pages use the theme of the barbershop being visited (visitors may switch light/dark);
@@ -62,6 +64,7 @@ watch(
       tenantStore.clear()
       organizationStore.clear()
       teamStore.clear()
+      agendaGridStore.clear()
     }
   },
 )

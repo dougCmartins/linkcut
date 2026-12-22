@@ -973,6 +973,17 @@ export default {
     noStaffRecord: 'Seu usuário não está na equipe desta barbearia. Fale com a dona para poder agendar.',
     whatsappMessage: 'Oi, {client}! Seu horário na {barbershop} está marcado para {day}, às {time}.',
   },
+  agendaGrid: {
+    status: {
+      confirmed: 'Confirmado',
+      pending: 'Aguardando',
+      completed: 'Concluído',
+      cancelled: 'Cancelado',
+      block: 'Bloqueado',
+      break: 'Intervalo',
+      closed: 'Sem horário de trabalho neste dia',
+    },
+  },
   appointmentSeries: {
     repeat: 'Repetir',
     repeatHint: 'Marca o mesmo horário nas próximas semanas.',
