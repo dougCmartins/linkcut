@@ -999,6 +999,16 @@ export default {
       blockWithNote: '{status}, {start}-{end}, {note}',
       summary: '{client} · {service}',
     },
+    sheet: {
+      blockTitle: 'Bloquear horário',
+      unblockTitle: 'Horário bloqueado',
+      when: '{staff} · {day}',
+      interval: '{start} às {end}',
+      save: 'Salvar',
+      timesRequired: 'Informe o início e o fim.',
+      weekly: 'Este bloqueio se repete toda semana. Desbloquear remove todas as semanas.',
+      multiDay: 'Este bloqueio cobre mais de um dia. Desbloquear remove o bloqueio inteiro.',
+    },
     status: {
       confirmed: 'Confirmado',
       pending: 'Aguardando',
