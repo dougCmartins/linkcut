@@ -133,3 +133,10 @@ Cada passo corresponde a uma tarefa de `docs/planos/agenda-em-grade/03-tarefas.m
 - **Pendente:** T9 a T11. Smoke no navegador com o dono (`planos/agenda-em-grade/06-gates-tarefa-8.md`).
 - **Perguntas:** texto do vazio é rascunho da rotina.
 - **Riscos ou desvios:** `useAgendaGridLayout` passou a devolver `occupies` e perdeu `isSlotFree`; `AgendaGridCellLabels` ganhou `freeLocked`.
+
+### 2026-12-23 (rotina 18:45) — T9
+- **Feito:** P9, folha de bloquear e desbloquear na grade, com aviso de conflito e de bloqueio de vários dias `af42930`.
+- **Evidência:** Vitest 846, typecheck e build ok; revisão APROVADA (`planos/agenda-em-grade/07-revisao-tarefa-9.md`).
+- **Pendente:** T10 e T11. Smoke no navegador com o dono.
+- **Perguntas:** nenhuma.
+- **Riscos ou desvios:** R18 (o dia entra na URL da folha de bloquear); 4 MENOR abertos.

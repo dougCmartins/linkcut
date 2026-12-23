@@ -4,12 +4,15 @@ import { useI18n } from 'vue-i18n'
 import AgendaGrid, { type AgendaGridColumn, type AgendaGridEvent } from '@/components/ui/AgendaGrid.vue'
 import BaseButton from '@/components/ui/BaseButton.vue'
 import { useApiErrors } from '@/composables/useApiErrors'
+import { useQueryOverlay } from '@/composables/useQueryOverlay'
 import { useOrganizationStore } from '@/Domain/Tenant/organization.store'
 import { AppointmentStatus } from '@/types/appointmentStatus'
 import { toMinutes } from '@/utils/time'
+import AgendaActionSheet from './AgendaActionSheet.vue'
 import AgendaDayNav from './AgendaDayNav.vue'
 import type { AgendaColumn } from './agendaGrid.model'
 import { useAgendaGridStore } from './agendaGrid.store'
+import { formatSheetTarget, resolveSheet, type AgendaSheetTarget } from './agendaSheetTarget'
 import { AgendaSlotState, agendaStatusStyle, type AgendaState } from './agendaStatusStyle'
 import { gridWindow, layoutColumn, type PositionedEvent } from './useAgendaGridLayout'
 
@@ -95,17 +98,92 @@ const laidOut = computed(() => {
 const isRefreshing = ref(false)
 const showsSkeleton = computed(() => store.isLoading && !(isRefreshing.value && store.grid))
 
-async function refreshOnReturn(): Promise<void> {
-  if (document.visibilityState !== 'visible' || store.isLoading) return
+/** Loads the day on screen again, keeping it there meanwhile. */
+async function refresh(): Promise<void> {
   isRefreshing.value = true
   await store.reload()
-  isRefreshing.value = false
+  if (!store.isLoading) isRefreshing.value = false
 }
+
+function refreshOnReturn(): void {
+  if (document.visibilityState !== 'visible' || store.isLoading) return
+  void refresh()
+}
+
+/** The sheet lives in the URL, so the phone's back button closes it. */
+const overlay = useQueryOverlay('folha')
+/** The value being removed from the URL: its sheet is already gone, and it is not removed twice. */
+const closingValue = ref<string | null>(null)
+/** Bookings covered by the block just created. */
+const conflictingBookings = ref<number | null>(null)
+
+function closeSheet(): void {
+  const value = overlay.value.value
+  if (value === null || value === closingValue.value) return
+  closingValue.value = value
+  overlay.close()
+}
+
+function openSheet(target: AgendaSheetTarget): void {
+  conflictingBookings.value = null
+  overlay.open(formatSheetTarget(target))
+}
+
+function onSlotSelect({ columnId, time }: { columnId: number; time: string }): void {
+  if (store.grid) openSheet({ mode: 'block', staffId: columnId, time, date: store.grid.date })
+}
+
+function onEventSelect({ eventId, kind }: { eventId: number; kind: string }): void {
+  if (kind !== 'block') return
+  const column = shownColumns.value.find((item) => item.canBlock && item.blocks.some((block) => block.id === eventId))
+  if (column) openSheet({ mode: 'unblock', staffId: column.staffId, blockId: eventId })
+}
+
+/** What to do after the sheet's action, bound to the unit and the sheet it was sent from. */
+function doneFor(unitId: number | null, value: string) {
+  return (conflicts: number | null): void => {
+    if (unitId !== organization.activeUnitId) return
+    if (overlay.value.value === value) closeSheet()
+    conflictingBookings.value = conflicts
+    // A day still loading is not replaced by the one on screen.
+    if (!store.isLoading || isRefreshing.value) void refresh()
+  }
+}
+
+/** Only over the grid on screen: its day and its column are the ones acted on. */
+const openedSheet = computed(() => {
+  const value = overlay.value.value
+  if (value === null || value === closingValue.value || !store.grid || showsSkeleton.value) return null
+  const sheet = resolveSheet(value, store.grid)
+  return sheet && { key: value, sheet, date: store.grid.date, done: doneFor(organization.activeUnitId, value) }
+})
+
+watch(overlay.value, () => (closingValue.value = null))
+
+// A value that does not match the loaded grid (e.g. after reloading the page) leaves the URL.
+watch([overlay.value, () => store.grid, () => store.isLoading], ([value, grid, isLoading]) => {
+  if (value !== null && grid && !isLoading && !resolveSheet(value, grid)) closeSheet()
+})
+
+// Another day on screen: the sheet and the warning were about the previous one.
+watch(
+  () => store.grid?.date,
+  (date, previous) => {
+    if (!date || !previous || date === previous) return
+    conflictingBookings.value = null
+    closeSheet()
+  },
+)
 
 // Switching units drops the grid of the previous one (the store is cleared): load the new unit's.
 watch(
   () => organization.activeUnitId,
-  () => {
+  (_, previous) => {
+    // With no unit before, it is only the first one being known: a sheet asked by the URL stays.
+    if (previous !== null) {
+      conflictingBookings.value = null
+      closeSheet()
+    }
     isRefreshing.value = false
     void store.showToday()
   },
@@ -139,6 +217,10 @@ onBeforeUnmount(() => document.removeEventListener('visibilitychange', refreshOn
       <BaseButton variant="secondary" size="lg" @click="store.retry()">{{ t('agendaGrid.retry') }}</BaseButton>
     </div>
 
+    <p v-if="conflictingBookings" class="mt-4 rounded-card bg-danger/10 px-3 py-2 text-sm font-semibold text-danger" role="status">
+      {{ t('team.agenda.blocks.conflict', { count: conflictingBookings }, conflictingBookings) }}
+    </p>
+
     <div
       v-if="showsSkeleton"
       class="mt-4 h-[70dvh] animate-pulse rounded-card bg-surface ring-1 ring-line"
@@ -160,6 +242,8 @@ onBeforeUnmount(() => document.removeEventListener('visibilitychange', refreshOn
         :start-minute="dayWindow.startMinute"
         :end-minute="dayWindow.endMinute"
         :cell-labels="cellLabels"
+        @slot-select="onSlotSelect"
+        @event-select="onEventSelect"
       >
         <template #event="{ event }">{{ laidOut.texts.get(`${event.kind}-${event.id}`) }}</template>
       </AgendaGrid>
@@ -171,5 +255,14 @@ onBeforeUnmount(() => document.removeEventListener('visibilitychange', refreshOn
         {{ labelOf(state) }}
       </li>
     </ul>
+
+    <AgendaActionSheet
+      v-if="openedSheet"
+      :key="openedSheet.key"
+      :sheet="openedSheet.sheet"
+      :date="openedSheet.date"
+      :done="openedSheet.done"
+      @close="closeSheet"
+    />
   </main>
 </template>

@@ -1,8 +1,11 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { fireEvent, screen, waitFor, within } from '@testing-library/vue'
+import { flushPromises } from '@vue/test-utils'
 import AgendaGridView from '../AgendaGridView.vue'
 import { agendaStatusStyle } from '../agendaStatusStyle'
+import { useAuthStore } from '@/Domain/Identity/auth.store'
 import { useOrganizationStore } from '@/Domain/Tenant/organization.store'
+import { i18n } from '@/i18n'
 import { envelope, installFakeApi, type FakeCall, type FakeHandler } from '@/utils/testFetch'
 import { renderWithPlugins } from '@/utils/testRender'
 
@@ -248,13 +251,12 @@ describe('AgendaGridView', () => {
     expect(disabled(bia!, 'Rui, Corte, 11:00-11:30, confirmado')).toBe('false')
   })
 
-  it('opens nothing yet on a tap on a free slot or an event', async () => {
+  it('opens nothing yet on a tap on an appointment', async () => {
     // Arrange
     const { calls, router } = renderView()
     await columnsOnScreen()
 
     // Act
-    await fireEvent.click(button('Ana, 09:00, livre'))
     await fireEvent.click(button(RUI))
 
     // Assert
@@ -320,5 +322,252 @@ describe('AgendaGridView', () => {
     expect(await screen.findByText('Zeca')).toBeTruthy()
     await waitFor(() => expect(screen.queryByText('Ana')).toBeNull())
     expect(gridCalls(calls)).toHaveLength(2)
+  })
+})
+
+describe('AgendaGridView: block and unblock sheet', () => {
+  afterEach(() => {
+    vi.restoreAllMocks()
+    vi.unstubAllGlobals()
+    vi.unstubAllEnvs()
+    localStorage.clear()
+  })
+
+  const BLOCK = 'Bloqueado, 11:00-11:30'
+  const SAVED = 'Bloqueado, 09:00-09:30'
+  const created = (conflicting: number) => ({
+    status: 201,
+    body: { id: 50, starts_at: `${TODAY} 09:00`, ends_at: `${TODAY} 09:30`, recurrence: null, weekdays: null, note: null, conflicting_bookings: conflicting },
+  })
+
+  /** A grid whose blocks follow what is created and deleted. */
+  function renderBlocking(options: { columns?: ReturnType<typeof column>[]; conflicts?: number; fail?: string; path?: string } = {}) {
+    let blocks = [block(9, '11:00', '11:30')]
+    const columns = () => options.columns ?? [column(1, 'Ana', { blocks })]
+    const api = installFakeApi({
+      'GET /schedule/grid': (call) => grid(columns(), call.query.get('date') ?? TODAY),
+      'POST /team/staff/:staffId/blocks': () => {
+        if (options.fail) return envelope(options.fail, 403)
+        blocks = [...blocks, block(50, '09:00', '09:30')]
+        return created(options.conflicts ?? 0)
+      },
+      'DELETE /team/staff/:staffId/blocks/:id': (call) => {
+        if (options.fail) return envelope(options.fail, 403)
+        blocks = blocks.filter((item) => item.id !== Number(call.params.id))
+        return { status: 204 }
+      },
+    })
+    const rendered = renderWithPlugins(AgendaGridView)
+    return { ...rendered, ...api }
+  }
+
+  const sheet = () => screen.queryByRole('dialog')
+  const query = (router: ReturnType<typeof renderBlocking>['router']) => router.currentRoute.value.query
+  const writes = (calls: FakeCall[]) => calls.filter((call) => call.method !== 'GET')
+
+  async function openFreeSlot(name = 'Ana, 09:00, livre'): Promise<void> {
+    await columnsOnScreen()
+    await fireEvent.click(button(name))
+    await screen.findByRole('dialog')
+  }
+
+  it('blocks the tapped time on the day of the grid and shows the block', async () => {
+    // Arrange
+    const { calls, router } = renderBlocking()
+    await columnsOnScreen()
+    await fireEvent.click(button('Próximo dia'))
+    await screen.findByText('Quinta-feira, 24 de dezembro')
+    await openFreeSlot()
+    const opened = query(router)
+
+    // Act
+    await fireEvent.click(button('Salvar'))
+
+    // Assert
+    expect(opened).toEqual({ folha: 'bloquear.1.0900.2026-12-24' })
+    expect(await screen.findByRole('button', { name: SAVED })).toBeTruthy()
+    expect(sheet()).toBeNull()
+    await waitFor(() => expect(query(router)).toEqual({}))
+    expect(writes(calls)[0]).toMatchObject({
+      method: 'POST',
+      path: '/team/staff/1/blocks',
+      body: { starts_at: '2026-12-24 09:00', ends_at: '2026-12-24 09:30', recurrence: null, weekdays: null, note: null },
+    })
+    expect(gridCalls(calls).at(-1)).toBe('/schedule/grid?date=2026-12-24')
+    expect(screen.queryByRole('status')).toBeNull()
+  })
+
+  it('warns how many bookings the new block covers', async () => {
+    // Arrange
+    renderBlocking({ conflicts: 2 })
+    await openFreeSlot()
+
+    // Act
+    await fireEvent.click(button('Salvar'))
+
+    // Assert
+    expect((await screen.findByRole('status')).textContent).toContain('há 2 agendamentos nesse horário')
+  })
+
+  it('unblocks a tapped block', async () => {
+    // Arrange
+    const { calls, router } = renderBlocking()
+    await columnsOnScreen()
+    await fireEvent.click(button(BLOCK))
+    await screen.findByRole('dialog')
+    const opened = query(router)
+
+    // Act
+    await fireEvent.click(button('Desbloquear'))
+
+    // Assert
+    expect(opened).toEqual({ folha: 'desbloquear.1.9' })
+    await waitFor(() => expect(screen.queryByRole('button', { name: BLOCK })).toBeNull())
+    expect(sheet()).toBeNull()
+    expect(writes(calls)[0]).toMatchObject({ method: 'DELETE', path: '/team/staff/1/blocks/9' })
+  })
+
+  it.each([
+    ['OWNER_REQUIRED', 'ownerRequired'],
+    ['STAFF_FORBIDDEN', 'staffForbidden'],
+  ] as const)('keeps the sheet open with the %s message and the grid unchanged', async (code, key) => {
+    // Arrange
+    const { calls } = renderBlocking({ fail: code })
+    await openFreeSlot()
+
+    // Act
+    await fireEvent.click(button('Salvar'))
+
+    // Assert
+    expect((await within(sheet()!).findByRole('alert')).textContent).toBe(i18n.global.t(`errors.api.${key}`))
+    expect(screen.queryByRole('button', { name: SAVED })).toBeNull()
+    expect(gridCalls(calls)).toHaveLength(1)
+  })
+
+  it('keeps the sheet open with the message when unblocking fails', async () => {
+    // Arrange
+    renderBlocking({ fail: 'STAFF_FORBIDDEN' })
+    await columnsOnScreen()
+    await fireEvent.click(button(BLOCK))
+    await screen.findByRole('dialog')
+
+    // Act
+    await fireEvent.click(button('Desbloquear'))
+
+    // Assert
+    expect((await within(sheet()!).findByRole('alert')).textContent).toBe(i18n.global.t('errors.api.staffForbidden'))
+    expect(screen.getByRole('button', { name: BLOCK })).toBeTruthy()
+  })
+
+  it.each([
+    { name: 'without manage_own_blocks, on the own column', canBlock: [false, false], tapped: 0, opens: false },
+    { name: 'with manage_own_blocks, on the own column', canBlock: [true, false], tapped: 0, opens: true },
+    { name: "with manage_own_blocks, on a colleague's column", canBlock: [true, false], tapped: 1, opens: false },
+  ])('barber $name: a free time and a block open the sheet = $opens', async ({ canBlock, tapped, opens }) => {
+    // Arrange
+    const names = ['Ana', 'Bia']
+    const columns = names.map((name, index) =>
+      column(index + 1, name, { can_block: canBlock[index], blocks: [block(index + 1, '11:00', '11:30')] }),
+    )
+    const api = installFakeApi({ 'GET /schedule/grid': () => grid(columns) })
+    const { router } = renderWithPlugins(AgendaGridView, {}, () => {
+      useAuthStore().session = { user: { id: 7, role: 'barber' } } as never
+    })
+    const column_ = (await columnsOnScreen())[tapped]!
+    const free = opens ? `${names[tapped]}, 09:00, livre` : `${names[tapped]}, 09:00, livre, sem permissão para bloquear`
+
+    // Act
+    await fireEvent.click(within(column_).getByRole('button', { name: free }))
+    await flushPromises()
+    const afterFreeTap = sheet() !== null
+    if (afterFreeTap) await fireEvent.click(button('Fechar'))
+    await waitFor(() => expect(sheet()).toBeNull())
+    await fireEvent.click(within(column_).getByRole('button', { name: BLOCK }))
+    await flushPromises()
+
+    // Assert
+    expect(afterFreeTap).toBe(opens)
+    expect(sheet() !== null).toBe(opens)
+    expect('folha' in router.currentRoute.value.query).toBe(opens)
+    expect(api.calls.every((call) => call.method === 'GET')).toBe(true)
+  })
+
+  it('closes the sheet when the phone goes back', async () => {
+    // Arrange
+    const { router } = renderBlocking()
+    await router.push('/painel/agenda')
+    await openFreeSlot()
+
+    // Act
+    router.back()
+
+    // Assert
+    await waitFor(() => expect(sheet()).toBeNull())
+    expect(query(router)).toEqual({})
+    expect(router.currentRoute.value.path).toBe('/painel/agenda')
+  })
+
+  it.each([`bloquear.1.0900.${TODAY}`, 'desbloquear.1.9'])('opens %s from the URL once the grid is loaded', async (value) => {
+    // Arrange
+    const { router } = renderBlocking()
+
+    // Act
+    await router.push({ query: { folha: value } })
+
+    // Assert
+    expect(await screen.findByRole('dialog')).toBeTruthy()
+    expect(query(router)).toEqual({ folha: value })
+  })
+
+  it.each(['desbloquear.1.999', `bloquear.2.0900.${TODAY}`, 'qualquer'])('drops %s from the URL: nothing in the grid matches', async (value) => {
+    // Arrange
+    const { router } = renderBlocking()
+
+    // Act
+    await router.push({ query: { folha: value } })
+    await columnsOnScreen()
+
+    // Assert
+    await waitFor(() => expect(query(router)).toEqual({}))
+    expect(sheet()).toBeNull()
+  })
+
+  it("drops tomorrow's free time on a reload over today's grid, sending nothing", async () => {
+    // Arrange
+    const { calls, router } = renderBlocking()
+
+    // Act
+    await router.push({ query: { folha: 'bloquear.1.0900.2026-12-24' } })
+    const beforeTheGrid = query(router)
+    await columnsOnScreen()
+
+    // Assert
+    expect(beforeTheGrid).toEqual({ folha: 'bloquear.1.0900.2026-12-24' })
+    await waitFor(() => expect(query(router)).toEqual({}))
+    expect(sheet()).toBeNull()
+    expect(writes(calls)).toEqual([])
+  })
+
+  it('closes the sheet on a unit switch, even with the same column in the new unit', async () => {
+    // Arrange
+    const unit = (id: number, isMain: boolean) => ({ id, name: `Unidade ${id}`, slug: `u${id}`, isMain })
+    const api = installFakeApi({ 'GET /schedule/grid': () => grid([column(1, 'Ana')]) })
+    const { router } = renderWithPlugins(AgendaGridView, {}, () => {
+      const organization = useOrganizationStore()
+      organization.organization = { id: 1, type: 'multi_unit', name: 'Rede', slug: 'rede', units: [unit(1, true), unit(2, false)] }
+      organization.activeUnitId = 1
+    })
+    await openFreeSlot()
+
+    // Act
+    await useOrganizationStore()
+      .selectUnit(2)
+      .catch(() => undefined)
+    await waitFor(() => expect(gridCalls(api.calls)).toHaveLength(2))
+    await columnsOnScreen()
+
+    // Assert
+    expect(sheet()).toBeNull()
+    await waitFor(() => expect(query(router)).toEqual({}))
   })
 })
