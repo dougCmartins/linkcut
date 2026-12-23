@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { fireEvent, render, screen, within } from '@testing-library/vue'
+import userEvent from '@testing-library/user-event'
 import { h } from 'vue'
 import AgendaGrid, { type AgendaGridColumn, type AgendaGridEvent } from './AgendaGrid.vue'
 
@@ -28,20 +29,52 @@ const event = (overrides: Partial<AgendaGridEvent> = {}): AgendaGridEvent => ({
   lanes: 1,
   span: 1,
   occupies: true,
+  variant: 'appointment',
+  label: 'Confirmado',
+  tone: 'border border-accent bg-accent/15 text-ink',
+  ariaLabel: 'Rui, Corte, 10:00-11:00, confirmado',
+  interactive: true,
   ...overrides,
 })
 
 function renderGrid(columns: AgendaGridColumn[], events: Record<number, AgendaGridEvent[]> = {}) {
   return render(AgendaGrid, {
-    props: { columns, events, startMinute: 8 * 60, endMinute: 13 * 60 },
+    props: {
+      columns,
+      events,
+      startMinute: 8 * 60,
+      endMinute: 13 * 60,
+      cellLabels: { free: 'livre', taken: 'ocupado', outOfHours: 'fora do horário' },
+    },
     slots: {
       event: (props: { event: AgendaGridEvent }) => h('span', `${props.event.kind} ${props.event.id}`),
     },
   })
 }
 
-const cell = (name: string) => screen.getByRole('button', { name })
-const boxOf = (text: string) => screen.getByText(text).parentElement as HTMLElement
+const cell = (name: string) => screen.getByRole('button', { name: new RegExp(`^${name}, `) })
+const boxOf = (text: string) => screen.getByText(text).closest('[data-testid="agenda-event"]') as HTMLElement
+const button = (name: string) => screen.getByRole('button', { name })
+const focused = () => document.activeElement?.getAttribute('aria-label')
+const tabStops = (container: Element) => container.querySelectorAll('[tabindex="0"]')
+
+/** Ana has a break at 11:00 and an appointment from 10:00 to 11:00; Bia is free. */
+function renderForKeyboard() {
+  return renderGrid(
+    [
+      column({ disabledRanges: [{ from: 11 * 60, to: 11 * 60 + 30, label: 'Intervalo' }] }),
+      column({ id: 2, title: 'Bia' }),
+    ],
+    { 1: [event()] },
+  )
+}
+
+async function pressFrom(name: string, keys: string) {
+  button(name).focus()
+  await userEvent.keyboard(keys)
+}
+
+const APPOINTMENT = 'Rui, Corte, 10:00-11:00, confirmado'
 
 describe('AgendaGrid', () => {
   it('draws one time axis, a header per column and each event at its time with a proportional height', () => {
@@ -177,5 +210,163 @@ describe('AgendaGrid', () => {
       expect(element.className).toContain('min-w-[140px]')
     }
     expect(cell('Ana, 08:00').className).toContain('h-11')
+  })
+
+  it('gives each appointment status its own classes and a text label', () => {
+    // Arrange
+    const tones = {
+      Aguardando: 'border border-dashed border-accent bg-accent/15 text-ink',
+      Confirmado: 'border border-accent bg-accent/15 text-ink',
+      Concluído: 'border border-success bg-success/15 text-ink',
+      Cancelado: 'border border-line bg-raised/60 text-muted line-through',
+    }
+    const events = Object.entries(tones).map(([label, tone], index) =>
+      event({ id: index, label, tone, ariaLabel: label, heightMinutes: 60 }),
+    )
+
+    // Act
+    renderGrid([column()], { 1: events })
+
+    // Assert
+    for (const [label, tone] of Object.entries(tones)) {
+      expect(button(label).textContent).toContain(label)
+      for (const name of tone.split(' ')) expect(button(label).classList.contains(name)).toBe(true)
+    }
+    expect(new Set(Object.keys(tones).map((label) => button(label).className)).size).toBe(4)
+  })
+
+  it('draws a block with its label, the line border and no stripes', () => {
+    // Arrange
+    const block = event({ kind: 'block', variant: 'block', label: 'Bloqueado', tone: 'bg-raised', ariaLabel: 'Bloqueio' })
+
+    // Act
+    renderGrid([column()], { 1: [block] })
+
+    // Assert
+    expect(button('Bloqueio').textContent).toContain('Bloqueado')
+    expect(button('Bloqueio').classList.contains('border-line')).toBe(true)
+    expect(button('Bloqueio').outerHTML).not.toContain('gradient')
+  })
+
+  it('truncates a short block and keeps the whole label for screen readers beside an abbreviation', () => {
+    // Arrange
+    const short = event({ endMinute: 10 * 60 + 30, heightMinutes: 30 })
+
+    // Act
+    renderGrid([column()], { 1: [short] })
+
+    // Assert
+    expect(within(button(APPOINTMENT)).getByText('Confirmado').className).toContain('sr-only')
+    expect(within(button(APPOINTMENT)).getByText('Conf.').getAttribute('aria-hidden')).toBe('true')
+    expect(within(button(APPOINTMENT)).getByText('appointment 1').parentElement?.className).toContain('truncate')
+  })
+
+  it('emits event-select with the id and the kind', async () => {
+    // Arrange
+    const { emitted } = renderGrid([column()], { 1: [event({ id: 9 })] })
+
+    // Act
+    await fireEvent.click(button(APPOINTMENT))
+
+    // Assert
+    expect(emitted('event-select')).toEqual([[{ eventId: 9, kind: 'appointment' }]])
+  })
+
+  it('emits nothing and does not look clickable when the event is not interactive', async () => {
+    // Arrange
+    const { emitted } = renderGrid([column()], { 1: [event({ interactive: false })] })
+
+    // Act
+    await fireEvent.click(button(APPOINTMENT))
+
+    // Assert
+    expect(emitted('event-select')).toBeUndefined()
+    expect(button(APPOINTMENT).getAttribute('aria-disabled')).toBe('true')
+    expect(button(APPOINTMENT).className).toContain('cursor-default')
+    expect(button(APPOINTMENT).className).not.toContain('hover:')
+  })
+
+  it('has a single tab stop that follows the focus', async () => {
+    // Arrange
+    const { container } = renderForKeyboard()
+    const first = [...tabStops(container)]
+
+    // Act
+    await userEvent.tab()
+    await userEvent.keyboard('{ArrowRight}{ArrowDown}')
+
+    // Assert
+    expect(first).toEqual([button('Ana, 08:00, fora do horário')])
+    expect([...tabStops(container)]).toEqual([button('Bia, 08:30, fora do horário')])
+  })
+
+  it.each([
+    ['{ArrowDown}', 'Ana, 09:00, livre', 'Ana, 09:30, livre'],
+    ['{ArrowUp}', 'Ana, 09:30, livre', 'Ana, 09:00, livre'],
+    ['{ArrowRight}', 'Ana, 09:30, livre', 'Bia, 09:30, livre'],
+    ['{ArrowLeft}', 'Bia, 09:30, livre', 'Ana, 09:30, livre'],
+    ['{Home}', 'Ana, 09:30, livre', 'Ana, 08:00, fora do horário'],
+    ['{End}', 'Ana, 09:30, livre', 'Ana, 12:30, fora do horário'],
+    ['{ArrowDown}', 'Ana, 09:30, livre', APPOINTMENT],
+    ['{ArrowDown}', APPOINTMENT, 'Ana, 11:00, intervalo'],
+    ['{ArrowUp}', APPOINTMENT, 'Ana, 09:30, livre'],
+    ['{ArrowLeft}', 'Bia, 10:30, livre', APPOINTMENT],
+    ['{ArrowLeft}{ArrowRight}', 'Bia, 10:30, livre', 'Bia, 10:30, livre'],
+  ])('moves with %s from "%s" to "%s"', async (keys, from, to) => {
+    // Arrange
+    const { container } = renderForKeyboard()
+
+    // Act
+    await pressFrom(from, keys)
+
+    // Assert
+    expect(focused()).toBe(to)
+    expect([...tabStops(container)]).toEqual([button(to)])
+  })
+
+  it('reaches an event that does not take its time and the free slot under it', async () => {
+    // Arrange
+    renderGrid([column()], { 1: [event({ occupies: false, ariaLabel: 'Cancelado' })] })
+
+    // Act
+    await pressFrom('Ana, 10:00, livre', '{ArrowDown}')
+    const first = focused()
+    await userEvent.keyboard('{ArrowDown}')
+
+    // Assert
+    expect(first).toBe('Cancelado')
+    expect(focused()).toBe('Ana, 10:30, livre')
+  })
+
+  it.each(['{Enter}', ' '])('activates the free slot and the event with "%s"', async (key) => {
+    // Arrange
+    const { emitted } = renderForKeyboard()
+
+    // Act
+    await pressFrom('Ana, 09:00, livre', key)
+    await pressFrom(APPOINTMENT, key)
+
+    // Assert
+    expect(emitted('slot-select')).toEqual([[{ columnId: 1, time: '09:00' }]])
+    expect(emitted('event-select')).toEqual([[{ eventId: 1, kind: 'appointment' }]])
+  })
+
+  it.each([
+    ['closed', { closed: true }, `Ana, 09:30, ${CLOSED_LABEL.toLocaleLowerCase()}`],
+    ['out of the working hours', { openFrom: 10 * 60 }, 'Ana, 09:30, fora do horário'],
+    ['in the break', { disabledRanges: [{ from: 9 * 60 + 30, to: 10 * 60, label: 'Intervalo' }] }, 'Ana, 09:30, intervalo'],
+    ['not selectable', { selectable: false }, 'Ana, 09:30, livre'],
+  ])('focuses a slot %s, names why and activates nothing', async (_case, overrides, name) => {
+    // Arrange
+    const { emitted } = renderGrid([column(overrides)])
+    cell('Ana, 09:00').focus()
+
+    // Act
+    await userEvent.keyboard('{ArrowDown}{Enter} ')
+
+    // Assert
+    expect(focused()).toBe(name)
+    expect(button(name).getAttribute('aria-disabled')).toBe('true')
+    expect(emitted('slot-select')).toBeUndefined()
   })
 })
