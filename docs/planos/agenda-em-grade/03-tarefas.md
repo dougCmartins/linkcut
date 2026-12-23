@@ -289,8 +289,8 @@ Testes exigidos (Vitest, AAA): os acima.
 Gates: G3, G5, G6, G9, G10; G8 n.a. (smoke na T8 e na T11); G1, G2, G7 n.a.
 Pronto: `cd frontend && npm run typecheck && npx vitest run src/components/ui && VITE_API_URL=/api npm run build`.
 
-## T8. `AgendaGridView` + `AgendaDayNav` + estados + legenda + link
-Esforço 1 d. Dependências: T5, T7. Status ⏳.
+## T8. `AgendaGridView` + `AgendaDayNav` + estados + legenda + link · ✅ (23/12, bce6ad3)
+Esforço 1 d. Dependências: T5, T7. Status ✅.
 Herdado da T7 (23/12, `07-revisao-tarefa-7.md`): a view passa `cellLabels { free, taken, outOfHours }` por i18n (chaves ainda não existem em `pt-BR.ts`) e, por evento, `occupies`, `variant`, `label`, `tone`, `ariaLabel` e `interactive`; decidir o texto do horário livre em coluna com `selectable = false` (M1); teste do nome "ocupado" (M2); limpar a repetição `isFree`/`isOff` se tocar (M3); um caso com o mapa real de `agendaStatusStyle` em `AgendaGridView.test.ts` (M4).
 Herdado da T5 (22/12, `07-revisao-tarefa-5.md`): "Tentar de novo" chama `retry()` (repete o dia que falhou); voltar para a aba e recarregar depois de uma ação chama `reload()` (dia mostrado).
 ACs literais:

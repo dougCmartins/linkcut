@@ -14,6 +14,7 @@
 - **2026-12-22 (18:45):** decisão [0007](decisoes/0007-agenda-em-grade.md) em execução: T6 / P6 (`AgendaGrid`, estrutura, `2714625`) na `main`. Próximo: T7 (eventos, cores e acessibilidade).
 - **2026-12-22 (13:45):** decisão [0007](decisoes/0007-agenda-em-grade.md) em execução: T5 / P5 (front base da grade, `c629929`) na `main`. A rota `/painel/agenda` existe, sem tela até a T8. Próximo: T6 (`AgendaGrid`, estrutura).
 - **2026-12-23 (08:45):** bugs B-0009 (barbeiro de filial sem painel, `f213c08`) e B-0002 (dependências do backend, `f4587d9`) corrigidos; decisão [0007](decisoes/0007-agenda-em-grade.md): T7 (`73b032d`) na `main`. Próximo: T8.
+- **2026-12-23 (13:45):** decisão [0007](decisoes/0007-agenda-em-grade.md) em execução: T8 / P8 (tela `/painel/agenda`, `bce6ad3`) na `main`. Smoke com o dono (`planos/agenda-em-grade/06-gates-tarefa-8.md`). Próximo: T9 (bloquear e desbloquear).
 - **2026-12-22 (08:45):** decisão [0007](decisoes/0007-agenda-em-grade.md) em execução: T4 / P4 (cancelar pela equipe, `POST schedule/requests/{id}/cancel`, `ac57f18`) na `main`. Próximo: T5 (front base da grade).
 - **2026-12-21 (18:45):** decisão [0007](decisoes/0007-agenda-em-grade.md) em execução: T3b (`GET schedule/grid` para o barbeiro, `a9a9c90`) na `main`. Próximo: T4 (cancelar pela equipe), depois T5.
 - **2026-12-21 (13:45):** decisão [0007](decisoes/0007-agenda-em-grade.md) em execução: T2b (agendamentos e colunas do dia, `5265e64`) e P3 (`GET schedule/grid` para a dona, `e8e42cd`) na `main`. Próximo: T3b (barbeiro), depois T4.

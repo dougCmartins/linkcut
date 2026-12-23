@@ -295,6 +295,12 @@ async function undo(): Promise<void> {
       </RouterLink>
     </section>
 
+    <section class="mt-2" :aria-label="t('agendaGrid.title')">
+      <RouterLink :to="{ name: 'agenda-grid' }" class="inline-flex min-h-11 items-center text-sm font-semibold text-accent">
+        {{ t('agendaGrid.openFromDashboard') }} →
+      </RouterLink>
+    </section>
+
     <section v-if="canSeeCommission" class="mt-2" :aria-label="t('commission.title')">
       <RouterLink to="/painel/comissao" class="inline-flex min-h-11 items-center text-sm font-semibold text-accent">
         {{ t('commission.openFromDashboard') }} →

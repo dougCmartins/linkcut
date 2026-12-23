@@ -44,7 +44,7 @@ function renderGrid(columns: AgendaGridColumn[], events: Record<number, AgendaGr
       events,
       startMinute: 8 * 60,
       endMinute: 13 * 60,
-      cellLabels: { free: 'livre', taken: 'ocupado', outOfHours: 'fora do horário' },
+      cellLabels: { free: 'livre', freeLocked: 'livre, sem permissão', taken: 'ocupado', outOfHours: 'fora do horário' },
     },
     slots: {
       event: (props: { event: AgendaGridEvent }) => h('span', `${props.event.kind} ${props.event.id}`),
@@ -95,6 +95,10 @@ describe('AgendaGrid', () => {
       'Bia',
       'Caio',
     ])
+    const [ana, bia, caio] = screen.getAllByTestId('agenda-column')
+    expect(within(ana!).getByText('appointment 1')).toBeTruthy()
+    expect(within(bia!).getByText('appointment 2')).toBeTruthy()
+    expect(within(caio!).queryByTestId('agenda-event')).toBeNull()
     expect(boxOf('appointment 1').style.top).toBe('11rem')
     expect(boxOf('appointment 1').style.height).toBe('5.5rem')
     expect(boxOf('appointment 2').style.top).toBe('2.75rem')
@@ -210,6 +214,15 @@ describe('AgendaGrid', () => {
       expect(element.className).toContain('min-w-[140px]')
     }
     expect(cell('Ana, 08:00').className).toContain('h-11')
+  })
+
+  it('names a slot covered by an event as taken', () => {
+    // Arrange & Act
+    renderGrid([column()], { 1: [event()] })
+
+    // Assert
+    expect(cell('Ana, 10:00').getAttribute('aria-label')).toBe('Ana, 10:00, ocupado')
+    expect(cell('Ana, 10:30').getAttribute('aria-label')).toBe('Ana, 10:30, ocupado')
   })
 
   it('gives each appointment status its own classes and a text label', () => {
@@ -355,7 +368,7 @@ describe('AgendaGrid', () => {
     ['closed', { closed: true }, `Ana, 09:30, ${CLOSED_LABEL.toLocaleLowerCase()}`],
     ['out of the working hours', { openFrom: 10 * 60 }, 'Ana, 09:30, fora do horário'],
     ['in the break', { disabledRanges: [{ from: 9 * 60 + 30, to: 10 * 60, label: 'Intervalo' }] }, 'Ana, 09:30, intervalo'],
-    ['not selectable', { selectable: false }, 'Ana, 09:30, livre'],
+    ['not selectable', { selectable: false }, 'Ana, 09:30, livre, sem permissão'],
   ])('focuses a slot %s, names why and activates nothing', async (_case, overrides, name) => {
     // Arrange
     const { emitted } = renderGrid([column(overrides)])
