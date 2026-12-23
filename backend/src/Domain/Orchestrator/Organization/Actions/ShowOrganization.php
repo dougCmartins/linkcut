@@ -4,18 +4,22 @@ declare(strict_types=1);
 
 namespace Domain\Orchestrator\Organization\Actions;
 
+use Domain\Identity\Enums\UserRole;
 use Domain\Orchestrator\Organization\Data\OrganizationSummaryData;
 use Domain\Orchestrator\Organization\Data\UnitData;
 use Domain\Tenant\Exceptions\TenantNotResolvedException;
 use Domain\Tenant\Models\Organization;
 use Domain\Tenant\Models\Tenant;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Facades\Auth;
 
+/** The brand and the units the user may open: every one for the owner, only their own for a barber (as in ResolveTenant). */
 final class ShowOrganization
 {
     public function handle(): OrganizationSummaryData
     {
-        $organizationId = Auth::user()?->organization_id;
+        $user = Auth::user();
+        $organizationId = $user?->organization_id;
         if (! $organizationId) {
             throw new TenantNotResolvedException;
         }
@@ -23,6 +27,7 @@ final class ShowOrganization
         $organization = Organization::query()->findOrFail($organizationId);
         $units = Tenant::query()
             ->where('organization_id', $organization->id)
+            ->when($user->role === UserRole::Barber, fn (Builder $query) => $query->whereKey($user->tenant_id))
             ->orderByDesc('is_main')
             ->orderBy('id')
             ->get(['id', 'name', 'slug', 'is_main'])

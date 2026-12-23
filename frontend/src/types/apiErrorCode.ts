@@ -20,6 +20,7 @@ export const ApiErrorCode = {
   TenantInactive: 'TENANT_INACTIVE',
   TenantNotResolved: 'TENANT_NOT_RESOLVED',
   TenantNotFound: 'TENANT_NOT_FOUND',
+  UnitForbidden: 'UNIT_FORBIDDEN',
   ImageNotFound: 'IMAGE_NOT_FOUND',
   InvalidImage: 'INVALID_IMAGE',
   ExpenseNotFound: 'EXPENSE_NOT_FOUND',

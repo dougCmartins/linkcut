@@ -45,6 +45,36 @@ describe('http client', () => {
     expect(calls[1]?.headers['X-Unit']).toBeUndefined()
   })
 
+  it('never repeats a write refused with UNIT_FORBIDDEN (it could land on another unit)', async () => {
+    // Arrange
+    const { calls } = installFakeApi({ 'POST /products': () => envelope('UNIT_FORBIDDEN', 403) })
+    const onForbidden = vi.fn()
+    setHttpUnitIdProvider(() => 42, onForbidden)
+
+    // Act
+    const caught = await http('/products', { method: 'POST', body: {} }).catch((error: unknown) => error)
+
+    // Assert
+    expect(caught).toMatchObject({ code: 'UNIT_FORBIDDEN', status: 403 })
+    expect(calls).toHaveLength(1)
+    expect(onForbidden).not.toHaveBeenCalled()
+  })
+
+  it('repeats a refused read only once', async () => {
+    // Arrange
+    const { calls } = installFakeApi({ 'GET /tenant': () => envelope('UNIT_FORBIDDEN', 403) })
+    const onForbidden = vi.fn()
+    setHttpUnitIdProvider(() => 42, onForbidden)
+
+    // Act
+    const caught = await http('/tenant').catch((error: unknown) => error)
+
+    // Assert
+    expect(caught).toMatchObject({ code: 'UNIT_FORBIDDEN' })
+    expect(calls).toHaveLength(2)
+    expect(onForbidden).toHaveBeenCalledExactlyOnceWith(42)
+  })
+
   it('keeps the client session apart: auth "client" sends the client token and refreshes it', async () => {
     // Arrange
     let clientToken = 'client-old'

@@ -196,6 +196,30 @@ final class CreateUnitTest extends TestCase
         $this->assertCount(2, $response->json('units'));
     }
 
+    public function test_show_organization_lists_only_the_own_unit_to_a_barber(): void
+    {
+        // Arrange
+        [$owner, $main] = $this->individualOwnerWithSettings();
+        Passport::actingAs($owner);
+        $branchId = (int) $this->postJson('/api/organization/units', $this->unitPayload('filial-barbeiro', 'Filial Barbeiro'))->assertCreated()->json('id');
+        $barber = User::factory()->create([
+            'tenant_id' => $branchId,
+            'organization_id' => $main->organization_id,
+            'role' => UserRole::Barber,
+        ]);
+        $this->app['auth']->forgetGuards();
+        Passport::actingAs($barber);
+
+        // Act
+        $response = $this->getJson('/api/organization');
+        $onMain = $this->getJson('/api/organization', ['X-Unit' => (string) $main->id]);
+
+        // Assert
+        $response->assertOk()->assertJsonPath('type', 'multi_unit');
+        $this->assertSame([$branchId], array_column($response->json('units'), 'id'));
+        $onMain->assertForbidden()->assertJsonPath('code', 'UNIT_FORBIDDEN');
+    }
+
     /** @return array{0: User, 1: Tenant} */
     private function individualOwnerWithSettings(): array
     {

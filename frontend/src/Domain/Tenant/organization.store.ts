@@ -48,7 +48,20 @@ export const useOrganizationStore = defineStore('organization', () => {
     () => units.value.find((unit) => unit.id === activeUnitId.value) ?? units.value.find((unit) => unit.isMain) ?? null,
   )
 
-  setHttpUnitIdProvider(() => activeUnitId.value)
+  setHttpUnitIdProvider(() => activeUnitId.value, discardUnit)
+
+  /**
+   * The API refused this unit (barber moved, or stored by another session): forget it and, with the panel already
+   * loaded, read everything again. These reads leave without X-Unit, so they can't be refused and start this over.
+   */
+  function discardUnit(unitId: number): void {
+    if (activeUnitId.value !== unitId) return
+    activeUnitId.value = null
+    writeStoredUnitId(null)
+    if (!organization.value) return
+    void reload()
+    void reloadUnitData().catch(() => undefined)
+  }
 
   async function ensureLoaded(): Promise<void> {
     if (organization.value) return
@@ -57,7 +70,8 @@ export const useOrganizationStore = defineStore('organization', () => {
         organization.value = loaded
         const stored = activeUnitId.value
         const stillValid = stored !== null && loaded.units.some((unit) => unit.id === stored)
-        const next = stillValid ? stored : (loaded.units.find((unit) => unit.isMain)?.id ?? null)
+        // The API lists only the units the user may use: a branch barber gets just their own (no main unit).
+        const next = stillValid ? stored : ((loaded.units.find((unit) => unit.isMain) ?? loaded.units[0])?.id ?? null)
         activeUnitId.value = next
         writeStoredUnitId(next)
       })
@@ -88,7 +102,11 @@ export const useOrganizationStore = defineStore('organization', () => {
     if (!units.value.some((unit) => unit.id === unitId)) return
     activeUnitId.value = unitId
     writeStoredUnitId(unitId)
+    await reloadUnitData()
+  }
 
+  /** Drops what the panel holds of the previous unit and loads it from the current one. */
+  async function reloadUnitData(): Promise<void> {
     const settings = useSettingsStore()
     const tenant = useTenantStore()
     const team = useTeamStore()
