@@ -126,3 +126,10 @@ Cada passo corresponde a uma tarefa de `docs/planos/agenda-em-grade/03-tarefas.m
 - **Pendente:** T8 a T11.
 - **Perguntas:** nenhuma.
 - **Riscos ou desvios:** altura do bloco de 30 min e rolagem com cabeçalho fixo não verificadas em navegador (T8/T11).
+
+### 2026-12-23 (rotina 13:45) — T8
+- **Feito:** tela `/painel/agenda` com navegação de dia, estados de carga, erro e vazio, legenda, recarga ao voltar à aba e link na dashboard `bce6ad3`.
+- **Evidência:** Vitest 799, typecheck e build ok; revisão APROVADA no ciclo 1 (`planos/agenda-em-grade/07-revisao-tarefa-8.md`).
+- **Pendente:** T9 a T11. Smoke no navegador com o dono (`planos/agenda-em-grade/06-gates-tarefa-8.md`).
+- **Perguntas:** texto do vazio é rascunho da rotina.
+- **Riscos ou desvios:** `useAgendaGridLayout` passou a devolver `occupies` e perdeu `isSlotFree`; `AgendaGridCellLabels` ganhou `freeLocked`.
