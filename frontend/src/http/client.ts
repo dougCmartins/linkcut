@@ -41,13 +41,19 @@ const authHandlers: Record<AuthRealm, HttpAuthHandlers | null> = { barber: null,
 
 /** Active panel unit (X-Unit). Null skips the header so the API uses the main unit. */
 let unitIdProvider: (() => number | null) | null = null
+/** Told when the API refuses the unit that was sent, so its owner stops using it. */
+let onUnitForbidden: ((unitId: number) => void) | null = null
 
 export function setHttpAuthHandlers(handlers: HttpAuthHandlers | null, realm: AuthRealm = 'barber'): void {
   authHandlers[realm] = handlers
 }
 
-export function setHttpUnitIdProvider(provider: (() => number | null) | null): void {
+export function setHttpUnitIdProvider(
+  provider: (() => number | null) | null,
+  onForbidden: ((unitId: number) => void) | null = null,
+): void {
   unitIdProvider = provider
+  onUnitForbidden = onForbidden
 }
 
 function handlersFor(options: HttpOptions): HttpAuthHandlers | null {
@@ -63,14 +69,19 @@ function newRequestId(): string {
     : `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 10)}`
 }
 
+/** The unit sent as X-Unit: only on the barber's session. */
+function unitIdFor(options: HttpOptions): number | null {
+  if (options.auth === false || options.auth === 'client') return null
+  return unitIdProvider?.() ?? null
+}
+
 async function send<T>(path: string, options: HttpOptions): Promise<HttpResponse<T>> {
   const headers: Record<string, string> = { Accept: 'application/json', 'X-Request-Id': newRequestId() }
   const isForm = options.body instanceof FormData
   if (options.body !== undefined && !isForm) headers['Content-Type'] = 'application/json'
   const token = handlersFor(options)?.accessToken()
   if (token) headers.Authorization = `Bearer ${token}`
-  const realm = options.auth === 'client' ? 'client' : options.auth === false ? null : 'barber'
-  const unitId = realm === 'barber' ? unitIdProvider?.() : null
+  const unitId = unitIdFor(options)
   if (unitId) headers['X-Unit'] = String(unitId)
 
   let response: Response
@@ -95,13 +106,30 @@ async function send<T>(path: string, options: HttpOptions): Promise<HttpResponse
   return { data: body as T }
 }
 
-export async function http<T>(path: string, options: HttpOptions = {}): Promise<HttpResponse<T>> {
+/**
+ * A refused unit (e.g. the barber moved to another one) is dropped and the read repeated once without it.
+ * Writes are never repeated: they could land on a unit the user did not choose.
+ */
+async function sendOnUnit<T>(path: string, options: HttpOptions): Promise<HttpResponse<T>> {
+  const unitId = unitIdFor(options)
   try {
     return await send<T>(path, options)
   } catch (caught) {
+    const isRead = (options.method ?? 'GET') === 'GET'
+    const isRefused = caught instanceof ApiError && caught.code === ApiErrorCode.UnitForbidden
+    if (!unitId || !onUnitForbidden || !isRead || !isRefused) throw caught
+    onUnitForbidden(unitId)
+    return send<T>(path, options)
+  }
+}
+
+export async function http<T>(path: string, options: HttpOptions = {}): Promise<HttpResponse<T>> {
+  try {
+    return await sendOnUnit<T>(path, options)
+  } catch (caught) {
     const handlers = handlersFor(options)
     if (!handlers || !(caught instanceof ApiError) || caught.status !== 401) throw caught
-    if (await handlers.refresh()) return send<T>(path, options)
+    if (await handlers.refresh()) return sendOnUnit<T>(path, options)
     handlers.onSessionExpired()
     throw caught
   }
