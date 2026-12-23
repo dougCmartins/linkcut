@@ -43,7 +43,7 @@ Cada passo corresponde a uma tarefa de `docs/planos/agenda-em-grade/03-tarefas.m
   - **Aceite:** `agendaGrid.api.test.ts`, `useAgendaGridLayout.test.ts` e `agendaStatusStyle.test.ts` passam (janela de horas, snake↔camel, cores distintas por status, datas sem `new Date(string)`); `typecheck` e `build` passam.
 - [x] **P6 — `AgendaGrid`: estrutura (T6).** Contêiner único de rolagem, eixo e cabeçalho sticky, colunas de 140 px mínimo, linhas de 30 min com 44 px mínimo, coluna fechada e intervalo.
   - **Aceite:** `AgendaGrid.test.ts` cobre AC17 (estrutura), AC19 e as classes de AC28; `vitest` e `build` passam.
-- [ ] **P7 — `AgendaGrid`: eventos e acessibilidade (T7).** Evento interno com variantes, rótulos de texto, teclado (roving tabindex, setas, Enter) e `aria-label`.
+- [x] **P7 — `AgendaGrid`: eventos e acessibilidade (T7).** Evento interno com variantes, rótulos de texto, teclado (roving tabindex, setas, Enter) e `aria-label`.
   - **Aceite:** `AgendaGrid.test.ts` cobre AC18, AC31 e o bloqueio com rótulo e borda; `vitest` e `build` passam.
 - [ ] **P8 — Tela da agenda do dia (T8).** `AgendaGridView`, `AgendaDayNav`, estados (carregando, erro, vazio), legenda inline, link na dashboard.
   - **Aceite:** AC17 (carga), AC25, AC26, AC27, AC29 com `AgendaDayNav.test.ts`, `AgendaGridView.test.ts` e o caso novo de `DashboardView`; testes atuais da dashboard intactos; smoke G8 em 375 px anotado.
@@ -120,3 +120,9 @@ Cada passo corresponde a uma tarefa de `docs/planos/agenda-em-grade/03-tarefas.m
 - **Riscos ou desvios:** nenhum; folhas existentes não migradas (como pedido).
 - **Branch / PR:** `cursor/aceleracao` (sem push).
 
+### 2026-12-23 (rotina 08:45) — T7
+- **Feito:** eventos da `AgendaGrid` com cor e rótulo por status, bloqueio sem listras, `event-select`, navegação por teclado com um único ponto de tabulação `73b032d`.
+- **Evidência:** Vitest 785, typecheck e build ok; revisão APROVADA (`planos/agenda-em-grade/07-revisao-tarefa-7.md`).
+- **Pendente:** T8 a T11.
+- **Perguntas:** nenhuma.
+- **Riscos ou desvios:** altura do bloco de 30 min e rolagem com cabeçalho fixo não verificadas em navegador (T8/T11).

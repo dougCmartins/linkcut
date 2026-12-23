@@ -322,3 +322,5 @@ Projetistas fecharam as specs dos módulos 5, 6 e 7 com as respostas do dono ("A
 - Rota, api, store, model, layout puro e estilos por status (`c629929`); Vitest 741, 0 falhas; revisão APROVADA no ciclo 1 (I1 de privacidade corrigido: store limpo na saída e na troca de unidade); M2 e M5 passados para a T8.
 ## 2026-12-22 · 0007 T6 (AgendaGrid, estrutura)
 - Componente genérico da grade (`2714625`); Vitest 750, 0 falhas; revisão APROVADA, 4 MENOR (M1/M2 para a T8).
+## 2026-12-23 · B-0009, B-0002 e 0007 T7
+- B-0009: barbeiro de filial mantém a própria unidade e id antigo é descartado (`f213c08`). B-0002: `composer audit --no-dev` sai 0 (`f4587d9`). 0007 T7: eventos e teclado da grade (`73b032d`). Suíte backend 0 falhas; Vitest 785; revisões APROVADAS.
