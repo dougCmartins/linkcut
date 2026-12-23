@@ -123,3 +123,8 @@
 - **Decidido pela rotina (revisável):** R16, nota do bloqueio de colega não aparece para o barbeiro na grade; R17, coluna extra fica com `can_block = false` mesmo que a rota de bloqueio aceite.
 - **Quem:** rotina.
 - **Onde vale:** `docs/planos/agenda-em-grade/03-tarefas.md` (R16, R17).
+
+## 2026-12-23 · 0007 T9 (R18)
+- **Decidido pela rotina (revisável):** R18, o valor `?folha=bloquear.*` leva o dia da grade; dia diferente fecha a folha, para recarregar a página nunca bloquear outro dia.
+- **Quem:** rotina.
+- **Onde vale:** `docs/planos/agenda-em-grade/03-tarefas.md` (T9 e contrato da 0011 T16).

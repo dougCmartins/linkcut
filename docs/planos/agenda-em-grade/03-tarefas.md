@@ -64,10 +64,10 @@ Nenhuma é preço ou cobrança, nem contraria ADR aceito. Perguntas abertas: nen
 | T3b | Backend: `GET schedule/grid` para o barbeiro (visibilidade, contato, `can_block`, `can_cancel`) | 0,75 d | T3 | ✅ (21/12, `a9a9c90`) |
 | T4 | Backend: `POST schedule/requests/{id}/cancel` | 0,75 d | 0004 (aplicada) | ✅ (22/12, `ac57f18`) |
 | T5 | Front base: rota, api/store/model, layout puro, i18n | 1 d | T3, T3b e T4 (contrato) | ✅ (22/12, `c629929`) |
-| T6 | `AgendaGrid`: estrutura, sticky, colunas, linhas, posição, fechado/intervalo | 1 d | T5 | ⏳ |
-| T7 | `AgendaGrid`: eventos, cores/rótulos, teclado e leitor de tela | 1 d | T6 | ⏳ |
-| T8 | `AgendaGridView` + `AgendaDayNav` + estados + legenda + link na dashboard | 1 d | T5, T7 | ⏳ |
-| T9 | `AgendaActionSheet`: bloquear e desbloquear | 1 d | T1, T8 | ⏳ |
+| T6 | `AgendaGrid`: estrutura, sticky, colunas, linhas, posição, fechado/intervalo | 1 d | T5 | ✅ (22/12, `2714625`) |
+| T7 | `AgendaGrid`: eventos, cores/rótulos, teclado e leitor de tela | 1 d | T6 | ✅ (23/12, `73b032d`) |
+| T8 | `AgendaGridView` + `AgendaDayNav` + estados + legenda + link na dashboard | 1 d | T5, T7 | ✅ (23/12, `bce6ad3`) |
+| T9 | `AgendaActionSheet`: bloquear e desbloquear | 1 d | T1, T8 | ✅ (23/12, `af42930`) |
 | T10 | `AgendaActionSheet`: atendimento, cancelar e "Avisar no WhatsApp" | 0,75 d | T9, T4 | ⏳ |
 | T11 | Acabamento: 375 px real, contraste 12 combinações, a11y, G8 completo | 0,5 d | T10 | ⏳ |
 
@@ -312,8 +312,9 @@ Testes exigidos (Vitest, AAA): acima. Toque em horário livre ou evento ainda n�
 Gates: G3, G5, G6, G9, G10; G8 (primeiro smoke): `make up`, SPA em `http://localhost:5173`, login `dona@cortefino.app` do `make seed`: abrir `/painel/agenda` em 375 px e no desktop, trocar de dia (anterior/hoje/próximo), ver coluna cinza, intervalo, legenda, estado de erro (derrubar a API) e vazio; criar uma exceção de jornada na equipe ("Horário por período") e ver a coluna mudar no dia; login `barbeiro@cortefino.app`: ver só a própria coluna. Anotar o que viu. Sem stack na rotina: fecha "com ressalva" e o roteiro vai para o dono. G1, G2, G7 n.a.
 Pronto: `cd frontend && npm run typecheck && npx vitest run && VITE_API_URL=/api npm run build`.
 
-## T9. `AgendaActionSheet`: bloquear e desbloquear
+## T9. `AgendaActionSheet`: bloquear e desbloquear · ✅ (23/12, af42930)
 Esforço 1 d. Dependências: T1 (feita), T8. A 0005 está aplicada. Status ⏳.
+**R18 (23/12, decidido pela rotina, revisável):** no modo bloquear o valor é `bloquear.<staffId>.<HHmm>.<YYYY-MM-DD>`; dia diferente do da grade carregada fecha a folha (recarregar nunca bloqueia outro dia). Vale sobre o formato literal da R11 e do AC-T9c; `desbloquear` e `atendimento` não mudam.
 Revisão 21/12: formato da folha na URL fechado (R11); altura e rolagem ficam no conteúdo, porque a `BaseSheet` não tem; aviso de conflito da 0005 e aviso de bloqueio de vários dias.
 ACs literais:
 - AC20: "Dado quem pode bloquear a coluna (`can_block = true`) e um horário livre, ao tocar, abre a folha 'Bloquear horário' com início = horário tocado e fim = início + 30 min; ao salvar envia `POST team/staff/{staffId}/blocks` com `starts_at`/`ends_at` em `YYYY-MM-DD HH:mm`, `recurrence: null`, `weekdays: null`, `note`, e a grade recarrega mostrando o bloqueio. Fim anterior ou igual ao início mostra erro e não envia." `F/Domain/Schedule/__tests__/AgendaActionSheet.test.ts`, `AgendaGridView.test.ts`. O dia do corpo é o dia mostrado na grade.
@@ -383,7 +384,7 @@ Pronto: `cd frontend && npm run typecheck && npx vitest run && VITE_API_URL=/api
 ## Contrato para a 0011 T16 (o que ela encontra quando a T10 fechar)
 - Arquivos: `F/Domain/Schedule/AgendaGridView.vue`, `AgendaActionSheet.vue`, `agendaSheetTarget.ts`, `agendaGrid.api.ts`, `agendaGrid.store.ts`, `agendaGrid.model.ts`; grade genérica em `F/components/ui/AgendaGrid.vue` (eventos `slot-select { columnId, time }` e `event-select { eventId, kind }`).
 - `GET schedule/grid` já devolve `is_fit_in` e `series_id` por atendimento (T3, AC-T3d): a T16 não precisa mexer no backend da 0007 para o rótulo "Encaixe" nem para "Cancelar a série…".
-- A folha do horário livre abre por `?folha=bloquear.<staffId>.<HHmm>` só em coluna com `can_block = true`; é nela que a T16 acrescenta "Agendar aqui" (`/painel/agenda/novo?staff=&date=&time=`, com o `date` mostrado pela grade).
+- A folha do horário livre abre por `?folha=bloquear.<staffId>.<HHmm>.<YYYY-MM-DD>` (R18) só em coluna com `can_block = true`; é nela que a T16 acrescenta "Agendar aqui" (`/painel/agenda/novo?staff=&date=&time=`, com o `date` mostrado pela grade).
 - A folha do atendimento abre por `?folha=atendimento.<id>`; "Cancelar agendamento" cancela só a ocorrência.
 - A grade lê a jornada por `HoursForDate`: exceção de jornada criada na seção "Horário por período" (0011 T14) aparece na coluna sem nenhuma mudança na T16.
 

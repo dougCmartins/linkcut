@@ -327,3 +327,6 @@ Projetistas fecharam as specs dos módulos 5, 6 e 7 com as respostas do dono ("A
 
 ## 2026-12-23 · 0007 T8 (tela da grade)
 - `/painel/agenda` com navegação de dia, estados e legenda (`bce6ad3`); Vitest 799; revisão APROVADA no ciclo 1; G8 com o dono.
+
+## 2026-12-23 · 0007 T9 (bloquear e desbloquear pela grade)
+- Folha na grade para bloquear e desbloquear (`af42930`); Vitest 846; revisão APROVADA; G8 com o dono.
