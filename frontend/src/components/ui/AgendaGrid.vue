@@ -56,6 +56,8 @@ export interface AgendaGridEvent {
 /** What screen readers say about a slot, after the column and the time. */
 export interface AgendaGridCellLabels {
   free: string
+  /** A free slot of a column that does not emit `slot-select`. */
+  freeLocked: string
   taken: string
   outOfHours: string
 }
@@ -105,14 +107,6 @@ const takenBy = (columnId: number, from: number) =>
     .filter((event) => event.occupies && crossesSlot(from, event.startMinute, event.endMinute))
     .sort((a, b) => a.startMinute - b.startMinute || a.lane - b.lane)[0]
 
-function isFree(column: AgendaGridColumn, from: number): boolean {
-  const to = from + props.slotMinutes
-  if (column.closed || column.openFrom === null || column.openTo === null) return false
-  if (from < column.openFrom || to > column.openTo) return false
-  if (column.disabledRanges.some((range) => crossesSlot(from, range.from, range.to))) return false
-  return !takenBy(column.id, from)
-}
-
 /** Grey cells: closed column, out of the working hours or inside a disabled range. */
 function isOff(column: AgendaGridColumn, from: number): boolean {
   const to = from + props.slotMinutes
@@ -121,6 +115,8 @@ function isOff(column: AgendaGridColumn, from: number): boolean {
   return column.disabledRanges.some((range) => crossesSlot(from, range.from, range.to))
 }
 
+const isFree = (column: AgendaGridColumn, from: number) => !isOff(column, from) && !takenBy(column.id, from)
+
 function cellLabel(column: AgendaGridColumn, from: number): string {
   const range = column.disabledRanges.find((item) => crossesSlot(from, item.from, item.to))
   const reason = column.closed
@@ -128,7 +124,9 @@ function cellLabel(column: AgendaGridColumn, from: number): string {
     : takenBy(column.id, from)
       ? props.cellLabels.taken
       : isFree(column, from)
-        ? props.cellLabels.free
+        ? column.selectable
+          ? props.cellLabels.free
+          : props.cellLabels.freeLocked
         : (range?.label ?? props.cellLabels.outOfHours)
   return `${column.title}, ${fromMinutes(from)}, ${reason.toLocaleLowerCase()}`
 }

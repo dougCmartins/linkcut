@@ -30,6 +30,8 @@ export interface PositionedEvent {
   lane: number
   lanes: number
   span: number
+  /** Whether its time is taken: a cancelled appointment leaves it free. */
+  occupies: boolean
 }
 
 interface TimedEvent {
@@ -135,6 +137,7 @@ export function layoutColumn(column: AgendaColumn, window: GridWindow): Position
         : { lane: active.laneOf.get(event)! * activeSpan, span: activeSpan }
       return {
         ...timed,
+        occupies: !isCancelled,
         offsetMinutes: drawnStart(event) - window.startMinute,
         heightMinutes: drawnEnd(event) - drawnStart(event),
         lanes,
@@ -142,16 +145,4 @@ export function layoutColumn(column: AgendaColumn, window: GridWindow): Position
       }
     })
   })
-}
-
-/** A slot is free inside the working hours, out of the break and crossed by nothing but cancelled appointments. */
-export function isSlotFree(column: AgendaColumn, startMinute: number): boolean {
-  if (!column.isOpen || !column.opensAt || !column.closesAt) return false
-  const endMinute = startMinute + SLOT_MINUTES
-  const crosses = (from: number, to: number) => startMinute < to && endMinute > from
-  if (startMinute < toMinutes(column.opensAt) || endMinute > toMinutes(column.closesAt)) return false
-  if (column.breakStartsAt && column.breakEndsAt && crosses(toMinutes(column.breakStartsAt), toMinutes(column.breakEndsAt))) {
-    return false
-  }
-  return !eventsOf(column).some((event) => !event.isCancelled && crosses(event.startMinute, event.endMinute))
 }

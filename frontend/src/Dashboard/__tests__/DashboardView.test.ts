@@ -72,6 +72,17 @@ describe('DashboardView', () => {
     expect(link.getAttribute('target')).toBeNull()
   })
 
+  it.each(['owner', 'barber'] as const)('links the %s to the agenda grid', (role) => {
+    // Arrange & Act
+    renderWithPlugins(DashboardView, {}, () => {
+      signInAsOwner()
+      useAuthStore().session!.user.role = role
+    })
+
+    // Assert
+    expect(screen.getByRole('link', { name: /Ver agenda em grade/ }).getAttribute('href')).toBe('/painel/agenda')
+  })
+
   it("shows today's date and that the numbers are month to date", () => {
     // Arrange & Act
     renderWithPlugins(DashboardView, {}, signInAsOwner)

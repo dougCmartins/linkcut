@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import type { AgendaAppointment, AgendaAppointmentStatus, AgendaBlock, AgendaColumn } from '../agendaGrid.model'
-import { gridWindow, isSlotFree, layoutColumn } from '../useAgendaGridLayout'
+import { gridWindow, layoutColumn } from '../useAgendaGridLayout'
 import { toMinutes } from '@/utils/time'
 
 const column = (overrides: Partial<AgendaColumn> = {}): AgendaColumn => ({
@@ -250,83 +250,27 @@ describe('layoutColumn', () => {
     // Assert
     expect(event).toMatchObject({ heightMinutes: 30, endMinute: toMinutes('10:15') })
   })
-})
 
-describe('isSlotFree', () => {
-  it('is free inside the hours with nothing on it', () => {
+  it('marks every event but a cancelled appointment as taking its time', () => {
     // Arrange
-    const target = column()
+    const target = column({
+      appointments: [
+        appointment(1, '10:00', '10:30', 'pending'),
+        appointment(2, '11:00', '11:30', 'completed'),
+        appointment(3, '12:00', '12:30', 'cancelled'),
+      ],
+      blocks: [block(4, '13:00', '14:00')],
+    })
 
     // Act
-    const free = isSlotFree(target, toMinutes('10:00'))
+    const events = layoutColumn(target, gridWindow([target]))
 
     // Assert
-    expect(free).toBe(true)
-  })
-
-  it.each(['pending', 'confirmed', 'completed'] as const)('is taken by a %s appointment', (status) => {
-    // Arrange
-    const target = column({ appointments: [appointment(1, '10:15', '10:45', status)] })
-
-    // Act
-    const free = isSlotFree(target, toMinutes('10:00'))
-
-    // Assert
-    expect(free).toBe(false)
-  })
-
-  it('stays free under a cancelled appointment', () => {
-    // Arrange
-    const target = column({ appointments: [appointment(1, '10:00', '10:30', 'cancelled')] })
-
-    // Act
-    const free = isSlotFree(target, toMinutes('10:00'))
-
-    // Assert
-    expect(free).toBe(true)
-  })
-
-  it('is taken by a block', () => {
-    // Arrange
-    const target = column({ blocks: [block(1, '10:00', '11:00')] })
-
-    // Act
-    const free = isSlotFree(target, toMinutes('10:30'))
-
-    // Assert
-    expect(free).toBe(false)
-  })
-
-  it('is taken by the break', () => {
-    // Arrange
-    const target = column({ breakStartsAt: '12:00', breakEndsAt: '13:00' })
-
-    // Act
-    const free = isSlotFree(target, toMinutes('12:30'))
-
-    // Assert
-    expect(free).toBe(false)
-  })
-
-  it.each(['08:30', '18:00'])('is not free at %s, outside the hours', (time) => {
-    // Arrange
-    const target = column()
-
-    // Act
-    const free = isSlotFree(target, toMinutes(time))
-
-    // Assert
-    expect(free).toBe(false)
-  })
-
-  it('is not free on a closed column', () => {
-    // Arrange
-    const target = closed()
-
-    // Act
-    const free = isSlotFree(target, toMinutes('10:00'))
-
-    // Assert
-    expect(free).toBe(false)
+    expect(events.map(({ id, occupies }) => [id, occupies])).toEqual([
+      [1, true],
+      [2, true],
+      [3, false],
+      [4, true],
+    ])
   })
 })
