@@ -1082,6 +1082,7 @@ export default {
       tenantNotFound: 'Não encontramos esta barbearia.',
       barbershopAddressMissing: 'Esta barbearia ainda não informou o endereço. Fale com o barbeiro pelo WhatsApp.',
       ownerRequired: 'Só a dona da conta pode gerenciar a equipe.',
+      ownerPermissionsLocked: 'O administrador tem acesso total. As permissões valem só para os outros barbeiros.',
       ownershipTransferInvalidTarget: 'Escolha um barbeiro ativo da sua equipe para ser o dono da conta.',
       ownershipTransferPending: 'Já existe um pedido de troca do dono da conta em andamento.',
       ownershipTransferNotFound: 'Este pedido de troca do dono da conta não existe mais. Atualize a página.',
@@ -1255,6 +1256,7 @@ export default {
     },
     photo: 'Foto de {name}',
     permissions: 'O que este barbeiro vê',
+    fullAccess: 'Administrador: acesso total',
     perm: {
       seePrices: 'Ver preços e valores',
       seeOwnCommission: 'Ver a própria comissão',

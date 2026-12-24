@@ -41,6 +41,7 @@ const MESSAGE_KEYS: Partial<Record<string, string>> = {
   [ApiErrorCode.LoanEndInvalid]: 'loanEndInvalid',
   [ApiErrorCode.StaffMoveNotFound]: 'staffMoveNotFound',
   [ApiErrorCode.OwnerRequired]: 'ownerRequired',
+  [ApiErrorCode.OwnerPermissionsLocked]: 'ownerPermissionsLocked',
   [ApiErrorCode.StaffInviteInvalid]: 'staffInviteInvalid',
   [ApiErrorCode.StaffNotFound]: 'staffNotFound',
   [ApiErrorCode.StaffInactive]: 'staffInactive',

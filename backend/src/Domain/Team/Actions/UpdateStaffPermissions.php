@@ -8,6 +8,7 @@ use Domain\Team\Data\StaffData;
 use Domain\Team\Data\StaffIdData;
 use Domain\Team\Data\StaffPermissionsData;
 use Domain\Team\Enums\CommissionView;
+use Domain\Team\Exceptions\OwnerPermissionsLockedException;
 use Domain\Team\Exceptions\StaffNotFoundException;
 use Domain\Team\Models\Staff;
 use Domain\Team\Models\StaffPermission;
@@ -15,11 +16,15 @@ use Domain\Team\Support\StaffDataMapper;
 
 final class UpdateStaffPermissions
 {
-    public function handle(StaffIdData $id, StaffPermissionsData $data): StaffData
+    /** $ownerUserId: the account owner's login, whose own record takes no limits. */
+    public function handle(StaffIdData $id, StaffPermissionsData $data, int $ownerUserId): StaffData
     {
         $staff = Staff::query()->whereKey($id->id)->first();
         if (! $staff) {
             throw new StaffNotFoundException;
+        }
+        if ((int) $staff->user_id === $ownerUserId) {
+            throw new OwnerPermissionsLockedException;
         }
 
         StaffPermission::query()->updateOrCreate(
