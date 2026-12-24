@@ -1,9 +1,10 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { fireEvent, screen } from '@testing-library/vue'
 import AgendaActionSheet from '../AgendaActionSheet.vue'
-import type { AgendaBlock, AgendaColumn } from '../agendaGrid.model'
+import type { AgendaAppointment, AgendaBlock, AgendaColumn } from '../agendaGrid.model'
 import type { AgendaSheet } from '../agendaSheetTarget'
-import { installFakeApi } from '@/utils/testFetch'
+import { buildWhatsappUrl } from '@/utils/phone'
+import { envelope, installFakeApi } from '@/utils/testFetch'
 import { renderWithPlugins } from '@/utils/testRender'
 
 const block = (overrides: Partial<AgendaBlock> = {}): AgendaBlock => ({
@@ -162,5 +163,152 @@ describe('AgendaActionSheet', () => {
     const content = screen.getByTestId('agenda-sheet-content')
     expect(content.className).toContain('max-h-[70dvh]')
     expect(content.className).toContain('overflow-y-auto')
+  })
+})
+
+describe('AgendaActionSheet: appointment', () => {
+  afterEach(() => {
+    vi.unstubAllGlobals()
+    vi.unstubAllEnvs()
+  })
+
+  const appointment = (overrides: Partial<AgendaAppointment> = {}): AgendaAppointment => ({
+    id: 7,
+    staffId: 3,
+    clientName: 'Rui Prado',
+    clientWhatsapp: '11912345678',
+    serviceName: 'Corte',
+    startsAt: '10:00',
+    endsAt: '10:30',
+    status: 'confirmed',
+    canCancel: true,
+    isFitIn: false,
+    seriesId: null,
+    ...overrides,
+  })
+
+  const cancelledBody = {
+    id: 7, client_name: 'Rui Prado', client_whatsapp: '11912345678', service_id: 1, service_name: 'Corte', duration_minutes: 30,
+    date: '2026-12-24', starts_at: '10:00', ends_at: '10:30', status: 'cancelled', client_distance_meters: null,
+  }
+
+  function renderAppointment(overrides: Partial<AgendaAppointment> = {}, fail?: string) {
+    const api = installFakeApi({
+      'POST /schedule/requests/:id/cancel': () => (fail ? envelope(fail, 409) : { status: 200, body: cancelledBody }),
+    })
+    const sheet: AgendaSheet = { mode: 'appointment', column, appointment: appointment(overrides) }
+    renderWithPlugins(AgendaActionSheet, { props: { sheet, date: '2026-12-24', done: vi.fn() } })
+    return api
+  }
+
+  const CANCEL = 'Cancelar agendamento'
+  const CONFIRM = 'Toque de novo para confirmar'
+  const notifyLink = () => screen.queryByRole('link', { name: 'Avisar no WhatsApp' })
+
+  async function cancelTwice(): Promise<void> {
+    await fireEvent.click(button(CANCEL))
+    await fireEvent.click(button(CONFIRM))
+  }
+
+  it('AC23: shows client, service, time and status, and asks to confirm on the first tap', async () => {
+    // Arrange
+    const { calls } = renderAppointment()
+
+    // Act
+    await fireEvent.click(button(CANCEL))
+
+    // Assert
+    expect(screen.getByRole('dialog', { name: 'Atendimento' })).toBeTruthy()
+    for (const text of ['Rui Prado', 'Corte', '10:00 às 10:30', 'Confirmado']) expect(screen.getByText(text)).toBeTruthy()
+    expect(screen.getByText(CONFIRM).getAttribute('aria-live')).toBe('polite')
+    expect(button(CONFIRM).className).toContain('text-danger')
+    expect(calls).toHaveLength(0)
+  })
+
+  it('AC23: cancels on the second tap, disabled while sending, and shows it cancelled', async () => {
+    // Arrange
+    const { calls } = renderAppointment()
+
+    // Act
+    await fireEvent.click(button(CANCEL))
+    void fireEvent.click(button(CONFIRM))
+    await Promise.resolve()
+    const disabledWhileSending = button(CANCEL).disabled
+
+    // Assert
+    expect(disabledWhileSending).toBe(true)
+    expect(await screen.findByText('Cancelado')).toBeTruthy()
+    expect(screen.queryByRole('button', { name: CANCEL })).toBeNull()
+    expect(calls).toEqual([expect.objectContaining({ method: 'POST', path: '/schedule/requests/7/cancel' })])
+  })
+
+  it.each(['completed', 'cancelled'] as const)('AC23: has no cancel button nor WhatsApp when %s', (status) => {
+    // Arrange & Act
+    renderAppointment({ status, canCancel: false })
+
+    // Assert
+    expect(screen.queryByRole('button', { name: CANCEL })).toBeNull()
+    expect(notifyLink()).toBeNull()
+  })
+
+  it('AC23b: offers "Avisar no WhatsApp" with the message after cancelling, and sends nothing else', async () => {
+    // Arrange
+    const { calls } = renderAppointment()
+    const before = notifyLink()
+
+    // Act
+    await cancelTwice()
+
+    // Assert
+    expect(before).toBeNull()
+    const link = await screen.findByRole('link', { name: 'Avisar no WhatsApp' })
+    const message = 'Oi, Rui! Passando para avisar que seu horário de quinta-feira, 24 de dezembro, às 10:00, foi cancelado.'
+    expect(link.getAttribute('href')).toBe(buildWhatsappUrl('11912345678', message))
+    expect(calls).toHaveLength(1)
+  })
+
+  it('AC23b: without the client WhatsApp there is no button', async () => {
+    // Arrange
+    renderAppointment({ clientWhatsapp: null })
+
+    // Act
+    await cancelTwice()
+
+    // Assert
+    expect(await screen.findByText('Cancelado')).toBeTruthy()
+    expect(notifyLink()).toBeNull()
+  })
+
+  it('AC-T10a: without can_cancel shows only the details', () => {
+    // Arrange & Act
+    renderAppointment({ canCancel: false, clientWhatsapp: null })
+
+    // Assert
+    for (const text of ['Rui Prado', 'Corte', '10:00 às 10:30', 'Confirmado']) expect(screen.getByText(text)).toBeTruthy()
+    expect(screen.getAllByRole('button').map((item) => item.getAttribute('aria-label'))).toEqual(['Fechar'])
+    expect(screen.queryByRole('link')).toBeNull()
+  })
+
+  it('offers only "Cancelar agendamento" for an occurrence of a series', () => {
+    // Arrange & Act
+    renderAppointment({ seriesId: 4 })
+
+    // Assert
+    expect(button(CANCEL)).toBeTruthy()
+    expect(screen.queryByRole('button', { name: /série/i })).toBeNull()
+  })
+
+  it('shows the refusal, keeps the appointment and asks to confirm again', async () => {
+    // Arrange
+    renderAppointment({}, 'INVALID_STATUS_TRANSITION')
+
+    // Act
+    await cancelTwice()
+
+    // Assert
+    expect((await screen.findByRole('alert')).textContent).toContain('Este pedido já foi atualizado.')
+    expect(screen.getByText('Confirmado')).toBeTruthy()
+    expect(button(CANCEL).disabled).toBe(false)
+    expect(notifyLink()).toBeNull()
   })
 })

@@ -223,3 +223,102 @@ describe('agendaGrid store', () => {
     expect(calls.at(-1)?.path).toBe('/schedule/grid')
   })
 })
+
+describe('agendaGrid store: cancel', () => {
+  beforeEach(() => setActivePinia(createPinia()))
+  afterEach(() => {
+    vi.unstubAllGlobals()
+    vi.unstubAllEnvs()
+  })
+
+  const appointment = {
+    id: 7, staff_id: 1, client_name: 'Rui', client_whatsapp: '11912345678', service_name: 'Corte',
+    starts_at: '10:00', ends_at: '10:30', status: 'confirmed', can_cancel: true, is_fit_in: false, series_id: null,
+  }
+  const gridBody = {
+    date: '2026-12-24',
+    columns: [
+      {
+        staff_id: 1, staff_name: 'Ana', is_open: true, opens_at: '09:00', closes_at: '12:00', break_starts_at: null,
+        break_ends_at: null, can_block: true, appointments: [appointment], blocks: [],
+      },
+    ],
+  }
+  const cancelledBody = {
+    id: 7, client_name: 'Rui', client_whatsapp: '11912345678', service_id: 1, service_name: 'Corte', duration_minutes: 30,
+    date: '2026-12-24', starts_at: '10:00', ends_at: '10:30', status: 'cancelled', client_distance_meters: null,
+  }
+
+  async function loadedStore(cancel = () => ({ status: 200, body: cancelledBody as unknown })) {
+    const api = installFakeApi({
+      'GET /schedule/grid': () => ({ status: 200, body: gridBody }),
+      'POST /schedule/requests/:id/cancel': cancel,
+    })
+    const store = useAgendaGridStore()
+    await store.showToday()
+    return { ...api, store, first: () => store.grid!.columns[0]!.appointments[0]! }
+  }
+
+  it('AC-T10c: takes status and canCancel from the answer without asking the grid again', async () => {
+    // Arrange
+    const { calls, store, first } = await loadedStore()
+
+    // Act
+    await store.cancel(first(), '2026-12-24')
+
+    // Assert
+    expect(first()).toMatchObject({ status: 'cancelled', canCancel: false, clientWhatsapp: '11912345678' })
+    expect(calls.map((call) => call.path)).toEqual(['/schedule/grid', '/schedule/requests/7/cancel'])
+  })
+
+  it('keeps it cancelled when a load answers with the old status', async () => {
+    // Arrange
+    const { store, first } = await loadedStore()
+    await store.cancel(first(), '2026-12-24')
+
+    // Act
+    await store.reload()
+
+    // Assert
+    expect(first()).toMatchObject({ status: 'cancelled', canCancel: false })
+  })
+
+  it('keeps the grid and the refusal when the API refuses', async () => {
+    // Arrange
+    const { store, first } = await loadedStore(() => envelope('INVALID_STATUS_TRANSITION', 409) as never)
+
+    // Act
+    await store.cancel(first(), '2026-12-24')
+
+    // Assert
+    expect(first()).toMatchObject({ status: 'confirmed', canCancel: true })
+    expect(store.cancelFailures.get(7)?.error).toBeInstanceOf(ApiError)
+  })
+
+  it('does not remember an answer that arrives after clear', async () => {
+    // Arrange
+    const { store, first } = await loadedStore()
+    const pending = store.cancel(first(), '2026-12-24')
+
+    // Act
+    store.clear()
+    await pending
+
+    // Assert
+    expect(store.cancelledStatusOf(7)).toBeUndefined()
+    expect(store.grid).toBeNull()
+  })
+
+  it('does not keep a refusal that arrives after clear', async () => {
+    // Arrange
+    const { store, first } = await loadedStore(() => envelope('INVALID_STATUS_TRANSITION', 409) as never)
+    const pending = store.cancel(first(), '2026-12-24')
+
+    // Act
+    store.clear()
+    await pending
+
+    // Assert
+    expect(store.cancelFailures.size).toBe(0)
+  })
+})
