@@ -138,3 +138,12 @@
 - **Decidido pelo dono:** (1) o admin (dono da conta) tem acesso a tudo, sempre; limitações só existem na ficha dos outros barbeiros. (2) Quem veio de `/<slug>` mantém as cores daquela barbearia em toda a área do cliente; o tema padrão fica para as páginas da linkcut e para quem nunca abriu uma barbearia no aparelho. (3) A folha da agenda ganha Confirmar e Recusar; Concluir continua no painel inicial (muda o "fora do MVP" da 0007).
 - **Quem:** dono, no chat.
 - **Onde vale:** `TeamView.vue`, `UpdateStaffPermissions.php`, `App.vue`, `AgendaActionSheet.vue`, `docs/planos/agenda-em-grade/02-spec.md`.
+
+## 2026-12-24 · 0012 revisão das tarefas pelo Fable (ACN1 a ACN14)
+- **Decidido pela rotina (revisável):** ACN1 a ACN14 em `docs/planos/comanda/03-tarefas.md`; nenhuma é preço nem contraria ADR aceito. As que mais mudam o produto: ACN1 (repetir o "Concluir" segue 409, como hoje), ACN2 e ACN4 (a comissão vai para o barbeiro atual do atendimento), ACN8 (comanda pela agenda só para atendimento confirmado de hoje), ACN9 e ACN10 (a dona descarta comanda aberta), ACN12 (menu "Comandas" só para a dona).
+- **Quem:** rotina, `linkcut-projetista` em fable.
+
+## 2026-12-24 · 0011 T17 (alvo de toque no design system)
+- **Decidido pela rotina (revisável):** `ToggleSwitch` ganhou área de toque invisível de 44 px e `ChoiceChips` passou de 40 para 44 px de altura, em todas as telas que os usam.
+- **Quem:** rotina, com parecer do `linkcut-analista-ds`.
+- **Onde vale:** `docs/planos/design-system/parecer-alvo-toque-44px.md`.

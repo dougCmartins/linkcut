@@ -66,7 +66,7 @@ Decidido pela rotina (revisável), porque a spec já responde:
 | T14 | F4 | Seção "Horário por período" | 0,75 d | T12, T6 (chave do erro) | 3 | ✅ (20/12, bcceebd) |
 | T15 | B10 | F60: `services_off_grid` e aviso | 0,5 d | nada | 3 | ✅ (21/12, `3b6d41c`) |
 | T16 | F5 | Integração com a grade da 0007 | 0,75 d | **0007 T8, T9 e T10 aplicadas**, T10, T4, T7, T11 | 3 | ⏳ (aguardando 0007) |
-| T17 | F6b | Acabamento, G8 completo, a11y | 0,5 d | todas as anteriores (T16 só se a 0007 existir) | 3 | ⏳ |
+| T17 | F6b | Acabamento, G8 completo, a11y | 0,5 d | todas as anteriores (T16 só se a 0007 existir) | 3 | ✅ |
 
 Total cerca de 13,75 dias (13,25 + 0,5 da T7a, criada em 18/12). Cortes: 1 (T1 a T8, com a T7a: 6,5 d), 2 (T9 a T11: 2,75 d), 3 (T12 a T17: 4,5 d). Cada corte funciona sozinho: ao fim do corte 1 a dona agenda e faz encaixe; ao fim do 2, repete (cancelar série fica na API até a T16, ver P1); ao fim do 3, exceção por período, aviso F60 e a grade.
 
@@ -438,11 +438,11 @@ Testes exigidos (Vitest, AAA): os acima.
 Gates: G3, G5, G6, G8, G9, G10; G1, G2 (só se tocar backend), G7 n.a. G8: grade no celular e desktop.
 Pronto: `cd frontend && npm run typecheck && npx vitest run && VITE_API_URL=/api npm run build`.
 
-## T17. Acabamento, G8 completo, a11y
+## T17. Acabamento, G8 completo, a11y · ✅ (24/12, ecdaca3)
 Revisão da T16 (24/12, `07-revisao-tarefa-16.md`): MENOR abertos M3 (barbeiro com ocorrência reatribuída vê "Cancelar a série…" e recebe 403), M5 (a tela de agendar usa o relógio do aparelho para descartar data passada), M6, M8, M9 e N1 (texto do WhatsApp quando parte da série fica). Corrigir o que couber em 0,5 d sem mexer no backend; o resto vai para o quadro de bugs.
 Revisão da T9 (19/12): MENOR 3, consultas por ocorrência dentro do lock (12 ocorrências = 76 consultas, ~25 ms); ler a jornada uma vez para o intervalo, como `02-spec.md:192`, e pôr a série no `QueryBudgetTest`.
 Revisão da T8 (19/12): incluir o rótulo "Encaixe" também em `F/Dashboard/UpcomingAppointmentCard.vue` (a spec, `02-spec.md:43`, pede o rótulo "nas listas").
-Esforço 0,5 d. Dependência: T1 a T15 (T16 só se a 0007 existir). Status ⏳.
+Esforço 0,5 d. Dependência: T1 a T15 (T16 só se a 0007 existir). Status ✅ (24/12, `ecdaca3`; gates `06-gates-tarefa-17.md`; revisão `07-revisao-tarefa-17.md`).
 Herdado da T7 (revisão ciclo 1, `07-revisao-tarefa-7.md`): MENOR A (teste da fila de buscas de horários em `AppointmentNewView.vue:104-115`, com a 1ª resposta segurada) e MENOR B (resposta descartada deve zerar `store.error`, `AppointmentNewView.vue:109,113`); MENOR 2 da T7 ciclo 0 (teste do `role="status"` segurando a API falsa).
 ACs literais:
 - AC87: "Dado a tela nova em 375 px, então campos com rótulo, alvos de toque com 44 px, foco visível, erros com `role="alert"` e a data/hora legíveis por leitor de tela." Teste (Revisão 18/12): em `AppointmentNewView.test.ts`, `AppointmentSeriesForm.test.ts` e `StaffHourOverridesSection.test.ts`, um caso cada que acha todo campo por rótulo (`getByLabelText`) e o erro por `role="alert"`; em `AppointmentNewView.test.ts`, o resumo e o resultado trazem o dia e a hora por extenso em texto ou `aria-label` (não só "18/12 10:00" solto). 44 px e foco visível: passos do G8 em 375 px, com o resultado anotado.

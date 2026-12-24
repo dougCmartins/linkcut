@@ -1,6 +1,8 @@
 # Comanda — spec
 Status: aprovada   Data: 2026-12-07
 
+> **Errata (24/12, revisão das tarefas):** onde esta spec e `03-tarefas.md` divergem, vale `03-tarefas.md`. O código de erro real é `COMMISSION_PERIOD_CLOSED` (AC9, AC30, AC41, AC42) e repetir o "Concluir" pela rota segue devolvendo 409 (AC5, ACN1).
+
 Base: ADR `docs/adr/0004-comanda-dominio-sales.md` (Aceito; D1 a D9 resolvidas como recomendado). Análises: `05-atam.md`, `06-cbam.md`. Mapa do código: `00-mapa-codigo.md`. Concorrência: `01-concorrencia.md`. Tarefas: `03-tarefas.md`. Decisão: `04-decisao-rascunho.md` (0012).
 Vocabulário: comanda = `Tab` no código; razão = `revenue_entries` + `commission_entries` (`Finance`). Caminhos de backend relativos a `backend/src/Domain/`, de frontend a `frontend/src/`.
 D10 a D12 (seção 7) foram aceitos pelo dono em 2026-12-07 com o padrão A. A spec está `aprovada` por inteiro.
