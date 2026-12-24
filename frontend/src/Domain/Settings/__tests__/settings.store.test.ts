@@ -1,6 +1,8 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { createPinia, setActivePinia } from 'pinia'
 import { useSettingsStore } from '../settings.store'
+import { useAuthStore } from '@/Domain/Identity/auth.store'
+import { useOrganizationStore } from '@/Domain/Tenant/organization.store'
 import { SaveResult, SettingsSection } from '../settings.model'
 import { createTestSettings, installFakeSettingsApi, testImage } from './fakeSettingsApi'
 import { LoadStatus } from '@/types/loadStatus'
@@ -176,5 +178,88 @@ describe('settings store', () => {
     // Assert
     expect(store.status).toBe(LoadStatus.Idle)
     expect(store.profile.name).toBe('')
+  })
+
+  describe('theme kept on this device', () => {
+    beforeEach(() => localStorage.clear())
+
+    /** Signs the barber in on a fresh app (as after a page load), in the given unit. */
+    function open(userId = 1, unitId = 10) {
+      setActivePinia(createPinia())
+      useAuthStore().startSession({
+        accessToken: `access-${userId}`,
+        refreshToken: `refresh-${userId}`,
+        accessExpiresAt: Date.now() + 60_000,
+        refreshExpiresAt: Date.now() + 120_000,
+        user: { id: userId, tenantId: userId, name: 'Rafael', email: 'r@example.com', phoneMasked: null, role: 'owner', twoFactorChannel: null },
+      })
+      useOrganizationStore().activeUnitId = unitId
+      return useSettingsStore()
+    }
+
+    async function loadOceanTheme() {
+      const settings = createTestSettings()
+      settings.theme.palette = ThemePalette.Ocean
+      installFakeSettingsApi(settings)
+      const store = open()
+      await store.ensureLoaded()
+      return store
+    }
+
+    it('paints the panel before the settings arrive, and follows a new saved theme', async () => {
+      // Arrange
+      const store = await loadOceanTheme()
+
+      // Act
+      const reloaded = open()
+
+      // Assert
+      expect(reloaded.theme.palette).toBe(ThemePalette.Ocean)
+
+      // Act
+      await reloaded.ensureLoaded()
+      reloaded.drafts.theme.palette = ThemePalette.Wine
+      await reloaded.save(SettingsSection.Theme)
+
+      // Assert
+      expect(store).not.toBe(reloaded)
+      expect(open().theme.palette).toBe(ThemePalette.Wine)
+    })
+
+    it('is never applied to another account or another unit', async () => {
+      // Arrange
+      await loadOceanTheme()
+
+      // Act
+      const otherAccount = open(2, 10).theme.palette
+      const otherUnit = open(1, 11).theme.palette
+
+      // Assert
+      expect(otherAccount).toBe(ThemePalette.Default)
+      expect(otherUnit).toBe(ThemePalette.Default)
+    })
+
+    it('is removed on logout', async () => {
+      // Arrange
+      const store = await loadOceanTheme()
+
+      // Act
+      store.clear()
+
+      // Assert
+      expect(store.theme.palette).toBe(ThemePalette.Default)
+      expect(open().theme.palette).toBe(ThemePalette.Default)
+    })
+
+    it.each(['{', '"ocean"', '{"owner":"1:1:10","theme":{"palette":"neon"}}'])('ignores invalid data: %s', (stored) => {
+      // Arrange
+      localStorage.setItem('linkcut.theme', stored)
+
+      // Act
+      const store = open()
+
+      // Assert
+      expect(store.theme.palette).toBe(ThemePalette.Default)
+    })
   })
 })

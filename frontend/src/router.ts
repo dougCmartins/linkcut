@@ -16,6 +16,8 @@ declare module 'vue-router' {
     /** Client-facing page: shows the visitor light/dark toggle. */
     isPublic?: boolean
     openBooking?: boolean
+    /** Client page outside a barbershop: theme and light/dark choice of the last barbershop visited. */
+    usesVisitedTheme?: boolean
     /** Barber-only page: needs a session (see Domain/Identity/auth.guard.ts). */
     requiresAuth?: boolean
     /** Owner-only page: a barber is sent back to the panel (see Domain/Identity/auth.guard.ts). */
@@ -134,7 +136,7 @@ export const routes: RouteRecordRaw[] = [
     path: '/account',
     name: CLIENT_BARBERSHOPS_ROUTE,
     component: () => import('@/Domain/Client/ClientBarbershopsView.vue'),
-    meta: { requiresClient: true },
+    meta: { requiresClient: true, usesVisitedTheme: true },
   },
   // Old addresses of the client area (e-mails, pushes and bookmarks already out there).
   { path: '/conta', redirect: () => clientAccountLocation(lastVisitedSlug()) },
@@ -149,22 +151,29 @@ export const routes: RouteRecordRaw[] = [
     path: '/conta/entrar',
     name: 'client-login',
     component: ClientAuthView,
-    meta: { clientAuthMode: 'login' },
+    meta: { clientAuthMode: 'login', usesVisitedTheme: true },
     beforeEnter: (to) => {
       const slug = lastVisitedSlug()
       return slug ? { name: BARBERSHOP_CLIENT_LOGIN_ROUTE, params: { slug }, query: to.query, replace: true } : true
     },
   },
-  { path: '/conta/finalizar', name: 'client-register', component: ClientAuthView, meta: { clientAuthMode: 'register' } },
+  {
+    path: '/conta/finalizar',
+    name: 'client-register',
+    component: ClientAuthView,
+    meta: { clientAuthMode: 'register', usesVisitedTheme: true },
+  },
   {
     path: '/conta/entrar/google',
     name: 'client-google',
     component: () => import('@/Domain/Client/ClientGoogleCallbackView.vue'),
+    meta: { usesVisitedTheme: true },
   },
   {
     path: '/conta/lembretes-desativados',
     name: 'client-opt-out',
     component: () => import('@/Domain/Client/ClientOptOutView.vue'),
+    meta: { usesVisitedTheme: true },
   },
   { path: '/privacidade', name: 'privacy', component: () => import('@/Legal/LegalDocumentView.vue'), props: { document: 'privacy' } },
   { path: '/termos', name: 'terms', component: () => import('@/Legal/LegalDocumentView.vue'), props: { document: 'terms' } },
