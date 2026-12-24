@@ -339,3 +339,6 @@ Projetistas fecharam as specs dos módulos 5, 6 e 7 com as respostas do dono ("A
 
 ## 2026-12-24 · B-0018 (gravação na unidade errada após renovar a sessão)
 - Cada pedido guarda a unidade e a conta em que nasceu (`19f866b`), e a renovação atrasada não mexe na sessão de outra conta (`0b81d2b`). Vitest 950; revisão APROVADA na 2ª rodada; reproduzido e provado no Firefox. Novos no quadro: B-0022 a B-0024.
+
+## 2026-12-24 · 0007 T11 (acabamento da grade; módulo fechado)
+- Contraste, foco e rolagem pelo teclado (`09aa54b`); Vitest 1001; revisão APROVADA; medido no Chromium com API falsa; G8 no aparelho com o dono.

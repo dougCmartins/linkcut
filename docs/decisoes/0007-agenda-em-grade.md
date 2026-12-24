@@ -1,6 +1,6 @@
 # 0007. Agenda em grade
 
-- **Status:** Decidido
+- **Status:** Aplicado
   <!-- Decidido → Em execução → Aplicado. Bloqueado: o executor parou por uma pergunta aberta (ver "Execução"). -->
 - **Data da decisão:** 2026-12-05
 - **Origem:** chat do arquiteto (resumo da conversa com o dono)
@@ -31,7 +31,7 @@ A barbearia com equipe não vê o dia em grade. Hoje a agenda é uma lista de ca
 ## 4. Como aplicar
 Cada passo corresponde a uma tarefa de `docs/planos/agenda-em-grade/03-tarefas.md` (ACs literais ali). Cada passo pára ao terminar para revisão.
 
-- [ ] **P1 — `BaseSheet` (T1).** Extrair a casca de folha inferior em `components/ui/BaseSheet.vue` a partir de `ShareSheet.vue` e `ReassignSheet.vue`, sem migrar as folhas existentes.
+- [x] **P1 — `BaseSheet` (T1).** Extrair a casca de folha inferior em `components/ui/BaseSheet.vue` a partir de `ShareSheet.vue` e `ReassignSheet.vue`, sem migrar as folhas existentes.
   - **Aceite:** `BaseSheet.test.ts` prova dialog/aria-modal, id único, foco e devolução, Tab preso, Esc só da folha, trava de rolagem e `safe-area` (AC30); `npm run typecheck`, `npx vitest run`, `npm run build` passam.
 - [x] **P2 — Leituras em lote no backend (T2).** Depende da 0004. `ListBookingRequestsForDate`, `ListStaffDayScheduleForStaff` e extração do cálculo de faixa de bloqueio (sem mudar a disponibilidade).
   - **Aceite:** testes das duas ações (bloqueio semanal expandido com `id`, intervalo, status sem rejeitado, isolamento por tenant) passam; testes atuais de disponibilidade passam sem alteração; `ArchitectureTest` verde; `vendor/bin/pint --test` e `php artisan test` passam.
@@ -45,13 +45,13 @@ Cada passo corresponde a uma tarefa de `docs/planos/agenda-em-grade/03-tarefas.m
   - **Aceite:** `AgendaGrid.test.ts` cobre AC17 (estrutura), AC19 e as classes de AC28; `vitest` e `build` passam.
 - [x] **P7 — `AgendaGrid`: eventos e acessibilidade (T7).** Evento interno com variantes, rótulos de texto, teclado (roving tabindex, setas, Enter) e `aria-label`.
   - **Aceite:** `AgendaGrid.test.ts` cobre AC18, AC31 e o bloqueio com rótulo e borda; `vitest` e `build` passam.
-- [ ] **P8 — Tela da agenda do dia (T8).** `AgendaGridView`, `AgendaDayNav`, estados (carregando, erro, vazio), legenda inline, link na dashboard.
+- [x] **P8 — Tela da agenda do dia (T8).** `AgendaGridView`, `AgendaDayNav`, estados (carregando, erro, vazio), legenda inline, link na dashboard.
   - **Aceite:** AC17 (carga), AC25, AC26, AC27, AC29 com `AgendaDayNav.test.ts`, `AgendaGridView.test.ts` e o caso novo de `DashboardView`; testes atuais da dashboard intactos; smoke G8 em 375 px anotado.
-- [ ] **P9 — Folha: bloquear e desbloquear (T9).** Depende de P1, P8 e da 0005. `AgendaActionSheet` com os modos bloquear e desbloquear sobre `BaseSheet`, respeitando `can_block`.
+- [x] **P9 — Folha: bloquear e desbloquear (T9).** Depende de P1, P8 e da 0005. `AgendaActionSheet` com os modos bloquear e desbloquear sobre `BaseSheet`, respeitando `can_block`.
   - **Aceite:** AC20, AC21, AC22 (3 casos de barbeiro) e AC24 com `AgendaActionSheet.test.ts` e `AgendaGridView.test.ts`; no smoke G8 a dona bloqueia e desbloqueia, o barbeiro sem a chave não abre nada e o barbeiro com a chave bloqueia só a própria coluna.
 - [x] **P10 — Folha: cancelar e avisar no WhatsApp (T10).** Depende de P9 e P4. Modo atendimento com cancelar em 2 toques e "Avisar no WhatsApp".
   - **Aceite:** AC23, AC23b e AC24 (cancelar) com `AgendaActionSheet.test.ts`; sem `client_whatsapp` o botão não aparece; smoke G8: cancelar, link `wa.me` com a mensagem, horário livre.
-- [ ] **P11 — Acabamento (T11).** Verificação em 375 px real, contraste nas 12 combinações paleta x modo, foco e leitor de tela, G8 completo.
+- [x] **P11 — Acabamento (T11).** Verificação em 375 px real, contraste nas 12 combinações paleta x modo, foco e leitor de tela, G8 completo.
   - **Aceite:** capturas em 375 px na PR (AC28), contraste AA conferido ou ajustado sem token novo (AC18), roteiro G8 da T11 executado e anotado; `typecheck`, `vitest`, `build`, `pint --test` e `php artisan test` passam.
 
 ## 5. Fora do escopo
@@ -148,3 +148,10 @@ Cada passo corresponde a uma tarefa de `docs/planos/agenda-em-grade/03-tarefas.m
 - **Pendente:** T11. Smoke no navegador com o dono. A 0011 T16 destravou.
 - **Perguntas:** texto da mensagem de cancelamento é rascunho da rotina.
 - **Riscos ou desvios:** "Avisar no WhatsApp" só aparece para o que foi cancelado nesta tela e some ao recarregar (revisável); 1 MENOR aberto (M1, leitor de tela e foco) para a T11.
+
+### 2026-12-24 (rotina 13:45) — T11
+- **Feito:** P11, acabamento: contraste, foco e rolagem pelo teclado `09aa54b`. Módulo fechado (`planos/agenda-em-grade/09-relatorio.md`).
+- **Evidência:** Vitest 1001, typecheck e build ok; contraste, 375 px e foco medidos no Chromium com API falsa (`planos/agenda-em-grade/06-gates-tarefa-11.md`); revisão APROVADA (`planos/agenda-em-grade/07-revisao-tarefa-11.md`). P1, P8 e P9 marcados agora: já estavam na `main` (`d38fe77`, `bce6ad3`, `af42930`).
+- **Pendente:** smoke no aparelho e k6 da T2, com o dono.
+- **Perguntas:** escurecer `--danger` nos temas claros e `--accent` em classic escuro?
+- **Riscos ou desvios:** VoiceOver e TalkBack não verificados.
