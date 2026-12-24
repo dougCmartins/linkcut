@@ -59,7 +59,7 @@ Diferencial do linkcut: grade pensada para 375 px (colunas com rolagem horizonta
 - Migrar `ShareSheet`, `ReassignSheet`, `BookingModal`, `LegalDialog` para `BaseSheet` (a casca é extraída agora e usada só pela folha nova; migrar toca telas que funcionam). A trava de rolagem do `ReassignSheet` (`ReassignSheet.vue:40-44`) fica para essa migração.
 - `WeekdayChips` (é do módulo 0005, não deste).
 - Bloqueio recorrente pela grade (continua pelo formulário em `StaffBlocksSection`); desbloquear só uma ocorrência de bloqueio semanal.
-- Concluir, reabrir, aceitar/recusar e "passar para outro barbeiro" dentro da grade (continuam nos cartões da dashboard; o `ReassignSheet` pode ser ligado depois).
+- Concluir, reabrir e "passar para outro barbeiro" dentro da grade (continuam nos cartões da dashboard; o `ReassignSheet` pode ser ligado depois). Aceitar/recusar um pedido "Aguardando" entraram na folha do atendimento por decisão do dono em 24/12/2026 (B-0017); concluir e reabrir seguem fora.
 - Criar agendamento pela grade (encaixe manual): não verificado se o produto aceita agendamento criado pela dona; fora de escopo.
 - E-mail de "cancelado pelo estabelecimento" (decidido: sem e-mail novo; o aviso é o link de WhatsApp).
 - Registrar quem cancelou (cliente x equipe): hoje só existe o status `cancelled` (`BookingStatus.php:18`); precisaria de coluna nova.

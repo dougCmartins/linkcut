@@ -128,15 +128,15 @@ function closeSheet(): void {
 function openSheet(target: AgendaSheetTarget): void {
   conflictingBookings.value = null
   // Opening something else dismisses the refusals already on the page.
-  for (const id of [...store.cancelFailures.keys()]) {
-    if (target.mode !== 'appointment' || target.appointmentId !== id) store.cancelFailures.delete(id)
+  for (const id of [...store.failures.keys()]) {
+    if (target.mode !== 'appointment' || target.appointmentId !== id) store.failures.delete(id)
   }
   overlay.open(formatSheetTarget(target))
 }
 
 /** A refusal already on the page is about the day being left; one that arrives later is still told. */
 function changeDay(show: () => Promise<void>): void {
-  store.cancelFailures.clear()
+  store.failures.clear()
   void show()
 }
 
@@ -169,15 +169,15 @@ const openedSheet = computed(() => {
   return sheet && { key: value, sheet, date: store.grid.date, done: doneFor(organization.activeUnitId, value) }
 })
 
-/** Refused cancellations whose sheet is not on screen (closed while sending): told on the page. */
-const unseenCancelFailures = computed(() => {
+/** Refused actions whose sheet is not on screen (closed while sending): told on the page. */
+const unseenFailures = computed(() => {
   const opened = openedSheet.value?.sheet
   const openedId = opened?.mode === 'appointment' ? opened.appointment.id : null
-  return [...store.cancelFailures]
+  return [...store.failures]
     .filter(([id]) => id !== openedId)
-    .map(([id, { error, appointment, date }]) => ({
+    .map(([id, { action, error, appointment, date }]) => ({
       id,
-      text: t('agendaGrid.cancelFailed', {
+      text: t(`agendaGrid.${action}Failed`, {
         client: appointment.clientName,
         day: capitalize(formatLongDate(fromIsoDate(date))),
         time: appointment.startsAt,
@@ -250,7 +250,7 @@ onBeforeUnmount(() => document.removeEventListener('visibilitychange', refreshOn
     </p>
 
     <p
-      v-for="failure in unseenCancelFailures"
+      v-for="failure in unseenFailures"
       :key="failure.id"
       class="mt-4 rounded-card bg-danger/10 px-3 py-2 text-sm font-semibold text-danger"
       role="alert"

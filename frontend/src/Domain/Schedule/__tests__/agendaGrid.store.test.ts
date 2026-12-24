@@ -292,7 +292,7 @@ describe('agendaGrid store: cancel', () => {
 
     // Assert
     expect(first()).toMatchObject({ status: 'confirmed', canCancel: true })
-    expect(store.cancelFailures.get(7)?.error).toBeInstanceOf(ApiError)
+    expect(store.failures.get(7)?.error).toBeInstanceOf(ApiError)
   })
 
   it('does not remember an answer that arrives after clear', async () => {
@@ -319,6 +319,131 @@ describe('agendaGrid store: cancel', () => {
     await pending
 
     // Assert
-    expect(store.cancelFailures.size).toBe(0)
+    expect(store.failures.size).toBe(0)
+  })
+})
+
+describe('agendaGrid store: answer', () => {
+  beforeEach(() => setActivePinia(createPinia()))
+  afterEach(() => {
+    vi.unstubAllGlobals()
+    vi.unstubAllEnvs()
+  })
+
+  const appointment = (status: string) => ({
+    id: 7, staff_id: 1, client_name: 'Rui', client_whatsapp: '11912345678', service_name: 'Corte', starts_at: '10:00',
+    ends_at: '10:30', status, can_cancel: true, can_answer: status === 'pending', is_fit_in: false, series_id: null,
+  })
+  const gridOf = (appointments: unknown[]) => ({
+    status: 200,
+    body: {
+      date: '2026-12-24',
+      columns: [
+        {
+          staff_id: 1, staff_name: 'Ana', is_open: true, opens_at: '09:00', closes_at: '12:00', break_starts_at: null,
+          break_ends_at: null, can_block: true, appointments, blocks: [],
+        },
+      ],
+    },
+  })
+  const answer = (status: string) => () => ({
+    status: 200,
+    body: {
+      id: 7, client_name: 'Rui', client_whatsapp: '11912345678', service_id: 1, service_name: 'Corte', duration_minutes: 30,
+      date: '2026-12-24', starts_at: '10:00', ends_at: '10:30', status, client_distance_meters: null,
+    } as unknown,
+  })
+
+  async function loadedStore(respond = answer('confirmed'), statusOnServer = () => 'pending') {
+    const api = installFakeApi({
+      'GET /schedule/grid': () => gridOf([appointment(statusOnServer())]),
+      'PATCH /schedule/requests/:id/accept': respond,
+      'PATCH /schedule/requests/:id/reject': respond,
+    })
+    const store = useAgendaGridStore()
+    await store.showToday()
+    return { ...api, store, shown: () => store.grid!.columns[0]!.appointments }
+  }
+
+  it('confirms on screen without asking the grid again, even if a load answers with the old status', async () => {
+    // Arrange
+    const { calls, store, shown } = await loadedStore()
+
+    // Act
+    await store.accept(shown()[0]!, '2026-12-24')
+    const paths = calls.map((call) => call.path)
+    await store.reload()
+
+    // Assert
+    expect(paths).toEqual(['/schedule/grid', '/schedule/requests/7/accept'])
+    expect(shown()[0]).toMatchObject({ status: 'confirmed', canAnswer: false, canCancel: true })
+  })
+
+  it('does not hide what happened to a confirmed appointment afterwards', async () => {
+    // Arrange
+    let onServer = 'pending'
+    const { store, shown } = await loadedStore(answer('confirmed'), () => onServer)
+    await store.accept(shown()[0]!, '2026-12-24')
+    onServer = 'completed'
+
+    // Act
+    await store.reload()
+
+    // Assert
+    expect(shown()[0]).toMatchObject({ status: 'completed' })
+  })
+
+  it('removes a rejected request from the grid, and keeps it out', async () => {
+    // Arrange
+    const { store, shown } = await loadedStore(answer('rejected'))
+
+    // Act
+    await store.reject(shown()[0]!, '2026-12-24')
+    await store.reload()
+
+    // Assert
+    expect(shown()).toEqual([])
+  })
+
+  it('brings the real state when the request was already answered elsewhere', async () => {
+    // Arrange
+    let onServer = 'pending'
+    const { store, shown } = await loadedStore(() => envelope('INVALID_STATUS_TRANSITION', 409) as never, () => onServer)
+    onServer = 'confirmed'
+
+    // Act
+    await store.accept(shown()[0]!, '2026-12-24')
+
+    // Assert
+    await vi.waitFor(() => expect(shown()[0]).toMatchObject({ status: 'confirmed' }))
+    expect(store.isLoading).toBe(false)
+    expect(store.failures.get(7)).toMatchObject({ action: 'accept' })
+  })
+
+  it('keeps the grid and the refusal on any other error', async () => {
+    // Arrange
+    const { calls, store, shown } = await loadedStore(() => envelope('BOOKING_FORBIDDEN', 403) as never)
+
+    // Act
+    await store.reject(shown()[0]!, '2026-12-24')
+
+    // Assert
+    expect(shown()[0]).toMatchObject({ status: 'pending', canAnswer: true })
+    expect(store.failures.get(7)).toMatchObject({ action: 'reject' })
+    expect(calls).toHaveLength(2)
+  })
+
+  it('does not remember an answer that arrives after clear', async () => {
+    // Arrange
+    const { store, shown } = await loadedStore()
+    const sending = store.accept(shown()[0]!, '2026-12-24')
+
+    // Act
+    store.clear()
+    await sending
+    await store.showToday()
+
+    // Assert
+    expect(shown()[0]).toMatchObject({ status: 'pending' })
   })
 })

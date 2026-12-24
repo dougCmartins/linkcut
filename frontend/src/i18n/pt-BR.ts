@@ -991,6 +991,8 @@ export default {
     cancelMessage: 'Oi, {client}! Passando para avisar que seu horário de {day}, às {time}, foi cancelado.',
     cancelMessageAt: 'Oi, {client}! Passando para avisar que seu horário de {day}, às {time}, na {barbershop}, foi cancelado.',
     cancelFailed: 'Não foi possível cancelar o horário de {client} ({day}, às {time}). {reason}',
+    acceptFailed: 'Não foi possível confirmar o horário de {client} ({day}, às {time}). {reason}',
+    rejectFailed: 'Não foi possível recusar o horário de {client} ({day}, às {time}). {reason}',
     cell: {
       free: 'livre',
       freeLocked: 'livre, sem permissão para bloquear',
@@ -1015,6 +1017,9 @@ export default {
       appointmentTitle: 'Atendimento',
       cancel: 'Cancelar agendamento',
       confirmCancel: 'Toque de novo para confirmar',
+      accept: 'Confirmar',
+      reject: 'Recusar',
+      confirmReject: 'Toque de novo para recusar',
       notify: 'Avisar no WhatsApp',
     },
     status: {

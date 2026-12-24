@@ -21,6 +21,7 @@ const appointment = (id: number, staffId: number, clientName: string, startsAt: 
   ends_at: endsAt,
   status,
   can_cancel: true,
+  can_answer: status === 'pending',
   is_fit_in: false,
   series_id: null,
 })
@@ -723,7 +724,136 @@ describe('AgendaGridView: appointment sheet and cancellation', () => {
     // Assert
     expect(router.currentRoute.value.query).toEqual({ folha: 'atendimento.2' })
     expect(within(sheet()!).getByText('Caio')).toBeTruthy()
-    expect(within(sheet()!).getByRole('button', { name: 'Cancelar agendamento' })).toBeTruthy()
+    expect(within(sheet()!).getByRole('button', { name: 'Confirmar' })).toBeTruthy()
     expect(within(sheet()!).queryByRole('link')).toBeNull()
+  })
+})
+
+describe('AgendaGridView: answering a request', () => {
+  afterEach(() => {
+    vi.unstubAllGlobals()
+    vi.unstubAllEnvs()
+  })
+
+  const CAIO_CONFIRMED = 'Caio, Corte, 09:30-10:30, confirmado'
+
+  /** The API of the day; `onServer` is what Caio's request has become (null: rejected, so not in the grid). */
+  function renderAnswering(options: { fail?: string; onServer?: () => string | null } = {}) {
+    const respond = (status: string) => () =>
+      options.fail
+        ? envelope(options.fail, 409)
+        : {
+            status: 200,
+            body: {
+              id: 2, client_name: 'Caio', client_whatsapp: '11912345678', service_id: 1, service_name: 'Corte', duration_minutes: 60,
+              date: TODAY, starts_at: '09:30', ends_at: '10:30', status, client_distance_meters: null,
+            },
+          }
+    let loads = 0
+    const api = installFakeApi({
+      'GET /schedule/grid': () => {
+        const status = loads++ && options.onServer ? options.onServer() : 'pending'
+        const appointments = status ? [appointment(2, 2, 'Caio', '09:30', '10:30', status)] : []
+        return grid([column(2, 'Bia', { appointments })])
+      },
+      'PATCH /schedule/requests/:id/accept': respond('confirmed'),
+      'PATCH /schedule/requests/:id/reject': respond('rejected'),
+    })
+    return { ...renderWithPlugins(AgendaGridView), ...api }
+  }
+
+  /** Holds the answer of the accept until the returned function is called. */
+  function holdAccept(): () => void {
+    const fake = fetch
+    let release = (): void => {}
+    const held = new Promise<void>((resolve) => (release = resolve))
+    vi.stubGlobal('fetch', async (...args: Parameters<typeof fetch>) => {
+      if (String(args[0]).endsWith('/accept')) await held
+      return fake(...args)
+    })
+    return () => release()
+  }
+
+  const sheet = () => screen.queryByRole('dialog')
+
+  async function openCaio(): Promise<void> {
+    await columnsOnScreen()
+    await fireEvent.click(button(CAIO))
+    await screen.findByRole('dialog')
+  }
+
+  it('B-0017: the block turns confirmed at once, without loading the grid again', async () => {
+    // Arrange
+    const { calls } = renderAnswering()
+    await openCaio()
+
+    // Act
+    await fireEvent.click(button('Confirmar'))
+
+    // Assert
+    expect(await screen.findByRole('button', { name: CAIO_CONFIRMED })).toBeTruthy()
+    expect(within(sheet()!).getByRole('button', { name: 'Cancelar agendamento' })).toBeTruthy()
+    expect(gridCalls(calls)).toHaveLength(1)
+  })
+
+  it('B-0017: a rejected request leaves the grid and its sheet closes', async () => {
+    // Arrange
+    const { router } = renderAnswering()
+    await openCaio()
+
+    // Act
+    await fireEvent.click(button('Recusar'))
+    await fireEvent.click(button('Toque de novo para recusar'))
+
+    // Assert
+    await waitFor(() => expect(sheet()).toBeNull())
+    expect(screen.queryByRole('button', { name: /^Caio/ })).toBeNull()
+    await waitFor(() => expect(router.currentRoute.value.query).toEqual({}))
+    expect(screen.queryByRole('alert')).toBeNull()
+  })
+
+  it('B-0017: already confirmed elsewhere, the sheet shows the refusal and the real status', async () => {
+    // Arrange
+    renderAnswering({ fail: 'INVALID_STATUS_TRANSITION', onServer: () => 'confirmed' })
+    await openCaio()
+
+    // Act
+    await fireEvent.click(button('Confirmar'))
+
+    // Assert
+    expect(await screen.findByRole('button', { name: CAIO_CONFIRMED })).toBeTruthy()
+    expect(within(sheet()!).getByRole('alert').textContent?.trim()).toBe(i18n.global.t('errors.api.invalidStatusTransition'))
+    expect(within(sheet()!).getByRole('button', { name: 'Cancelar agendamento' })).toBeTruthy()
+  })
+
+  it('B-0017: already rejected elsewhere, the block leaves and the refusal goes to the page', async () => {
+    // Arrange
+    renderAnswering({ fail: 'INVALID_STATUS_TRANSITION', onServer: () => null })
+    await openCaio()
+
+    // Act
+    await fireEvent.click(button('Confirmar'))
+
+    // Assert
+    await waitFor(() => expect(sheet()).toBeNull())
+    expect((await screen.findByRole('alert')).textContent).toContain('Não foi possível confirmar o horário de Caio')
+  })
+
+  it('B-0017: tells the refusal on the page when the sheet was closed while sending', async () => {
+    // Arrange
+    renderAnswering({ fail: 'BOOKING_FORBIDDEN' })
+    const release = holdAccept()
+    await openCaio()
+    await fireEvent.click(button('Confirmar'))
+    await fireEvent.click(button('Fechar'))
+    await waitFor(() => expect(sheet()).toBeNull())
+
+    // Act
+    release()
+
+    // Assert
+    const alert = await screen.findByRole('alert')
+    expect(alert.textContent).toContain('Não foi possível confirmar o horário de Caio (Quarta-feira, 23 de dezembro, às 09:30)')
+    expect(alert.textContent).toContain(i18n.global.t('errors.api.bookingForbidden'))
   })
 })
