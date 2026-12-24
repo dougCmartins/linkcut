@@ -55,3 +55,52 @@ Sem achado de isolamento no backend, rota pública, migração, texto solto ou s
 ## Veredito
 
 **CORRIGIR**. O defeito original, gravação da unidade A indo para a B, está corrigido e provado. Faltam os três caminhos de troca de conta do AC 3.
+
+## Segunda rodada
+
+Escopo: `0b81d2b`. Revisão por leitura; o revisor não rodou testes. Gates recebidos do orquestrador: typecheck e build ok, vitest 950/950.
+
+### Achados da primeira rodada
+
+| # | Situação | Evidência |
+|---|----------|-----------|
+| 1 | Resolvido | `auth.store.ts:156`, `client.store.ts:62` e `:66`; `auth.store.test.ts › a refresh that succeeds after $meanwhile does not bring the old session back` (3 casos); `ClientArea.test.ts › a refresh of the previous client $outcome late leaves the session opened meanwhile alone` (2 casos) |
+| 2 | Resolvido | Conta lida uma vez em `http()` e conferida antes da repetição; `client.test.ts › a read refused by unit is not repeated and leaves the unit of the new account alone` |
+| 3 | Resolvido | `client.test.ts › a late 401 neither renews nor ends the session of the new account`, `› a refused refresh does not end the session opened meanwhile` |
+| 4 | Resolvido | `auth.store.test.ts › requests refused at the same time share one refresh and are all repeated with the new token`; `ClientArea.test.ts › client requests refused at the same time share one refresh and are all repeated` |
+| 5 | Resolvido | `client.test.ts › sends X-Unit only on barber requests when a unit is selected` |
+| 6 | Resolvido | `accountId` obrigatório em `client.ts:32` |
+
+Os ACs 3, 4 e 5 passam a ✅. Contagem: 5 ✅ / 0 ❌.
+
+### Tentativas de refutar
+
+- **Renovação de A em voo, com saída ou entrada de B:** a resposta é ignorada, com sucesso ou recusa. O pedido de A não é repetido.
+- **Mesma conta em sessão nova:** a sessão nova fica, e o pedido antigo é repetido com o token dela. É a mesma pessoa, então o AC 3 é respeitado.
+- **Renovação por refresh token:** a entrada do mapa é gravada antes de o `finally` poder apagá-la, e cada promessa apaga só a própria chave. A sessão nova não espera a antiga, e o mesmo token nunca é enviado duas vezes em paralelo na mesma aba.
+- **Rotação por outra aba:** a comparação usa a sessão em memória, não o `localStorage`. Por isso, outra aba não faz esta descartar uma resposta boa. O que acontece quando as duas usam o mesmo token está no achado 7.
+- **401 simultâneos e uso normal:** uma renovação, todos repetidos. Um 401 que chega depois de a renovação terminar renova de novo com o token atual, como antes.
+- **Renovação recusada na própria conta:** a sessão fica nula e `onSessionExpired` continua levando ao login.
+
+### Achados novos
+
+Os três são anteriores a este trabalho e não violam os ACs. Pedem registro próprio.
+
+7. **IMPORTANTE** (anterior, não bloqueia) `frontend/src/Domain/Client/client.store.ts:65-68` e `frontend/src/Domain/Identity/auth.store.ts:165-169`
+   - Está: a trava de renovação vale por aba. A segunda aba que usa o mesmo refresh token cai na detecção de reuso, e o backend revoga a família inteira (`RefreshSession.php:48-49`, `RefreshClientSession.php:30-31`).
+   - Cenário: duas abas abertas com o acesso vencido. A aba 1 renova; a aba 2 ainda tem o token antigo em memória e renova também. No cliente, a aba 2 apaga a sessão gravada. No barbeiro, ela adota o par novo, já revogado, e a próxima renovação desloga as duas.
+   - Deveria: antes de renovar, reler a sessão gravada e adotar o par mais novo da mesma conta, com trava entre abas (`navigator.locks`).
+8. **MENOR** (anterior) `frontend/src/Domain/Identity/auth.store.ts:72-73`, `:196`, `:224` e `frontend/src/Domain/Client/client.store.ts:111`, `:131-132`, `:145`
+   - Está: respostas atrasadas de perfil, troca de senha e saída são aplicadas à sessão atual sem conferir de quem é.
+   - Cenário: A salva o perfil, B entra antes da resposta, e a sessão de B passa a mostrar os dados de A. Com o id errado, a próxima repetição de B após um 401 também é negada uma vez.
+   - Deveria: a mesma conferência usada na renovação.
+9. **MENOR** (anterior) `frontend/src/Domain/Identity/auth.store.ts:157` e `:171`; `frontend/src/Domain/Client/client.store.ts:63` e `:68`
+   - Está: a renovação grava ou apaga o `localStorage` sem ver se outra aba já gravou a sessão de outra conta.
+   - Cenário: B entra na aba 2 e a aba 1, ainda com A, renova. A aba 2 segue como B até recarregar; depois abre como A, ou deslogada se a renovação foi recusada.
+   - Deveria: não tocar no que está gravado quando for de outra conta.
+
+Total novo: 0 CRITICAL, 1 IMPORTANTE, 2 MENOR, todos anteriores ao B-0018.
+
+### Veredito
+
+**APROVADA**.
