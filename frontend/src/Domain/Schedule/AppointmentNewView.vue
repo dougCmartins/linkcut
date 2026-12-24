@@ -1,6 +1,7 @@
 <script setup lang="ts">
-import { computed, onMounted, watch } from 'vue'
+import { computed, onMounted, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
+import { useRoute } from 'vue-router'
 import BaseButton from '@/components/ui/BaseButton.vue'
 import TextField from '@/components/ui/TextField.vue'
 import ToggleSwitch from '@/components/ui/ToggleSwitch.vue'
@@ -9,7 +10,7 @@ import { useAuthStore } from '@/Domain/Identity/auth.store'
 import { useSettingsStore } from '@/Domain/Settings/settings.store'
 import { useTeamStore } from '@/Domain/Team/team.store'
 import { formatBRL } from '@/utils/currency'
-import { formatLongDate, fromIsoDate, nextDays } from '@/utils/date'
+import { capitalize, formatLongDate, fromIsoDate, nextDays, toIsoDate } from '@/utils/date'
 import { isValidWhatsappNumber, buildWhatsappUrl } from '@/utils/phone'
 import { formatDuration } from '@/utils/time'
 import AppointmentServiceOption from './AppointmentServiceOption.vue'
@@ -27,6 +28,7 @@ import type { PublicStaff } from './booking.model'
 /**
  * Panel screen to book a client: one-off appointment (free times of the barber) or fit-in (owner only: free hour,
  * ignores clashes and working hours). The barber books only for themself; prices show only to who may see them.
+ * The query (`staff`, `date`, `time`, sent by the agenda grid) pre-fills the form.
  */
 const { t } = useI18n()
 const { messageKey } = useApiErrors()
@@ -34,6 +36,7 @@ const auth = useAuthStore()
 const team = useTeamStore()
 const settings = useSettingsStore()
 const store = useAppointmentNewStore()
+const route = useRoute()
 
 const isOwner = computed(() => auth.user?.role === 'owner')
 const myStaff = computed(() => team.members.find((staff) => staff.userId === auth.user?.id) ?? null)
@@ -41,7 +44,14 @@ const myStaff = computed(() => team.members.find((staff) => staff.userId === aut
 const canSeePrices = computed(() => isOwner.value || Boolean(myStaff.value?.permissions.seePrices))
 
 const services = computed(() => settings.schedule.services)
-const days = computed(() => nextDays(Math.max(1, settings.schedule.bookingWindowDays)))
+/** The day asked by the query; the panel books past the public booking window, so it may not be in `windowDays`. */
+const askedDate = ref('')
+/** The time asked by the query, chosen once it is known to be free, until the user picks a day or a time. */
+const askedTime = ref('')
+
+const windowDays = computed(() => nextDays(Math.max(1, settings.schedule.bookingWindowDays)))
+const outsideWindow = computed(() => askedDate.value !== '' && !windowDays.value.some((day) => toIsoDate(day) === askedDate.value))
+const days = computed(() => (outsideWindow.value ? [...windowDays.value, fromIsoDate(askedDate.value)] : windowDays.value))
 const staffOptions = computed<PublicStaff[]>(() =>
   team.members
     .filter((member) => member.active && !member.pendingInvite && member.removedAt === null)
@@ -83,6 +93,43 @@ function toggleService(serviceId: string): void {
   store.form.serviceIds = ids.includes(serviceId) ? ids.filter((id) => id !== serviceId) : [...ids, serviceId]
 }
 
+function pickDay(date: string): void {
+  askedTime.value = ''
+  store.form.date = date
+}
+
+function pickTime(time: string): void {
+  askedTime.value = ''
+  store.form.time = time
+}
+
+/** What the screen says about the asked time while it is not the chosen one. */
+const askedTimeHint = computed(() => {
+  if (!askedTime.value || form.value.fitIn || form.value.time === askedTime.value || store.isLoadingTimes) return ''
+  if (!canPickTime.value) return t('appointmentNew.askedTime', { time: askedTime.value })
+  const times = store.freeTimes
+  return times?.isOpen && !times.times.includes(askedTime.value) ? t('appointmentNew.askedTimeTaken', { time: askedTime.value }) : ''
+})
+
+/** A value of the query, or '' when it is missing or repeated. */
+const queryText = (key: string) => (typeof route.query[key] === 'string' ? (route.query[key] as string) : '')
+
+/** Invalid values are ignored; only the owner takes the professional of the query. */
+function fillFromQuery(): void {
+  const staffId = Number(queryText('staff'))
+  if (isOwner.value && staffOptions.value.some((staff) => staff.id === staffId)) store.form.staffId = staffId
+
+  const date = queryText('date')
+  const isRealDay = /^\d{4}-\d{2}-\d{2}$/.test(date) && toIsoDate(fromIsoDate(date)) === date
+  if (isRealDay && date >= toIsoDate(new Date())) {
+    askedDate.value = date
+    store.form.date = date
+  }
+
+  const time = queryText('time')
+  if (/^([01]\d|2[0-3]):[0-5]\d$/.test(time)) askedTime.value = time
+}
+
 function pickClient(_client: ClientSuggestion): void {
   store.suggestions = []
 }
@@ -120,11 +167,14 @@ let lookups: Promise<void> = Promise.resolve()
 watch(lookupKey, (key) => {
   store.form.time = ''
   store.freeTimes = null
+  // A fit-in takes any hour.
+  if (form.value.fitIn) store.form.time = askedTime.value
   if (store.created || store.seriesResult || form.value.fitIn || !canPickTime.value) return
   lookups = lookups.then(async () => {
     if (key !== lookupKey()) return
     await store.loadFreeTimes()
     if (key !== lookupKey()) store.freeTimes = null
+    else if (store.freeTimes?.times.includes(askedTime.value)) store.form.time = askedTime.value
   })
 })
 
@@ -133,6 +183,8 @@ const createdDay = computed(() => (store.created ? formatLongDate(fromIsoDate(st
 /** Clears the screen for the next client; the barber keeps being the professional. */
 function startOver(): void {
   store.reset()
+  askedDate.value = ''
+  askedTime.value = ''
   if (!isOwner.value && myStaff.value) store.form.staffId = myStaff.value.id
 }
 
@@ -144,6 +196,7 @@ onMounted(async () => {
   startOver()
   await Promise.all([settings.ensureLoaded(), team.ensureLoaded()])
   if (!isOwner.value && myStaff.value) store.form.staffId = myStaff.value.id
+  fillFromQuery()
 })
 </script>
 
@@ -217,11 +270,13 @@ onMounted(async () => {
 
       <div>
         <h2 class="text-base">{{ t('appointmentNew.date') }}</h2>
-        <DayPicker :days="days" :selected-date="form.date || null" :label="t('appointmentNew.date')" @select="(date) => (store.form.date = date)" />
+        <DayPicker :days="days" :selected-date="form.date || null" :label="t('appointmentNew.date')" @select="pickDay" />
+        <!-- A day past the window: the number alone does not tell the month. -->
+        <p v-if="outsideWindow && form.date === askedDate" class="mt-2 text-sm text-muted">{{ capitalize(formatLongDate(fromIsoDate(askedDate))) }}</p>
       </div>
 
       <div>
-        <TextField v-if="form.fitIn" v-model="store.form.time" :label="t('appointmentNew.fitInTime')" type="time" />
+        <TextField v-if="form.fitIn" :model-value="store.form.time" :label="t('appointmentNew.fitInTime')" type="time" @update:model-value="(time) => pickTime(time ?? '')" />
         <template v-else>
           <h2 class="text-base">{{ t('appointmentNew.time') }}</h2>
           <p v-if="store.isLoadingTimes" class="mt-2 text-sm text-muted" role="status">{{ t('appointmentNew.loadingTimes') }}</p>
@@ -234,9 +289,10 @@ onMounted(async () => {
               :selected-time="form.time || null"
               :label="t('appointmentNew.time')"
               :empty-text="t('appointmentNew.full')"
-              @select="(time) => (store.form.time = time)"
+              @select="pickTime"
             />
           </template>
+          <p class="text-sm text-muted" :class="askedTimeHint ? 'mt-2' : 'sr-only'" aria-live="polite">{{ askedTimeHint }}</p>
         </template>
       </div>
 

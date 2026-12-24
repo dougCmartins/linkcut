@@ -447,3 +447,41 @@ describe('agendaGrid store: answer', () => {
     expect(shown()[0]).toMatchObject({ status: 'pending' })
   })
 })
+
+describe('agendaGrid store: cancel series', () => {
+  beforeEach(() => setActivePinia(createPinia()))
+  afterEach(() => {
+    vi.unstubAllGlobals()
+    vi.unstubAllEnvs()
+  })
+
+  const appointment = {
+    id: 7, staff_id: 1, client_name: 'Rui', client_whatsapp: null, service_name: 'Corte', starts_at: '10:00',
+    ends_at: '10:30', status: 'confirmed', can_cancel: true, can_answer: false, is_fit_in: false, series_id: 4,
+  }
+  const column = { staff_id: 1, staff_name: 'Ana', is_open: true, opens_at: '09:00', closes_at: '18:00', can_block: true, appointments: [appointment], blocks: [] }
+
+  it.each([
+    { outcome: 'success', answer: () => ({ status: 200, body: { cancelled: 2, kept: 0 } }) },
+    { outcome: 'refusal', answer: () => envelope('BOOKING_FORBIDDEN', 403) },
+  ])('AC-T16b: a $outcome that arrives after clear leaves the state clean', async ({ answer }) => {
+    // Arrange
+    const { calls } = installFakeApi({
+      'GET /schedule/grid': () => ({ status: 200, body: { date: '2026-12-24', columns: [column] } }),
+      'POST /schedule/series/:id/cancel': answer,
+    })
+    const store = useAgendaGridStore()
+    await store.showToday()
+    const pending = store.cancelSeries(store.grid!.columns[0]!.appointments[0]!, '2026-12-24', {})
+
+    // Act: a unit switch or a logout.
+    store.clear()
+    await pending
+
+    // Assert
+    expect(store.seriesResultOf(7)).toBeUndefined()
+    expect(store.failures.size).toBe(0)
+    expect(store.grid).toBeNull()
+    expect(calls.filter((call) => call.path.startsWith('/schedule/grid'))).toHaveLength(1)
+  })
+})

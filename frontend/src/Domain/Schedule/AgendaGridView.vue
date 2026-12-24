@@ -63,11 +63,14 @@ const columns = computed(() =>
 function describe(column: AgendaColumn, placed: PositionedEvent) {
   if (placed.kind === 'appointment') {
     const appointment = column.appointments.find((item) => item.id === placed.id)!
-    const { clientName: client, serviceName: service, startsAt: start, endsAt: end, status } = appointment
+    const { clientName: client, serviceName: service, startsAt: start, endsAt: end, status, isFitIn } = appointment
+    const summary = t('agendaGrid.event.summary', { client, service })
+    const description = t('agendaGrid.event.appointment', { client, service, start, end, status: labelOf(status).toLocaleLowerCase() })
     return {
       state: status,
-      text: t('agendaGrid.event.summary', { client, service }),
-      ariaLabel: t('agendaGrid.event.appointment', { client, service, start, end, status: labelOf(status).toLocaleLowerCase() }),
+      tag: isFitIn ? t('agendaGrid.event.fitIn') : undefined,
+      text: summary,
+      ariaLabel: isFitIn ? t('agendaGrid.event.fitInAppointment', { description }) : description,
       // Anyone who sees an appointment may open its details.
       interactive: true,
     }
@@ -87,9 +90,9 @@ const laidOut = computed(() => {
   const texts = new Map<string, string>()
   for (const column of shownColumns.value) {
     events[column.staffId] = layoutColumn(column, dayWindow.value).map((placed) => {
-      const { state, text, ariaLabel, interactive } = describe(column, placed)
+      const { state, tag, text, ariaLabel, interactive } = describe(column, placed)
       texts.set(`${placed.kind}-${placed.id}`, text)
-      return { ...placed, variant: placed.kind, label: labelOf(state), tone: agendaStatusStyle[state].classes, ariaLabel, interactive }
+      return { ...placed, variant: placed.kind, label: labelOf(state), tag, tone: agendaStatusStyle[state].classes, ariaLabel, interactive }
     })
   }
   return { events, texts }

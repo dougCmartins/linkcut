@@ -1,6 +1,7 @@
 import { defineStore } from 'pinia'
 import { ref } from 'vue'
 import { cancelAppointment, fetchGrid } from './agendaGrid.api'
+import { cancelSeries as requestSeriesCancel, type SeriesCancellation, type SeriesRange } from './appointmentNew.api'
 import { acceptBookingRequest, rejectBookingRequest } from './booking.api'
 import type { AgendaAppointment, AgendaAppointmentStatus, AgendaGrid } from './agendaGrid.model'
 import { ApiError } from '@/http/apiError'
@@ -8,7 +9,10 @@ import { ApiErrorCode } from '@/types/apiErrorCode'
 import { AppointmentStatus } from '@/types/appointmentStatus'
 import { addDays } from '@/utils/date'
 
-export type AppointmentAction = 'cancel' | 'accept' | 'reject'
+export type AppointmentAction = 'cancel' | 'cancelSeries' | 'accept' | 'reject'
+
+/** What a series cancel did and the slice it was asked for. */
+export type SeriesCancelResult = SeriesCancellation & { range: SeriesRange }
 
 /** A refused action, kept so it can be told even after its sheet is gone. */
 export interface ActionFailure {
@@ -21,7 +25,7 @@ export interface ActionFailure {
 
 /** Accepting or rejecting a request already answered or cancelled somewhere else: the store brings its real state. */
 export function isAlreadyAnswered({ action, error }: Pick<ActionFailure, 'action' | 'error'>): boolean {
-  return action !== 'cancel' && error instanceof ApiError && error.code === ApiErrorCode.InvalidStatusTransition
+  return (action === 'accept' || action === 'reject') && error instanceof ApiError && error.code === ApiErrorCode.InvalidStatusTransition
 }
 
 /**
@@ -32,6 +36,8 @@ export const useAgendaGridStore = defineStore('agendaGrid', () => {
   const grid = ref<AgendaGrid | null>(null)
   const error = ref<unknown>(null)
   const isLoading = ref(false)
+  /** The unit's today, as answered when no day is asked; null until then. */
+  const today = ref<string | null>(null)
   /** What `retry` asks again: the last day asked, or the day of its answer (null = today). */
   let requestedDate: string | null = null
   /** Only the answer of the latest load counts. */
@@ -39,6 +45,8 @@ export const useAgendaGridStore = defineStore('agendaGrid', () => {
 
   /** Cancelled from this screen (status answered by the API). A cancellation is final. */
   const cancelled = ref(new Map<number, AgendaAppointmentStatus>())
+  /** Series cancelled from this screen, by the appointment it was asked from. */
+  const seriesResults = ref(new Map<number, SeriesCancelResult>())
   /** Requests answered from this screen. A rejection is final; a confirmed one can still change. */
   const accepted = ref(new Set<number>())
   const rejected = ref(new Set<number>())
@@ -110,6 +118,19 @@ export const useAgendaGridStore = defineStore('agendaGrid', () => {
       lastRejected.value = { appointment, date }
     })
 
+  /** Only the API knows which occurrences were cancelled: the day is loaded again (also over a load asked before it). */
+  const cancelSeries = (appointment: AgendaAppointment, date: string, range: SeriesRange) =>
+    send(
+      'cancelSeries',
+      appointment,
+      date,
+      () => requestSeriesCancel(appointment.seriesId!, range),
+      (result) => {
+        seriesResults.value.set(appointment.id, { ...result, range })
+        void (isLoading.value ? load(requestedDate) : refreshInPlace())
+      },
+    )
+
   /** Loads the day on screen with no loading state, so an open sheet stays. A load in flight wins. */
   async function refreshInPlace(): Promise<void> {
     if (!grid.value || isLoading.value) return
@@ -132,6 +153,7 @@ export const useAgendaGridStore = defineStore('agendaGrid', () => {
       if (current !== latestLoad) return
       grid.value = withChanges(loaded)
       requestedDate = loaded.date
+      if (date === null) today.value = loaded.date
     } catch (caught) {
       if (current === latestLoad) error.value = caught
     } finally {
@@ -148,18 +170,21 @@ export const useAgendaGridStore = defineStore('agendaGrid', () => {
     latestLoad++
     clears++
     cancelled.value.clear()
+    seriesResults.value.clear()
     accepted.value.clear()
     rejected.value.clear()
     lastRejected.value = null
     failures.value.clear()
     requestedDate = null
     grid.value = null
+    today.value = null
     error.value = null
     isLoading.value = false
   }
 
   return {
     grid,
+    today,
     error,
     isLoading,
     load,
@@ -171,6 +196,8 @@ export const useAgendaGridStore = defineStore('agendaGrid', () => {
     /** After an error: asks the day that failed, which may not be the one on screen. */
     retry: () => load(requestedDate),
     cancel,
+    cancelSeries,
+    seriesResultOf: (id: number) => seriesResults.value.get(id),
     accept,
     reject,
     lastRejected,

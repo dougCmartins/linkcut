@@ -9,6 +9,8 @@ import { computed } from 'vue'
 const props = defineProps<{
   variant: 'appointment' | 'block'
   label: string
+  /** Second mark, on its own line so a narrow event still shows it. */
+  tag?: string
   tone: string
   description: string
   interactive: boolean
@@ -35,18 +37,27 @@ function select(): void {
     :class="[
       tone,
       variant === 'block' ? 'border border-line' : '',
-      short ? 'flex items-center gap-1 whitespace-nowrap' : 'flex flex-col',
+      short && !tag ? 'flex items-center gap-1 whitespace-nowrap' : 'flex flex-col',
+      short && tag ? 'justify-center whitespace-nowrap' : '',
       interactive ? 'cursor-pointer hover:brightness-110' : 'cursor-default',
     ]"
     :aria-label="description"
     :aria-disabled="!interactive"
     @click="select"
   >
+    <!-- A short event with a tag has two lines: the tag, then the status and the content. -->
     <template v-if="short">
-      <span class="sr-only">{{ label }}</span>
-      <span class="shrink-0 font-bold" aria-hidden="true">{{ shortLabel }}</span>
+      <span v-if="tag" class="max-w-full truncate font-bold">{{ tag }}</span>
+      <span :class="tag ? 'flex max-w-full gap-1' : 'contents'">
+        <span class="sr-only">{{ label }}</span>
+        <span class="shrink-0 font-bold" aria-hidden="true">{{ shortLabel }}</span>
+        <span class="min-w-0 max-w-full truncate"><slot /></span>
+      </span>
     </template>
-    <span v-else class="max-w-full truncate font-bold">{{ label }}</span>
-    <span class="min-w-0 max-w-full truncate"><slot /></span>
+    <template v-else>
+      <span class="max-w-full truncate font-bold">{{ label }}</span>
+      <span v-if="tag" class="max-w-full truncate font-bold">{{ tag }}</span>
+      <span class="min-w-0 max-w-full truncate"><slot /></span>
+    </template>
   </button>
 </template>

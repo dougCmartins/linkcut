@@ -45,6 +45,8 @@ export interface AgendaGridEvent {
   variant: 'appointment' | 'block'
   /** Status text: color is never the only clue. */
   label: string
+  /** A second mark besides the status ("Encaixe", for example). */
+  tag?: string
   /** Token classes of its colors. */
   tone: string
   /** The whole description read by screen readers. */
@@ -305,6 +307,7 @@ function placeOf(event: AgendaGridEvent) {
             <AgendaEvent
               :variant="event.variant"
               :label="event.label"
+              :tag="event.tag"
               :tone="event.tone"
               :description="event.ariaLabel"
               :interactive="event.interactive"

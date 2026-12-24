@@ -64,3 +64,28 @@ export async function createSeries(input: NewSeriesInput): Promise<SeriesResult>
     skipped: data.skipped.map((item) => ({ date: item.date, code: item.code })),
   }
 }
+
+/** A slice of a series ("YYYY-MM-DD", both ends included). Empty: from today on. `toDate` needs `fromDate`. */
+export interface SeriesRange {
+  fromDate?: string
+  toDate?: string
+}
+
+export interface SeriesCancellation {
+  /** Cancelled by this call (0 when repeated). */
+  cancelled: number
+  /** Occurrences that still hold their time. */
+  kept: number
+}
+
+/** Rejects with BOOKING_FORBIDDEN (another barber's series), SERIES_NOT_FOUND and others. No e-mail is sent. */
+export async function cancelSeries(seriesId: number, range: SeriesRange = {}): Promise<SeriesCancellation> {
+  const { data } = await http<SeriesCancellation>(`/schedule/series/${seriesId}/cancel`, {
+    method: 'POST',
+    body: {
+      ...(range.fromDate ? { from_date: range.fromDate } : {}),
+      ...(range.toDate ? { to_date: range.toDate } : {}),
+    },
+  })
+  return { cancelled: data.cancelled, kept: data.kept }
+}
