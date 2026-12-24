@@ -21,6 +21,7 @@ import StaffPicker from './StaffPicker.vue'
 import TimeSlotPicker from './TimeSlotPicker.vue'
 import AppointmentSeriesForm from './AppointmentSeriesForm.vue'
 import { buildAppointmentMessage } from './appointmentMessage'
+import { useAgendaGridStore } from './agendaGrid.store'
 import { useAppointmentNewStore } from './appointmentNew.store'
 import { MAX_OCCURRENCES, MIN_OCCURRENCES, type ClientSuggestion } from './appointmentNew.model'
 import type { PublicStaff } from './booking.model'
@@ -36,6 +37,7 @@ const auth = useAuthStore()
 const team = useTeamStore()
 const settings = useSettingsStore()
 const store = useAppointmentNewStore()
+const agenda = useAgendaGridStore()
 const route = useRoute()
 
 const isOwner = computed(() => auth.user?.role === 'owner')
@@ -114,19 +116,21 @@ const askedTimeHint = computed(() => {
 /** A value of the query, or '' when it is missing or repeated. */
 const queryText = (key: string) => (typeof route.query[key] === 'string' ? (route.query[key] as string) : '')
 
-/** Invalid values are ignored; only the owner takes the professional of the query. */
+/** Invalid values are ignored (a refused day drops its time too); only the owner takes the professional of the query. */
 function fillFromQuery(): void {
   const staffId = Number(queryText('staff'))
   if (isOwner.value && staffOptions.value.some((staff) => staff.id === staffId)) store.form.staffId = staffId
 
   const date = queryText('date')
   const isRealDay = /^\d{4}-\d{2}-\d{2}$/.test(date) && toIsoDate(fromIsoDate(date)) === date
-  if (isRealDay && date >= toIsoDate(new Date())) {
+  // The unit's today, when the grid told it: the device clock may be in another zone.
+  const isAccepted = isRealDay && date >= (agenda.today ?? toIsoDate(new Date()))
+  if (isAccepted) {
     askedDate.value = date
     store.form.date = date
   }
 
-  const time = queryText('time')
+  const time = date && !isAccepted ? '' : queryText('time')
   if (/^([01]\d|2[0-3]):[0-5]\d$/.test(time)) askedTime.value = time
 }
 
@@ -172,7 +176,7 @@ watch(lookupKey, (key) => {
   if (store.created || store.seriesResult || form.value.fitIn || !canPickTime.value) return
   lookups = lookups.then(async () => {
     if (key !== lookupKey()) return
-    await store.loadFreeTimes()
+    await store.loadFreeTimes(() => key !== lookupKey())
     if (key !== lookupKey()) store.freeTimes = null
     else if (store.freeTimes?.times.includes(askedTime.value)) store.form.time = askedTime.value
   })

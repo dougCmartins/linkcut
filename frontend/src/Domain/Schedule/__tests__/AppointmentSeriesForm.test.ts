@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { fireEvent, screen } from '@testing-library/vue'
 import { ref } from 'vue'
+import { i18n } from '@/i18n'
 import { renderWithPlugins } from '@/utils/testRender'
 import AppointmentSeriesForm from '../AppointmentSeriesForm.vue'
 import type { SeriesResult } from '../appointmentNew.model'
@@ -67,13 +68,31 @@ describe('AppointmentSeriesForm', () => {
     expect(field.getAttribute('max')).toBe('12')
   })
 
+  it('AC87: every field is found by its label and a bad quantity is told by role="alert"', async () => {
+    // Arrange
+    renderWithPlugins(AppointmentSeriesForm, {
+      props: { blocked: false, result: null, repeat: true, periodicity: 'weekly', occurrences: 13 },
+    })
+
+    // Act
+    const fields = [
+      screen.getByLabelText('Repetir'),
+      screen.getByRole('radiogroup', { name: 'Frequência' }),
+      screen.getByLabelText('Quantidade de agendamentos'),
+    ]
+
+    // Assert
+    expect(fields).toHaveLength(3)
+    expect(screen.getByRole('alert').textContent).toBe(i18n.global.t('appointmentSeries.occurrencesHint'))
+  })
+
   it('AC-T11a: with fit-in on, "Repetir" is disabled and explains why', () => {
     // Arrange / Act
     renderForm({ blocked: true })
 
     // Assert
     expect(screen.getByRole('switch', { name: 'Repetir' }).matches(':disabled')).toBe(true)
-    expect(screen.getByText('Não dá para repetir um encaixe.')).toBeTruthy()
+    expect(screen.getByText('Não dá para repetir um encaixe.').closest('.opacity-60')).toBeNull()
   })
 
   it('AC81: with a result lists the booked dates and the skipped ones with the translated reason', () => {

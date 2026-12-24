@@ -85,6 +85,21 @@ describe('StaffHourOverridesSection', () => {
     expect(emitted().add).toBeUndefined()
   })
 
+  it('AC87: every field is found by its label and the error by role="alert"', async () => {
+    // Arrange
+    await openForm()
+    await fireEvent.click(screen.getByRole('switch', { name: 'Intervalo' }))
+    const labels = ['De', 'Até', 'Aberto neste período', 'Abre às', 'Fecha às', 'Intervalo', 'Início do intervalo', 'Fim do intervalo', 'Observação (opcional)']
+    for (const label of labels) expect(screen.getByLabelText(label)).toBeTruthy()
+
+    // Act
+    await fireEvent.update(screen.getByLabelText('De'), '')
+    await fireEvent.click(screen.getByRole('button', { name: 'Salvar período' }))
+
+    // Assert
+    expect(screen.getByRole('alert').textContent?.trim()).toBeTruthy()
+  })
+
   it('shows the warning kept in the store', () => {
     // Arrange
     renderWithPlugins(StaffHourOverridesSection, { props: { overrides: [] } }, () => {

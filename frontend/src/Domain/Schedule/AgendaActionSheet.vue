@@ -12,7 +12,7 @@ import { buildWhatsappUrl } from '@/utils/phone'
 import { fromMinutes, toMinutes } from '@/utils/time'
 import { AppointmentStatus } from '@/types/appointmentStatus'
 import AgendaSeriesCancel from './AgendaSeriesCancel.vue'
-import { isAlreadyAnswered, useAgendaGridStore } from './agendaGrid.store'
+import { refusalTextKey, useAgendaGridStore } from './agendaGrid.store'
 import type { AgendaSheet } from './agendaSheetTarget'
 import type { SeriesRange } from './appointmentNew.api'
 import { agendaStatusStyle } from './agendaStatusStyle'
@@ -150,8 +150,8 @@ watch(
 /** Only after cancelling here: an appointment the client cancelled gets no "we cancelled" message. */
 const notifyUrl = computed(() => {
   const booked = appointment.value
-  const series = seriesResult.value
-  if (!booked?.clientWhatsapp || (!cancelledStatus.value && !series?.cancelled)) return ''
+  const series = seriesResult.value?.notice
+  if (!booked?.clientWhatsapp || (!cancelledStatus.value && !series)) return ''
   const translate = (key: string, params: Record<string, string>) => t(key, params)
   const who = { clientName: booked.clientName, time: booked.startsAt, barbershopName: settings.profile.name }
   const message = cancelledStatus.value
@@ -253,7 +253,7 @@ onBeforeUnmount(() => {
         <p class="text-sm">{{ t('agendaGrid.sheet.interval', { start: sheet.appointment.startsAt, end: sheet.appointment.endsAt }) }}</p>
         <p class="text-sm font-semibold text-muted" role="status">{{ t(agendaStatusStyle[status!].labelKey) }}</p>
         <p v-if="failure" class="text-sm font-semibold text-danger" role="alert">
-          {{ t(isAlreadyAnswered(failure) ? 'agendaGrid.alreadyAnswered' : `errors.api.${messageKey(failure.error)}`) }}
+          {{ t(refusalTextKey(failure) ?? `errors.api.${messageKey(failure.error)}`) }}
         </p>
         <p class="sr-only" aria-live="polite" data-testid="agenda-sheet-prompt">{{ confirmPrompt }}</p>
         <!-- Keys: a button that answers is never reused as the one that cancels. -->

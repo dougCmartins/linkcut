@@ -345,3 +345,6 @@ Projetistas fecharam as specs dos módulos 5, 6 e 7 com as respostas do dono ("A
 
 ## 2026-12-24 · 0011 T16 (agendar e cancelar série pela grade)
 - "Agendar aqui", rótulo "Encaixe" e cancelar a série (`698d1df`); Vitest 1039; revisão APROVADA no ciclo 1; G8 com o dono.
+
+## 2026-12-24 · 0011 T17 (acabamento; módulo fechado)
+- Acessibilidade e alvos de 44 px (`ecdaca3`); Vitest 1058; revisão APROVADA no ciclo 1; G8 com o dono.

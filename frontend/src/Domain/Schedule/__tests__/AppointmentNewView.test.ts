@@ -3,10 +3,10 @@ import { fireEvent, screen, waitFor, within } from '@testing-library/vue'
 import { defineComponent, h } from 'vue'
 import { RouterView } from 'vue-router'
 import { installFakeSettingsApi, createTestSettings } from '@/Domain/Settings/__tests__/fakeSettingsApi'
-import { useAppointmentNewStore } from '../appointmentNew.store'
+import { useAgendaGridStore } from '../agendaGrid.store'
 import { useAuthStore } from '@/Domain/Identity/auth.store'
 import { addDays, formatLongDate, fromIsoDate, toIsoDate } from '@/utils/date'
-import { envelope, type FakeHandler } from '@/utils/testFetch'
+import { envelope, holdFirstRequest, type FakeHandler } from '@/utils/testFetch'
 import { renderWithPlugins } from '@/utils/testRender'
 
 const permissions = (seePrices: boolean) => ({
@@ -52,6 +52,8 @@ interface Options {
   noTeamRecord?: boolean
   routes?: Record<string, FakeHandler>
   query?: Record<string, string>
+  /** The unit's today, as the grid would have told it. */
+  unitToday?: string
 }
 
 async function renderScreen(options: Options = {}) {
@@ -85,6 +87,7 @@ async function renderScreen(options: Options = {}) {
     defineComponent({ render: () => h(RouterView) }),
     {},
     () => {
+      if (options.unitToday) useAgendaGridStore().today = options.unitToday
       useAuthStore().startSession({
         accessToken: 'a',
         refreshToken: 'r',
@@ -292,6 +295,31 @@ describe('AppointmentNewView', () => {
     expect(screen.getByRole('button', { name: 'Agendar' })).toBeTruthy()
   })
 
+  it('AC87: fields by label, the API error by role="alert", day and time spelled out in the result', async () => {
+    // Arrange
+    let attempts = 0
+    await renderScreen({
+      routes: {
+        'POST /schedule/appointments': () => (attempts++ ? { status: 201, body: CREATED } : envelope('SLOT_UNAVAILABLE', 409)),
+      },
+    })
+    await fillAsOwner()
+    for (const name of ['Profissional', 'Dia', 'Horário']) expect(screen.getByRole('radiogroup', { name })).toBeTruthy()
+    expect(screen.getByRole('group', { name: 'Serviços' })).toBeTruthy()
+    await fireEvent.click(screen.getByRole('button', { name: 'Agendar' }))
+    const alert = (await screen.findByRole('alert')).textContent
+    await fireEvent.click(screen.getByRole('switch', { name: 'Encaixe' }))
+    const fitInTime = screen.getByLabelText('Hora do encaixe')
+
+    // Act
+    await fireEvent.update(fitInTime, '09:00')
+    await fireEvent.click(screen.getByRole('button', { name: 'Agendar' }))
+
+    // Assert
+    expect(alert).toContain('Este horário acabou de ser ocupado')
+    expect(await screen.findByText('Bruno Lima, segunda-feira, 21 de dezembro, às 09:00.')).toBeTruthy()
+  })
+
   it('AC-T7b: a unit without services shows the empty state', async () => {
     // Arrange / Act
     await renderScreen({ noServices: true })
@@ -329,14 +357,25 @@ describe('AppointmentNewView', () => {
   it('AC-T7b: shows a status while the free times and the client search load', async () => {
     // Arrange
     await renderScreen()
+    const answer = globalThis.fetch
+    let release = () => {}
+    const held = new Promise<void>((resolve) => (release = resolve))
+    vi.stubGlobal('fetch', async (url: string, init: RequestInit) => {
+      if (/\/schedule\/(free-times|clients)\?/.test(url)) await held
+      return answer(url, init)
+    })
 
     // Act
-    useAppointmentNewStore().isLoadingTimes = true
-    useAppointmentNewStore().isSearching = true
+    await fireEvent.click(await screen.findByRole('radio', { name: /Bruno/ }))
+    await fireEvent.click(screen.getByRole('checkbox', { name: /Corte/ }))
+    await pickDay()
+    await fireEvent.update(screen.getByLabelText('Buscar cliente'), 'Br')
 
     // Assert
     expect((await screen.findByText('Buscando horários…')).getAttribute('role')).toBe('status')
-    expect(screen.getByText('Buscando clientes…').getAttribute('role')).toBe('status')
+    expect((await screen.findByText('Buscando clientes…')).getAttribute('role')).toBe('status')
+    release()
+    await waitFor(() => expect(screen.queryByRole('status')).toBeNull())
   })
 
   it('AC-T7c: the barber without seePrices sees no money, before and after booking', async () => {
@@ -401,6 +440,83 @@ describe('AppointmentNewView', () => {
 
     // Assert
     expect(await screen.findByRole('radio', { name: '09:00' })).toBeTruthy()
+  })
+
+  it('MENOR A: the answer of a lookup already replaced is not shown', async () => {
+    // Arrange: each answer has its own times; the first one is held.
+    let lookups = 0
+    await renderScreen({
+      routes: {
+        'GET /schedule/free-times': ({ query }) => {
+          lookups++
+          const times = query.getAll('service_ids[]').length > 1 ? ['10:00'] : ['09:00']
+          return { status: 200, body: { staff_id: 2, date: query.get('date'), is_open: true, times } }
+        },
+      },
+    })
+    await fireEvent.click(await screen.findByRole('radio', { name: /Bruno/ }))
+    const date = addDays(toIsoDate(new Date()), 1)
+    const held = holdFirstRequest(`/schedule/free-times?staff_id=2&date=${date}&service_ids[]=1`)
+    await fireEvent.click(screen.getByRole('checkbox', { name: /Corte/ }))
+    await pickDay()
+    await held.started()
+
+    // Act
+    await fireEvent.click(screen.getByRole('checkbox', { name: /Barba/ }))
+    held.release()
+
+    // Assert
+    expect(await screen.findByRole('radio', { name: '10:00' })).toBeTruthy()
+    expect(screen.queryByRole('radio', { name: '09:00' })).toBeNull()
+    expect(lookups).toBe(2)
+  })
+
+  it('MENOR B: the error of a lookup already replaced is not shown', async () => {
+    // Arrange
+    await renderScreen({ routes: { 'GET /schedule/free-times': () => envelope('STAFF_SERVICE_UNAVAILABLE', 409) } })
+    await fireEvent.click(await screen.findByRole('radio', { name: /Bruno/ }))
+    const date = addDays(toIsoDate(new Date()), 1)
+    const held = holdFirstRequest(`/schedule/free-times?staff_id=2&date=${date}&service_ids[]=1`)
+    await fireEvent.click(screen.getByRole('checkbox', { name: /Corte/ }))
+    await pickDay()
+    await held.started()
+
+    // Act: the service is dropped, so no other lookup follows.
+    await fireEvent.click(screen.getByRole('checkbox', { name: /Corte/ }))
+    held.release()
+
+    // Assert
+    await waitFor(() => expect(screen.queryByRole('status')).toBeNull())
+    await new Promise((resolve) => setTimeout(resolve, 20))
+    expect(screen.queryByRole('alert')).toBeNull()
+  })
+
+  it.each([
+    { outcome: 'success', answer: () => ({ status: 200, body: { staff_id: 2, date: 'x', is_open: true, times: ['09:00'] } }) },
+    { outcome: 'error', answer: () => envelope('STAFF_SERVICE_UNAVAILABLE', 409) },
+  ])('MENOR 2 (T17): a dropped lookup ending in $outcome keeps the refusal of the booking', async ({ answer }) => {
+    // Arrange
+    await renderScreen({
+      routes: { 'GET /schedule/free-times': answer, 'POST /schedule/appointments': () => envelope('SLOT_UNAVAILABLE', 409) },
+    })
+    await fireEvent.click(await screen.findByRole('radio', { name: /Bruno/ }))
+    const date = addDays(toIsoDate(new Date()), 1)
+    const held = holdFirstRequest(`/schedule/free-times?staff_id=2&date=${date}&service_ids[]=1`)
+    await fireEvent.click(screen.getByRole('checkbox', { name: /Corte/ }))
+    await pickDay()
+    await held.started()
+    await fireEvent.click(screen.getByRole('switch', { name: 'Encaixe' }))
+    await fireEvent.update(screen.getByLabelText('Hora do encaixe'), '23:00')
+    await fillClient()
+    await fireEvent.click(screen.getByRole('button', { name: 'Agendar' }))
+    await screen.findByRole('alert')
+
+    // Act
+    held.release()
+    await new Promise((resolve) => setTimeout(resolve, 20))
+
+    // Assert
+    expect(screen.getByRole('alert').textContent).toContain('Este horário acabou de ser ocupado')
   })
 
   it('AC81: with "Repetir" on sends the series with periodicity and occurrences and lists created and skipped dates', async () => {
@@ -554,7 +670,7 @@ describe('AppointmentNewView: opened from the grid', () => {
     await screen.findByRole('radio', { name: '09:00' })
 
     // Assert
-    expect(await screen.findByText('15:00 não está livre. Escolha outro horário.')).toBeTruthy()
+    expect(await screen.findByText('15:00 não está entre os horários disponíveis. Escolha outro horário.')).toBeTruthy()
     expect(within(screen.getByRole('radiogroup', { name: 'Horário' })).queryByRole('radio', { checked: true })).toBeNull()
   })
 
@@ -597,6 +713,30 @@ describe('AppointmentNewView: opened from the grid', () => {
     expect(checkedDay()).toBeNull()
     expect(dayCount()).toBe(createTestSettings().schedule.bookingWindowDays)
     expect(screen.queryByText(/Horário da agenda/)).toBeNull()
+  })
+
+  it('M4: a past day in the address drops its time too', async () => {
+    // Arrange
+    await renderScreen({ query: { staff: '2', date: '2020-01-01', time: '09:30' } })
+
+    // Act: nothing is picked, as picking a day would drop the asked time by itself.
+    await fireEvent.click(service())
+
+    // Assert
+    expect(screen.queryByText(/Horário da agenda/)).toBeNull()
+  })
+
+  it('M5: the day of the grid is kept when the device clock is already past it', async () => {
+    // Arrange: for the unit it is still yesterday of the device.
+    const date = inDays(-1)
+
+    // Act
+    const { calls } = await renderScreen({ unitToday: date, query: { staff: '2', date, time: '09:00' } })
+    await fireEvent.click(service())
+
+    // Assert
+    await waitFor(() => expect(checked('09:00')).toBe('true'))
+    expect(freeTimeCalls(calls)[0]!.path).toContain(`date=${date}`)
   })
 
   it('AC-T16a: the barber stays the professional even with the staff of a colleague', async () => {

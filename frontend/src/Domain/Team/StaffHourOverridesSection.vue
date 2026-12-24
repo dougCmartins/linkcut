@@ -93,6 +93,7 @@ function submit(): void {
         </div>
         <BaseButton
           variant="ghost"
+          size="lg"
           :aria-label="t('staffHours.overrides.removeFor', { period: period(override) })"
           @click="emit('remove', override.id)"
         >
@@ -101,7 +102,7 @@ function submit(): void {
       </li>
     </ul>
 
-    <BaseButton v-if="!isFormOpen" variant="secondary" @click="isFormOpen = true">{{ t('staffHours.overrides.add') }}</BaseButton>
+    <BaseButton v-if="!isFormOpen" variant="secondary" size="lg" @click="isFormOpen = true">{{ t('staffHours.overrides.add') }}</BaseButton>
     <form v-else class="grid gap-3 rounded-card bg-raised p-4 ring-1 ring-line" novalidate @submit.prevent="submit">
       <div class="grid grid-cols-2 gap-3">
         <TextField v-model="form.startsOn" type="date" :label="t('staffHours.overrides.from')" />
@@ -122,8 +123,8 @@ function submit(): void {
       <TextField v-model="form.note" :label="t('staffHours.overrides.note')" :maxlength="200" />
       <p v-if="showErrors && error" class="text-sm font-semibold text-danger" role="alert">{{ error }}</p>
       <div class="flex gap-2">
-        <BaseButton type="submit">{{ t('staffHours.overrides.save') }}</BaseButton>
-        <BaseButton variant="ghost" @click="isFormOpen = false">{{ t('team.cancel') }}</BaseButton>
+        <BaseButton type="submit" size="lg">{{ t('staffHours.overrides.save') }}</BaseButton>
+        <BaseButton variant="ghost" size="lg" @click="isFormOpen = false">{{ t('team.cancel') }}</BaseButton>
       </div>
     </form>
   </SettingsCard>

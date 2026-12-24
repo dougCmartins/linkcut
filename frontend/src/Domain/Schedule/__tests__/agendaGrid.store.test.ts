@@ -2,7 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { createPinia, setActivePinia } from 'pinia'
 import { useAgendaGridStore } from '../agendaGrid.store'
 import { ApiError } from '@/http/apiError'
-import { envelope, installFakeApi, TEST_API_URL } from '@/utils/testFetch'
+import { envelope, holdFirstRequest, installFakeApi, TEST_API_URL } from '@/utils/testFetch'
 
 /** Answers the asked date, or `today` when none is asked. */
 function installGridApi(today = '2026-12-21') {
@@ -483,5 +483,46 @@ describe('agendaGrid store: cancel series', () => {
     expect(store.failures.size).toBe(0)
     expect(store.grid).toBeNull()
     expect(calls.filter((call) => call.path.startsWith('/schedule/grid'))).toHaveLength(1)
+  })
+
+  const cancelRoutes = {
+    'GET /schedule/grid': () => ({ status: 200, body: { date: '2026-12-24', columns: [column] } }),
+    'POST /schedule/series/:id/cancel': () => ({ status: 200, body: { cancelled: 2, kept: 0 } }),
+  }
+
+  it('M9: clear forgets a result already kept', async () => {
+    // Arrange
+    installFakeApi(cancelRoutes)
+    const store = useAgendaGridStore()
+    await store.showToday()
+    await store.cancelSeries(store.grid!.columns[0]!.appointments[0]!, '2026-12-24', {})
+    const kept = store.seriesResultOf(7)
+
+    // Act
+    store.clear()
+
+    // Assert
+    expect(kept?.cancelled).toBe(2)
+    expect(store.seriesResultOf(7)).toBeUndefined()
+  })
+
+  it('M9: with a load in flight, the day asked is loaded again after the cancel', async () => {
+    // Arrange
+    const { calls } = installFakeApi(cancelRoutes)
+    const store = useAgendaGridStore()
+    await store.showToday()
+    const held = holdFirstRequest('/schedule/grid?date=2026-12-25')
+    const loading = store.load('2026-12-25')
+    await held.started()
+
+    // Act
+    await store.cancelSeries(store.grid!.columns[0]!.appointments[0]!, '2026-12-24', {})
+    await vi.waitFor(() => expect(store.isLoading).toBe(false))
+    held.release()
+    await loading
+
+    // Assert
+    const asked = calls.filter((call) => call.path === '/schedule/grid?date=2026-12-25')
+    expect(asked).toHaveLength(2)
   })
 })

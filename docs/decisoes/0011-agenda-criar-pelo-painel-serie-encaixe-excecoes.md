@@ -1,6 +1,6 @@
 # 0011. Agenda: criar pelo painel, série, encaixe e exceção de jornada
 
-- **Status:** Em execução
+- **Status:** Aplicado
   <!-- Decidido → Em execução → Aplicado. Bloqueado: o executor parou por uma pergunta aberta (ver "Execução"). -->
 - **Data da decisão:** 2026-12-07
 - **Origem:** chat do arquiteto; o dono aceitou todas as recomendações D1 a D10 da spec em 2026-12-07 (registro em `docs/planos/_registros/decisoes.md`, entrada do topo). Rascunho: `docs/planos/agenda-recorrente-e-encaixe/04-decisao-rascunho.md`. AC30b (cliente que descadastrou e-mails não recebe e-mail nem push do painel) confirmado pelo dono em 2026-12-07.
@@ -76,7 +76,7 @@ Cada passo é uma tarefa de `docs/planos/agenda-recorrente-e-encaixe/03-tarefas.
   - **Aceite:** AC74 a AC76. Ver T15.
 - [x] **P16 — Integração com a grade (T16), só com a 0007 T8 a T10 aplicadas.** "Agendar aqui", rótulo "Encaixe", cancelar esta/série.
   - **Aceite:** AC88. Ver T16. Sem a 0007, este passo é pulado e avisado; o módulo fecha sem ele.
-- [ ] **P17 — Acabamento (T17).** G8 completo, contraste, a11y, G6 do diff inteiro.
+- [x] **P17 — Acabamento (T17).** G8 completo, contraste, a11y, G6 do diff inteiro.
   - **Aceite:** AC86 e AC87 completos. Ver T17. Fim do corte 3 e do módulo.
 
 ## 5. Fora do escopo
@@ -98,6 +98,12 @@ Cada passo é uma tarefa de `docs/planos/agenda-recorrente-e-encaixe/03-tarefas.
 
 ## 7. Execução
 <!-- Preenchido pelo executor. Uma entrada por execução, a mais nova em cima. -->
+
+### 2026-12-24 (rotina 18:45) — P17 (T17), decisão aplicada
+- **Feito:** acabamento e acessibilidade das telas novas (`ecdaca3`); rótulo "Encaixe" no próximo atendimento; alvos de toque de 44 px.
+- **Evidência:** Vitest 1058, typecheck e build ok; revisão APROVADA no ciclo 1 (`planos/agenda-recorrente-e-encaixe/07-revisao-tarefa-17.md`); relatório `planos/agenda-recorrente-e-encaixe/09-relatorio.md`.
+- **Pendente:** smoke dos três cortes com o dono; k6 das T2 e T13.
+- **Riscos ou desvios:** dois componentes do design system mudaram (parecer `planos/design-system/parecer-alvo-toque-44px.md`). Restos nos bugs B-0025 a B-0027.
 
 ### 2026-12-20 (rotina 08:45) — P12 (T12) aplicado
 - **Feito:** tabela `staff_hour_overrides`, CRUD `team/staff/{id}/hour-overrides` (só dona), sobreposição 422 `HOUR_OVERRIDE_OVERLAP` sob transação, `conflicting_bookings`.

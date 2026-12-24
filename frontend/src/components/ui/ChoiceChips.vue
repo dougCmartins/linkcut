@@ -18,7 +18,7 @@ const selected = defineModel<T>({ required: true })
         type="button"
         role="radio"
         :aria-checked="option.value === selected"
-        class="h-10 rounded-full px-4 font-display text-sm font-extrabold tracking-tight ring-1 transition focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+        class="h-11 rounded-full px-4 font-display text-sm font-extrabold tracking-tight ring-1 transition focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
         :class="
           option.value === selected
             ? 'bg-accent text-on-accent ring-accent shadow-soft'

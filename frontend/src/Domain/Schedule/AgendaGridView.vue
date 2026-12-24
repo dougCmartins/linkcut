@@ -12,7 +12,7 @@ import { toMinutes } from '@/utils/time'
 import AgendaActionSheet from './AgendaActionSheet.vue'
 import AgendaDayNav from './AgendaDayNav.vue'
 import type { AgendaAppointment, AgendaColumn } from './agendaGrid.model'
-import { isAlreadyAnswered, useAgendaGridStore } from './agendaGrid.store'
+import { refusalTextKey, useAgendaGridStore } from './agendaGrid.store'
 import { formatSheetTarget, resolveSheet, type AgendaSheetTarget } from './agendaSheetTarget'
 import { AgendaSlotState, agendaStatusStyle, type AgendaState } from './agendaStatusStyle'
 import { gridWindow, layoutColumn, type PositionedEvent } from './useAgendaGridLayout'
@@ -190,7 +190,7 @@ const unseenFailures = computed(() => {
       id,
       text: t(`agendaGrid.${failure.action}Failed`, {
         ...appointmentParams(failure),
-        reason: t(isAlreadyAnswered(failure) ? 'agendaGrid.alreadyAnswered' : `errors.api.${messageKey(failure.error)}`),
+        reason: t(refusalTextKey(failure) ?? `errors.api.${messageKey(failure.error)}`),
       }),
     }))
 })

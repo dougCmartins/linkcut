@@ -1,6 +1,6 @@
 # 0012. Comanda: venda, produtos e conta completa em um domínio `Sales`
 
-- **Status:** Decidido
+- **Status:** Em execução
   <!-- Decidido → Em execução → Aplicado. Bloqueado: o executor parou por uma pergunta aberta (ver "Execução"). -->
 - **Data da decisão:** 2026-12-07
 - **Origem:** chat do arquiteto (resumo da conversa com o dono); resposta do dono: "Aceito todas" (ADR 0004 e D1 a D9)
@@ -40,7 +40,7 @@ Passos em ordem; detalhes, arquivos, "não tocar" e comandos em `docs/planos/com
   - **Aceite:** AC43 a AC46 e AC15 com `TabLedgerTest`; testes existentes de `Finance` sem alterar asserts.
 - [ ] **P3 — Domínio `Sales` (T3).** `AllocateCents`, `TabTotals`, Actions de comanda, item, pagamento, selar e desselar.
   - **Aceite:** AC17, AC47, AC13 e AC15 com `AllocateCentsTest`, `TabLifecycleTest`, `TabIsolationTest`.
-- [ ] **P4 — `Orchestrator/Tab` e paridade (T4).** `OpenTabForBooking`, `CloseTab`, `ReopenTab`; `CompleteAppointment` e `ReopenAppointment` passam por ela.
+- [ ] **P4 — `Orchestrator/Tab` e paridade (T4 e T4b).** `OpenTabForBooking`, `CloseTab`, `ReopenTab`; `CompleteAppointment` e `ReopenAppointment` passam por ela.
   - **Aceite:** AC1 a AC5, AC7 a AC10, AC12 com `CompleteParityTest` (≥ 20 fixtures), `CompleteThroughTabTest`, `ReopenThroughTabTest`, `LedgerConsumersParityTest`; testes existentes sem alterar asserts.
 - [ ] **P5 — LGPD, concorrência, desempenho e docs (T5).** Anonimização de `tabs` no fluxo de exclusão de conta; teste de 10 fechamentos; `QueryBudgetTest`; linha de `Sales` em `docs/arquitetura.md`.
   - **Aceite:** AC6, AC14, AC16; conferência em produção do dono (soma e contagem do histórico de um tenant antes e depois, diferença 0) antes de abrir o P6.
@@ -48,7 +48,7 @@ Passos em ordem; detalhes, arquivos, "não tocar" e comandos em `docs/planos/com
 **Fase F2 — Venda avulsa e produtos (fecha o MVP)**
 - [ ] **P6 — Venda avulsa e itens (T6).** `OpenWalkInTab`, `AddTabItem`, `RemoveTabItem`, `Catalog\ShowActiveProduct`; `CloseTab` para comanda sem agendamento.
   - **Aceite:** AC18 a AC23 e AC27 com `WalkInTabTest` e `CompleteThroughTabTest`.
-- [ ] **P7 — Pagamentos, API e permissões (T7).** `RecordTabPayment`, `RemoveTabPayment`, `ListTabs`, `ShowTab`, rotas `sales/tabs/*`, regra de quem pode.
+- [ ] **P7 — Pagamentos, API e permissões (T7 e T7b).** `RecordTabPayment`, `RemoveTabPayment`, `ListTabs`, `ShowTab`, rotas `sales/tabs/*`, regra de quem pode.
   - **Aceite:** AC24 a AC26, AC28 a AC30 e AC13 (por API) com `TabPaymentTest`, `TabPermissionTest`, `TabApiIsolationTest` e o caso novo do `QueryBudgetTest`.
 - [ ] **P8 — Front base e lista (T8).** Model, API, store, rota e `TabListView` com estados.
   - **Aceite:** AC31 e AC34 (parte) com `TabListView.test.ts`; `npm run typecheck`, `npx vitest run`, `npm run build` verdes; conferência no navegador em 375 px e desktop.

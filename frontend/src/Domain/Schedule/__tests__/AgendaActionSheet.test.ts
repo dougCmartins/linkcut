@@ -502,7 +502,7 @@ describe('AgendaActionSheet: series', () => {
     expect(screen.queryByRole('button', { name: SEND })).toBeNull()
     const link = screen.getByRole('link', { name: 'Avisar no WhatsApp' })
     expect(message(link)).toBe(
-      'Oi, Rui! Passando para avisar que cancelamos 3 dos seus horários das 10:00. Me chame para confirmar os que continuam marcados.',
+      'Oi, Rui! Passando para avisar que cancelamos 3 dos seus horários das 10:00. Me chame se quiser conferir se ficou algum marcado.',
     )
     await vi.waitFor(() => expect(document.activeElement).toBe(link))
   })
@@ -662,6 +662,40 @@ describe('AgendaActionSheet: series', () => {
     expect(screen.queryByRole('link')).toBeNull()
   })
 
+  it('M8: a second cancel that cancels nothing keeps the message of the first', async () => {
+    // Arrange
+    let tries = 0
+    installFakeApi({ 'POST /schedule/series/:id/cancel': () => envelopeOrResult(tries++ ? 0 : 3, 0) })
+    const sheet: AgendaSheet = { mode: 'appointment', column, appointment: occurrence }
+    renderWithPlugins(AgendaActionSheet, { props: { sheet, date: '2026-12-24', done: vi.fn() } })
+    await fireEvent.click(button(SERIES))
+    await confirmSeries()
+    const first = message(await screen.findByRole('link', { name: 'Avisar no WhatsApp' }))
+
+    // Act
+    await fireEvent.click(button(SERIES))
+    await confirmSeries()
+
+    // Assert
+    expect(await screen.findByText('Cancelados: 0. Mantidos: 0.')).toBeTruthy()
+    expect(message(screen.getByRole('link', { name: 'Avisar no WhatsApp' }))).toBe(first)
+  })
+
+  it('M9: "Cancelar esta" on an occurrence cancels only that appointment', async () => {
+    // Arrange
+    const { calls } = installFakeApi({ 'POST /schedule/requests/:id/cancel': () => envelope('BOOKING_FORBIDDEN', 403) })
+    const sheet: AgendaSheet = { mode: 'appointment', column, appointment: occurrence }
+    renderWithPlugins(AgendaActionSheet, { props: { sheet, date: '2026-12-24', done: vi.fn() } })
+    await fireEvent.click(button('Cancelar esta'))
+
+    // Act
+    await fireEvent.click(button(AGAIN))
+
+    // Assert
+    await screen.findByRole('alert')
+    expect(calls.map((call) => `${call.method} ${call.path}`)).toEqual(['POST /schedule/requests/7/cancel'])
+  })
+
   it('AC-T16b: shows the refusal of the API and keeps the choice to try again', async () => {
     // Arrange
     renderSeries({}, envelope('BOOKING_FORBIDDEN', 403))
@@ -671,7 +705,7 @@ describe('AgendaActionSheet: series', () => {
     await confirmSeries()
 
     // Assert
-    expect((await screen.findByRole('alert')).textContent?.trim()).toBe(i18n.global.t('errors.api.bookingForbidden'))
+    expect((await screen.findByRole('alert')).textContent?.trim()).toBe(i18n.global.t('agendaGrid.series.forbidden'))
     expect(button(SEND).disabled).toBe(false)
     expect(screen.queryByRole('link')).toBeNull()
   })

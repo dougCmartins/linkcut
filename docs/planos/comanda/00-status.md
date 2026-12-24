@@ -1,29 +1,46 @@
 # Comanda (módulo 7) — status
 
-- **Status:** spec aprovada (2026-12-07); ADR 0004 Aceito; D1 a D9 resolvidas pelo dono ("Aceito todas")
-- **Spec:** `02-spec.md` (47 ACs: AC1 a AC17 e AC43 a AC47 na F1, AC18 a AC34 na F2, AC35 a AC42 na F3). Concorrência: `01-concorrencia.md`. Análises: `05-atam.md`, `06-cbam.md`. Mapa do código: `00-mapa-codigo.md`.
-- **Decisão no repo:** 0012 "Comanda" (rascunho em `04-decisao-rascunho.md`, Status Decidido; a cópia para `docs/decisoes/0012-comanda.md` é do orquestrador). ADR 0001 está em `docs/adr/0001-monolito-modular-e-fronteiras.md` (a "Base" do rascunho cita o nome sem a extensão certa).
+- **Status:** em execução. Spec aprovada (2026-12-07); ADR 0004 Aceito; D1 a D12 resolvidas pelo dono (D1 a D9 "Aceito todas"; D10, D11, D12 com o padrão A, 2026-12-07). T1, T2 e T3 feitas e revisadas (07/12); próxima: T4.
+- **Spec:** `02-spec.md` (47 ACs: AC1 a AC17 e AC43 a AC47 na F1, AC18 a AC34 na F2, AC35 a AC42 na F3). Concorrência: `01-concorrencia.md`. Análises: `05-atam.md`, `06-cbam.md`. Mapa do código: `00-mapa-codigo.md` (de 07/12; as referências atuais estão em `03-tarefas.md`).
+- **Decisão no repo:** `docs/decisoes/0012-comanda.md` (Decidido; seção 7 com a execução de T1 a T3 e a revisão de 07/12). ADR 0001 está em `docs/adr/0001-monolito-modular-e-fronteiras.md`.
 - **Executor:** `linkcut-implementador`
-- **Tarefas:** `03-tarefas.md`, 15 tarefas, 12,5 dias, todas ⏳.
-  - F1 (5 tarefas, 4 dias): T1 migrations e models; T2 `Finance` aceita `tab_id`; T3 domínio `Sales`; T4 `Orchestrator/Tab` + paridade; T5 LGPD, concorrência, desempenho, docs.
-  - F2 (5 tarefas, 4,5 dias; fecha o MVP): T6 venda avulsa e itens; T7 pagamentos, API, permissões; T8 front base e lista; T9 tela da comanda; T10 entrada pela agenda e fechamento.
+- **Tarefas:** `03-tarefas.md`, 17 tarefas, 14,5 dias; 3 feitas (T1, T2, T3: commits f20d210, 6ab5ec9, 4cbd43d, d38fe77), 14 pendentes, 12 dias.
+  - F1 (6 tarefas, 5 dias): T1 ✅ migrations e models; T2 ✅ `Finance` aceita `tab_id`; T3 ✅ domínio `Sales`; T4 `Orchestrator/Tab` + "Concluir/Reabrir" + paridade; T4b paridade dos consumidores do razão; T5 LGPD, concorrência, desempenho, docs.
+  - F2 (6 tarefas, 5,5 dias; fecha o MVP): T6 venda avulsa e itens; T7 API, permissões e lista; T7b pagamentos, descarte e exportação; T8 front base e lista; T9 tela da comanda; T10 entrada pela agenda e fechamento.
   - F3 (5 tarefas, 4 dias; depois do MVP): T11 `Sales` cortesia/desconto/valor/gorjeta; T12 `Orchestrator/Tab` conta completa; T13 período fechado (D8); T14 front; T15 fechamento.
-- **MVP:** F1 + F2 = 10 tarefas, 8,5 dias (o CBAM estimou 6,5; a diferença é a separação de front e back e das tarefas de paridade e fechamento).
-- **Dependências:** cadeia T1 → (T2, T3) → T4 → T5 → T6 → T7 → T8 → T9 → T10 → T11 → T12 → (T13) → T14 → T15. Antes de T6: conferência em produção do dono (soma e contagem do histórico de um tenant antes e depois da F1, diferença 0). Paridade (T4) é a porta: divergência = parar e levar ao dono, não ajustar o teste.
-- **Dependências externas:** nenhuma de outro módulo em andamento. A T9 precisa de uma API de produtos do painel (a conferir; `Catalog` só tem `ListActiveProducts` consumido pela página pública). A T10 confere a elegibilidade de `MarkBookingRequestCompleted`. `BaseSheet` (agenda-em-grade T1) não é usado; a comanda é página.
+- **MVP:** F1 + F2 = 12 tarefas, 10,5 dias (o CBAM estimou 6,5; a diferença é a separação de front e back, as tarefas de paridade e fechamento, e a quebra de T4 e T7 em 24/12).
+- **Dependências:** cadeia T4 → T4b → T5 → **conferência do dono** → T6 → T7 → T7b → T8 → T9 → T10 → T11 → T12 → T13 → T14 → T15. Paridade (T4) é a porta: divergência = parar e levar ao dono, não ajustar o teste.
+- **CONDIÇÃO ANTES DA T6 (pendente):** com a F1 em produção, o dono confere em produção a soma e a contagem do histórico de um tenant real antes e depois da F1, diferença 0 (ADR 0004, "Como validar"). A T6 não abre sem a resposta registrada aqui. Resposta do dono: _ainda não registrada_.
+- **Dependências externas:** nenhuma de outro módulo em andamento. A API de produtos do painel existe (`GET /api/products`, `backend/src/Domain/Orchestrator/Catalog/Routes/api.php:9`, lida também pela equipe) e atende a T9. O "Concluir" de um toque vive em `frontend/src/Dashboard/TodayAgendaCard.vue:86-96`; a agenda em grade (0007) não tem "Concluir". `BaseSheet` não é usado; a comanda é página.
+- **Tarefas revisadas pelo Fable (24/12):** T4 a T15 reconferidas contra o código atual (0005, 0006, 0007, 0010, 0011 entraram depois de 07/12). T4 reescrita para execução direta (desenho passo a passo, 24 casos de paridade, ordem de erros, comandos); T4 e T7 quebradas (T4b consumidores do razão, T7b pagamentos, descarte e exportação); T5 passou a 1 dia (enxugar consultas do fechamento, exclusão da barbearia). Achados: o código de erro real é `COMMISSION_PERIOD_CLOSED` (a spec diz `PERIOD_CLOSED`); o AC5 literal contradiz um teste existente (repetir o "Concluir" hoje dá 409), resolvido como ACN1; o fechamento estimado em cerca de 18 consultas contra o teto de 15 do ADR (T5 trata; se não couber, volta ao dono); rotas entram por `require` em `backend/routes/api.php`; erros do front têm três arquivos. 14 ACs novos (ACN1 a ACN14), todos "decidido pela rotina (revisável)": reatribuição, serviço exclusivo, descarte de comanda aberta, comanda de atendimento cancelado, exportação e exclusão da barbearia, menu só da dona, botão "Comanda" só no cartão de hoje, cortesia fora do percentual ponderado. Total foi de 15 tarefas e 12,5 dias para 17 tarefas e 14,5 dias.
 
-## Decisões abertas (padrão provisório na spec, seção 7)
-| Dn | Pergunta | Padrão provisório |
+## Decisões
+D1 a D12 aceitas pelo dono em 2026-12-07 e não mudam. D9 (consumo do profissional) fica fora do MVP e é decidida no módulo 9.
+
+Decididas pela rotina em 24/12 (revisáveis; detalhe e fato de cada uma em `03-tarefas.md`):
+| ACN | Regra | Tarefa |
 |---|---|---|
-| D10 | Barbeiro da equipe abre venda avulsa e vende produto? | A: não; só dona e barbeiro individual. Afeta T7 |
-| D11 | Pagamento maior que o total | A: aceita (conferir é do caixa). Afeta T7 e T9 |
-| D12 | Registrar pagamento em comanda fechada | A: não; a dona reabre. Afeta T7 e T9 |
-
-D9 (consumo do profissional) fica fora do MVP e é decidida no módulo 9.
+| ACN1 | Repetir o "Concluir" pela rota segue 409 `INVALID_STATUS_TRANSITION`; a idempotência do AC5 vale na Action `CloseTab` e em `POST sales/tabs/{id}/close` | T4, T7 |
+| ACN2 | Encaixe, série e atendimento reatribuído concluem com paridade; comissão no barbeiro atual do agendamento | T4 |
+| ACN3 | Excluir a barbearia remove as comandas dela (teste) | T5 |
+| ACN4 | Comanda aberta segue a reatribuição: comissão e `tabs.staff_id` do barbeiro atual | T6 |
+| ACN5 | Serviço em venda avulsa exige profissional ativo que faça o serviço | T6 |
+| ACN6 | Comissão de venda avulsa aparece no relatório e no CSV | T6 |
+| ACN7 | "Agendamento próprio" do barbeiro é o `staff_id` atual do agendamento | T7 |
+| ACN8 | Abrir comanda pela agenda: só atendimento confirmado de hoje | T7 |
+| ACN9 | A dona descarta comanda aberta (venda criada por engano, atendimento cancelado ou de outro dia) | T7b, T9 |
+| ACN10 | Comanda de atendimento cancelado ou de outro dia não fecha (409), nada gravado | T7b |
+| ACN11 | Exportação de dados da barbearia inclui as comandas | T7b |
+| ACN12 | Menu "Comandas" e lista só da dona; barbeiro chega pela agenda | T8 |
+| ACN13 | Botão "Comanda" só no cartão de atendimento confirmado de hoje; agenda em grade fica fora | T10 |
+| ACN14 | Serviço em cortesia fica fora do percentual ponderado da comissão | T12 |
 
 ## Pendências
-- Itens que o ADR deixou sem conferir linha a linha: `ReopenCommissionPeriod.php:23`, `CommissionController.php:88` (T2 confere).
-- Decisão 0012 ainda não copiada para `docs/decisoes/` nem indexada em `docs/decisoes/README.md` (orquestrador).
+- Conferência em produção do dono antes da T6 (ver acima).
+- Errata da spec (`02-spec.md`), a cargo do orquestrador e do projetista: trocar `PERIOD_CLOSED` por `COMMISSION_PERIOD_CLOSED` (AC9, AC30, AC41, AC42 e seção 5); ajustar o AC5 conforme ACN1; incluir ACN1 a ACN14; fixar o cenário do AC16 (1 serviço + 19 produtos); chaves de erro do front em `errors.api.<camelCase>`.
+- Decisão 0012, seção 4 (do arquiteto): P4 passa a cobrir T4 + T4b e P7 a cobrir T7 + T7b; a seção 6 ainda lista D10 a D12 como abertas, embora o cabeçalho já registre o aceite.
+- Painel `docs/planos/README.md:35,83` ainda mostra 15 tarefas e 12,5 dias para a 0012.
+- Risco aberto: teto de 15 consultas do AC16 (ADR 0004). A T5 enxuga `SealTab` e `CloseTab`; a T13 soma até 2 consultas. Se não couber, a pergunta vai ao dono.
 
 ## Próximo passo
-Orquestrador copia o rascunho para `docs/decisoes/0012-comanda.md`, registra D10 a D12 como perguntas ao dono (a rotina segue o padrão provisório se não houver resposta) e despacha a T1 (prompt `05-cursor-tarefa-1.md` sob pedido).
+Rotina executa a T4 (`03-tarefas.md`, seção T4; prompt `05-cursor-tarefa-4.md` sob pedido). Depois T4b e T5; então parada para a conferência do dono em produção.
