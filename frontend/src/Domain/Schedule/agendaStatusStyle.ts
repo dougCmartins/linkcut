@@ -22,10 +22,11 @@ export const agendaStatusStyle: Record<AgendaState, AgendaStateStyle> = {
   },
   [AppointmentStatus.Completed]: { classes: 'border border-success bg-success/15 text-ink', labelKey: 'agendaGrid.status.completed' },
   [AppointmentStatus.Cancelled]: {
-    classes: 'border border-line bg-raised/60 text-muted line-through',
+    // Opaque `surface`: `muted` is below 4.5:1 on `raised` in some light palettes.
+    classes: 'border border-line bg-surface text-muted line-through',
     labelKey: 'agendaGrid.status.cancelled',
   },
   [AgendaSlotState.Block]: { classes: 'border border-line bg-raised text-ink', labelKey: 'agendaGrid.status.block' },
-  [AgendaSlotState.Break]: { classes: 'bg-raised text-muted', labelKey: 'agendaGrid.status.break' },
-  [AgendaSlotState.Closed]: { classes: 'bg-line/40 text-muted', labelKey: 'agendaGrid.status.closed' },
+  [AgendaSlotState.Break]: { classes: 'bg-raised text-ink', labelKey: 'agendaGrid.status.break' },
+  [AgendaSlotState.Closed]: { classes: 'bg-line/40 text-ink', labelKey: 'agendaGrid.status.closed' },
 }

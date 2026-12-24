@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest'
+import { afterEach, describe, expect, it, vi } from 'vitest'
 import { fireEvent, render, screen, within } from '@testing-library/vue'
 import userEvent from '@testing-library/user-event'
 import { h } from 'vue'
@@ -77,6 +77,11 @@ async function pressFrom(name: string, keys: string) {
 const APPOINTMENT = 'Rui, Corte, 10:00-11:00, confirmado'
 
 describe('AgendaGrid', () => {
+  // jsdom has no scrollIntoView: a test that fakes it never leaks it to the next one.
+  afterEach(() => {
+    delete (Element.prototype as Partial<Element>).scrollIntoView
+  })
+
   it('draws one time axis, a header per column and each event at its time with a proportional height', () => {
     // Arrange
     const columns = [column(), column({ id: 2, title: 'Bia' }), column({ id: 3, title: 'Caio' })]
@@ -297,6 +302,33 @@ describe('AgendaGrid', () => {
     expect(button(APPOINTMENT).getAttribute('aria-disabled')).toBe('true')
     expect(button(APPOINTMENT).className).toContain('cursor-default')
     expect(button(APPOINTMENT).className).not.toContain('hover:')
+  })
+
+  it('writes the closed and break labels in ink, readable over the grey', () => {
+    // Arrange / Act
+    renderGrid([column({ disabledRanges: [{ from: 11 * 60, to: 11 * 60 + 30, label: 'Intervalo' }] }), column({ id: 2, closed: true })])
+
+    // Assert
+    for (const label of ['Intervalo', CLOSED_LABEL]) {
+      expect(screen.getByText(label).classList.contains('text-ink')).toBe(true)
+      expect(screen.getByText(label).classList.contains('text-muted')).toBe(false)
+    }
+  })
+
+  it('brings the item reached by the arrows fully into view, clear of the panel menu', async () => {
+    // Arrange
+    renderForKeyboard()
+    const scrolled: [Element, unknown][] = []
+    Element.prototype.scrollIntoView = vi.fn(function (this: Element, options?: unknown) {
+      scrolled.push([this, options])
+    })
+
+    // Act
+    await pressFrom('Ana, 09:00, livre', '{ArrowDown}')
+
+    // Assert
+    expect(scrolled).toEqual([[button('Ana, 09:30, livre'), { block: 'nearest', inline: 'nearest' }]])
+    for (const item of [button('Ana, 09:30, livre'), button(APPOINTMENT)]) expect(item.className).toContain('--bottom-nav-offset')
   })
 
   it('has a single tab stop that follows the focus', async () => {

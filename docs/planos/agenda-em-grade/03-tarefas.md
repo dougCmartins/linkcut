@@ -68,8 +68,8 @@ Nenhuma é preço ou cobrança, nem contraria ADR aceito. Perguntas abertas: nen
 | T7 | `AgendaGrid`: eventos, cores/rótulos, teclado e leitor de tela | 1 d | T6 | ✅ (23/12, `73b032d`) |
 | T8 | `AgendaGridView` + `AgendaDayNav` + estados + legenda + link na dashboard | 1 d | T5, T7 | ✅ (23/12, `bce6ad3`) |
 | T9 | `AgendaActionSheet`: bloquear e desbloquear | 1 d | T1, T8 | ✅ (23/12, `af42930`) |
-| T10 | `AgendaActionSheet`: atendimento, cancelar e "Avisar no WhatsApp" | 0,75 d | T9, T4 | ⏳ |
-| T11 | Acabamento: 375 px real, contraste 12 combinações, a11y, G8 completo | 0,5 d | T10 | ⏳ |
+| T10 | `AgendaActionSheet`: atendimento, cancelar e "Avisar no WhatsApp" | 0,75 d | T9, T4 | ✅ (24/12, `7357bb2`) |
+| T11 | Acabamento: 375 px real, contraste 12 combinações, a11y, G8 completo | 0,5 d | T10 | ✅ (24/12, `09aa54b`) |
 
 Total 10,75 dias (era ~9; +0,5 da T2b, +0,75 da T3b, +0,25 da T5 e +0,25 de escopo real na T2); faltam 10,25 (21/12 13:45: faltam 8,75, T2b e T3 ✅; 18:45: faltam 8, T3b ✅; 22/12 08:45: faltam 7,25, T4 ✅; 13:45: faltam 6,25, T5 ✅). Prontas agora, sem depender uma da outra: **T2**, **T2b** e **T4**. Ordem sugerida: T2, T2b, T3, T3b, T4, T5 a T11 (T4 pode entrar em qualquer ponto antes da T5). A 0011 T16 destrava quando a T10 fechar.
 
@@ -355,7 +355,7 @@ Testes exigidos (Vitest, AAA): os acima.
 Gates: G3, G5, G6, G9, G10; G8: dona cancela confirmado de um barbeiro; folha mostra "Avisar no WhatsApp" e o link abre `wa.me` com a mensagem; o horário vira livre e pode ser bloqueado; o barbeiro cancela só o dele; o cliente cancelado some da disponibilidade pública (conferir em `public/{slug}`); cancelar atendimento de ontem. Sem stack: "com ressalva" e roteiro com o dono. G1, G2, G7 n.a.
 Pronto: `cd frontend && npm run typecheck && npx vitest run && VITE_API_URL=/api npm run build`. Ao fechar, avisar o orquestrador: a 0011 T16 destravou.
 
-## T11. Acabamento: 375 px real, contraste e acessibilidade
+## T11. Acabamento: 375 px real, contraste e acessibilidade · ✅ (24/12, 09aa54b)
 Esforço 0,5 d. Dependência: T10. Status ⏳.
 ACs literais:
 - AC28 (verificação real): "eixo de horas e cabeçalho fixos na rolagem, coluna mínima 140 px, linha de 30 min >= 44 px, a página não rola na horizontal fora da grade." Evidência: capturas em 375 px na PR.
