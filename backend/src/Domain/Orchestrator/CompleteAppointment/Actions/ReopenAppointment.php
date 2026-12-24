@@ -10,6 +10,10 @@ use Domain\Finance\Actions\RemoveServiceRevenue;
 use Domain\Finance\Data\BookingRequestIdData as RevenueRequestIdData;
 use Domain\Identity\Enums\UserRole;
 use Domain\Identity\Models\User;
+use Domain\Orchestrator\Tab\Actions\ReopenTab;
+use Domain\Sales\Actions\FindTabForBooking;
+use Domain\Sales\Data\TabIdData;
+use Domain\Sales\Enums\TabStatus;
 use Domain\Schedule\Actions\ReopenBookingRequest;
 use Domain\Schedule\Data\BookingRequestData;
 use Domain\Schedule\Data\BookingRequestIdData;
@@ -23,6 +27,8 @@ use Illuminate\Support\Facades\DB;
 final class ReopenAppointment
 {
     public function __construct(
+        private readonly FindTabForBooking $findTab,
+        private readonly ReopenTab $reopenTab,
         private readonly ReopenBookingRequest $reopen,
         private readonly RemoveServiceRevenue $removeRevenue,
         private readonly RemoveCommissionEntry $removeCommission,
@@ -38,7 +44,15 @@ final class ReopenAppointment
         }
 
         return DB::transaction(function () use ($id): BookingRequestData {
-            $booking = BookingRequest::query()->find($id->id) ?? throw new BookingRequestNotFoundException;
+            // Same lock order as "Concluir" (appointment, then tab), so the two cannot deadlock.
+            $booking = BookingRequest::query()->lockForUpdate()->find($id->id) ?? throw new BookingRequestNotFoundException;
+
+            $tab = $this->findTab->handle($booking->id);
+            if ($tab !== null && $tab->status === TabStatus::Closed) {
+                return $this->reopenTab->handle(new TabIdData(id: $tab->id));
+            }
+
+            // Concluded before the tab existed: the ledger rows are found by the appointment.
             $this->assertNotClosed->handle($booking->id, (string) $booking->date);
 
             $request = $this->reopen->handle($id);

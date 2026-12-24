@@ -353,3 +353,4 @@ A análise está no [ATAM](arquitetura/contas-e-filiais-atam.md), no [CBAM](arqu
 - **2026-12-20 (13:45):** decisão [0011](decisoes/0011-agenda-criar-pelo-painel-serie-encaixe-excecoes.md): P13 (`HoursForDate` na disponibilidade, `8728e57`) na `main`. Próximo: T14.
 - **2026-12-20 (18:45):** decisão [0011](decisoes/0011-agenda-criar-pelo-painel-serie-encaixe-excecoes.md): P14 (seção "Horário por período", `bcceebd`) na `main`. Próximo: T15.
 - **2026-12-24 (18:45):** decisão [0011](decisoes/0011-agenda-criar-pelo-painel-serie-encaixe-excecoes.md) **aplicada**: T17 / P17 (acabamento, `ecdaca3`) na `main`. Smoke dos três cortes com o dono (`planos/agenda-recorrente-e-encaixe/07-revisao-tarefa-17.md`). Próximo: 0012 T4.
+- **2026-12-24 (18:45, 2ª tarefa):** decisão [0012](decisoes/0012-comanda.md) em execução: T4 ("Concluir" e "Reabrir" pela comanda, `4a4c269`) na `main`. Antes de publicar, anotar a soma de receita e comissão de uma barbearia. Próximo: T4b e T5.
