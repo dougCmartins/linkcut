@@ -74,7 +74,7 @@ Cada passo é uma tarefa de `docs/planos/agenda-recorrente-e-encaixe/03-tarefas.
   - **Aceite:** AC85; G8. Ver T14.
 - [x] **P15 — Aviso de tempo padrão (T15).** `services_off_grid` e aviso na aba Agenda.
   - **Aceite:** AC74 a AC76. Ver T15.
-- [ ] **P16 — Integração com a grade (T16), só com a 0007 T8 a T10 aplicadas.** "Agendar aqui", rótulo "Encaixe", cancelar esta/série.
+- [x] **P16 — Integração com a grade (T16), só com a 0007 T8 a T10 aplicadas.** "Agendar aqui", rótulo "Encaixe", cancelar esta/série.
   - **Aceite:** AC88. Ver T16. Sem a 0007, este passo é pulado e avisado; o módulo fecha sem ele.
 - [ ] **P17 — Acabamento (T17).** G8 completo, contraste, a11y, G6 do diff inteiro.
   - **Aceite:** AC86 e AC87 completos. Ver T17. Fim do corte 3 e do módulo.
@@ -193,3 +193,10 @@ Cada passo é uma tarefa de `docs/planos/agenda-recorrente-e-encaixe/03-tarefas.
 - **Commit:** `8728e57`, mais o merge na `main`.
 - **Provas:** `HourOverrideAvailabilityTest`, `HoursForDateTest`, `PanelFreeTimesTest`, `CreateAppointmentByStaffTest`, `CreateAppointmentSeriesTest` (AC47), `QueryBudgetTest`; suíte 809 testes, 0 falhas. Revisão `planos/agenda-recorrente-e-encaixe/07-revisao-tarefa-13.md` APROVADA.
 - **Desvios:** teto do pedido público 24→25 (1 leitura de exceções). k6 do G7 pendente (ressalva).
+
+### 2026-12-24 (rotina 13:45) — T16
+- **Feito:** P16, "Agendar aqui" na grade, rótulo "Encaixe" e cancelar a série pela folha `698d1df`.
+- **Evidência:** Vitest 1039, typecheck e build ok; revisão APROVADA no ciclo 1 (`planos/agenda-recorrente-e-encaixe/07-revisao-tarefa-16.md`).
+- **Pendente:** T17 (acabamento). Smoke no navegador com o dono.
+- **Perguntas:** textos novos são rascunho da rotina.
+- **Riscos ou desvios:** com parte da série mantida, o WhatsApp diz só quantos horários foram cancelados; barbeiro com ocorrência reatribuída vê "Cancelar a série…" e a API recusa.

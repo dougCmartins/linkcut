@@ -426,7 +426,7 @@ Testes exigidos (PHPUnit e Vitest, AAA): os acima; isolamento por tenant (AC75).
 Gates: G1, G2, G3, G5, G6, G7, G9, G10; G8 (aba Agenda no navegador, com `dona@cortefino.app`: serviço de 45 min com intervalo de 30 mostra o aviso). G7: o endpoint não está no `QueryBudgetTest` (conferido: nenhum caso de settings no arquivo) e a tarefa não acrescenta consulta; registrar essa justificativa no relatório.
 Pronto: `cd backend && vendor/bin/pint --test && php artisan test` e `cd frontend && npm run typecheck && npx vitest run && VITE_API_URL=/api npm run build`.
 
-## T16. Integração com a grade da 0007
+## T16. Integração com a grade da 0007 · ✅ (24/12, 698d1df)
 Esforço 0,75 d. Dependência: **0007 T8, T9 e T10 aplicadas** (parar e avisar se a grade não existir: `AgendaGridView`, `AgendaActionSheet`; em 18/12 não existem em `frontend/src`), T10, T4, T7 (a tela que recebe a query) e T11 (`appointmentNew.api.ts` com a série). Status ⏳ (aguardando 0007).
 ACs literais:
 - AC88: "Dado a grade, quando toca num horário livre de coluna editável, então a folha oferece "Agendar aqui" (abre `/painel/agenda/novo` com `staff`, `date`, `time` na query) além de "Bloquear"; o evento de atendimento mostra o rótulo "Encaixe"; a folha do atendimento de série oferece "Cancelar esta" e "Cancelar a série…"." Teste: `AgendaActionSheet.test.ts` e `AgendaGridView.test.ts` (estender, nos caminhos da 0007).
@@ -439,6 +439,7 @@ Gates: G3, G5, G6, G8, G9, G10; G1, G2 (só se tocar backend), G7 n.a. G8: grade
 Pronto: `cd frontend && npm run typecheck && npx vitest run && VITE_API_URL=/api npm run build`.
 
 ## T17. Acabamento, G8 completo, a11y
+Revisão da T16 (24/12, `07-revisao-tarefa-16.md`): MENOR abertos M3 (barbeiro com ocorrência reatribuída vê "Cancelar a série…" e recebe 403), M5 (a tela de agendar usa o relógio do aparelho para descartar data passada), M6, M8, M9 e N1 (texto do WhatsApp quando parte da série fica). Corrigir o que couber em 0,5 d sem mexer no backend; o resto vai para o quadro de bugs.
 Revisão da T9 (19/12): MENOR 3, consultas por ocorrência dentro do lock (12 ocorrências = 76 consultas, ~25 ms); ler a jornada uma vez para o intervalo, como `02-spec.md:192`, e pôr a série no `QueryBudgetTest`.
 Revisão da T8 (19/12): incluir o rótulo "Encaixe" também em `F/Dashboard/UpcomingAppointmentCard.vue` (a spec, `02-spec.md:43`, pede o rótulo "nas listas").
 Esforço 0,5 d. Dependência: T1 a T15 (T16 só se a 0007 existir). Status ⏳.
