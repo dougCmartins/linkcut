@@ -1,9 +1,9 @@
 # Quadro de tarefas
 
-Gerado em 24/12/2026 11:13 (Brasília) a partir dos `03-tarefas.md` e das decisões. Não edite à mão: a rotina
+Gerado em 24/12/2026 11:45 (Brasília) a partir dos `03-tarefas.md` e das decisões. Não edite à mão: a rotina
 regenera a cada disparo com `python3 .claude/skills/linkcut-orquestrador/scripts/task_board.py`.
 
-**A fazer 21 · em execução 0 · bloqueadas 0 · com o Cursor 0 · feitas 82**
+**A fazer 24 · em execução 0 · bloqueadas 0 · com o Cursor 0 · feitas 82**
 Próxima: **0011 T16**
 Fila da rotina: 0011 → 0007 → 0012
 
@@ -22,6 +22,7 @@ Fila da rotina: 0011 → 0007 → 0012
 | 0007 Agenda em grade | Em execução | 12/13 | ✅ T1 BaseSheet (extração da casca de folha) · ✅ T2 Backend Team: jornada do dia e bloqueios em lote · ✅ T2b Backend: agendamentos do dia e colunas do dia · ✅ T3 Backend: GET schedule/grid para a dona · ✅ T3b Backend: GET schedule/grid para o barbeiro · ✅ T4 Backend: cancelar pela equipe · ✅ T5 Front base: rota, api/store/model, layout puro, i18n · ✅ T6 AgendaGrid: estrutura · ✅ T7 AgendaGrid: eventos, cores e acessibilidade · ✅ T8 AgendaGridView + AgendaDayNav + estados + legenda + link · ✅ T9 AgendaActionSheet: bloquear e desbloquear · ✅ T10 AgendaActionSheet: atendimento, cancelar e "Avisar no WhatsApp" · ⏳ T11 Acabamento: 375 px real, contraste e acessibilidade |
 | 0012 Comanda no domínio novo Sales | Em execução | 3/15 | ✅ T1 Migrations e models (backend, ~1 dia) · ✅ T2 Finance aceita tab_id (backend, ~0,5 dia) · ✅ T3 Domínio Sales: Support e Actions (backend, ~1 dia) · ⏳ T4 Orchestrator/Tab e "Concluir/Reabrir" por dentro, com paridade · ⏳ T5 LGPD, concorrência, desempenho e docs · ⏳ T6 Venda avulsa e itens · ⏳ T7 Pagamentos, API e permissões · ⏳ T8 Front base e lista de comandas · ⏳ T9 Tela da comanda · ⏳ T10 Entrada pela agenda e fechamento da F2 · ⏳ T11 Sales: cortesia, desconto, valor e gorjeta · ⏳ T12 Orchestrator/Tab: conta completa · ⏳ T13 Período fechado ao fechar a comanda, D8 · ⏳ T14 Front: controles da conta completa · ⏳ T15 Fechamento da F3 |
 | 0013 Escolha do barbeiro com foto | Em execução | 0/6 | ⏳ T0 Gate de arquitetura (skill arquiteto-software, ~0,5 h) · ⏳ T1 Coluna e Prune · ⏳ T2 API da foto e rota pública · ⏳ T3 Foto no painel de equipe · ⏳ T4 Seletor em cards com foto no agendamento · ⏳ T5 Fechamento (~0,5 h) |
+| 0014 Menu inferior flutuante do painel e página inicial enxuta, 3… | Em execução | 0/3 | ⏳ T1 menu inferior flutuante · ⏳ T2 página inicial enxuta · ⏳ T3 efeitos leves |
 
 ## Ainda sem spec (backlog do painel)
 
