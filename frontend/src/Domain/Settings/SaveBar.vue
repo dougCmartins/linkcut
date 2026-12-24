@@ -1,10 +1,12 @@
 <script setup lang="ts">
 import { useI18n } from 'vue-i18n'
 import BaseButton from '@/components/ui/BaseButton.vue'
+import { useBottomBar } from '@/composables/useBottomBar'
 
 defineProps<{ canSave: boolean; isSaving?: boolean }>()
 const emit = defineEmits<{ save: []; discard: [] }>()
 const { t } = useI18n()
+useBottomBar()
 </script>
 
 <template>

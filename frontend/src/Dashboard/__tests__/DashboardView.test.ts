@@ -72,17 +72,6 @@ describe('DashboardView', () => {
     expect(link.getAttribute('target')).toBeNull()
   })
 
-  it.each(['owner', 'barber'] as const)('links the %s to the agenda grid', (role) => {
-    // Arrange & Act
-    renderWithPlugins(DashboardView, {}, () => {
-      signInAsOwner()
-      useAuthStore().session!.user.role = role
-    })
-
-    // Assert
-    expect(screen.getByRole('link', { name: /Ver agenda em grade/ }).getAttribute('href')).toBe('/painel/agenda')
-  })
-
   it("shows today's date and that the numbers are month to date", () => {
     // Arrange & Act
     renderWithPlugins(DashboardView, {}, signInAsOwner)
@@ -375,15 +364,84 @@ describe('DashboardView', () => {
     expect(await screen.findByText(/Cadastre o endereço da barbearia/)).toBeTruthy()
   })
 
-  it.each(['owner', 'barber'] as const)('the %s has the "Novo agendamento" button to the new appointment screen', async (role) => {
-    // Arrange & Act
-    renderWithPlugins(DashboardView, {}, () => {
-      signInAsOwner()
-      useAuthStore().session!.user.role = role
+  it('shows the sections in order, with the agenda first and no list of links', async () => {
+    // Arrange
+    const settings = createTestSettings()
+    settings.profile.address = emptyAddress()
+    const requests = [
+      requestRow({ id: 1, client_name: 'Lucas Andrade', date: TODAY, starts_at: '19:00', status: 'confirmed' }),
+      requestRow({ id: 2, client_name: 'Caio Rocha', date: '2026-10-19', starts_at: '09:00', status: 'confirmed' }),
+    ]
+    const teamMember = (id: number, userId: number | null) => ({
+      ...barberStaffRoute['GET /team/staff']().body[0]!,
+      id,
+      user_id: userId,
+    })
+    installFakeSettingsApi(settings, {
+      ...createFinanceRoutes({ today: TODAY }).routes,
+      ...createScheduleRoutes({ today: TODAY, requests }).routes,
+      'GET /team/staff': () => ({ status: 200, body: [teamMember(1, 7), teamMember(2, null)] }),
     })
 
+    // Act
+    const { container } = renderWithPlugins(DashboardView, {}, signInAsOwner)
+    await useSettingsStore().ensureLoaded()
+    await screen.findByText('Caio Rocha')
+    const filter = await screen.findByRole('combobox', { name: 'Barbeiro' })
+    const notice = screen.getByText(/Cadastre o endereço da barbearia/)
+    const headings = screen.getAllByRole('heading', { level: 2 })
+
     // Assert
-    const link = await screen.findByRole('link', { name: /Novo agendamento/ })
-    expect(link.getAttribute('href')).toBe('/painel/agenda/novo')
+    expect(headings.map((heading) => heading.textContent?.trim())).toEqual([
+      'Agenda de hoje',
+      'Solicitações Pendentes',
+      'Resumo de outubro',
+      'Próximos atendimentos',
+    ])
+    expect(notice.compareDocumentPosition(filter) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+    expect(filter.compareDocumentPosition(headings[0]!) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+    const hrefs = Array.from(container.querySelectorAll('a'), (link) => link.getAttribute('href'))
+    for (const removed of ['/painel/agenda/novo', '/painel/agenda', '/painel/comissao', '/painel/minha-agenda', '/painel/equipe']) {
+      expect(hrefs).not.toContain(removed)
+    }
   })
+
+  it('hides the whole month summary from a barber without the prices key', async () => {
+    // Arrange
+    const [staff] = barberStaffRoute['GET /team/staff']().body
+    const { calls } = installFakeSettingsApi(undefined, {
+      ...createFinanceRoutes({ today: TODAY }).routes,
+      ...createScheduleRoutes({ today: TODAY }).routes,
+      'GET /team/staff': () => ({ status: 200, body: [{ ...staff!, permissions: { ...staff!.permissions, see_prices: false } }] }),
+    })
+
+    // Act
+    renderWithPlugins(DashboardView, {}, signInAsBarber)
+    await screen.findByText('Bruno Lima')
+    await vi.waitFor(() => expect(calls.some((call) => call.path === '/team/staff')).toBe(true))
+
+    // Assert
+    expect(screen.queryByText('Resumo de outubro')).toBeNull()
+    expect(screen.queryByText('Faturamento')).toBeNull()
+    expect(screen.queryByText('Margem')).toBeNull()
+  })
+
+  it.each([
+    ['a healthy margin', [], 'Saudável', 'Abaixo de 25%'],
+    ['a margin below 25%', [{ id: 1, name: 'Rent', amount_in_cents: 100_000_000, due_day: 1 }], 'Abaixo de 25%', 'Saudável'],
+  ])('warns about %s in the summary', async (_label, fixed, shown, hidden) => {
+    // Arrange
+    installFakeSettingsApi(undefined, {
+      ...createFinanceRoutes({ today: TODAY, fixed }).routes,
+      ...createScheduleRoutes({ today: TODAY }).routes,
+    })
+
+    // Act
+    renderWithPlugins(DashboardView, {}, signInAsOwner)
+
+    // Assert
+    expect(await screen.findByText(shown)).toBeTruthy()
+    expect(screen.queryByText(hidden)).toBeNull()
+  })
+
 })

@@ -287,6 +287,23 @@
   }
 }
 
+/* ---------- Entrance ----------
+ * Sections fade and rise once, one after the other: set --enter-order (0, 1, 2…) on each.
+ * Only opacity and transform (no layout work), and nothing at all with reduced motion.
+ */
+@utility enter-rise {
+  @media (prefers-reduced-motion: no-preference) {
+    animation: enter-rise 320ms ease-out calc(var(--enter-order, 0) * 60ms) backwards;
+  }
+}
+
+@keyframes enter-rise {
+  from {
+    opacity: 0;
+    transform: translateY(12px);
+  }
+}
+
 /* ---------- Base ---------- */
 
 @layer base {

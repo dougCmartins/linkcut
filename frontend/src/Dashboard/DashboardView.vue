@@ -1,25 +1,22 @@
 <script setup lang="ts">
 import { computed, onMounted, ref } from 'vue'
-import { capitalize, formatLongDate, formatMonthName, toIsoDate } from '@/utils/date'
+import { capitalize, formatLongDate, toIsoDate } from '@/utils/date'
 import { useI18n } from 'vue-i18n'
 import AvatarImage from '@/components/ui/AvatarImage.vue'
-import MetricCard from '@/components/ui/MetricCard.vue'
 import PendingRequestCard from './PendingRequestCard.vue'
 import TodayAgendaCard from './TodayAgendaCard.vue'
 import UpcomingAppointmentCard from './UpcomingAppointmentCard.vue'
 import AppointmentStaffLine from './AppointmentStaffLine.vue'
+import MonthSummaryCard from './MonthSummaryCard.vue'
 import SelectField from '@/components/ui/SelectField.vue'
 import ReassignSheet from '@/Domain/Schedule/ReassignSheet.vue'
 import { useAgendaTeam } from '@/Domain/Schedule/useAgendaTeam'
 import { useQueryOverlay } from '@/composables/useQueryOverlay'
-import MarginExplanation from './MarginExplanation.vue'
-import InfoTooltip from '@/components/ui/InfoTooltip.vue'
 import UndoToast from '@/components/ui/UndoToast.vue'
 import { useUndoWindow } from '@/composables/useUndoWindow'
 import { useApiErrors } from '@/composables/useApiErrors'
 import { AppointmentStatus } from '@/types/appointmentStatus'
 import { useMonthToDateStore } from '@/Domain/Finance/monthToDate.store'
-import { HEALTHY_MARGIN_PERCENT, formatMarginPercent } from '@/Domain/Finance/financialSummary'
 import { useAgendaStore } from '@/Domain/Schedule/agenda.store'
 import { useLiveRefresh } from '@/composables/useLiveRefresh'
 import type { BookingRequest } from '@/Domain/Schedule/booking.model'
@@ -32,6 +29,7 @@ import { useAuthStore } from '@/Domain/Identity/auth.store'
 import { loginLocation } from '@/Domain/Identity/auth.guard'
 import { useTeamStore } from '@/Domain/Team/team.store'
 import { useRouter } from 'vue-router'
+import { usePanelAccess } from './usePanelAccess'
 import { formatBRL } from '@/utils/currency'
 import { formatAddress } from '@/utils/address'
 
@@ -44,13 +42,7 @@ const teamStore = useTeamStore()
 
 const authStore = useAuthStore()
 const router = useRouter()
-const isOwner = computed(() => authStore.user?.role === 'owner')
-const myStaff = computed(() => teamStore.members.find((m) => m.userId === authStore.user?.id) ?? null)
-const canSeeCommission = computed(() => isOwner.value || Boolean(myStaff.value?.permissions.seeOwnCommission))
-const canSeePrices = computed(() => isOwner.value || Boolean(myStaff.value?.permissions.seePrices))
-
-/** The barber with the key "manage own blocks" gets the "Minha agenda" link (the owner uses the team screen). */
-const canManageOwnBlocks = computed(() => !isOwner.value && Boolean(myStaff.value?.permissions.manageOwnBlocks))
+const { isOwner, canSeePrices } = usePanelAccess()
 
 const pushStore = usePushStore()
 
@@ -70,21 +62,8 @@ const isMissingAddress = computed(() => settingsStore.isLoaded && !hasAddress(pr
 const shopAddress = computed(() => (hasAddress(profile.value.address) ? formatAddress(profile.value.address) : ''))
 const avatarUrl = computed(() => imageUrl(profile.value.avatar))
 const firstName = computed(() => profile.value.name.trim().split(' ')[0] ?? profile.value.name)
-const PLACEHOLDER = '—'
 const today = new Date()
 const todayLabel = capitalize(formatLongDate(today))
-const periodTitle = t('dashboard.periodOf', { month: formatMonthName(today) })
-
-const summary = computed(() => dashboardStore.summary)
-const revenueLabel = computed(() => (summary.value ? formatBRL(summary.value.revenueInCents) : PLACEHOLDER))
-const marginLabel = computed(() => (summary.value ? formatMarginPercent(summary.value.marginPercent) : PLACEHOLDER))
-const expensesLabel = computed(() => (summary.value ? formatBRL(summary.value.expensesInCents) : PLACEHOLDER))
-const marginBadge = computed(() => {
-  if (!summary.value) return undefined
-  return summary.value.isBelowHealthyMargin
-    ? t('dashboard.marginAlert', { threshold: HEALTHY_MARGIN_PERCENT })
-    : t('dashboard.marginHealthy')
-})
 
 // Public address of the barbershop, for the "Ver minha página" link (the guard already loaded the barbershop).
 const tenantStore = useTenantStore()
@@ -233,95 +212,9 @@ async function undo(): Promise<void> {
       <RouterLink to="/painel/configuracoes?aba=link" class="underline">{{ t('dashboard.addressMissingLink') }}</RouterLink>
     </p>
 
-    <section class="mt-8" :aria-labelledby="'dashboard-period'">
-      <div class="flex items-center justify-between gap-3">
-        <h2 id="dashboard-period" class="text-sm font-bold text-muted">{{ periodTitle }}</h2>
-        <span
-          class="flex items-center gap-1 rounded-full bg-raised px-2.5 py-1 text-[11px] font-bold text-muted ring-1 ring-line"
-          :title="t('dashboard.monthToDateInfo')"
-        >
-          <svg class="size-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true">
-            <circle cx="12" cy="12" r="9" />
-            <path d="M12 11v5M12 8h.01" />
-          </svg>
-          {{ t('dashboard.monthToDate') }}
-          <span class="sr-only">— {{ t('dashboard.monthToDateInfo') }}</span>
-        </span>
-      </div>
-      <div v-if="canSeePrices" class="mt-3 grid grid-cols-2 gap-3">
-        <RouterLink
-          to="/painel/historico"
-          class="col-span-2 rounded-card transition hover:-translate-y-0.5 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
-          :aria-label="t('dashboard.revenueLink', { value: revenueLabel })"
-        >
-          <MetricCard tone="accent" :label="t('dashboard.revenue')" :value="revenueLabel" :hint="t('dashboard.seeHistory')" />
-        </RouterLink>
-        <RouterLink
-          v-if="isOwner"
-          to="/painel/despesas"
-          class="rounded-card transition hover:-translate-y-0.5 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
-          :aria-label="t('dashboard.expensesLink', { value: expensesLabel })"
-        >
-          <MetricCard class="h-full" :label="t('dashboard.expenses')" :value="expensesLabel" />
-        </RouterLink>
-        <MetricCard v-else :label="t('dashboard.expenses')" :value="expensesLabel" />
-        <MetricCard :label="t('dashboard.profit')" :value="summary ? formatBRL(summary.profitInCents) : PLACEHOLDER" />
-        <MetricCard
-          class="col-span-2"
-          :label="t('dashboard.margin')"
-          :value="marginLabel"
-          :badge="marginBadge"
-          :tone="summary?.isBelowHealthyMargin ? 'danger' : 'success'"
-        >
-          <template #info>
-            <InfoTooltip :label="t('dashboard.marginInfo.label')">
-              <MarginExplanation
-                v-if="summary && dashboardStore.finances"
-                :revenue-in-cents="summary.revenueInCents"
-                :expenses="dashboardStore.finances.expenses"
-                :profit-in-cents="summary.profitInCents"
-                :margin-percent="summary.marginPercent"
-              />
-              <p v-else>{{ t('dashboard.marginInfo.formula') }}</p>
-            </InfoTooltip>
-          </template>
-        </MetricCard>
-      </div>
-    </section>
-
-    <section class="mt-2" :aria-label="t('dashboard.newAppointment')">
-      <RouterLink :to="{ name: 'appointment-new' }" class="inline-flex min-h-11 items-center text-sm font-semibold text-accent">
-        {{ t('dashboard.newAppointment') }} →
-      </RouterLink>
-    </section>
-
-    <section class="mt-2" :aria-label="t('agendaGrid.title')">
-      <RouterLink :to="{ name: 'agenda-grid' }" class="inline-flex min-h-11 items-center text-sm font-semibold text-accent">
-        {{ t('agendaGrid.openFromDashboard') }} →
-      </RouterLink>
-    </section>
-
-    <section v-if="canSeeCommission" class="mt-2" :aria-label="t('commission.title')">
-      <RouterLink to="/painel/comissao" class="inline-flex min-h-11 items-center text-sm font-semibold text-accent">
-        {{ t('commission.openFromDashboard') }} →
-      </RouterLink>
-    </section>
-
-    <section v-if="canManageOwnBlocks" class="mt-2" :aria-label="t('team.myAgenda.title')">
-      <RouterLink :to="{ name: 'my-agenda' }" class="inline-flex min-h-11 items-center text-sm font-semibold text-accent">
-        {{ t('team.myAgenda.open') }} →
-      </RouterLink>
-    </section>
-
-    <section v-if="isOwner" class="mt-6" :aria-label="t('team.title')">
-      <RouterLink to="/painel/equipe" class="inline-flex min-h-11 items-center text-sm font-semibold text-accent">
-        {{ teamStore.showTeamNav ? t('team.openTeam') : t('team.addFromDashboard') }} →
-      </RouterLink>
-    </section>
-
     <p
       v-if="agendaError || agendaStore.hasFailed"
-      class="mt-8 rounded-card bg-danger/10 px-4 py-3 text-sm text-danger ring-1 ring-danger/40"
+      class="mt-6 rounded-card bg-danger/10 px-4 py-3 text-sm text-danger ring-1 ring-danger/40"
       role="alert"
     >
       {{ agendaError || t('dashboard.agendaFailed') }}
@@ -331,7 +224,7 @@ async function undo(): Promise<void> {
       <SelectField v-model="staffFilter" :label="t('dashboard.staffFilter.label')" :options="staffFilterOptions" />
     </div>
 
-    <section class="mt-10" aria-labelledby="today-agenda-title">
+    <section class="enter-rise mt-8" aria-labelledby="today-agenda-title">
       <div class="flex items-center justify-between gap-3">
         <h2 id="today-agenda-title" class="text-xl">{{ t('dashboard.agenda.title') }}</h2>
         <span v-if="agenda.length" class="text-xs font-bold text-muted">
@@ -367,25 +260,7 @@ async function undo(): Promise<void> {
       </p>
     </section>
 
-    <section v-if="upcoming.length" class="mt-10" aria-labelledby="upcoming-title">
-      <h2 id="upcoming-title" class="text-xl">{{ t('dashboard.upcoming.title') }}</h2>
-      <ul class="mt-4 grid gap-3">
-        <li v-for="request in upcoming" :key="request.id">
-          <UpcomingAppointmentCard :request="request" :price-in-cents="priceOf(request)" :barbershop-name="profile.name">
-            <template v-if="agendaTeam.showsTeam.value" #staff>
-              <AppointmentStaffLine
-                :name="agendaTeam.staffNameOf(request)"
-                :client="request.clientName"
-                :can-reassign="agendaTeam.canReassign(request)"
-                @reassign="reassignOverlay.open(String(request.id))"
-              />
-            </template>
-          </UpcomingAppointmentCard>
-        </li>
-      </ul>
-    </section>
-
-    <section class="mt-10">
+    <section class="enter-rise mt-10 [--enter-order:1]">
       <div class="flex items-center justify-between">
         <h2 class="text-xl">{{ t('dashboard.pendingTitle') }}</h2>
         <span class="flex h-7 min-w-7 items-center justify-center rounded-full bg-accent px-2 text-xs font-extrabold text-on-accent">
@@ -422,6 +297,27 @@ async function undo(): Promise<void> {
         {{ t('dashboard.pendingEmpty') }}
       </p>
     </section>
+
+    <MonthSummaryCard v-if="canSeePrices" class="enter-rise mt-10 [--enter-order:2]" />
+
+    <section v-if="upcoming.length" class="enter-rise mt-10 [--enter-order:3]" aria-labelledby="upcoming-title">
+      <h2 id="upcoming-title" class="text-xl">{{ t('dashboard.upcoming.title') }}</h2>
+      <ul class="mt-4 grid gap-3">
+        <li v-for="request in upcoming" :key="request.id">
+          <UpcomingAppointmentCard :request="request" :price-in-cents="priceOf(request)" :barbershop-name="profile.name">
+            <template v-if="agendaTeam.showsTeam.value" #staff>
+              <AppointmentStaffLine
+                :name="agendaTeam.staffNameOf(request)"
+                :client="request.clientName"
+                :can-reassign="agendaTeam.canReassign(request)"
+                @reassign="reassignOverlay.open(String(request.id))"
+              />
+            </template>
+          </UpcomingAppointmentCard>
+        </li>
+      </ul>
+    </section>
+
     <!-- Last: it shows up only after asking the browser, so it never pushes the agenda down. -->
     <PushPrompt class="mt-10" />
 
@@ -452,5 +348,11 @@ async function undo(): Promise<void> {
 }
 .request-move {
   transition: transform 0.25s ease;
+}
+@media (prefers-reduced-motion: reduce) {
+  .request-leave-active,
+  .request-move {
+    transition: none;
+  }
 }
 </style>

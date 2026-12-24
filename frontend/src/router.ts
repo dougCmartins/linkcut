@@ -1,4 +1,4 @@
-import { createRouter, createWebHistory, type RouteRecordRaw } from 'vue-router'
+import { createRouter, createWebHistory, type RouteRecordRaw, type RouterScrollBehavior } from 'vue-router'
 import {
   BARBERSHOP_CLIENT_LOGIN_ROUTE,
   CLIENT_APPOINTMENTS_ROUTE,
@@ -242,8 +242,11 @@ export const routes: RouteRecordRaw[] = [
   { path: '/:pathMatch(.*)*', redirect: '/' },
 ]
 
+/** A new page starts at the top; a sheet or a tab of the same page (only the query changes) keeps the place. */
+export const scrollBehavior: RouterScrollBehavior = (to, from) => (to.path === from.path ? false : { top: 0 })
+
 export const router = createRouter({
   history: createWebHistory(),
   routes,
-  scrollBehavior: () => ({ top: 0 }),
+  scrollBehavior,
 })

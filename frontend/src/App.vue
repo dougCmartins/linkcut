@@ -24,6 +24,9 @@ const BookingModal = defineAsyncComponent(() => import('@/Domain/Schedule/Bookin
 
 // The privacy notice downloads only when it has to show (first visit, or "Preferências de cookies").
 const CookieBanner = defineAsyncComponent(() => import('@/Legal/CookieBanner.vue'))
+
+// The panel menu (never on public pages, so it stays out of their download).
+const PanelNav = defineAsyncComponent(() => import('@/Dashboard/PanelNav.vue'))
 const consent = useConsentStore()
 
 const { t } = useI18n()
@@ -108,6 +111,7 @@ function closeBooking(): void {
   <UnitSelector v-if="route.meta.requiresAuth" />
   <NewUnitNotice v-if="route.meta.requiresAuth" />
   <RouterView />
+  <PanelNav v-if="route.meta.requiresAuth && route.name !== 'onboarding'" />
   <BookingModal v-if="bookingStore.isModalOpen && publicPageStore.bookingOptions" @close="closeBooking" />
   <UndoToast
     v-if="bookingStore.notice && !bookingStore.isModalOpen"

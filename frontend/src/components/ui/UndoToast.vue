@@ -5,8 +5,9 @@ const emit = defineEmits<{ action: [] }>()
 </script>
 
 <template>
-  <div class="fixed inset-x-0 bottom-0 z-40 px-4 pb-[max(1rem,env(safe-area-inset-bottom))]" role="status" aria-live="polite">
-    <div class="mx-auto flex max-w-md items-center gap-3 rounded-card bg-ink py-3 pr-3 pl-4 text-page shadow-float">
+  <!-- The transparent area around the card lets taps through (the panel menu sits right below it). -->
+  <div class="pointer-events-none fixed inset-x-0 bottom-[var(--bottom-nav-offset,0px)] z-40 px-4 pb-[max(1rem,env(safe-area-inset-bottom))]" role="status" aria-live="polite">
+    <div class="pointer-events-auto mx-auto flex max-w-md items-center gap-3 rounded-card bg-ink py-3 pr-3 pl-4 text-page shadow-float">
       <p class="min-w-0 flex-1 text-sm font-semibold">{{ message }}</p>
       <button
         type="button"

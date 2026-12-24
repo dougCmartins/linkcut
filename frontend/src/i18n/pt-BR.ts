@@ -333,7 +333,6 @@ export default {
     reject: 'Recusar',
     requestMeta: '{date} às {time}',
     openPublicPage: 'Ver minha página',
-    newAppointment: 'Novo agendamento',
     settings: 'Configurações',
     periodOf: 'Resumo de {month}',
     monthToDate: 'Mês até hoje',
@@ -977,7 +976,6 @@ export default {
   agendaGrid: {
     title: 'Agenda',
     back: 'Voltar ao painel',
-    openFromDashboard: 'Ver agenda em grade',
     dayNav: 'Navegação entre dias',
     previous: 'Anterior',
     previousDay: 'Dia anterior',
@@ -1155,6 +1153,13 @@ export default {
     bioLink: 'Link',
     portfolio: 'Portfólio',
     dashboard: 'Painel',
+  },
+  panelNav: {
+    label: 'Menu do painel',
+    home: 'Início',
+    new: 'Novo',
+    settings: 'Ajustes',
+    more: 'Mais',
   },
   staffMove: {
     open: 'Mover para outra filial',
@@ -1372,7 +1377,6 @@ export default {
     title: 'Comissão',
     subtitle: 'Defina quanto cada barbeiro recebe. O app só calcula e relata; o pagamento é feito por fora.',
     back: 'Voltar ao painel',
-    openFromDashboard: 'Comissão',
     loading: 'Carregando…',
     tabsLabel: 'Seções da comissão',
     tabs: { rules: 'Regras', adjustments: 'Ajustes', report: 'Relatório' },
