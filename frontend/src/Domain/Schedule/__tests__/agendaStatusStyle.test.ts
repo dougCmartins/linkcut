@@ -22,6 +22,14 @@ describe('agendaStatusStyle', () => {
     expect(confirmed.classes.split(' ')).not.toContain('border-dashed')
   })
 
+  it('keeps the muted text of a cancelled appointment on `surface`, where it reaches 4.5:1', () => {
+    // Arrange / Act
+    const classes = agendaStatusStyle.cancelled.classes.split(' ')
+
+    // Assert
+    expect(classes).toEqual(expect.arrayContaining(['bg-surface', 'text-muted', 'line-through']))
+  })
+
   it('gives every state its own translated label', () => {
     // Arrange / Act
     const labels = styles.map((style) => i18n.global.t(style.labelKey))

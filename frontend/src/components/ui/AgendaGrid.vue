@@ -87,6 +87,8 @@ const SLOT_REM = 2.75
 /** The same as the `w-14` of the axis and the `min-w-[140px]` of the columns. */
 const AXIS_WIDTH = '3.5rem'
 const COLUMN_MIN_PX = 140
+/** Room the arrows leave under the focused item for the floating panel menu. */
+const STOP_SCROLL_MARGIN = 'scroll-mb-[calc(var(--bottom-nav-offset,0px)+max(1rem,env(safe-area-inset-bottom)))]'
 
 const slots = computed(() => {
   const count = Math.ceil((props.endMinute - props.startMinute) / props.slotMinutes)
@@ -219,7 +221,10 @@ function onKeydown(event: KeyboardEvent): void {
   const target = targetOf(event.key, current.value)
   if (!target) return
   active.value = target
-  root.value?.querySelector<HTMLElement>(`[data-stop="${target.key}"]`)?.focus()
+  const element = root.value?.querySelector<HTMLElement>(`[data-stop="${target.key}"]`)
+  element?.focus()
+  // focus() leaves a partly visible item where it is, even mostly off the grid or under the panel menu.
+  element?.scrollIntoView?.({ block: 'nearest', inline: 'nearest' })
 }
 
 function placeOf(event: AgendaGridEvent) {
@@ -249,7 +254,7 @@ function placeOf(event: AgendaGridEvent) {
           data-testid="agenda-column-header"
         >
           <p class="truncate font-display text-sm font-extrabold text-ink">{{ column.title }}</p>
-          <p v-if="column.closed" class="text-xs text-muted">{{ column.closedLabel }}</p>
+          <p v-if="column.closed" class="text-xs text-ink">{{ column.closedLabel }}</p>
         </div>
       </div>
 
@@ -272,7 +277,7 @@ function placeOf(event: AgendaGridEvent) {
             :key="slot"
             type="button"
             class="block h-11 w-full border-b border-line focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-accent"
-            :class="{ 'bg-raised': isOff(column, slot) }"
+            :class="[STOP_SCROLL_MARGIN, { 'bg-raised': isOff(column, slot) }]"
             :aria-label="cellLabel(column, slot)"
             :aria-disabled="!canSelect(column, slot)"
             :tabindex="tabIndexOf(cellKeyOf(column.id, slot))"
@@ -284,7 +289,7 @@ function placeOf(event: AgendaGridEvent) {
           <div
             v-for="range in column.disabledRanges"
             :key="range.from"
-            class="pointer-events-none absolute inset-x-0 overflow-hidden px-2 py-1 text-xs text-muted"
+            class="pointer-events-none absolute inset-x-0 overflow-hidden px-2 py-1 text-xs text-ink"
             :style="{ top: heightOf(range.from - startMinute), height: heightOf(range.to - range.from) }"
           >
             {{ range.label }}
@@ -304,6 +309,7 @@ function placeOf(event: AgendaGridEvent) {
               :description="event.ariaLabel"
               :interactive="event.interactive"
               :short="event.heightMinutes <= slotMinutes"
+              :class="STOP_SCROLL_MARGIN"
               :tabindex="tabIndexOf(eventStop(column.id, event).key)"
               :data-stop="eventStop(column.id, event).key"
               @focus="onFocus(eventStop(column.id, event))"

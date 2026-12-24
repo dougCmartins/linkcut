@@ -223,7 +223,6 @@ describe('AgendaActionSheet: appointment', () => {
     // Assert
     expect(screen.getByRole('dialog', { name: 'Atendimento' })).toBeTruthy()
     for (const text of ['Rui Prado', 'Corte', '10:00 às 10:30', 'Confirmado']) expect(screen.getByText(text)).toBeTruthy()
-    expect(screen.getByText(CONFIRM).getAttribute('aria-live')).toBe('polite')
     expect(button(CONFIRM).className).toContain('text-danger')
     expect(calls).toHaveLength(0)
   })
@@ -252,6 +251,56 @@ describe('AgendaActionSheet: appointment', () => {
     // Assert
     expect(screen.queryByRole('button', { name: CANCEL })).toBeNull()
     expect(notifyLink()).toBeNull()
+  })
+
+  it('M1: asks to confirm in a live region outside the button', async () => {
+    // Arrange
+    renderAppointment()
+    const region = screen.getByTestId('agenda-sheet-prompt')
+    const before = region.textContent?.trim()
+
+    // Act
+    await fireEvent.click(button(CANCEL))
+
+    // Assert
+    expect(before).toBe('')
+    expect(region.textContent?.trim()).toBe(CONFIRM)
+    expect(region.getAttribute('aria-live')).toBe('polite')
+    expect(region.closest('button')).toBeNull()
+    expect(button(CONFIRM).querySelector('[aria-live]')).toBeNull()
+  })
+
+  it.each([
+    { contact: 'with', clientWhatsapp: '11912345678', target: () => notifyLink() },
+    { contact: 'without', clientWhatsapp: null, target: () => screen.getByRole('dialog') },
+  ])('M1: announces the cancellation and keeps the focus in the sheet $contact WhatsApp', async ({ clientWhatsapp, target }) => {
+    // Arrange
+    renderAppointment({ clientWhatsapp })
+    const status = screen.getByRole('status')
+    await fireEvent.click(button(CANCEL))
+    button(CONFIRM).focus()
+
+    // Act
+    await fireEvent.click(button(CONFIRM))
+
+    // Assert
+    await vi.waitFor(() => expect(document.activeElement).toBe(target()))
+    expect(status.textContent?.trim()).toBe('Cancelado')
+    expect(status.closest('button')).toBeNull()
+  })
+
+  it('AC30: leaves the focus where it is when it moved elsewhere while sending', async () => {
+    // Arrange
+    renderAppointment()
+    await fireEvent.click(button(CANCEL))
+
+    // Act
+    void fireEvent.click(button(CONFIRM))
+    button('Fechar').focus()
+
+    // Assert
+    expect(await screen.findByRole('link', { name: 'Avisar no WhatsApp' })).toBeTruthy()
+    expect(document.activeElement).toBe(button('Fechar'))
   })
 
   it('AC23b: offers "Avisar no WhatsApp" with the message after cancelling, and sends nothing else', async () => {
@@ -313,6 +362,24 @@ describe('AgendaActionSheet: appointment', () => {
     expect(screen.getByText('Confirmado')).toBeTruthy()
     expect(button(CANCEL).disabled).toBe(false)
     expect(notifyLink()).toBeNull()
+  })
+
+  it('M3: keeps the focus in the sheet when the API refuses the cancellation', async () => {
+    // Arrange
+    renderAppointment({}, 'INVALID_STATUS_TRANSITION')
+    const dialog = screen.getByRole('dialog')
+    await fireEvent.click(button(CANCEL))
+    // The browser drops the focus of a button disabled while sending; jsdom does not, so it is dropped here.
+    dialog.blur()
+    const dropped = document.activeElement
+
+    // Act
+    await fireEvent.click(button(CONFIRM))
+
+    // Assert
+    expect(dropped).toBe(document.body)
+    await vi.waitFor(() => expect(document.activeElement).toBe(dialog))
+    expect(screen.getByRole('alert').textContent).toContain('Este pedido já foi atualizado.')
   })
 })
 

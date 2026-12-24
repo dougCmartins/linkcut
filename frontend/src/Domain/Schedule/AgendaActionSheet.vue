@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, onBeforeUnmount, ref } from 'vue'
+import { computed, onBeforeUnmount, ref, watch } from 'vue'
 import { useI18n } from 'vue-i18n'
 import BaseButton from '@/components/ui/BaseButton.vue'
 import BaseSheet from '@/components/ui/BaseSheet.vue'
@@ -110,6 +110,25 @@ const failure = computed(() => (appointment.value ? store.failures.get(appointme
 const isConfirmingCancel = ref(false)
 const isConfirmingReject = ref(false)
 
+/** Outside the buttons: some screen readers do not read a live region inside one. */
+const confirmPrompt = computed(() => {
+  if (isConfirmingCancel.value) return t('agendaGrid.sheet.confirmCancel')
+  return isConfirmingReject.value ? t('agendaGrid.sheet.confirmReject') : ''
+})
+
+const content = ref<HTMLElement>()
+
+// A button that is disabled while sending, or gone with the answer, drops the focus: keep it in the sheet.
+watch(
+  () => isBusy.value || isSending.value,
+  (busy) => {
+    if (busy || !content.value || (document.activeElement && document.activeElement !== document.body)) return
+    const next = content.value.querySelector<HTMLElement>('a[href]') ?? content.value.closest<HTMLElement>('[role="dialog"]')
+    next?.focus()
+  },
+  { flush: 'post' },
+)
+
 /** Only after cancelling here: an appointment the client cancelled gets no "we cancelled" message. */
 const notifyUrl = computed(() => {
   const booked = appointment.value
@@ -174,7 +193,7 @@ onBeforeUnmount(() => {
     "
     @close="emit('close')"
   >
-    <div class="-mx-1 grid max-h-[70dvh] gap-3 overflow-y-auto overscroll-contain px-1 pb-1" data-testid="agenda-sheet-content">
+    <div ref="content" class="-mx-1 grid max-h-[70dvh] gap-3 overflow-y-auto overscroll-contain px-1 pb-1" data-testid="agenda-sheet-content">
       <p class="text-sm text-muted">{{ t('agendaGrid.sheet.when', { staff: sheet.column.staffName, day }) }}</p>
 
       <form v-if="sheet.mode === 'block'" class="grid gap-3" novalidate @submit.prevent="save">
@@ -212,15 +231,16 @@ onBeforeUnmount(() => {
         <p v-if="failure" class="text-sm font-semibold text-danger" role="alert">
           {{ t(isAlreadyAnswered(failure) ? 'agendaGrid.alreadyAnswered' : `errors.api.${messageKey(failure.error)}`) }}
         </p>
+        <p class="sr-only" aria-live="polite" data-testid="agenda-sheet-prompt">{{ confirmPrompt }}</p>
         <!-- Keys: a button that answers is never reused as the one that cancels. -->
         <div v-if="canAnswer" key="answer" class="grid gap-2">
           <BaseButton size="lg" block :disabled="isBusy" @click="accept">{{ t('agendaGrid.sheet.accept') }}</BaseButton>
           <BaseButton variant="danger" size="lg" block :disabled="isBusy" @click="reject">
-            <span aria-live="polite">{{ t(isConfirmingReject ? 'agendaGrid.sheet.confirmReject' : 'agendaGrid.sheet.reject') }}</span>
+            {{ t(isConfirmingReject ? 'agendaGrid.sheet.confirmReject' : 'agendaGrid.sheet.reject') }}
           </BaseButton>
         </div>
         <BaseButton v-if="canCancel" key="cancel" variant="danger" size="lg" block :disabled="isBusy" @click="cancel">
-          <span aria-live="polite">{{ t(isConfirmingCancel ? 'agendaGrid.sheet.confirmCancel' : 'agendaGrid.sheet.cancel') }}</span>
+          {{ t(isConfirmingCancel ? 'agendaGrid.sheet.confirmCancel' : 'agendaGrid.sheet.cancel') }}
         </BaseButton>
         <BaseButton v-if="notifyUrl" variant="secondary" size="lg" block :href="notifyUrl">
           {{ t('agendaGrid.sheet.notify') }}
