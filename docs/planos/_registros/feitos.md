@@ -333,3 +333,6 @@ Projetistas fecharam as specs dos módulos 5, 6 e 7 com as respostas do dono ("A
 
 ## 2026-12-24 · 0007 T10 (cancelar pela grade e avisar no WhatsApp)
 - Folha do atendimento com cancelar em 2 toques e link do WhatsApp (`7357bb2`); Vitest 873; revisão APROVADA no ciclo 1; G8 com o dono.
+
+## 2026-12-24 · B-0014 a B-0017 (achados pelo dono no ambiente local)
+- Aviso no aparelho (`a50fe79`), admin com acesso total (`54b8f97`), cores em `/account` (`65fb7cf`), Confirmar/Recusar na agenda (`00db745`), ajustes da revisão (`6f273dc`). Backend 905, Vitest 932; revisão APROVADA na 2ª rodada; G8 feito no Firefox pelo Playwright. Novos no quadro: B-0018 a B-0021.
