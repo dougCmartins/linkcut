@@ -2,8 +2,8 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { createPinia, setActivePinia } from 'pinia'
 import { useAuthStore } from '../auth.store'
 import { LoginStep } from '../auth.model'
-import { installFakeIdentityApi, PASSWORD, RIGHT_CODE, sessionBody } from './fakeIdentityApi'
-import { envelope, installFakeApi } from '@/utils/testFetch'
+import { identityRoutes, installFakeIdentityApi, PASSWORD, RIGHT_CODE, sessionBody } from './fakeIdentityApi'
+import { envelope, holdFirstRequest, installFakeApi, type FakeHandler } from '@/utils/testFetch'
 import { http } from '@/http/client'
 
 function expiredAccessSession() {
@@ -211,34 +211,90 @@ describe('auth store', () => {
       'POST /token/refresh': () => envelope('INVALID_REFRESH_TOKEN', 401),
       'POST /logout': () => ({ status: 204 }),
     })
-    const answer = globalThis.fetch
-    let releaseRefresh = () => {}
-    const held = new Promise<void>((resolve) => (releaseRefresh = resolve))
-    const refreshStarted = vi.fn()
-    vi.stubGlobal('fetch', async (url: string, init: RequestInit) => {
-      if (url.includes('/token/refresh')) {
-        refreshStarted()
-        await held
-      }
-      return answer(url, init)
-    })
+    const refresh = holdFirstRequest('/token/refresh')
     const auth = useAuthStore()
     const previous = expiredAccessSession()
     const next = { ...previous, accessToken: 'access-8', refreshToken: 'refresh-8', user: { ...previous.user, id: 8, tenantId: 4 } }
     auth.session = previous
     const write = http('/products', { method: 'POST', body: {} }).catch((error: unknown) => error)
 
-    await vi.waitFor(() => expect(refreshStarted).toHaveBeenCalled())
+    await refresh.started()
 
     // Act
     await auth.logout()
     auth.startSession(next)
-    releaseRefresh()
+    refresh.release()
     const caught = await write
 
     // Assert
     expect(caught).toMatchObject({ code: 'UNAUTHENTICATED' })
     expect(calls.filter((call) => call.path === '/products').map((call) => call.headers.Authorization)).toEqual(['Bearer access-1'])
     expect(auth.session?.accessToken).toBe('access-8')
+  })
+
+  it.each([
+    { meanwhile: 'a logout', next: null },
+    { meanwhile: 'another account signing in', next: { id: 8, accessToken: 'access-8', refreshToken: 'refresh-8' } },
+    { meanwhile: 'the same account signing in again', next: { id: 7, accessToken: 'access-9', refreshToken: 'refresh-9' } },
+  ])('a refresh that succeeds after $meanwhile does not bring the old session back', async ({ next }) => {
+    // Arrange
+    installFakeIdentityApi()
+    const refresh = holdFirstRequest('/token/refresh')
+    const auth = useAuthStore()
+    const previous = expiredAccessSession()
+    auth.session = previous
+    const pending = auth.ensureSession()
+    await refresh.started()
+
+    // Act
+    await auth.logout()
+    if (next) auth.startSession({ ...previous, ...next, user: { ...previous.user, id: next.id } })
+    refresh.release()
+    const hasSession = await pending
+
+    // Assert
+    expect(hasSession).toBe(Boolean(next))
+    expect(auth.session?.accessToken).toBe(next?.accessToken)
+    expect(JSON.parse(localStorage.getItem('linkcut.session') ?? 'null')?.accessToken).toBe(next?.accessToken)
+  })
+
+  it('a new session renews on its own, without waiting for the refresh of the previous one', async () => {
+    // Arrange
+    const { calls } = installFakeIdentityApi()
+    const refresh = holdFirstRequest('/token/refresh')
+    const auth = useAuthStore()
+    const previous = expiredAccessSession()
+    auth.session = previous
+    const pending = auth.ensureSession()
+    await refresh.started()
+    auth.session = { ...previous, refreshToken: 'refresh-8', user: { ...previous.user, id: 8 } }
+
+    // Act
+    const renewals = Promise.all([auth.ensureSession(), auth.ensureSession()])
+    await Promise.resolve()
+    const sentMeanwhile = calls.filter((call) => call.path === '/token/refresh').map((call) => call.body?.refresh_token)
+    refresh.release()
+    await Promise.all([renewals, pending])
+
+    // Assert
+    expect(sentMeanwhile).toEqual(['refresh-8'])
+    expect(auth.session?.accessToken).toBe('access-2')
+  })
+
+  it('requests refused at the same time share one refresh and are all repeated with the new token', async () => {
+    // Arrange
+    const guarded: FakeHandler = (call) =>
+      call.headers.Authorization === 'Bearer access-2' ? { status: 200, body: { ok: true } } : envelope('UNAUTHENTICATED', 401)
+    const { calls } = installFakeApi({ ...identityRoutes(), 'GET /tenant': guarded, 'POST /products': guarded })
+    const auth = useAuthStore()
+    auth.session = expiredAccessSession()
+
+    // Act
+    const answers = await Promise.all([http('/tenant'), http('/products', { method: 'POST', body: {} })])
+
+    // Assert
+    expect(answers.map((answer) => answer.data)).toEqual([{ ok: true }, { ok: true }])
+    expect(calls.filter((call) => call.path === '/token/refresh')).toHaveLength(1)
+    expect(calls.filter((call) => call.path === '/products')).toHaveLength(2)
   })
 })

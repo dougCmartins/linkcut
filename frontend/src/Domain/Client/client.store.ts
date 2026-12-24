@@ -32,8 +32,11 @@ export const useClientStore = defineStore('client', () => {
   const apiErrors = useApiErrors()
   const session = ref<ClientSession | null>(readSession())
   let sessionExpiredListener: (() => void) | null = null
-  /** One refresh at a time: two parallel refreshes would look like a reused (stolen) token. */
-  let refreshing: Promise<boolean> | null = null
+  /**
+   * One refresh at a time per refresh token: two parallel ones would look like a reused (stolen) token, and a session
+   * opened meanwhile never waits for the refresh of the previous one.
+   */
+  const refreshes = new Map<string, Promise<boolean>>()
 
   /** The client's appointments at every barbershop (shared by "Meus horários" and "Barbearias"). */
   const appointments = ref<ClientAppointment[]>([])
@@ -54,9 +57,13 @@ export const useClientStore = defineStore('client', () => {
       return false
     }
     try {
-      setSession(await clientApi.refreshSession(current.refreshToken))
+      const renewed = await clientApi.refreshSession(current.refreshToken)
+      // Signed out, or in again, meanwhile: the answer belongs to a session that is over.
+      if (session.value?.refreshToken !== current.refreshToken) return Boolean(session.value)
+      setSession(renewed)
       return true
     } catch (caught) {
+      if (session.value?.refreshToken !== current.refreshToken) return Boolean(session.value)
       // Offline: keep the session to try again later; refused by the API: it is over.
       if (apiErrors.errorCode(caught) !== ApiErrorCode.NetworkError) setSession(null)
       return false
@@ -64,8 +71,10 @@ export const useClientStore = defineStore('client', () => {
   }
 
   function refreshAccess(): Promise<boolean> {
-    refreshing ??= doRefresh().finally(() => (refreshing = null))
-    return refreshing
+    const token = session.value?.refreshToken ?? ''
+    const running = refreshes.get(token) ?? doRefresh().finally(() => refreshes.delete(token))
+    refreshes.set(token, running)
+    return running
   }
 
   async function ensureSession(): Promise<boolean> {

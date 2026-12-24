@@ -5,7 +5,8 @@ import ClientBarbershopsView from '../ClientBarbershopsView.vue'
 import ClientProfileView from '../ClientProfileView.vue'
 import { useClientStore } from '../client.store'
 import { APPOINTMENTS, CLIENT, clientSessionBody, installFakeClientApi } from './fakeClientApi'
-import { envelope, type FakeCall } from '@/utils/testFetch'
+import { envelope, holdFirstRequest, type FakeCall } from '@/utils/testFetch'
+import { http } from '@/http/client'
 import { renderWithPlugins } from '@/utils/testRender'
 import * as download from '@/utils/download'
 
@@ -255,11 +256,7 @@ describe('client area 2.0', () => {
 
   it('a write of the previous client is not repeated with the token of the client who signed in meanwhile', async () => {
     // Arrange
-    const renewed = clientSessionBody('client-access-13', 'client-refresh-13')
-    const { calls } = installFakeClientApi({
-      'DELETE /client/me': () => envelope('UNAUTHENTICATED', 401),
-      'POST /client/token/refresh': () => ({ status: 201, body: { ...renewed, client: { ...renewed.client, id: 12 } } }),
-    })
+    const { calls } = installFakeClientApi({ 'DELETE /client/me': () => envelope('UNAUTHENTICATED', 401) })
     await renderSignedIn(ClientProfileView, '/rafael/account/profile')
     const store = useClientStore()
     const previous = store.session!
@@ -272,5 +269,54 @@ describe('client area 2.0', () => {
     // Assert
     expect(caught).toMatchObject({ code: 'UNAUTHENTICATED' })
     expect(calls.filter((call) => call.method === 'DELETE')).toHaveLength(1)
+    expect(calls.filter((call) => call.path === '/client/token/refresh')).toHaveLength(0)
+    expect(store.session?.accessToken).toBe('client-access-12')
+  })
+
+  it.each([
+    { outcome: 'refused', answer: () => envelope('INVALID_REFRESH_TOKEN', 401) },
+    { outcome: 'accepted', answer: () => ({ status: 201, body: clientSessionBody('client-access-2', 'client-refresh-2') }) },
+  ])('a refresh of the previous client $outcome late leaves the session opened meanwhile alone', async ({ answer }) => {
+    // Arrange
+    const { calls } = installFakeClientApi({
+      'DELETE /client/me': () => envelope('UNAUTHENTICATED', 401),
+      'POST /client/token/refresh': answer,
+    })
+    await renderSignedIn(ClientProfileView, '/rafael/account/profile')
+    const refresh = holdFirstRequest('/client/token/refresh')
+    const store = useClientStore()
+    const previous = store.session!
+    const write = store.deleteAccount('segredo123').catch((error: unknown) => error)
+    await refresh.started()
+
+    // Act
+    store.session = {
+      ...previous,
+      accessToken: 'client-access-12',
+      refreshToken: 'client-refresh-12',
+      client: { ...previous.client, id: 12 },
+    }
+    refresh.release()
+    const caught = await write
+
+    // Assert
+    expect(caught).toMatchObject({ code: 'UNAUTHENTICATED' })
+    expect(calls.filter((call) => call.method === 'DELETE')).toHaveLength(1)
+    expect(store.session?.accessToken).toBe('client-access-12')
+  })
+
+  it('client requests refused at the same time share one refresh and are all repeated', async () => {
+    // Arrange
+    const guarded = (call: FakeCall) =>
+      call.headers.Authorization === 'Bearer client-access-2' ? { status: 200, body: { ok: true } } : envelope('UNAUTHENTICATED', 401)
+    const { calls } = installFakeClientApi({ 'GET /client/first': guarded, 'GET /client/second': guarded })
+    await renderSignedIn(ClientProfileView, '/rafael/account/profile')
+
+    // Act
+    const answers = await Promise.all([http('/client/first', { auth: 'client' }), http('/client/second', { auth: 'client' })])
+
+    // Assert
+    expect(answers.map((answer) => answer.data)).toEqual([{ ok: true }, { ok: true }])
+    expect(calls.filter((call) => call.path === '/client/token/refresh')).toHaveLength(1)
   })
 })

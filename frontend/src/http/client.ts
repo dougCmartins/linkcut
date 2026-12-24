@@ -29,7 +29,7 @@ export interface HttpOptions {
 export interface HttpAuthHandlers {
   accessToken: () => string | null
   /** Who is signed in: a request is never repeated with the token of another account. */
-  accountId?: () => number | null
+  accountId: () => number | null
   /** Gets a new access token; resolves false when the session is over. */
   refresh: () => Promise<boolean>
   /** Called when the session cannot be recovered (e.g. go to the login). */
@@ -107,38 +107,50 @@ async function send<T>(path: string, options: HttpOptions, unitId: number | null
   return { data: body as T }
 }
 
-/** On 401, renews the session once and repeats, unless another account signed in meanwhile (the request is not theirs). */
-async function sendOnSession<T>(path: string, options: HttpOptions, unitId: number | null): Promise<HttpResponse<T>> {
-  const handlers = handlersFor(options)
-  const accountId = handlers?.accountId?.()
+/** Who is signed in on the session the request uses. */
+function accountIdFor(options: HttpOptions): number | null {
+  return handlersFor(options)?.accountId() ?? null
+}
+
+/** What a request was made for: read once, so no later send goes to another unit or account. */
+interface RequestOwner {
+  unitId: number | null
+  accountId: number | null
+}
+
+/** On 401, renews the session once and repeats, unless the account changed meanwhile (the request is not theirs). */
+async function sendOnSession<T>(path: string, options: HttpOptions, { unitId, accountId }: RequestOwner): Promise<HttpResponse<T>> {
   try {
     return await send<T>(path, options, unitId)
   } catch (caught) {
+    const handlers = handlersFor(options)
     if (!handlers || !(caught instanceof ApiError) || caught.status !== 401) throw caught
-    if (!(await handlers.refresh())) {
-      handlers.onSessionExpired()
-      throw caught
-    }
-    if (handlers.accountId?.() !== accountId) throw caught
+    if (accountIdFor(options) !== accountId) throw caught
+    const isRenewed = await handlers.refresh()
+    const current = accountIdFor(options)
+    // A refused refresh leaves nobody signed in; somebody else there is a new session, which is not over.
+    if (!isRenewed && (current === null || current === accountId)) handlers.onSessionExpired()
+    if (!isRenewed || current !== accountId) throw caught
     return send<T>(path, options, unitId)
   }
 }
 
 /**
- * The unit is read once, here: every send of this request goes to the unit it was made for, even if the user
- * switches units meanwhile.
+ * The unit and the account are read once, here: every send of this request goes to the ones it was made for, even
+ * if the user switches meanwhile.
  * A refused unit (e.g. the barber moved to another one) is dropped and the read repeated once without it.
  * Writes are never repeated: they could land on a unit the user did not choose.
  */
 export async function http<T>(path: string, options: HttpOptions = {}): Promise<HttpResponse<T>> {
   const unitId = unitIdFor(options)
+  const accountId = accountIdFor(options)
   try {
-    return await sendOnSession<T>(path, options, unitId)
+    return await sendOnSession<T>(path, options, { unitId, accountId })
   } catch (caught) {
     const isRead = (options.method ?? 'GET') === 'GET'
     const isRefused = caught instanceof ApiError && caught.code === ApiErrorCode.UnitForbidden
-    if (!unitId || !onUnitForbidden || !isRead || !isRefused) throw caught
+    if (!unitId || !onUnitForbidden || !isRead || !isRefused || accountIdFor(options) !== accountId) throw caught
     onUnitForbidden(unitId)
-    return sendOnSession<T>(path, options, null)
+    return sendOnSession<T>(path, options, { unitId: null, accountId })
   }
 }
