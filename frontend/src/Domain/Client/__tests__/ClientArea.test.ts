@@ -252,4 +252,25 @@ describe('client area 2.0', () => {
     await vi.waitFor(() => expect(save).toHaveBeenCalledWith('linkcut-meus-dados.json', exported))
     save.mockRestore()
   })
+
+  it('a write of the previous client is not repeated with the token of the client who signed in meanwhile', async () => {
+    // Arrange
+    const renewed = clientSessionBody('client-access-13', 'client-refresh-13')
+    const { calls } = installFakeClientApi({
+      'DELETE /client/me': () => envelope('UNAUTHENTICATED', 401),
+      'POST /client/token/refresh': () => ({ status: 201, body: { ...renewed, client: { ...renewed.client, id: 12 } } }),
+    })
+    await renderSignedIn(ClientProfileView, '/rafael/account/profile')
+    const store = useClientStore()
+    const previous = store.session!
+
+    // Act: the other client is already signed in when the 401 of the first one arrives.
+    const write = store.deleteAccount('segredo123').catch((error: unknown) => error)
+    store.session = { ...previous, accessToken: 'client-access-12', client: { ...previous.client, id: 12 } }
+    const caught = await write
+
+    // Assert
+    expect(caught).toMatchObject({ code: 'UNAUTHENTICATED' })
+    expect(calls.filter((call) => call.method === 'DELETE')).toHaveLength(1)
+  })
 })

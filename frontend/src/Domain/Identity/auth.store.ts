@@ -223,6 +223,7 @@ export const useAuthStore = defineStore('auth', () => {
 
   setHttpAuthHandlers({
     accessToken: () => session.value?.accessToken ?? null,
+    accountId: () => session.value?.user.id ?? null,
     refresh: refreshAccess,
     onSessionExpired: () => {
       setSession(null)

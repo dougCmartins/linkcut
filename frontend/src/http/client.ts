@@ -28,6 +28,8 @@ export interface HttpOptions {
 /** Supplied by the auth store, so the client does not depend on it. */
 export interface HttpAuthHandlers {
   accessToken: () => string | null
+  /** Who is signed in: a request is never repeated with the token of another account. */
+  accountId?: () => number | null
   /** Gets a new access token; resolves false when the session is over. */
   refresh: () => Promise<boolean>
   /** Called when the session cannot be recovered (e.g. go to the login). */
@@ -75,13 +77,12 @@ function unitIdFor(options: HttpOptions): number | null {
   return unitIdProvider?.() ?? null
 }
 
-async function send<T>(path: string, options: HttpOptions): Promise<HttpResponse<T>> {
+async function send<T>(path: string, options: HttpOptions, unitId: number | null): Promise<HttpResponse<T>> {
   const headers: Record<string, string> = { Accept: 'application/json', 'X-Request-Id': newRequestId() }
   const isForm = options.body instanceof FormData
   if (options.body !== undefined && !isForm) headers['Content-Type'] = 'application/json'
   const token = handlersFor(options)?.accessToken()
   if (token) headers.Authorization = `Bearer ${token}`
-  const unitId = unitIdFor(options)
   if (unitId) headers['X-Unit'] = String(unitId)
 
   let response: Response
@@ -106,31 +107,38 @@ async function send<T>(path: string, options: HttpOptions): Promise<HttpResponse
   return { data: body as T }
 }
 
+/** On 401, renews the session once and repeats, unless another account signed in meanwhile (the request is not theirs). */
+async function sendOnSession<T>(path: string, options: HttpOptions, unitId: number | null): Promise<HttpResponse<T>> {
+  const handlers = handlersFor(options)
+  const accountId = handlers?.accountId?.()
+  try {
+    return await send<T>(path, options, unitId)
+  } catch (caught) {
+    if (!handlers || !(caught instanceof ApiError) || caught.status !== 401) throw caught
+    if (!(await handlers.refresh())) {
+      handlers.onSessionExpired()
+      throw caught
+    }
+    if (handlers.accountId?.() !== accountId) throw caught
+    return send<T>(path, options, unitId)
+  }
+}
+
 /**
+ * The unit is read once, here: every send of this request goes to the unit it was made for, even if the user
+ * switches units meanwhile.
  * A refused unit (e.g. the barber moved to another one) is dropped and the read repeated once without it.
  * Writes are never repeated: they could land on a unit the user did not choose.
  */
-async function sendOnUnit<T>(path: string, options: HttpOptions): Promise<HttpResponse<T>> {
+export async function http<T>(path: string, options: HttpOptions = {}): Promise<HttpResponse<T>> {
   const unitId = unitIdFor(options)
   try {
-    return await send<T>(path, options)
+    return await sendOnSession<T>(path, options, unitId)
   } catch (caught) {
     const isRead = (options.method ?? 'GET') === 'GET'
     const isRefused = caught instanceof ApiError && caught.code === ApiErrorCode.UnitForbidden
     if (!unitId || !onUnitForbidden || !isRead || !isRefused) throw caught
     onUnitForbidden(unitId)
-    return send<T>(path, options)
-  }
-}
-
-export async function http<T>(path: string, options: HttpOptions = {}): Promise<HttpResponse<T>> {
-  try {
-    return await sendOnUnit<T>(path, options)
-  } catch (caught) {
-    const handlers = handlersFor(options)
-    if (!handlers || !(caught instanceof ApiError) || caught.status !== 401) throw caught
-    if (await handlers.refresh()) return sendOnUnit<T>(path, options)
-    handlers.onSessionExpired()
-    throw caught
+    return sendOnSession<T>(path, options, null)
   }
 }

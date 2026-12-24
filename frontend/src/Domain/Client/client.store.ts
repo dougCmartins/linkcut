@@ -149,6 +149,7 @@ export const useClientStore = defineStore('client', () => {
   setHttpAuthHandlers(
     {
       accessToken: () => session.value?.accessToken ?? null,
+      accountId: () => session.value?.client.id ?? null,
       refresh: refreshAccess,
       onSessionExpired: () => {
         forget()

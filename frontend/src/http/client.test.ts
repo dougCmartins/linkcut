@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { http, setHttpAuthHandlers, setHttpUnitIdProvider } from './client'
 import { ApiError } from './apiError'
-import { envelope, installFakeApi } from '@/utils/testFetch'
+import { envelope, installFakeApi, type FakeCall, type FakeHandler } from '@/utils/testFetch'
 
 describe('http client', () => {
   afterEach(() => {
@@ -167,5 +167,104 @@ describe('http client', () => {
 
     // Assert
     expect(refresh).not.toHaveBeenCalled()
+  })
+
+  describe('when the owner switches unit while the session is renewed', () => {
+    /** Expired session: every call gets 401 until the refresh, which runs `during` before it answers. */
+    function expiredSession(during: () => void) {
+      let token = 'old'
+      const onSessionExpired = vi.fn()
+      const refresh = vi.fn(async () => {
+        during()
+        token = 'new'
+        return true
+      })
+      setHttpAuthHandlers({ accessToken: () => token, refresh, onSessionExpired })
+      return { refresh, onSessionExpired }
+    }
+    const unlessExpired = (answer: FakeHandler): FakeHandler => (call) =>
+      call.headers.Authorization === 'Bearer new' ? answer(call) : envelope('UNAUTHENTICATED', 401)
+    const unitsSent = (calls: FakeCall[]) => calls.map((call) => call.headers['X-Unit'])
+
+    it('repeats a write on the unit it was made for', async () => {
+      // Arrange
+      let activeUnit = 10
+      const { calls } = installFakeApi({ 'POST /products': unlessExpired(() => ({ status: 201, body: {} })) })
+      setHttpUnitIdProvider(() => activeUnit)
+      expiredSession(() => (activeUnit = 11))
+
+      // Act
+      await http('/products', { method: 'POST', body: { name: 'Pomada' } })
+
+      // Assert
+      expect(unitsSent(calls)).toEqual(['10', '10'])
+    })
+
+    it('repeats a file upload on the unit it was made for', async () => {
+      // Arrange
+      let activeUnit = 10
+      const { calls } = installFakeApi({ 'POST /settings/logo': unlessExpired(() => ({ status: 200, body: {} })) })
+      setHttpUnitIdProvider(() => activeUnit)
+      expiredSession(() => (activeUnit = 11))
+      const body = new FormData()
+      body.append('logo', new Blob(['x']), 'logo.png')
+
+      // Act
+      await http('/settings/logo', { method: 'POST', body })
+
+      // Assert
+      expect(unitsSent(calls)).toEqual(['10', '10'])
+      expect(calls[1]?.form?.has('logo')).toBe(true)
+    })
+
+    it('keeps a write without unit when one is chosen meanwhile', async () => {
+      // Arrange
+      let activeUnit: number | null = null
+      const { calls } = installFakeApi({ 'POST /products': unlessExpired(() => ({ status: 201, body: {} })) })
+      setHttpUnitIdProvider(() => activeUnit)
+      expiredSession(() => (activeUnit = 11))
+
+      // Act
+      await http('/products', { method: 'POST', body: {} })
+
+      // Assert
+      expect(unitsSent(calls)).toEqual([undefined, undefined])
+    })
+
+    it('a read refused after the refresh reports the unit that was sent and is repeated once without it', async () => {
+      // Arrange
+      let activeUnit = 10
+      const { calls } = installFakeApi({
+        'GET /tenant': unlessExpired((call) =>
+          call.headers['X-Unit'] ? envelope('UNIT_FORBIDDEN', 403) : { status: 200, body: { id: 1 } },
+        ),
+      })
+      const onForbidden = vi.fn()
+      setHttpUnitIdProvider(() => activeUnit, onForbidden)
+      expiredSession(() => (activeUnit = 11))
+
+      // Act
+      const response = await http('/tenant')
+
+      // Assert
+      expect(response.data).toEqual({ id: 1 })
+      expect(unitsSent(calls)).toEqual(['10', '10', undefined])
+      expect(onForbidden).toHaveBeenCalledExactlyOnceWith(10)
+    })
+
+    it('a write refused after the refresh is not repeated on another unit', async () => {
+      // Arrange
+      let activeUnit = 10
+      const { calls } = installFakeApi({ 'POST /products': unlessExpired(() => envelope('UNIT_FORBIDDEN', 403)) })
+      setHttpUnitIdProvider(() => activeUnit, vi.fn())
+      expiredSession(() => (activeUnit = 11))
+
+      // Act
+      const caught = await http('/products', { method: 'POST', body: {} }).catch((error: unknown) => error)
+
+      // Assert
+      expect(caught).toMatchObject({ code: 'UNIT_FORBIDDEN' })
+      expect(unitsSent(calls)).toEqual(['10', '10'])
+    })
   })
 })

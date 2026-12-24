@@ -4,6 +4,7 @@ import { useAuthStore } from '../auth.store'
 import { LoginStep } from '../auth.model'
 import { installFakeIdentityApi, PASSWORD, RIGHT_CODE, sessionBody } from './fakeIdentityApi'
 import { envelope, installFakeApi } from '@/utils/testFetch'
+import { http } from '@/http/client'
 
 function expiredAccessSession() {
   const now = Date.now()
@@ -201,5 +202,43 @@ describe('auth store', () => {
     // Assert
     expect(recovered).toBe(false)
     expect(auth.session).toBeNull()
+  })
+
+  it('a write of the previous account is not repeated with the token of the account that signed in meanwhile', async () => {
+    // Arrange
+    const { calls } = installFakeApi({
+      'POST /products': () => envelope('UNAUTHENTICATED', 401),
+      'POST /token/refresh': () => envelope('INVALID_REFRESH_TOKEN', 401),
+      'POST /logout': () => ({ status: 204 }),
+    })
+    const answer = globalThis.fetch
+    let releaseRefresh = () => {}
+    const held = new Promise<void>((resolve) => (releaseRefresh = resolve))
+    const refreshStarted = vi.fn()
+    vi.stubGlobal('fetch', async (url: string, init: RequestInit) => {
+      if (url.includes('/token/refresh')) {
+        refreshStarted()
+        await held
+      }
+      return answer(url, init)
+    })
+    const auth = useAuthStore()
+    const previous = expiredAccessSession()
+    const next = { ...previous, accessToken: 'access-8', refreshToken: 'refresh-8', user: { ...previous.user, id: 8, tenantId: 4 } }
+    auth.session = previous
+    const write = http('/products', { method: 'POST', body: {} }).catch((error: unknown) => error)
+
+    await vi.waitFor(() => expect(refreshStarted).toHaveBeenCalled())
+
+    // Act
+    await auth.logout()
+    auth.startSession(next)
+    releaseRefresh()
+    const caught = await write
+
+    // Assert
+    expect(caught).toMatchObject({ code: 'UNAUTHENTICATED' })
+    expect(calls.filter((call) => call.path === '/products').map((call) => call.headers.Authorization)).toEqual(['Bearer access-1'])
+    expect(auth.session?.accessToken).toBe('access-8')
   })
 })
