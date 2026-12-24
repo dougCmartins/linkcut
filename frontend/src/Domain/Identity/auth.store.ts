@@ -55,8 +55,11 @@ export const useAuthStore = defineStore('auth', () => {
   const isBusy = ref(false)
   const error = ref<LoginError | null>(null)
   let sessionExpiredListener: (() => void) | null = null
-  /** One refresh at a time: two parallel refreshes would look like a reused (stolen) token. */
-  let refreshing: Promise<boolean> | null = null
+  /**
+   * One refresh at a time per refresh token: two parallel ones would look like a reused (stolen) token, and a session
+   * opened meanwhile never waits for the refresh of the previous one.
+   */
+  const refreshes = new Map<string, Promise<boolean>>()
 
   const user = computed(() => session.value?.user ?? null)
 
@@ -148,7 +151,10 @@ export const useAuthStore = defineStore('auth', () => {
       return false
     }
     try {
-      setSession(await authApi.refreshSession(current.refreshToken))
+      const renewed = await authApi.refreshSession(current.refreshToken)
+      // Signed out, or in again, meanwhile: the answer belongs to a session that is over.
+      if (session.value?.refreshToken !== current.refreshToken) return Boolean(session.value)
+      setSession(renewed)
       return true
     } catch (caught) {
       logSecurityEvent('session.refresh_failed', { reason: apiErrors.errorCode(caught) })
@@ -168,8 +174,10 @@ export const useAuthStore = defineStore('auth', () => {
   }
 
   function refreshAccess(): Promise<boolean> {
-    refreshing ??= doRefresh().finally(() => (refreshing = null))
-    return refreshing
+    const token = session.value?.refreshToken ?? ''
+    const running = refreshes.get(token) ?? doRefresh().finally(() => refreshes.delete(token))
+    refreshes.set(token, running)
+    return running
   }
 
   /** True when there is a usable session, refreshing the access token if needed. */
@@ -223,6 +231,7 @@ export const useAuthStore = defineStore('auth', () => {
 
   setHttpAuthHandlers({
     accessToken: () => session.value?.accessToken ?? null,
+    accountId: () => session.value?.user.id ?? null,
     refresh: refreshAccess,
     onSessionExpired: () => {
       setSession(null)

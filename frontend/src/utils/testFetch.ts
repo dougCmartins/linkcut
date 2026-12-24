@@ -1,4 +1,4 @@
-import { vi } from 'vitest'
+import { expect, vi } from 'vitest'
 
 /**
  * Test helper: a fake API behind global fetch.
@@ -75,4 +75,21 @@ export function installFakeApi(routes: Record<string, FakeHandler>) {
     }),
   )
   return { calls }
+}
+
+/** Holds the first request to `path` until `release()`, to act while it is in flight. Call it after installFakeApi. */
+export function holdFirstRequest(path: string) {
+  const answer = globalThis.fetch
+  let release = () => {}
+  const held = new Promise<void>((resolve) => (release = resolve))
+  const started = vi.fn()
+  vi.stubGlobal('fetch', async (url: string, init: RequestInit) => {
+    const isFirst = url === `${TEST_API_URL}${path}` && !started.mock.calls.length
+    if (isFirst) {
+      started()
+      await held
+    }
+    return answer(url, init)
+  })
+  return { release: () => release(), started: () => vi.waitFor(() => expect(started).toHaveBeenCalled()) }
 }

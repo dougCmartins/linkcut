@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { http, setHttpAuthHandlers, setHttpUnitIdProvider } from './client'
 import { ApiError } from './apiError'
-import { envelope, installFakeApi } from '@/utils/testFetch'
+import { envelope, installFakeApi, type FakeCall, type FakeHandler } from '@/utils/testFetch'
 
 describe('http client', () => {
   afterEach(() => {
@@ -15,7 +15,7 @@ describe('http client', () => {
   it('returns the body as data and sends Accept, X-Request-Id and the Bearer token', async () => {
     // Arrange
     const { calls } = installFakeApi({ 'GET /me': () => ({ status: 200, body: { id: 1 } }) })
-    setHttpAuthHandlers({ accessToken: () => 'token-1', refresh: vi.fn(), onSessionExpired: vi.fn() })
+    setHttpAuthHandlers({ accessToken: () => 'token-1', accountId: () => 1, refresh: vi.fn(), onSessionExpired: vi.fn() })
 
     // Act
     const response = await http<{ id: number }>('/me')
@@ -26,23 +26,26 @@ describe('http client', () => {
     expect(calls[0]?.headers['X-Request-Id']).toBeTruthy()
   })
 
-  it('sends X-Unit on barber requests when a unit is selected', async () => {
+  it('sends X-Unit only on barber requests when a unit is selected', async () => {
     // Arrange
     const { calls } = installFakeApi({
       'GET /me': () => ({ status: 200, body: { id: 1 } }),
       'GET /client/appointments': () => ({ status: 200, body: [] }),
+      'GET /public/rafael': () => ({ status: 200, body: {} }),
     })
-    setHttpAuthHandlers({ accessToken: () => 'token-1', refresh: vi.fn(), onSessionExpired: vi.fn() })
-    setHttpAuthHandlers({ accessToken: () => 'client-token', refresh: vi.fn(), onSessionExpired: vi.fn() }, 'client')
+    setHttpAuthHandlers({ accessToken: () => 'token-1', accountId: () => 1, refresh: vi.fn(), onSessionExpired: vi.fn() })
+    setHttpAuthHandlers({ accessToken: () => 'client-token', accountId: () => 1, refresh: vi.fn(), onSessionExpired: vi.fn() }, 'client')
     setHttpUnitIdProvider(() => 42)
 
     // Act
     await http('/me')
     await http('/client/appointments', { auth: 'client' })
+    await http('/public/rafael', { auth: false })
 
     // Assert
     expect(calls[0]?.headers['X-Unit']).toBe('42')
     expect(calls[1]?.headers['X-Unit']).toBeUndefined()
+    expect(calls[2]?.headers['X-Unit']).toBeUndefined()
   })
 
   it('never repeats a write refused with UNIT_FORBIDDEN (it could land on another unit)', async () => {
@@ -83,9 +86,9 @@ describe('http client', () => {
         call.headers.Authorization === 'Bearer client-new' ? { status: 200, body: [] } : envelope('UNAUTHENTICATED', 401),
     })
     const barberRefresh = vi.fn()
-    setHttpAuthHandlers({ accessToken: () => 'barber-token', refresh: barberRefresh, onSessionExpired: vi.fn() })
+    setHttpAuthHandlers({ accessToken: () => 'barber-token', accountId: () => 1, refresh: barberRefresh, onSessionExpired: vi.fn() })
     setHttpAuthHandlers(
-      { accessToken: () => clientToken, refresh: vi.fn(async () => ((clientToken = 'client-new'), true)), onSessionExpired: vi.fn() },
+      { accessToken: () => clientToken, accountId: () => 1, refresh: vi.fn(async () => ((clientToken = 'client-new'), true)), onSessionExpired: vi.fn() },
       'client',
     )
 
@@ -131,7 +134,7 @@ describe('http client', () => {
       token = 'new'
       return true
     })
-    setHttpAuthHandlers({ accessToken: () => token, refresh, onSessionExpired: vi.fn() })
+    setHttpAuthHandlers({ accessToken: () => token, accountId: () => 1, refresh, onSessionExpired: vi.fn() })
 
     // Act
     const response = await http<{ id: number }>('/me')
@@ -146,7 +149,7 @@ describe('http client', () => {
     // Arrange
     installFakeApi({ 'GET /me': () => envelope('UNAUTHENTICATED', 401) })
     const onSessionExpired = vi.fn()
-    setHttpAuthHandlers({ accessToken: () => 'old', refresh: vi.fn(async () => false), onSessionExpired })
+    setHttpAuthHandlers({ accessToken: () => 'old', accountId: () => 1, refresh: vi.fn(async () => false), onSessionExpired })
 
     // Act
     const caught = await http('/me').catch((error: unknown) => error)
@@ -160,12 +163,177 @@ describe('http client', () => {
     // Arrange
     installFakeApi({ 'POST /token/refresh': () => envelope('INVALID_REFRESH_TOKEN', 401) })
     const refresh = vi.fn()
-    setHttpAuthHandlers({ accessToken: () => 'old', refresh, onSessionExpired: vi.fn() })
+    setHttpAuthHandlers({ accessToken: () => 'old', accountId: () => 1, refresh, onSessionExpired: vi.fn() })
 
     // Act
     await http('/token/refresh', { method: 'POST', body: {}, auth: false }).catch(() => undefined)
 
     // Assert
     expect(refresh).not.toHaveBeenCalled()
+  })
+
+  describe('when the owner switches unit while the session is renewed', () => {
+    /** Expired session: every call gets 401 until the refresh, which runs `during` before it answers. */
+    function expiredSession(during: () => void) {
+      let token = 'old'
+      const onSessionExpired = vi.fn()
+      const refresh = vi.fn(async () => {
+        during()
+        token = 'new'
+        return true
+      })
+      setHttpAuthHandlers({ accessToken: () => token, accountId: () => 1, refresh, onSessionExpired })
+      return { refresh, onSessionExpired }
+    }
+    const unlessExpired = (answer: FakeHandler): FakeHandler => (call) =>
+      call.headers.Authorization === 'Bearer new' ? answer(call) : envelope('UNAUTHENTICATED', 401)
+    const unitsSent = (calls: FakeCall[]) => calls.map((call) => call.headers['X-Unit'])
+
+    it('repeats a write on the unit it was made for', async () => {
+      // Arrange
+      let activeUnit = 10
+      const { calls } = installFakeApi({ 'POST /products': unlessExpired(() => ({ status: 201, body: {} })) })
+      setHttpUnitIdProvider(() => activeUnit)
+      expiredSession(() => (activeUnit = 11))
+
+      // Act
+      await http('/products', { method: 'POST', body: { name: 'Pomada' } })
+
+      // Assert
+      expect(unitsSent(calls)).toEqual(['10', '10'])
+    })
+
+    it('repeats a file upload on the unit it was made for', async () => {
+      // Arrange
+      let activeUnit = 10
+      const { calls } = installFakeApi({ 'POST /settings/logo': unlessExpired(() => ({ status: 200, body: {} })) })
+      setHttpUnitIdProvider(() => activeUnit)
+      expiredSession(() => (activeUnit = 11))
+      const body = new FormData()
+      body.append('logo', new Blob(['x']), 'logo.png')
+
+      // Act
+      await http('/settings/logo', { method: 'POST', body })
+
+      // Assert
+      expect(unitsSent(calls)).toEqual(['10', '10'])
+      expect(calls[1]?.form?.has('logo')).toBe(true)
+    })
+
+    it('keeps a write without unit when one is chosen meanwhile', async () => {
+      // Arrange
+      let activeUnit: number | null = null
+      const { calls } = installFakeApi({ 'POST /products': unlessExpired(() => ({ status: 201, body: {} })) })
+      setHttpUnitIdProvider(() => activeUnit)
+      expiredSession(() => (activeUnit = 11))
+
+      // Act
+      await http('/products', { method: 'POST', body: {} })
+
+      // Assert
+      expect(unitsSent(calls)).toEqual([undefined, undefined])
+    })
+
+    it('a read refused after the refresh reports the unit that was sent and is repeated once without it', async () => {
+      // Arrange
+      let activeUnit = 10
+      const { calls } = installFakeApi({
+        'GET /tenant': unlessExpired((call) =>
+          call.headers['X-Unit'] ? envelope('UNIT_FORBIDDEN', 403) : { status: 200, body: { id: 1 } },
+        ),
+      })
+      const onForbidden = vi.fn()
+      setHttpUnitIdProvider(() => activeUnit, onForbidden)
+      expiredSession(() => (activeUnit = 11))
+
+      // Act
+      const response = await http('/tenant')
+
+      // Assert
+      expect(response.data).toEqual({ id: 1 })
+      expect(unitsSent(calls)).toEqual(['10', '10', undefined])
+      expect(onForbidden).toHaveBeenCalledExactlyOnceWith(10)
+    })
+
+    it('a write refused after the refresh is not repeated on another unit', async () => {
+      // Arrange
+      let activeUnit = 10
+      const { calls } = installFakeApi({ 'POST /products': unlessExpired(() => envelope('UNIT_FORBIDDEN', 403)) })
+      setHttpUnitIdProvider(() => activeUnit, vi.fn())
+      expiredSession(() => (activeUnit = 11))
+
+      // Act
+      const caught = await http('/products', { method: 'POST', body: {} }).catch((error: unknown) => error)
+
+      // Assert
+      expect(caught).toMatchObject({ code: 'UNIT_FORBIDDEN' })
+      expect(unitsSent(calls)).toEqual(['10', '10'])
+    })
+  })
+
+  describe('when another account signs in while a request is in flight', () => {
+    /** Account 1 makes the request; account 2 is signed in by the time `answer` replies. */
+    function switchedBy(route: string, answer: ReturnType<FakeHandler>) {
+      let account = 1
+      const refresh = vi.fn(async () => true)
+      const onSessionExpired = vi.fn()
+      setHttpAuthHandlers({ accessToken: () => `token-${account}`, accountId: () => account, refresh, onSessionExpired })
+      const { calls } = installFakeApi({
+        [route]: () => {
+          account = 2
+          return answer
+        },
+      })
+      return { calls, refresh, onSessionExpired }
+    }
+
+    it('a read refused by unit is not repeated and leaves the unit of the new account alone', async () => {
+      // Arrange
+      const { calls } = switchedBy('GET /tenant', envelope('UNIT_FORBIDDEN', 403))
+      const onForbidden = vi.fn()
+      setHttpUnitIdProvider(() => 10, onForbidden)
+
+      // Act
+      const caught = await http('/tenant').catch((error: unknown) => error)
+
+      // Assert
+      expect(caught).toMatchObject({ code: 'UNIT_FORBIDDEN' })
+      expect(calls.map((call) => call.headers.Authorization)).toEqual(['Bearer token-1'])
+      expect(onForbidden).not.toHaveBeenCalled()
+    })
+
+    it('a late 401 neither renews nor ends the session of the new account', async () => {
+      // Arrange
+      const { calls, refresh, onSessionExpired } = switchedBy('POST /products', envelope('UNAUTHENTICATED', 401))
+      refresh.mockResolvedValue(false)
+
+      // Act
+      const caught = await http('/products', { method: 'POST', body: {} }).catch((error: unknown) => error)
+
+      // Assert
+      expect(caught).toMatchObject({ code: 'UNAUTHENTICATED' })
+      expect(calls).toHaveLength(1)
+      expect(refresh).not.toHaveBeenCalled()
+      expect(onSessionExpired).not.toHaveBeenCalled()
+    })
+
+    it('a refused refresh does not end the session opened meanwhile', async () => {
+      // Arrange
+      let account = 1
+      installFakeApi({ 'GET /me': () => envelope('UNAUTHENTICATED', 401) })
+      const refresh = vi.fn(async () => {
+        account = 2
+        return false
+      })
+      const onSessionExpired = vi.fn()
+      setHttpAuthHandlers({ accessToken: () => 'old', accountId: () => account, refresh, onSessionExpired })
+
+      // Act
+      const caught = await http('/me').catch((error: unknown) => error)
+
+      // Assert
+      expect(caught).toMatchObject({ code: 'UNAUTHENTICATED' })
+      expect(onSessionExpired).not.toHaveBeenCalled()
+    })
   })
 })
