@@ -336,3 +336,6 @@ Projetistas fecharam as specs dos módulos 5, 6 e 7 com as respostas do dono ("A
 
 ## 2026-12-24 · B-0014 a B-0017 (achados pelo dono no ambiente local)
 - Aviso no aparelho (`a50fe79`), admin com acesso total (`54b8f97`), cores em `/account` (`65fb7cf`), Confirmar/Recusar na agenda (`00db745`), ajustes da revisão (`6f273dc`). Backend 905, Vitest 932; revisão APROVADA na 2ª rodada; G8 feito no Firefox pelo Playwright. Novos no quadro: B-0018 a B-0021.
+
+## 2026-12-24 · B-0018 (gravação na unidade errada após renovar a sessão)
+- Cada pedido guarda a unidade e a conta em que nasceu (`19f866b`), e a renovação atrasada não mexe na sessão de outra conta (`0b81d2b`). Vitest 950; revisão APROVADA na 2ª rodada; reproduzido e provado no Firefox. Novos no quadro: B-0022 a B-0024.
