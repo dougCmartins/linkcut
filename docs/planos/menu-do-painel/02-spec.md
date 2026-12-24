@@ -18,6 +18,7 @@ Nenhum concorrente informado, então não houve pesquisa. Referências visuais d
 - **Onde aparece:** todas as telas do painel, menos o onboarding. Dá lugar à barra Salvar quando há alteração pendente.
 - **Página inicial:** agenda primeiro, com o resumo financeiro em um cartão só.
 - **Configurações** continua também no topo, como hoje.
+- **Ajuste após ver pronto (24/12/2026):** o menu fica só com ícones, sem rótulo no item ativo; os nomes ficam para um futuro tour com tooltips. Cada item da folha "Mais" tem um ícone. Vale sobre o que o desenho abaixo diz de rótulo.
 
 ## Desenho
 
@@ -56,7 +57,7 @@ Sem permissão de ver preços, a seção 6 some inteira.
 ### Efeitos (sem biblioteca, adaptados de `simple-website-animations`, MIT)
 | Efeito | Base | Onde |
 |---|---|---|
-| Pílula ativa abre o rótulo, ~250 ms | mood | menu |
+| Transição de cor do item ativo | mood | menu |
 | Fundo translúcido | demo 15 Glass Nav | menu (o mesmo `backdrop-blur-md` da SaveBar) |
 | Entrada em cascata, `opacity` + `translateY`, uma vez | demo 10 Bento Grid | seções da página inicial |
 | Contagem do Faturamento, ~600 ms, só na primeira carga | demo 13 Number Counter | resumo |
@@ -65,7 +66,7 @@ Sem permissão de ver preços, a seção 6 some inteira.
 Tudo desliga com `prefers-reduced-motion`. Ficam de fora os efeitos de cursor (magnetic, tilt, spotlight), que não funcionam no toque, e os de rolagem ou troca de página, que atrasam uma ferramenta de trabalho.
 
 ## Critérios de aceite
-- **AC1** Dada a dona em qualquer tela do painel, exceto o onboarding, então vê os 5 itens, e só o da tela atual tem `aria-current="page"` e rótulo visível. Os demais têm nome acessível.
+- **AC1** Dada a dona em qualquer tela do painel, exceto o onboarding, então vê os 5 itens, e só o da tela atual tem `aria-current="page"` e destaque. O menu mostra só ícones, e todos têm nome acessível.
 - **AC2** Dadas páginas públicas, login ou área do cliente, então o menu não aparece.
 - **AC3** Dado um barbeiro da equipe, então a folha "Mais" mostra só o que ele pode ver. Sem nenhum item, "Mais" não aparece.
 - **AC4** Dada a folha aberta, quando usa voltar, Esc ou toca fora, então ela fecha na mesma tela. Depois de escolher um destino, voltar leva à tela de origem, sem reabrir a folha.

@@ -8,7 +8,7 @@ import { useTeamStore } from '@/Domain/Team/team.store'
 import PanelMoreSheet from './PanelMoreSheet.vue'
 import { usePanelMoreItems } from './usePanelAccess'
 
-/** Floating bottom menu of the panel. The active item opens into a pill with its label. */
+/** Floating bottom menu of the panel. Icons only: the names are for screen readers. */
 const { t } = useI18n()
 const route = useRoute()
 const teamStore = useTeamStore()
@@ -80,7 +80,7 @@ onMounted(() => void teamStore.ensureLoaded())
                 : { type: 'button', 'aria-haspopup': 'dialog', 'aria-expanded': moreSheet.isOpen.value }
             "
             :aria-current="item.isActive ? 'page' : undefined"
-            class="flex h-12 min-w-11 items-center justify-center rounded-full px-3 font-display text-xs font-extrabold transition focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent active:scale-95 motion-reduce:transition-none motion-reduce:active:scale-100"
+            class="flex size-12 items-center justify-center rounded-full transition focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent active:scale-95 motion-reduce:transition-none motion-reduce:active:scale-100"
             :class="itemClass(item.key, item.isActive)"
             @click="item.to ? undefined : moreSheet.open()"
           >
@@ -96,15 +96,7 @@ onMounted(() => void teamStore.ensureLoaded())
             >
               <path :d="ICONS[item.key]" />
             </svg>
-            <!-- Inactive labels stay in the page (accessible name), with no width. -->
-            <span
-              class="grid transition-[grid-template-columns,opacity] duration-250 motion-reduce:transition-none"
-              :class="item.isActive ? 'grid-cols-[1fr] opacity-100' : 'grid-cols-[0fr] opacity-0'"
-            >
-              <span class="min-w-0 overflow-hidden whitespace-nowrap">
-                <span class="pl-1.5">{{ item.label }}</span>
-              </span>
-            </span>
+            <span class="sr-only">{{ item.label }}</span>
           </component>
         </li>
       </ul>

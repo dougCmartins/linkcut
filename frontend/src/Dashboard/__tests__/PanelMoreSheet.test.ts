@@ -43,6 +43,8 @@ describe('PanelMoreSheet', () => {
 
     // Assert
     await vi.waitFor(() => expect(linksOf(sheet)).toEqual(['Minha equipe', 'Comissão', 'Histórico', 'Despesas']))
+    const icons = within(sheet).getAllByRole('link').map((link) => link.querySelector('svg path')?.getAttribute('d'))
+    expect(new Set(icons.filter(Boolean)).size).toBe(4)
   })
 
   it('invites the owner without a team to add the first barber', async () => {

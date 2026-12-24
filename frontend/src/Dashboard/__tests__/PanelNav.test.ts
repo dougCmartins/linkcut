@@ -75,8 +75,10 @@ describe('PanelNav', () => {
     const current = menu().querySelectorAll('[aria-current="page"]')
     expect(current).toHaveLength(1)
     expect(current[0]!.textContent?.trim()).toBe(expected)
-    expect(current[0]!.querySelector('.opacity-100')).toBeTruthy()
-    expect(menu().querySelectorAll('.opacity-100')).toHaveLength(1)
+    expect(current[0]!.className).toContain('bg-accent')
+    expect(menu().querySelectorAll('.bg-accent')).toHaveLength(1)
+    // Icons only: every name is there just for screen readers.
+    expect(menu().querySelectorAll('li .sr-only')).toHaveLength(menu().querySelectorAll('li').length)
   })
 
   it('hides "Mais" from a barber without any key', async () => {

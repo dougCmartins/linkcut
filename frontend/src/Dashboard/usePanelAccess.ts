@@ -18,19 +18,22 @@ export function usePanelAccess() {
   return { isOwner, myStaff, canSeeCommission, canSeePrices, canManageOwnBlocks }
 }
 
+export type PanelMoreItemName = 'team' | 'commission' | 'history' | 'expenses' | 'my-agenda'
+
 /** Entries of the "Mais" sheet this person may open. The menu hides "Mais" when the list is empty. */
 export function usePanelMoreItems() {
   const { t } = useI18n()
   const teamStore = useTeamStore()
   const { isOwner, canSeeCommission, canSeePrices, canManageOwnBlocks } = usePanelAccess()
 
-  return computed(() =>
-    [
+  return computed(() => {
+    const all: { name: PanelMoreItemName; label: string; isVisible: boolean }[] = [
       { name: 'team', label: teamStore.showTeamNav ? t('team.openTeam') : t('team.addFromDashboard'), isVisible: isOwner.value },
       { name: 'commission', label: t('commission.title'), isVisible: canSeeCommission.value },
       { name: 'history', label: t('history.title'), isVisible: canSeePrices.value },
       { name: 'expenses', label: t('expenses.title'), isVisible: isOwner.value },
       { name: 'my-agenda', label: t('team.myAgenda.open'), isVisible: canManageOwnBlocks.value },
-    ].filter((item) => item.isVisible),
-  )
+    ]
+    return all.filter((item) => item.isVisible)
+  })
 }
