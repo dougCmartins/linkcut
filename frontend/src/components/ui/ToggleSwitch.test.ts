@@ -36,4 +36,12 @@ describe('ToggleSwitch', () => {
     // Assert
     expect(onUpdate).toHaveBeenCalledWith(true)
   })
+
+  it('has a 44px touch area without growing the track', () => {
+    // Arrange
+    const { toggle } = renderToggle()
+
+    // Assert
+    for (const name of ['relative', 'h-7', 'before:absolute', 'before:-inset-y-2']) expect(toggle.className.split(' ')).toContain(name)
+  })
 })

@@ -11,8 +11,8 @@ import { addDays } from '@/utils/date'
 
 export type AppointmentAction = 'cancel' | 'cancelSeries' | 'accept' | 'reject'
 
-/** What a series cancel did and the slice it was asked for. */
-export type SeriesCancelResult = SeriesCancellation & { range: SeriesRange }
+/** What a series cancel did and, in `notice`, the last one here that cancelled something: what the client is told. */
+export type SeriesCancelResult = SeriesCancellation & { notice: (SeriesCancellation & { range: SeriesRange }) | null }
 
 /** A refused action, kept so it can be told even after its sheet is gone. */
 export interface ActionFailure {
@@ -26,6 +26,14 @@ export interface ActionFailure {
 /** Accepting or rejecting a request already answered or cancelled somewhere else: the store brings its real state. */
 export function isAlreadyAnswered({ action, error }: Pick<ActionFailure, 'action' | 'error'>): boolean {
   return (action === 'accept' || action === 'reject') && error instanceof ApiError && error.code === ApiErrorCode.InvalidStatusTransition
+}
+
+/** A refusal whose API message would mislead has its own text: the appointment is open to who may not cancel its series. */
+export function refusalTextKey(failure: Pick<ActionFailure, 'action' | 'error'>): string | null {
+  if (isAlreadyAnswered(failure)) return 'agendaGrid.alreadyAnswered'
+  const { action, error } = failure
+  const isSeriesRefused = action === 'cancelSeries' && error instanceof ApiError && error.code === ApiErrorCode.BookingForbidden
+  return isSeriesRefused ? 'agendaGrid.series.forbidden' : null
 }
 
 /**
@@ -126,7 +134,8 @@ export const useAgendaGridStore = defineStore('agendaGrid', () => {
       date,
       () => requestSeriesCancel(appointment.seriesId!, range),
       (result) => {
-        seriesResults.value.set(appointment.id, { ...result, range })
+        const notice = result.cancelled ? { ...result, range } : (seriesResults.value.get(appointment.id)?.notice ?? null)
+        seriesResults.value.set(appointment.id, { ...result, notice })
         void (isLoading.value ? load(requestedDate) : refreshInPlace())
       },
     )

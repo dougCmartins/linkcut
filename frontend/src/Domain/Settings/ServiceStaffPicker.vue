@@ -98,7 +98,7 @@ async function save(): Promise<void> {
     <p v-if="isNew" class="mt-1 text-xs text-muted">{{ t('settings.schedule.serviceStaff.saveFirst') }}</p>
     <template v-else>
       <p v-if="summary" class="mt-0.5 text-xs text-muted">{{ summary }}</p>
-      <div class="mt-3 grid gap-3">
+      <div class="mt-3 grid gap-4">
         <ToggleSwitch
           v-for="member in staff"
           :key="member.staffId"

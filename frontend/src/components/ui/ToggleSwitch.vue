@@ -19,7 +19,7 @@ const id = useId()
       :aria-checked="isOn"
       :aria-labelledby="`${id}-label`"
       :aria-describedby="description ? `${id}-description` : undefined"
-      class="relative h-7 w-12 shrink-0 rounded-full ring-1 transition focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+      class="relative h-7 w-12 shrink-0 before:absolute before:inset-x-0 before:-inset-y-2 before:content-[''] rounded-full ring-1 transition focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
       :class="isOn ? 'bg-accent ring-accent' : 'bg-raised ring-line'"
       @click="isOn = !isOn"
     >

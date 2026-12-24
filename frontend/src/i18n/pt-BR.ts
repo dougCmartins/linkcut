@@ -949,7 +949,7 @@ export default {
     date: 'Dia',
     time: 'Horário',
     askedTime: 'Horário da agenda: {time}. Escolha os serviços para conferir.',
-    askedTimeTaken: '{time} não está livre. Escolha outro horário.',
+    askedTimeTaken: '{time} não está entre os horários disponíveis. Escolha outro horário.',
     fitIn: 'Encaixe',
     fitInHint: 'Ignora choque de horário e jornada.',
     fitInTime: 'Hora do encaixe',
@@ -997,7 +997,7 @@ export default {
     seriesCancelMessageBetween: 'Oi, {client}! Passando para avisar que seus horários das {time}{place} de {from} até {to} foram cancelados.',
     seriesCancelPlace: ' na {barbershop}',
     seriesCancelMessageSome:
-      'Oi, {client}! Passando para avisar que cancelamos {count} dos seus horários das {time}{place}. Me chame para confirmar os que continuam marcados.',
+      'Oi, {client}! Passando para avisar que cancelamos {count} dos seus horários das {time}{place}. Me chame se quiser conferir se ficou algum marcado.',
     acceptFailed: 'Não foi possível confirmar o horário de {client} ({day}, às {time}). {reason}',
     alreadyAnswered: 'Este pedido já tinha sido respondido ou cancelado. Confira a situação dele na agenda.',
     rejected: 'Horário de {client} ({day}, às {time}) recusado.',
@@ -1052,6 +1052,7 @@ export default {
       scopeBetween: 'de {from} até {to}',
       confirm: 'Cancelar os horários',
       result: 'Cancelados: {cancelled}. Mantidos: {kept}.',
+      forbidden: 'Só a dona ou o barbeiro da série pode cancelar a série.',
     },
     status: {
       confirmed: 'Confirmado',

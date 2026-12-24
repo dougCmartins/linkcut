@@ -58,7 +58,7 @@ const showOffGridWarning = computed(
   () => offGridNames.value !== '' && schedule.value.slotIntervalMinutes === savedInterval.value,
 )
 
-const intervalOptions =SLOT_INTERVAL_OPTIONS.map((minutes) => ({
+const intervalOptions = SLOT_INTERVAL_OPTIONS.map((minutes) => ({
   value: minutes as number,
   label: t('settings.schedule.minutes', { count: minutes }),
 }))

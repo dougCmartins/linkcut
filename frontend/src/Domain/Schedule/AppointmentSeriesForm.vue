@@ -54,8 +54,9 @@ const hint = computed(() => (props.blocked ? t('appointmentSeries.repeatBlockedB
     </div>
   </section>
 
-  <fieldset v-else :disabled="blocked" class="grid min-w-0 gap-3 border-0 p-0" :class="{ 'opacity-60': blocked }">
-    <ToggleSwitch v-model="repeat" :label="t('appointmentSeries.repeat')" />
+  <fieldset v-else :disabled="blocked" class="grid min-w-0 gap-3 border-0 p-0">
+    <!-- Only the disabled control fades: the hint says why and stays readable. -->
+    <ToggleSwitch v-model="repeat" :class="{ 'opacity-60': blocked }" :label="t('appointmentSeries.repeat')" />
     <p class="text-xs text-muted">{{ hint }}</p>
     <template v-if="repeat && !blocked">
       <ChoiceChips v-model="periodicity" :options="options" :label="t('appointmentSeries.periodicity')" />
@@ -70,6 +71,8 @@ const hint = computed(() => (props.blocked ? t('appointmentSeries.repeatBlockedB
         step="1"
         :error="quantityIsValid ? undefined : t('appointmentSeries.occurrencesHint')"
       />
+      <!-- The field draws the error; this announces it. -->
+      <p v-if="!quantityIsValid" class="sr-only" role="alert">{{ t('appointmentSeries.occurrencesHint') }}</p>
     </template>
   </fieldset>
 </template>

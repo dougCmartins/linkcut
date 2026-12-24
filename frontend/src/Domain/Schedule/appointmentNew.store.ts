@@ -23,13 +23,14 @@ export const useAppointmentNewStore = defineStore('appointmentNew', () => {
   const isSearching = ref(false)
   const isSubmitting = ref(false)
 
-  async function loadFreeTimes(): Promise<void> {
+  /** A lookup already replaced (`isStale`) writes no error, so it never hides the refusal of a later action. */
+  async function loadFreeTimes(isStale: () => boolean = () => false): Promise<void> {
     isLoadingTimes.value = true
     error.value = null
     try {
       freeTimes.value = await fetchFreeTimes(form.value.staffId, form.value.date, form.value.serviceIds)
     } catch (caught) {
-      error.value = caught
+      if (!isStale()) error.value = caught
     } finally {
       isLoadingTimes.value = false
     }

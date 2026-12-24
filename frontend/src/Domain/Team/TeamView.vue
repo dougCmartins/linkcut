@@ -299,7 +299,7 @@ async function onPhotoRemove(member: StaffMember): Promise<void> {
         <p v-if="isOwner && member.userId === auth.user?.id" class="mt-4 border-t border-line pt-3 text-sm font-semibold text-muted">
           {{ t('team.fullAccess') }}
         </p>
-        <div v-else-if="isOwner" class="mt-4 space-y-3 border-t border-line pt-3">
+        <div v-else-if="isOwner" class="mt-4 space-y-4 border-t border-line pt-3">
           <p class="text-xs font-bold uppercase tracking-wide text-muted">{{ t('team.permissions') }}</p>
           <ToggleSwitch
             :model-value="member.permissions.seePrices"
