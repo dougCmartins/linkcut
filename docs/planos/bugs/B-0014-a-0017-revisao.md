@@ -111,3 +111,55 @@ Total: 0 CRITICAL, 1 IMPORTANTE, 7 MENOR.
 | B-0017 | **APROVADO** |
 
 Os vereditos dependem dos gates completos, que rodam à parte.
+
+## Segunda rodada
+
+Escopo: `6f273dc`. Revisão por leitura; o revisor não rodou testes. Gates informados pelo orquestrador: pint ok; backend 905 testes ok com `memory_limit` liberado (com 128M o `ImageUploadTest`, fora do diff, estoura a memória); frontend typecheck, build e vitest 932/932 ok.
+
+### Achados da primeira rodada
+
+| # | Situação | Evidência |
+|---|----------|-----------|
+| 1 | Resolvido | `settings.store.ts:68-97`; `settings.store.test.ts › an answer that arrives after the unit or the account changed` (5 casos) |
+| 2 | Resolvido | `App.vue:54-56`; `appTheme.test.ts › uses the barbershop still opening, not the one before it` e `› a link that does not exist is never the last visited`. Sobra o achado 9 |
+| 3 | Fora de propósito | Decisão do orquestrador |
+| 4 | Resolvido | `usesVisitedTheme` nas rotas antigas; `appTheme.test.ts › paints the old address %s with the visited theme from the first moment` |
+| 5 | Resolvido | `agendaGrid.alreadyAnswered`, na folha e na página; o cancelamento mantém a mensagem antiga |
+| 6 | Resolvido | `role="status"` na folha e aviso `sr-only` na página, com um teste para cada |
+| 7 | Resolvido | `SignUpTest.php › test_push_key_is_reserved_as_a_fixed_address_of_the_public_api` e caso em `slug.test.ts` |
+| 8 | Resolvido | Comentário corrigido em `AgendaGridTest.php:533` |
+
+O AC 5 do B-0016 passa a ✅. Contagem: 26 ✅ / 0 ❌.
+
+### Tentativas de refutar o achado 1
+
+- **Carga em voo:** `clear` solta a promessa antiga, a unidade nova faz o próprio pedido e a resposta velha não toca em `saved`, `drafts` nem `status`, chegue antes ou depois da nova.
+- **Quem aguardava `ensureLoaded`:** passa a esperar a carga atual. Sem carga nova (logout), a promessa resolve com a store vazia. Uma carga nunca espera por si mesma, porque `clear` zera `loading` antes de a próxima existir.
+- **Falha de rede:** `loading` volta a `null` e a próxima chamada tenta de novo.
+- **Tema na chave errada:** `selectUnit` troca a unidade e limpa a store de forma síncrona, antes de o watcher rodar; ele já encontra `null` e não grava.
+- **Save em voo:** a resposta velha é descartada. Em `ReviewsPanelView.vue:65-71`, a reversão age no rascunho antigo.
+- **Upload em voo:** não é enviado se a unidade mudou durante a redução; se já foi enviado, nem a imagem nem a reversão tocam nos rascunhos novos.
+- **`visitedSlug`:** agora reage ao status da página. Não há laço: se o último visitado também der 404, o valor não muda e o watcher não dispara.
+
+### Achados novos
+
+9. **MENOR** (B-0016) `frontend/src/Domain/Client/ClientBarbershopsView.vue:19`
+   - Está: o link de voltar usa `lastVisitedSlug()`, enquanto o tema usa `visitedSlug` (`App.vue:54`).
+   - Cenário: o do achado 2. `/account` abre com o tema de `navalha`, mas o link de voltar leva a `rafael`.
+   - Deveria: a mesma regra nos dois lugares.
+10. **MENOR** (anterior a este diff) `frontend/src/Domain/Settings/SettingsView.vue:94`
+    - Está: o resultado de um save pedido na unidade A aparece na tela já em B ("salvo" ou erro), e `isSaving` impede salvar em B até A responder. Nenhum dado é trocado.
+    - Deveria: ignorar o aviso quando `store.clears` mudou.
+
+Total novo: 0 CRITICAL, 0 IMPORTANTE, 2 MENOR.
+
+### Veredito
+
+| Bug | Veredito |
+|-----|----------|
+| B-0014 | **APROVADO** |
+| B-0015 | **APROVADO** (sem mudança nesta rodada) |
+| B-0016 | **APROVADO** |
+| B-0017 | **APROVADO** |
+
+Falhas iguais em outros stores e em `http/client.ts:132` são conhecidas e ficam para outra tarefa.
