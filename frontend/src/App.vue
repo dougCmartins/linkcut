@@ -18,6 +18,7 @@ import NewUnitNotice from '@/Domain/Tenant/NewUnitNotice.vue'
 import { provideButtonStyle } from '@/composables/useButtonStyle'
 import { applyThemeToDocument, useVisitorMode } from '@/composables/useTheme'
 import { leaveTo } from '@/composables/useQueryOverlay'
+import { LoadStatus } from '@/types/loadStatus'
 
 // Loaded only when "Agendar" opens: the rest of the public page does not wait for the booking code.
 const BookingModal = defineAsyncComponent(() => import('@/Domain/Schedule/BookingModal.vue'))
@@ -49,9 +50,14 @@ const pageTheme = computed(() => (usesVisitorTheme.value ? publicPageStore.theme
 watchEffect(() => applyThemeToDocument(pageTheme.value, usesVisitorTheme.value ? visitorMode.value : null))
 provideButtonStyle(computed(() => pageTheme.value.buttonStyle))
 
-// Which barbershop gives the theme: the one in the address, or (client pages outside it) the last one visited.
+/** The barbershop just opened, even if still loading; a link that does not exist gives way to the last one visited. */
+function visitedSlug(): string | null {
+  return (publicPageStore.status !== LoadStatus.NotFound && publicPageStore.slug) || lastVisitedSlug()
+}
+
+// Which barbershop gives the theme: the one in the address, or (client pages outside it) the one visited.
 watch(
-  () => (openingRoute.value.meta.usesVisitedTheme ? lastVisitedSlug() : openingRoute.value.params.slug),
+  () => (openingRoute.value.meta.usesVisitedTheme ? visitedSlug() : openingRoute.value.params.slug),
   (slug) => {
     if (typeof slug === 'string') void publicPageStore.load(slug)
   },

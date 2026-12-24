@@ -992,6 +992,8 @@ export default {
     cancelMessageAt: 'Oi, {client}! Passando para avisar que seu horário de {day}, às {time}, na {barbershop}, foi cancelado.',
     cancelFailed: 'Não foi possível cancelar o horário de {client} ({day}, às {time}). {reason}',
     acceptFailed: 'Não foi possível confirmar o horário de {client} ({day}, às {time}). {reason}',
+    alreadyAnswered: 'Este pedido já tinha sido respondido ou cancelado. Confira a situação dele na agenda.',
+    rejected: 'Horário de {client} ({day}, às {time}) recusado.',
     rejectFailed: 'Não foi possível recusar o horário de {client} ({day}, às {time}). {reason}',
     cell: {
       free: 'livre',

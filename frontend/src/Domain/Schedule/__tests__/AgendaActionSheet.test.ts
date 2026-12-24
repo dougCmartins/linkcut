@@ -406,6 +406,21 @@ describe('AgendaActionSheet: pending request', () => {
     expect(calls).toEqual([expect.objectContaining({ method: 'PATCH', path: '/schedule/requests/7/accept' })])
   })
 
+  it('B-0017: tells a screen reader that the request was confirmed', async () => {
+    // Arrange
+    renderRequest()
+    const status = screen.getByRole('status')
+    const before = status.textContent?.trim()
+
+    // Act
+    await fireEvent.click(button(ACCEPT))
+
+    // Assert: the same element changes its text, or it would not be read out.
+    await vi.waitFor(() => expect(status.textContent?.trim()).toBe('Confirmado'))
+    expect(before).toBe('Aguardando')
+    expect(document.body.contains(status)).toBe(true)
+  })
+
   it('B-0017: rejects only on the second tap, once', async () => {
     // Arrange
     const { calls } = renderRequest()
@@ -426,7 +441,7 @@ describe('AgendaActionSheet: pending request', () => {
 
   it.each([
     { code: 'BOOKING_FORBIDDEN', status: 403, key: 'errors.api.bookingForbidden' },
-    { code: 'INVALID_STATUS_TRANSITION', status: 409, key: 'errors.api.invalidStatusTransition' },
+    { code: 'INVALID_STATUS_TRANSITION', status: 409, key: 'agendaGrid.alreadyAnswered' },
   ])('B-0017: shows the refusal $code in the sheet and lets try again', async ({ code, status, key }) => {
     // Arrange
     renderRequest({}, { code, status })

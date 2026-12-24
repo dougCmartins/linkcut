@@ -139,12 +139,14 @@ export const routes: RouteRecordRaw[] = [
     meta: { requiresClient: true, usesVisitedTheme: true },
   },
   // Old addresses of the client area (e-mails, pushes and bookmarks already out there).
-  { path: '/conta', redirect: () => clientAccountLocation(lastVisitedSlug()) },
-  { path: '/conta/barbearias', redirect: { name: CLIENT_BARBERSHOPS_ROUTE } },
-  { path: '/conta/perfil', redirect: () => clientAccountLocation(lastVisitedSlug(), CLIENT_PROFILE_ROUTE) },
+  // Their meta counts only until the redirect ends: the first paint already has the visited theme.
+  { path: '/conta', redirect: () => clientAccountLocation(lastVisitedSlug()), meta: { usesVisitedTheme: true } },
+  { path: '/conta/barbearias', redirect: { name: CLIENT_BARBERSHOPS_ROUTE }, meta: { usesVisitedTheme: true } },
+  { path: '/conta/perfil', redirect: () => clientAccountLocation(lastVisitedSlug(), CLIENT_PROFILE_ROUTE), meta: { usesVisitedTheme: true } },
   {
     path: '/conta/review/:appointment',
     redirect: (to) => clientAccountLocation(lastVisitedSlug(), CLIENT_REVIEW_ROUTE, { appointment: String(to.params.appointment) }),
+    meta: { usesVisitedTheme: true },
   },
   // Kept for links that have no barbershop (e-mails, Google's return): sends on to the last /<slug>/login.
   {

@@ -11,7 +11,7 @@ import { capitalize, formatLongDate, fromIsoDate } from '@/utils/date'
 import { buildWhatsappUrl } from '@/utils/phone'
 import { fromMinutes, toMinutes } from '@/utils/time'
 import { AppointmentStatus } from '@/types/appointmentStatus'
-import { useAgendaGridStore } from './agendaGrid.store'
+import { isAlreadyAnswered, useAgendaGridStore } from './agendaGrid.store'
 import type { AgendaSheet } from './agendaSheetTarget'
 import { agendaStatusStyle } from './agendaStatusStyle'
 import { buildCancellationMessage } from './appointmentMessage'
@@ -208,9 +208,9 @@ onBeforeUnmount(() => {
         <p class="font-display text-lg font-bold">{{ sheet.appointment.clientName }}</p>
         <p class="text-sm">{{ sheet.appointment.serviceName }}</p>
         <p class="text-sm">{{ t('agendaGrid.sheet.interval', { start: sheet.appointment.startsAt, end: sheet.appointment.endsAt }) }}</p>
-        <p class="text-sm font-semibold text-muted">{{ t(agendaStatusStyle[status!].labelKey) }}</p>
+        <p class="text-sm font-semibold text-muted" role="status">{{ t(agendaStatusStyle[status!].labelKey) }}</p>
         <p v-if="failure" class="text-sm font-semibold text-danger" role="alert">
-          {{ t(`errors.api.${messageKey(failure.error)}`) }}
+          {{ t(isAlreadyAnswered(failure) ? 'agendaGrid.alreadyAnswered' : `errors.api.${messageKey(failure.error)}`) }}
         </p>
         <!-- Keys: a button that answers is never reused as the one that cancels. -->
         <div v-if="canAnswer" key="answer" class="grid gap-2">

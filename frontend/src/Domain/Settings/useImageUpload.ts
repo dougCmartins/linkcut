@@ -12,6 +12,7 @@ class ImageNotDisplayedError extends Error {}
 /**
  * Uploads the image of a settings field. The field only changes when the API accepted the image AND it really
  * displays; otherwise `revert` puts back the last saved value and the error shows under that field.
+ * If the unit or the account changed meanwhile, neither runs: the drafts on screen are no longer the ones it was for.
  */
 export function useImageUpload() {
   const store = useSettingsStore()
@@ -33,6 +34,7 @@ export function useImageUpload() {
   async function upload(field: string, file: File, assign: (image: ImageRef) => void, revert?: () => void): Promise<boolean> {
     busyFields.value.add(field)
     clearError(field)
+    const asked = store.clears
     try {
       const image = await store.uploadImage(file)
       try {
@@ -40,9 +42,11 @@ export function useImageUpload() {
       } catch {
         throw new ImageNotDisplayedError()
       }
+      if (asked !== store.clears) return false
       assign(image)
       return true
     } catch (caught) {
+      if (asked !== store.clears) return false
       revert?.()
       errors.value = { ...errors.value, [field]: messageFor(caught) }
       return false

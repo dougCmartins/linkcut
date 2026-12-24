@@ -530,7 +530,7 @@ final class AgendaGridTest extends TestCase
             $this->bookingRequest($owner, self::WEDNESDAY, '12:00', BookingStatus::Cancelled, attributes: ['staff_id' => $staffId]);
         }
 
-        // Act: the barber goes first, so the owner still finds the colleague's request pending
+        // Act: both read the grid before the barber answers, while every request is still pending
         $this->actingAsOwner($owner);
         $asOwner = $this->grid(self::WEDNESDAY);
         $this->actingAsOwner($barber);

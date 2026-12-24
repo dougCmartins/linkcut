@@ -1,9 +1,15 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { waitFor } from '@testing-library/vue'
+import { render, waitFor } from '@testing-library/vue'
+import { createPinia, setActivePinia } from 'pinia'
+import { createMemoryHistory, createRouter } from 'vue-router'
 import App from '@/App.vue'
 import { createTestSettings, installFakeSettingsApi, publicPageBody, settingsBody, SLUG } from '@/Domain/Settings/__tests__/fakeSettingsApi'
 import { clientRoutes, clientSessionBody } from '@/Domain/Client/__tests__/fakeClientApi'
 import { useClientStore } from '@/Domain/Client/client.store'
+import { i18n } from '@/i18n'
+import { routes } from '@/router'
+import { usePublicPageStore } from '@/Domain/Settings/publicPage.store'
+import { LoadStatus } from '@/types/loadStatus'
 import { ThemeMode, ThemePalette } from '@/types/theme'
 import { envelope, type FakeHandler } from '@/utils/testFetch'
 import { renderWithPlugins } from '@/utils/testRender'
@@ -44,6 +50,18 @@ async function openApp(path: string) {
   })
   await app.router.push(path)
   return app
+}
+
+/** Holds the page of "navalha" until the returned function is called. */
+function holdNavalha(): () => void {
+  const fake = globalThis.fetch
+  let release = (): void => {}
+  const held = new Promise<void>((resolve) => (release = resolve))
+  vi.stubGlobal('fetch', async (...args: Parameters<typeof fetch>) => {
+    if (String(args[0]).includes('/public/navalha')) await held
+    return fake(...args)
+  })
+  return () => release()
 }
 
 const root = document.documentElement
@@ -126,6 +144,65 @@ describe('theme of the client area', () => {
     // Assert
     await shows(ThemePalette.Wine)
   })
+
+  it('uses the barbershop still opening, not the one before it', async () => {
+    // Arrange
+    installApi()
+    localStorage.setItem('linkcut.visited-slug', SLUG)
+    const release = holdNavalha()
+    const app = await openApp('/navalha/account/profile')
+
+    // Act
+    await app.router.push('/account')
+    release()
+
+    // Assert
+    await shows(ThemePalette.Wine)
+    expect(localStorage.getItem('linkcut.visited-slug')).toBe('navalha')
+  })
+
+  it.each(['before', 'after'])('a link that does not exist is never the last visited (404 %s leaving it)', async (moment) => {
+    // Arrange
+    installApi({ 'GET /public/navalha': () => envelope('TENANT_NOT_FOUND', 404) })
+    localStorage.setItem('linkcut.visited-slug', SLUG)
+    const release = holdNavalha()
+    const app = await openApp('/navalha/account/profile')
+    if (moment === 'before') {
+      release()
+      await waitFor(() => expect(usePublicPageStore().status).toBe(LoadStatus.NotFound))
+    }
+
+    // Act
+    await app.router.push('/account')
+    release()
+
+    // Assert
+    await shows(ThemePalette.Ocean)
+    expect(localStorage.getItem('linkcut.visited-slug')).toBe(SLUG)
+  })
+
+  it.each(['/conta', '/conta/perfil', '/conta/barbearias', '/conta/review/7'])(
+    'paints the old address %s with the visited theme from the first moment',
+    (path) => {
+      // Arrange
+      installApi()
+      localStorage.setItem('linkcut.visited-slug', SLUG)
+      localStorage.setItem(
+        `linkcut.visitor-theme.${SLUG}`,
+        JSON.stringify({ owner: SLUG, theme: themedSettings(ThemePalette.Ocean).theme }),
+      )
+      const history = createMemoryHistory()
+      history.replace(path)
+      const pinia = createPinia()
+      setActivePinia(pinia)
+
+      // Act: nothing is awaited, so the redirect has not happened yet.
+      render(App, { global: { plugins: [pinia, createRouter({ history, routes }), i18n] } })
+
+      // Assert
+      expect(root.dataset.theme).toBe(ThemePalette.Ocean)
+    },
+  )
 
   it("uses the visitor's light/dark choice on the client pages outside a barbershop", async () => {
     // Arrange

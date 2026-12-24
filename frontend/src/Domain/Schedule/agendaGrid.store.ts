@@ -19,6 +19,11 @@ export interface ActionFailure {
   date: string
 }
 
+/** Accepting or rejecting a request already answered or cancelled somewhere else: the store brings its real state. */
+export function isAlreadyAnswered({ action, error }: Pick<ActionFailure, 'action' | 'error'>): boolean {
+  return action !== 'cancel' && error instanceof ApiError && error.code === ApiErrorCode.InvalidStatusTransition
+}
+
 /**
  * The agenda grid on screen. The day shown is always `grid.date`, as answered by the API.
  * On an API error the store keeps `error` and the last loaded grid.
@@ -37,6 +42,8 @@ export const useAgendaGridStore = defineStore('agendaGrid', () => {
   /** Requests answered from this screen. A rejection is final; a confirmed one can still change. */
   const accepted = ref(new Set<number>())
   const rejected = ref(new Set<number>())
+  /** Told to screen readers by the page, as the request and its sheet leave the screen. */
+  const lastRejected = ref<{ appointment: AgendaAppointment; date: string } | null>(null)
   const sending = ref(new Set<number>())
   const failures = ref(new Map<number, ActionFailure>())
   /** Answers asked before the latest `clear` are not remembered. */
@@ -83,10 +90,7 @@ export const useAgendaGridStore = defineStore('agendaGrid', () => {
     } catch (error) {
       if (asked !== clears) return
       failures.value.set(id, { action, error, appointment, date })
-      // Already answered or cancelled somewhere else: show what it really is.
-      if (error instanceof ApiError && error.code === ApiErrorCode.InvalidStatusTransition && action !== 'cancel') {
-        void refreshInPlace()
-      }
+      if (isAlreadyAnswered({ action, error })) void refreshInPlace()
     } finally {
       sending.value.delete(id)
     }
@@ -101,7 +105,10 @@ export const useAgendaGridStore = defineStore('agendaGrid', () => {
     send('accept', appointment, date, acceptBookingRequest, () => accepted.value.add(appointment.id))
 
   const reject = (appointment: AgendaAppointment, date: string) =>
-    send('reject', appointment, date, rejectBookingRequest, () => rejected.value.add(appointment.id))
+    send('reject', appointment, date, rejectBookingRequest, () => {
+      rejected.value.add(appointment.id)
+      lastRejected.value = { appointment, date }
+    })
 
   /** Loads the day on screen with no loading state, so an open sheet stays. A load in flight wins. */
   async function refreshInPlace(): Promise<void> {
@@ -143,6 +150,7 @@ export const useAgendaGridStore = defineStore('agendaGrid', () => {
     cancelled.value.clear()
     accepted.value.clear()
     rejected.value.clear()
+    lastRejected.value = null
     failures.value.clear()
     requestedDate = null
     grid.value = null
@@ -165,6 +173,7 @@ export const useAgendaGridStore = defineStore('agendaGrid', () => {
     cancel,
     accept,
     reject,
+    lastRejected,
     failures,
     isSending: (id: number) => sending.value.has(id),
     cancelledStatusOf: (id: number) => cancelled.value.get(id),

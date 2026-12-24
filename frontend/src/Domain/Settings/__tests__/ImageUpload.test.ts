@@ -106,4 +106,28 @@ describe('image upload in the settings', () => {
     await vi.waitFor(() => expect(avatarSources()).toContain(testImage(70).url))
     expect(screen.queryByText(/Imagem recusada/)).toBeNull()
   })
+
+  it.each([
+    { moment: 'displays', display: () => Promise.resolve() },
+    { moment: 'fails to display', display: () => Promise.reject(new Error('Image did not load')) },
+  ])('an image of the previous unit that $moment after the switch does not touch the current one', async ({ display }) => {
+    // Arrange: the image is accepted, and the browser is still loading it.
+    let finish = (): void => {}
+    const held = new Promise<void>((resolve) => (finish = resolve))
+    vi.mocked(preloadImage).mockImplementation(() => held.then(display))
+    await renderLinkTab([() => ({ status: 201, body: testImage(50) })])
+    await chooseAvatar()
+    await vi.waitFor(() => expect(preloadImage).toHaveBeenCalled())
+    const store = useSettingsStore()
+    store.clear()
+    await store.ensureLoaded()
+    store.drafts.profile.avatar = testImage(80)
+
+    // Act
+    finish()
+    await new Promise((resolve) => setTimeout(resolve))
+
+    // Assert
+    expect(store.drafts.profile.avatar).toEqual(testImage(80))
+  })
 })

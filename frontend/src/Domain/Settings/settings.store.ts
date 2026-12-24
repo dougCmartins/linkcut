@@ -23,6 +23,8 @@ export const useSettingsStore = defineStore('settings', () => {
   const drafts = ref<AppSettings>(clone(saved.value))
   const status = ref<LoadStatus>(LoadStatus.Idle)
   let loading: Promise<void> | null = null
+  /** An answer asked before the latest `clear` belongs to another unit or account: it never changes this one. */
+  const clears = ref(0)
 
   const isLoaded = computed(() => status.value === LoadStatus.Ready)
   const profile = computed(() => saved.value.profile)
@@ -64,26 +66,30 @@ export const useSettingsStore = defineStore('settings', () => {
   const hasUnsavedChanges = computed(() => dirtySections.value.length > 0)
 
   async function load(): Promise<void> {
+    const asked = clears.value
     status.value = LoadStatus.Loading
-    try {
-      const settings = await fetchSettings()
+    const settings = await fetchSettings().catch(() => null)
+    // Whoever waited for the old settings waits for the current ones, if they are on the way.
+    if (asked !== clears.value) return loading ?? undefined
+    loading = null
+    if (settings) {
       saved.value = settings
       drafts.value = clone(settings)
-      status.value = LoadStatus.Ready
-    } catch {
-      status.value = LoadStatus.Failed
     }
+    status.value = settings ? LoadStatus.Ready : LoadStatus.Failed
   }
 
   /** Loads once per session; concurrent callers share the same request. */
   function ensureLoaded(): Promise<void> {
     if (isLoaded.value) return Promise.resolve()
-    loading ??= load().finally(() => (loading = null))
+    loading ??= load()
     return loading
   }
 
-  /** Forgets everything (logout), so the next barber never sees these settings. */
+  /** Forgets everything (logout, unit switch), so the next barber never sees these settings. Requests in flight too. */
   function clear(): void {
+    clears.value++
+    loading = null
     saved.value = createEmptySettings()
     drafts.value = clone(saved.value)
     status.value = LoadStatus.Idle
@@ -93,7 +99,9 @@ export const useSettingsStore = defineStore('settings', () => {
   /** Throws the ApiError when the API refuses or cannot be reached. */
   async function save(section: SettingsSection): Promise<SaveResult> {
     if (Object.keys(sectionErrors(section)).length > 0) return SaveResult.Invalid
+    const asked = clears.value
     const stored = await saveSection(section, clone(drafts.value[section]))
+    if (asked !== clears.value) return SaveResult.Saved
     ;(saved.value as Record<SettingsSection, unknown>)[section] = stored
     ;(drafts.value as Record<SettingsSection, unknown>)[section] = clone(stored)
     return SaveResult.Saved
@@ -113,13 +121,17 @@ export const useSettingsStore = defineStore('settings', () => {
 
   /** Shrinks the file in the browser (faster upload) and sends it; the API stores the final WebP. */
   async function uploadImage(file: Blob): Promise<ImageRef> {
-    return sendImage(await resizeImage(file))
+    const asked = clears.value
+    const resized = await resizeImage(file)
+    if (asked !== clears.value) throw new Error('The unit changed before the image was sent')
+    return sendImage(resized)
   }
 
   return {
     saved,
     drafts,
     status,
+    clears,
     isLoaded,
     profile,
     portfolio,

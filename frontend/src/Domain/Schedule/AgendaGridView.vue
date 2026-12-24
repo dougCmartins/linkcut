@@ -11,8 +11,8 @@ import { capitalize, formatLongDate, fromIsoDate } from '@/utils/date'
 import { toMinutes } from '@/utils/time'
 import AgendaActionSheet from './AgendaActionSheet.vue'
 import AgendaDayNav from './AgendaDayNav.vue'
-import type { AgendaColumn } from './agendaGrid.model'
-import { useAgendaGridStore } from './agendaGrid.store'
+import type { AgendaAppointment, AgendaColumn } from './agendaGrid.model'
+import { isAlreadyAnswered, useAgendaGridStore } from './agendaGrid.store'
 import { formatSheetTarget, resolveSheet, type AgendaSheetTarget } from './agendaSheetTarget'
 import { AgendaSlotState, agendaStatusStyle, type AgendaState } from './agendaStatusStyle'
 import { gridWindow, layoutColumn, type PositionedEvent } from './useAgendaGridLayout'
@@ -169,22 +169,31 @@ const openedSheet = computed(() => {
   return sheet && { key: value, sheet, date: store.grid.date, done: doneFor(organization.activeUnitId, value) }
 })
 
+function appointmentParams({ appointment, date }: { appointment: AgendaAppointment; date: string }) {
+  return {
+    client: appointment.clientName,
+    day: capitalize(formatLongDate(fromIsoDate(date))),
+    time: appointment.startsAt,
+  }
+}
+
 /** Refused actions whose sheet is not on screen (closed while sending): told on the page. */
 const unseenFailures = computed(() => {
   const opened = openedSheet.value?.sheet
   const openedId = opened?.mode === 'appointment' ? opened.appointment.id : null
   return [...store.failures]
     .filter(([id]) => id !== openedId)
-    .map(([id, { action, error, appointment, date }]) => ({
+    .map(([id, failure]) => ({
       id,
-      text: t(`agendaGrid.${action}Failed`, {
-        client: appointment.clientName,
-        day: capitalize(formatLongDate(fromIsoDate(date))),
-        time: appointment.startsAt,
-        reason: t(`errors.api.${messageKey(error)}`),
+      text: t(`agendaGrid.${failure.action}Failed`, {
+        ...appointmentParams(failure),
+        reason: t(isAlreadyAnswered(failure) ? 'agendaGrid.alreadyAnswered' : `errors.api.${messageKey(failure.error)}`),
       }),
     }))
 })
+
+/** For screen readers: a rejected request leaves the grid and its sheet closes. */
+const announcement = computed(() => (store.lastRejected ? t('agendaGrid.rejected', appointmentParams(store.lastRejected)) : ''))
 
 watch(overlay.value, () => (closingValue.value = null))
 
@@ -257,6 +266,8 @@ onBeforeUnmount(() => document.removeEventListener('visibilitychange', refreshOn
     >
       {{ failure.text }}
     </p>
+
+    <p class="sr-only" aria-live="polite" data-testid="agenda-announcement">{{ announcement }}</p>
 
     <div
       v-if="showsSkeleton"

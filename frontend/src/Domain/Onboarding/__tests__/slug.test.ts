@@ -17,6 +17,11 @@ describe('slug', () => {
     expect(isValidSlug('fim-')).toBe(false)
   })
 
+  it('reserves "push-key", a fixed address of the public API next to /public/<slug>', () => {
+    // Arrange & Act & Assert
+    expect(isReservedSlug('push-key')).toBe(true)
+  })
+
   it('reserves the first segment of every fixed page of the app', () => {
     // Arrange
     const fixedSegments = routes.map((route) => route.path.split('/')[1] ?? '').filter((segment) => segment && !segment.startsWith(':'))

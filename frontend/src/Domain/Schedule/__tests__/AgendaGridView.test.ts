@@ -735,6 +735,7 @@ describe('AgendaGridView: answering a request', () => {
     vi.unstubAllEnvs()
   })
 
+  const ALREADY_ANSWERED = 'Este pedido já tinha sido respondido ou cancelado. Confira a situação dele na agenda.'
   const CAIO_CONFIRMED = 'Caio, Corte, 09:30-10:30, confirmado'
 
   /** The API of the day; `onServer` is what Caio's request has become (null: rejected, so not in the grid). */
@@ -812,6 +813,25 @@ describe('AgendaGridView: answering a request', () => {
     expect(screen.queryByRole('alert')).toBeNull()
   })
 
+  it('B-0017: tells a screen reader that the request was rejected', async () => {
+    // Arrange
+    renderAnswering()
+    await openCaio()
+    const announcement = screen.getByTestId('agenda-announcement')
+    const before = announcement.textContent?.trim()
+
+    // Act
+    await fireEvent.click(button('Recusar'))
+    await fireEvent.click(button('Toque de novo para recusar'))
+
+    // Assert
+    await waitFor(() =>
+      expect(announcement.textContent?.trim()).toBe('Horário de Caio (Quarta-feira, 23 de dezembro, às 09:30) recusado.'),
+    )
+    expect(before).toBe('')
+    expect(announcement.getAttribute('aria-live')).toBe('polite')
+  })
+
   it('B-0017: already confirmed elsewhere, the sheet shows the refusal and the real status', async () => {
     // Arrange
     renderAnswering({ fail: 'INVALID_STATUS_TRANSITION', onServer: () => 'confirmed' })
@@ -822,7 +842,7 @@ describe('AgendaGridView: answering a request', () => {
 
     // Assert
     expect(await screen.findByRole('button', { name: CAIO_CONFIRMED })).toBeTruthy()
-    expect(within(sheet()!).getByRole('alert').textContent?.trim()).toBe(i18n.global.t('errors.api.invalidStatusTransition'))
+    expect(within(sheet()!).getByRole('alert').textContent?.trim()).toBe(ALREADY_ANSWERED)
     expect(within(sheet()!).getByRole('button', { name: 'Cancelar agendamento' })).toBeTruthy()
   })
 
@@ -836,7 +856,7 @@ describe('AgendaGridView: answering a request', () => {
 
     // Assert
     await waitFor(() => expect(sheet()).toBeNull())
-    expect((await screen.findByRole('alert')).textContent).toContain('Não foi possível confirmar o horário de Caio')
+    expect((await screen.findByRole('alert')).textContent?.trim()).toBe(`Não foi possível confirmar o horário de Caio (Quarta-feira, 23 de dezembro, às 09:30). ${ALREADY_ANSWERED}`)
   })
 
   it('B-0017: tells the refusal on the page when the sheet was closed while sending', async () => {
