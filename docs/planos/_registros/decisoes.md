@@ -133,3 +133,8 @@
 - **Decidido pela rotina (revisável):** "Avisar no WhatsApp" só aparece para o atendimento cancelado nesta tela (não diz "foi cancelado" quando foi o cliente que cancelou) e some ao recarregar; a folha pode ser fechada durante o envio e a recusa aparece na página, até trocar de dia.
 - **Quem:** rotina.
 - **Onde vale:** `frontend/src/Domain/Schedule/AgendaActionSheet.vue`, `AgendaGridView.vue`.
+
+## 2026-12-24 · Bugs do ambiente local (B-0014 a B-0017)
+- **Decidido pelo dono:** (1) o admin (dono da conta) tem acesso a tudo, sempre; limitações só existem na ficha dos outros barbeiros. (2) Quem veio de `/<slug>` mantém as cores daquela barbearia em toda a área do cliente; o tema padrão fica para as páginas da linkcut e para quem nunca abriu uma barbearia no aparelho. (3) A folha da agenda ganha Confirmar e Recusar; Concluir continua no painel inicial (muda o "fora do MVP" da 0007).
+- **Quem:** dono, no chat.
+- **Onde vale:** `TeamView.vue`, `UpdateStaffPermissions.php`, `App.vue`, `AgendaActionSheet.vue`, `docs/planos/agenda-em-grade/02-spec.md`.

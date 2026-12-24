@@ -59,7 +59,8 @@ Cada passo corresponde a uma tarefa de `docs/planos/agenda-em-grade/03-tarefas.m
 - Migrar `ShareSheet`, `ReassignSheet`, `BookingModal` e `LegalDialog` para `BaseSheet`; `WeekdayChips` (é da 0005).
 - E-mail ou push de "cancelado pelo estabelecimento"; registrar quem cancelou (cliente x equipe).
 - Bloqueio recorrente pela grade e desbloquear uma só ocorrência de bloqueio semanal.
-- Concluir, reabrir, aceitar/recusar, passar para outro barbeiro e criar agendamento dentro da grade.
+- Concluir, reabrir, passar para outro barbeiro e criar agendamento dentro da grade.
+  - Nota (24/12/2026, B-0017): por decisão do dono, aceitar/recusar um pedido "Aguardando" entraram na folha do atendimento; concluir e reabrir seguem fora.
 - Atualização em tempo real, zoom e passo de 15 min na grade.
 - Utilitário de listras em `core.css` e qualquer token novo.
 - Criar a chave `manage_own_blocks`, sua tela na equipe e a autorização das rotas de bloqueio do barbeiro (módulo 0005); criar a regra de visibilidade da agenda (módulo 0004).

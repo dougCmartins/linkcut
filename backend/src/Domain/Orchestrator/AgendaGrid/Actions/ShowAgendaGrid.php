@@ -15,6 +15,7 @@ use Domain\Orchestrator\StaffAgenda\Actions\ResolveAgendaScope;
 use Domain\Schedule\Actions\ListBookingRequestsForDate;
 use Domain\Schedule\Data\AgendaScopeData;
 use Domain\Schedule\Data\BookingRequestData;
+use Domain\Schedule\Enums\BookingStatus;
 use Domain\Team\Actions\FindStaffByUserInCurrentUnit;
 use Domain\Team\Actions\ListAgendaStaff;
 use Domain\Team\Actions\ListStaffDaySchedules;
@@ -30,7 +31,7 @@ use Spatie\LaravelData\DataCollection;
  * closed column for whoever does not work that day but has a booking on it (R2). ResolveAgendaScope decides who is
  * seen: the owner and a barber with see_unit_agenda get the unit, any other barber only their own column, and a barber
  * with no staff record in the unit gets no columns and no booking is read. A barber only gets the client's contact,
- * the block note, `can_cancel` and `can_block` (this one also needs manage_own_blocks) on what is theirs.
+ * the block note, `can_cancel`, `can_answer` and `can_block` (this one also needs manage_own_blocks) on what is theirs.
  */
 final class ShowAgendaGrid
 {
@@ -137,7 +138,7 @@ final class ShowAgendaGrid
         );
     }
 
-    /** The contact and the cancel flag only come on what the user may act on; a colleague's booking has neither. */
+    /** The contact and the action flags only come on what the user may act on; a colleague's booking has none. */
     private function appointment(BookingRequestData $booking, bool $isTheirs): AgendaAppointmentData
     {
         return new AgendaAppointmentData(
@@ -150,6 +151,7 @@ final class ShowAgendaGrid
             ends_at: $booking->ends_at,
             status: $booking->status,
             can_cancel: $isTheirs && $booking->status->isCancellableByClient(),
+            can_answer: $isTheirs && $booking->status === BookingStatus::Pending,
             is_fit_in: $booking->is_fit_in,
             series_id: $booking->series_id,
         );

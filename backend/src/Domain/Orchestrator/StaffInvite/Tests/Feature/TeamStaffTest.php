@@ -186,6 +186,63 @@ final class TeamStaffTest extends TestCase
         $response->assertForbidden();
     }
 
+    public function test_owner_permissions_cannot_be_changed_on_their_own_record(): void
+    {
+        // Arrange
+        [$owner, $tenant] = $this->ownerWithUnit();
+        $staffId = $this->staffIdOf($owner, $tenant);
+        Passport::actingAs($owner);
+
+        // Act
+        $response = $this->patchJson("/api/team/staff/{$staffId}/permissions", ['see_prices' => true]);
+
+        // Assert
+        $response->assertStatus(422)->assertJsonPath('code', 'OWNER_PERMISSIONS_LOCKED');
+        $this->assertFalse(StaffPermission::withoutGlobalScopes()->where('staff_id', $staffId)->firstOrFail()->see_prices);
+    }
+
+    public function test_owner_changes_the_permissions_of_a_barber(): void
+    {
+        // Arrange
+        [$owner, $tenant] = $this->ownerWithUnit();
+        $staffId = $this->staffIdOf($this->barberOnUnit($owner, $tenant), $tenant);
+        Passport::actingAs($owner);
+
+        // Act
+        $response = $this->patchJson("/api/team/staff/{$staffId}/permissions", ['see_prices' => true]);
+
+        // Assert
+        $response->assertOk()->assertJsonPath('permissions.see_prices', true);
+        $this->assertTrue(StaffPermission::withoutGlobalScopes()->where('staff_id', $staffId)->firstOrFail()->see_prices);
+    }
+
+    public function test_owner_with_every_permission_off_still_sees_money(): void
+    {
+        // Arrange
+        [$owner, $tenant] = $this->ownerWithUnit();
+        app(CurrentTenant::class)->run($tenant->id, function (): void {
+            RevenueEntry::query()->create([
+                'date' => now()->toDateString(),
+                'time' => '10:00',
+                'client_name' => 'Cliente',
+                'service_name' => 'Corte',
+                'price_in_cents' => 5000,
+                'cost_in_cents' => 500,
+            ]);
+        });
+        Passport::actingAs($owner);
+
+        // Act
+        $response = $this->getJson('/api/finance/month-to-date');
+
+        // Assert
+        $response->assertOk();
+        $this->assertFalse(
+            $this->everyMoneyFieldIsNull($response->json()),
+            'Expected the owner to see money: '.json_encode($response->json()),
+        );
+    }
+
     /** @return array{0: User, 1: Tenant} */
     private function ownerWithUnit(): array
     {
@@ -240,6 +297,11 @@ final class TeamStaffTest extends TestCase
         });
 
         return $barber;
+    }
+
+    private function staffIdOf(User $user, Tenant $tenant): int
+    {
+        return app(CurrentTenant::class)->run($tenant->id, fn (): int => (int) Staff::query()->where('user_id', $user->id)->firstOrFail()->id);
     }
 
     /** @param  array<mixed>  $data */

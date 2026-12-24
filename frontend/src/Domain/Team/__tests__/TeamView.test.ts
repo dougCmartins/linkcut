@@ -30,9 +30,9 @@ function installTeamApi(count: number, extra: Record<string, FakeHandler> = {}, 
   }))
   return installFakeApi({
     'GET /team/staff': () => ({ status: 200, body: members }),
-    'PATCH /team/staff/:id/permissions': ({ body }) => ({
+    'PATCH /team/staff/:id/permissions': ({ params, body }) => ({
       status: 200,
-      body: { ...members[0], permissions: { ...(body as Record<string, unknown>) } },
+      body: { ...members.find((item) => String(item.id) === params.id)!, permissions: { ...(body as Record<string, unknown>) } },
     }),
     'POST /team/staff': ({ body }) => ({
       status: 201,
@@ -141,7 +141,7 @@ describe('TeamView', () => {
 
   it('the owner picks what the barber sees of their commission: nothing, only the final value or everything', async () => {
     // Arrange
-    const { calls } = installTeamApi(1)
+    const { calls } = installTeamApi(2)
     renderWithPlugins(TeamView, {}, () =>
       useAuthStore().startSession({
         accessToken: 'a',
@@ -169,7 +169,7 @@ describe('TeamView', () => {
 
   it('the owner turns on "manage own blocks" and the toggle shows the saved value', async () => {
     // Arrange
-    const { calls } = installTeamApi(1)
+    const { calls } = installTeamApi(2)
     renderWithPlugins(TeamView, {}, () =>
       useAuthStore().startSession({
         accessToken: 'a',
@@ -190,6 +190,41 @@ describe('TeamView', () => {
     await waitFor(() => expect(calls.some((call) => call.method === 'PATCH')).toBe(true))
     expect(calls.find((call) => call.method === 'PATCH')?.body).toMatchObject({ manage_own_blocks: true })
     await waitFor(() => expect(toggle.getAttribute('aria-checked')).toBe('true'))
+  })
+
+  it('an owner working alone gets "full access" on their own record, with no permission controls', async () => {
+    // Arrange
+    installTeamApi(1)
+    renderWithPlugins(TeamView, {}, () => useAuthStore().startSession(ownerSession()))
+
+    // Act
+    await screen.findByText('Owner')
+
+    // Assert
+    expect(screen.queryByRole('switch')).toBeNull()
+    expect(screen.queryByRole('combobox')).toBeNull()
+    expect(screen.getByText('Administrador: acesso total')).toBeTruthy()
+  })
+
+  it('an owner with a team gets permission controls only on the other barbers, pending invites included', async () => {
+    // Arrange
+    installTeamApi(3)
+    renderWithPlugins(TeamView, {}, () => useAuthStore().startSession(ownerSession()))
+
+    // Act
+    const card = async (name: string) => within((await screen.findByText(name)).closest('li')!)
+    const own = await card('Owner')
+    const others = [await card('Barber 1'), await card('Barber 2')]
+
+    // Assert
+    expect(own.queryByRole('switch')).toBeNull()
+    expect(own.queryByRole('combobox')).toBeNull()
+    expect(own.getByText('Administrador: acesso total')).toBeTruthy()
+    for (const other of others) {
+      expect(other.getAllByRole('switch')).toHaveLength(3)
+      expect(other.getByRole('combobox', { name: 'Comissão que ele vê' })).toBeTruthy()
+      expect(other.queryByText('Administrador: acesso total')).toBeNull()
+    }
   })
 
   it('shows each barber photo or initial', async () => {

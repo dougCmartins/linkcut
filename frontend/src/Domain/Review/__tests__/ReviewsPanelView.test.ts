@@ -2,6 +2,8 @@ import { describe, expect, it } from 'vitest'
 import { fireEvent, screen } from '@testing-library/vue'
 import ReviewsPanelView from '../ReviewsPanelView.vue'
 import { createTestSettings, installFakeSettingsApi } from '@/Domain/Settings/__tests__/fakeSettingsApi'
+import { useSettingsStore } from '@/Domain/Settings/settings.store'
+import { envelope } from '@/utils/testFetch'
 import { renderWithPlugins } from '@/utils/testRender'
 
 function review(id: number, comment: string) {
@@ -40,5 +42,27 @@ describe('ReviewsPanelView', () => {
     const left = await screen.findByRole('button', { name: 'Mostrar na página' })
     expect(left.hasAttribute('disabled')).toBe(true)
     expect(screen.getAllByRole('button', { name: 'Na página' })).toHaveLength(3)
+  })
+
+  it('a refused change of the previous unit does not touch the current one', async () => {
+    // Arrange
+    const settings = createTestSettings()
+    settings.portfolio.showRating = true
+    installFakeSettingsApi(settings, {
+      'GET /reviews': () => ({ status: 200, body: [] }),
+      'PUT /settings/portfolio': () => envelope('SERVER_ERROR', 500),
+    })
+    renderWithPlugins(ReviewsPanelView)
+    const store = useSettingsStore()
+    const [showRating] = await screen.findAllByRole('switch')
+    await fireEvent.click(showRating!)
+
+    // Act: the unit changes before the refusal arrives.
+    store.clear()
+    store.drafts.portfolio.showRating = false
+    await screen.findByRole('alert')
+
+    // Assert
+    expect(store.drafts.portfolio.showRating).toBe(false)
   })
 })

@@ -239,7 +239,7 @@ final class AgendaGridTest extends TestCase
         // Assert
         $response->assertOk();
         $this->assertSame(
-            ['id', 'staff_id', 'client_name', 'client_whatsapp', 'service_name', 'starts_at', 'ends_at', 'status', 'can_cancel', 'is_fit_in', 'series_id'],
+            ['id', 'staff_id', 'client_name', 'client_whatsapp', 'service_name', 'starts_at', 'ends_at', 'status', 'can_cancel', 'can_answer', 'is_fit_in', 'series_id'],
             array_keys($response->json('columns.0.appointments.0')),
         );
         $this->assertSame([], array_values(array_filter(
@@ -515,6 +515,42 @@ final class AgendaGridTest extends TestCase
             [$ownerStaffId => [false, false, false, false], $barberStaffId => $byStatus],
             $this->appointmentFieldByColumn($asBarber, 'can_cancel'),
         );
+    }
+
+    public function test_can_answer_follows_role_and_status_and_matches_the_accept_route(): void
+    {
+        // Arrange
+        $owner = $this->barbershop();
+        $ownerStaffId = $this->ownerStaffId($owner);
+        [$barber, $barberStaffId] = $this->barberStaff($owner, seeUnitAgenda: true);
+        foreach ([$ownerStaffId, $barberStaffId] as $staffId) {
+            $this->bookingRequest($owner, self::WEDNESDAY, '09:00', BookingStatus::Pending, attributes: ['staff_id' => $staffId]);
+            $this->bookingRequest($owner, self::WEDNESDAY, '10:00', BookingStatus::Confirmed, attributes: ['staff_id' => $staffId]);
+            $this->bookingRequest($owner, self::WEDNESDAY, '11:00', BookingStatus::Completed, attributes: ['staff_id' => $staffId]);
+            $this->bookingRequest($owner, self::WEDNESDAY, '12:00', BookingStatus::Cancelled, attributes: ['staff_id' => $staffId]);
+        }
+
+        // Act: both read the grid before the barber answers, while every request is still pending
+        $this->actingAsOwner($owner);
+        $asOwner = $this->grid(self::WEDNESDAY);
+        $this->actingAsOwner($barber);
+        $asBarber = $this->grid(self::WEDNESDAY);
+        $accepted = [];
+        foreach ($asBarber->json('columns') as $column) {
+            $accepted[$column['staff_id']] = $this->patchJson("/api/schedule/requests/{$column['appointments'][0]['id']}/accept")->status();
+        }
+
+        // Assert: in each column, pending, confirmed, completed, cancelled
+        $pendingOnly = [true, false, false, false];
+        $this->assertSame(
+            [$ownerStaffId => $pendingOnly, $barberStaffId => $pendingOnly],
+            $this->appointmentFieldByColumn($asOwner, 'can_answer'),
+        );
+        $this->assertSame(
+            [$ownerStaffId => [false, false, false, false], $barberStaffId => $pendingOnly],
+            $this->appointmentFieldByColumn($asBarber, 'can_answer'),
+        );
+        $this->assertSame([$ownerStaffId => 403, $barberStaffId => 200], $accepted);
     }
 
     public function test_whatsapp_only_where_the_user_may_see_it(): void

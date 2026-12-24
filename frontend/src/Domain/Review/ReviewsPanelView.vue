@@ -61,12 +61,14 @@ async function load(): Promise<void> {
 
 async function setFlag(flag: 'showRating' | 'showReviews', value: boolean): Promise<void> {
   if (!settings.isLoaded) return
-  const previous = settings.drafts.portfolio[flag]
-  settings.drafts.portfolio[flag] = value
+  // The draft being changed: after a unit switch the store holds another one.
+  const { portfolio } = settings.drafts
+  const previous = portfolio[flag]
+  portfolio[flag] = value
   try {
-    if ((await settings.save('portfolio')) !== SaveResult.Saved) settings.drafts.portfolio[flag] = previous
+    if ((await settings.save('portfolio')) !== SaveResult.Saved) portfolio[flag] = previous
   } catch (caught) {
-    settings.drafts.portfolio[flag] = previous
+    portfolio[flag] = previous
     error.value = t(`errors.api.${messageKey(caught)}`)
   }
 }

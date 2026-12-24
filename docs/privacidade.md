@@ -17,6 +17,8 @@ O app **não grava cookies**: a API é stateless (Bearer token).
 | `linkcut.visited-slug` | `localStorage` | lembrar a última barbearia aberta, para o login do cliente abrir com o tema dela | necessário (preferência) |
 | `linkcut.google-nonce` | `localStorage` | ligar o "Continuar com Google" ao navegador que começou o login; apagado ao voltar do Google | necessário (segurança) |
 | tema claro/escuro | `localStorage` | lembrar a escolha do visitante | necessário (preferência) |
+| `linkcut.visitor-theme.<slug>` | `localStorage` | abrir a barbearia visitada já com as cores dela | necessário (preferência) |
+| `linkcut.theme` | `localStorage` | abrir o painel do barbeiro já com as cores dele (guarda os ids da conta, do usuário e da unidade); apagado ao sair | necessário (preferência) |
 | aviso de notificações dispensado | `localStorage` | não perguntar de novo | necessário (preferência) |
 | `linkcut.consent` | `localStorage` | guardar a escolha de privacidade, com a versão e a data | necessário |
 

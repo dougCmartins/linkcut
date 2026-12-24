@@ -141,6 +141,15 @@ final class SignUpTest extends TestCase
         $this->assertSame(0, User::query()->count());
     }
 
+    public function test_push_key_is_reserved_as_a_fixed_address_of_the_public_api(): void
+    {
+        // Act: /api/public/push-key would hide the page of a barbershop with this link
+        $response = $this->getJson('/api/sign-up/slug?slug=push-key');
+
+        // Assert
+        $response->assertOk()->assertJson(['available' => false, 'suggestion' => 'push-key-2']);
+    }
+
     public function test_the_code_works_once_and_asking_again_too_soon_sends_nothing_new(): void
     {
         // Arrange

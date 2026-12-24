@@ -8,7 +8,7 @@ import { useConsentStore } from '@/Legal/consent.store'
 import { useAgendaGridStore } from '@/Domain/Schedule/agendaGrid.store'
 import { useBookingStore } from '@/Domain/Schedule/booking.store'
 import { useAuthStore } from '@/Domain/Identity/auth.store'
-import { usePublicPageStore } from '@/Domain/Settings/publicPage.store'
+import { lastVisitedSlug, usePublicPageStore } from '@/Domain/Settings/publicPage.store'
 import { useSettingsStore } from '@/Domain/Settings/settings.store'
 import { useTenantStore } from '@/Domain/Tenant/tenant.store'
 import { useOrganizationStore } from '@/Domain/Tenant/organization.store'
@@ -18,6 +18,7 @@ import NewUnitNotice from '@/Domain/Tenant/NewUnitNotice.vue'
 import { provideButtonStyle } from '@/composables/useButtonStyle'
 import { applyThemeToDocument, useVisitorMode } from '@/composables/useTheme'
 import { leaveTo } from '@/composables/useQueryOverlay'
+import { LoadStatus } from '@/types/loadStatus'
 
 // Loaded only when "Agendar" opens: the rest of the public page does not wait for the booking code.
 const BookingModal = defineAsyncComponent(() => import('@/Domain/Schedule/BookingModal.vue'))
@@ -42,11 +43,29 @@ const teamStore = useTeamStore()
 const agendaGridStore = useAgendaGridStore()
 const { visitorMode } = useVisitorMode(() => publicPageStore.slug)
 
-// Public pages use the theme of the barbershop being visited (visitors may switch light/dark);
-// the dashboard uses the barber's own saved theme.
-const pageTheme = computed(() => (route.meta.isPublic ? publicPageStore.theme : settingsStore.theme))
-watchEffect(() => applyThemeToDocument(pageTheme.value, route.meta.isPublic ? visitorMode.value : null))
+// Before the first navigation ends, the address already says which page is opening (no flash of the default theme).
+const openingRoute = computed(() => (route.matched.length ? route : router.resolve(router.options.history.location)))
+
+// Public pages use the theme of the barbershop being visited (visitors may switch light/dark), and the client pages
+// outside it keep the one visited last; the dashboard uses the barber's own saved theme.
+const usesVisitorTheme = computed(() => Boolean(openingRoute.value.meta.isPublic || openingRoute.value.meta.usesVisitedTheme))
+const pageTheme = computed(() => (usesVisitorTheme.value ? publicPageStore.theme : settingsStore.theme))
+watchEffect(() => applyThemeToDocument(pageTheme.value, usesVisitorTheme.value ? visitorMode.value : null))
 provideButtonStyle(computed(() => pageTheme.value.buttonStyle))
+
+/** The barbershop just opened, even if still loading; a link that does not exist gives way to the last one visited. */
+function visitedSlug(): string | null {
+  return (publicPageStore.status !== LoadStatus.NotFound && publicPageStore.slug) || lastVisitedSlug()
+}
+
+// Which barbershop gives the theme: the one in the address, or (client pages outside it) the one visited.
+watch(
+  () => (openingRoute.value.meta.usesVisitedTheme ? visitedSlug() : openingRoute.value.params.slug),
+  (slug) => {
+    if (typeof slug === 'string') void publicPageStore.load(slug)
+  },
+  { immediate: true },
+)
 
 // The dashboard pages need the barber's settings (name, photo, theme, services) and the unit list.
 watch(

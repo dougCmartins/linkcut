@@ -16,6 +16,8 @@ export interface AgendaAppointment {
   endsAt: string
   status: AgendaAppointmentStatus
   canCancel: boolean
+  /** A pending request the user may accept or reject. */
+  canAnswer: boolean
   isFitIn: boolean
   seriesId: number | null
 }

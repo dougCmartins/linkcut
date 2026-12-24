@@ -15,6 +15,7 @@ interface AppointmentBody {
   ends_at: string
   status: AgendaAppointmentStatus
   can_cancel: boolean
+  can_answer: boolean
   is_fit_in: boolean
   series_id: number | null
 }
@@ -51,6 +52,7 @@ const toAppointment = (body: AppointmentBody): AgendaAppointment => ({
   endsAt: body.ends_at,
   status: body.status,
   canCancel: body.can_cancel,
+  canAnswer: body.can_answer,
   isFitIn: body.is_fit_in,
   seriesId: body.series_id,
 })

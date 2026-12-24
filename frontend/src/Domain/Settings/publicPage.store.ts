@@ -3,6 +3,7 @@ import { computed, ref } from 'vue'
 import { fetchBookingOptions, fetchPublicPage } from './settings.api'
 import { DEFAULT_THEME } from './settings.defaults'
 import type { PublicPage, ScheduleSettings } from './settings.model'
+import { readTheme, visitorThemeKey, writeTheme } from './themeCache'
 import { fetchPublicStaff } from '@/Domain/Schedule/booking.api'
 import type { PublicStaff } from '@/Domain/Schedule/booking.model'
 import { ApiError } from '@/http/apiError'
@@ -36,7 +37,10 @@ export const usePublicPageStore = defineStore('publicPage', () => {
   const staff = ref<PublicStaff[]>([])
   const status = ref<LoadStatus>(LoadStatus.Idle)
 
-  const theme = computed(() => page.value?.theme ?? DEFAULT_THEME)
+  // Until the API answers (or if it fails), the theme this barbershop had on the last visit.
+  const theme = computed(
+    () => page.value?.theme ?? (slug.value ? readTheme(visitorThemeKey(slug.value), slug.value) : null) ?? DEFAULT_THEME,
+  )
 
   async function load(nextSlug: string, options: { keepContent?: boolean } = {}): Promise<void> {
     const isCurrent = nextSlug === slug.value && (status.value === LoadStatus.Loading || status.value === LoadStatus.Ready)
@@ -61,6 +65,7 @@ export const usePublicPageStore = defineStore('publicPage', () => {
       staff.value = members
       status.value = LoadStatus.Ready
       rememberVisitedSlug(nextSlug)
+      writeTheme(visitorThemeKey(nextSlug), nextSlug, loadedPage.theme)
     } catch (caught) {
       if (slug.value !== nextSlug) return
       if (!options.keepContent) {

@@ -1,36 +1,18 @@
 import { defineStore } from 'pinia'
-import { computed, ref } from 'vue'
+import { computed, ref, watch } from 'vue'
 import { fetchSettings, saveSection, uploadImage as sendImage } from './settings.api'
 import { DEFAULT_THEME, createEmptySettings } from './settings.defaults'
 import { SETTINGS_SECTIONS, SaveResult, type AppSettings, type ImageRef, type SettingsSection } from './settings.model'
 import { sectionValidators, type ValidationErrors } from './settings.validation'
+import { PANEL_THEME_KEY, readTheme, removeTheme, writeTheme } from './themeCache'
+import { useAuthStore } from '@/Domain/Identity/auth.store'
+import { useOrganizationStore } from '@/Domain/Tenant/organization.store'
 import { LoadStatus } from '@/types/loadStatus'
 import { resizeImage } from '@/utils/image'
 
 /** Settings are plain JSON data, so a JSON round-trip is a safe deep copy (works on reactive proxies too). */
 function clone<T>(value: T): T {
   return JSON.parse(JSON.stringify(value)) as T
-}
-
-/** The barber's theme, kept on this device so the dashboard paints with it before the settings arrive. */
-const THEME_KEY = 'linkcut.theme'
-
-function readCachedTheme(): AppSettings['theme'] | null {
-  try {
-    const raw = localStorage.getItem(THEME_KEY)
-    return raw ? ({ ...DEFAULT_THEME, ...(JSON.parse(raw) as Partial<AppSettings['theme']>) } as AppSettings['theme']) : null
-  } catch {
-    return null
-  }
-}
-
-function writeCachedTheme(theme: AppSettings['theme'] | null): void {
-  try {
-    if (theme) localStorage.setItem(THEME_KEY, JSON.stringify(theme))
-    else localStorage.removeItem(THEME_KEY)
-  } catch {
-    // Storage blocked: the theme arrives with the settings.
-  }
 }
 
 /** The barber's own settings (dashboard and editor). Visitors read the public page store instead. */
@@ -41,13 +23,29 @@ export const useSettingsStore = defineStore('settings', () => {
   const drafts = ref<AppSettings>(clone(saved.value))
   const status = ref<LoadStatus>(LoadStatus.Idle)
   let loading: Promise<void> | null = null
+  /** An answer asked before the latest `clear` belongs to another unit or account: it never changes this one. */
+  const clears = ref(0)
 
   const isLoaded = computed(() => status.value === LoadStatus.Ready)
   const profile = computed(() => saved.value.profile)
   const portfolio = computed(() => saved.value.portfolio)
   const schedule = computed(() => saved.value.schedule)
-  const cachedTheme = ref(readCachedTheme())
-  const theme = computed(() => (status.value === LoadStatus.Ready ? saved.value.theme : (cachedTheme.value ?? saved.value.theme)))
+  const auth = useAuthStore()
+  const organization = useOrganizationStore()
+  /** Whose theme is kept on this device: this account in this unit. Null signed out. */
+  const themeOwner = computed(() =>
+    auth.user ? `${auth.user.tenantId}:${auth.user.id}:${organization.activeUnitId ?? ''}` : null,
+  )
+  // Until the settings arrive, the dashboard paints with the theme kept for this owner.
+  const theme = computed(() => {
+    if (status.value === LoadStatus.Ready || !themeOwner.value) return saved.value.theme
+    return readTheme(PANEL_THEME_KEY, themeOwner.value) ?? saved.value.theme
+  })
+
+  // Keeps what was loaded or saved. The unit may only be known after the settings, hence the owner is watched too.
+  watch([themeOwner, () => (status.value === LoadStatus.Ready ? saved.value.theme : null)], ([owner, loaded]) => {
+    if (owner && loaded) writeTheme(PANEL_THEME_KEY, owner, loaded)
+  })
 
   const errors = computed(() => ({
     profile: sectionValidators.profile(drafts.value.profile),
@@ -68,41 +66,44 @@ export const useSettingsStore = defineStore('settings', () => {
   const hasUnsavedChanges = computed(() => dirtySections.value.length > 0)
 
   async function load(): Promise<void> {
+    const asked = clears.value
     status.value = LoadStatus.Loading
-    try {
-      const settings = await fetchSettings()
+    const settings = await fetchSettings().catch(() => null)
+    // Whoever waited for the old settings waits for the current ones, if they are on the way.
+    if (asked !== clears.value) return loading ?? undefined
+    loading = null
+    if (settings) {
       saved.value = settings
       drafts.value = clone(settings)
-      status.value = LoadStatus.Ready
-      writeCachedTheme(settings.theme)
-    } catch {
-      status.value = LoadStatus.Failed
     }
+    status.value = settings ? LoadStatus.Ready : LoadStatus.Failed
   }
 
   /** Loads once per session; concurrent callers share the same request. */
   function ensureLoaded(): Promise<void> {
     if (isLoaded.value) return Promise.resolve()
-    loading ??= load().finally(() => (loading = null))
+    loading ??= load()
     return loading
   }
 
-  /** Forgets everything (logout), so the next barber never sees these settings. */
+  /** Forgets everything (logout, unit switch), so the next barber never sees these settings. Requests in flight too. */
   function clear(): void {
+    clears.value++
+    loading = null
     saved.value = createEmptySettings()
     drafts.value = clone(saved.value)
     status.value = LoadStatus.Idle
-    cachedTheme.value = null
-    writeCachedTheme(null)
+    removeTheme(PANEL_THEME_KEY)
   }
 
   /** Throws the ApiError when the API refuses or cannot be reached. */
   async function save(section: SettingsSection): Promise<SaveResult> {
     if (Object.keys(sectionErrors(section)).length > 0) return SaveResult.Invalid
+    const asked = clears.value
     const stored = await saveSection(section, clone(drafts.value[section]))
+    if (asked !== clears.value) return SaveResult.Saved
     ;(saved.value as Record<SettingsSection, unknown>)[section] = stored
     ;(drafts.value as Record<SettingsSection, unknown>)[section] = clone(stored)
-    if (section === 'theme') writeCachedTheme(saved.value.theme)
     return SaveResult.Saved
   }
 
@@ -120,13 +121,17 @@ export const useSettingsStore = defineStore('settings', () => {
 
   /** Shrinks the file in the browser (faster upload) and sends it; the API stores the final WebP. */
   async function uploadImage(file: Blob): Promise<ImageRef> {
-    return sendImage(await resizeImage(file))
+    const asked = clears.value
+    const resized = await resizeImage(file)
+    if (asked !== clears.value) throw new Error('The unit changed before the image was sent')
+    return sendImage(resized)
   }
 
   return {
     saved,
     drafts,
     status,
+    clears,
     isLoaded,
     profile,
     portfolio,
