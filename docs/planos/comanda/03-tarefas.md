@@ -19,7 +19,7 @@ Em todas: G9 (`git status --short`, `git diff --stat`: só arquivos da tarefa) e
 | F1 | T1 | Migrations e models | 1 | — | ✅ |
 | F1 | T2 | `Finance` aceita `tab_id` | 0,5 | T1 | ✅ |
 | F1 | T3 | Domínio `Sales`: Support e Actions | 1 | T1 | ✅ |
-| F1 | T4 | `Orchestrator/Tab` e "Concluir/Reabrir" por dentro, com paridade | 1 | T2, T3 | ⏳ |
+| F1 | T4 | `Orchestrator/Tab` e "Concluir/Reabrir" por dentro, com paridade | 1 | T2, T3 | ✅ |
 | F1 | T4b | Paridade dos consumidores do razão | 0,5 | T4 | ⏳ |
 | F1 | T5 | LGPD, concorrência, desempenho e docs | 1 | T4b | ⏳ |
 | — | — | **PARADA DO DONO: conferência em produção antes da T6** | — | T5 em produção | ⏳ |
@@ -95,8 +95,8 @@ Não tocar: `Finance/*`, `Orchestrator/*`, `Schedule/*`, `frontend/`.
 Testes exigidos (AAA): AC17 `AllocateCentsTest::test_split_sums_exactly`, `::test_zero_weights_split_equally`, `::test_ties_follow_item_order`; AC47 `TabLifecycleTest::test_seal_records_totals_and_closes`, `::test_unseal_reopens`, `::test_sealed_tab_refuses_item_changes`; AC13 `TabIsolationTest::test_other_tenant_tab_item_and_payment_are_not_found`; AC15 `ArchitectureTest`.
 Gates: G1, G2, G4 (n.a.), G5, G6 (isolamento AC13), G7 (n.a.), G9, G10.
 
-## T4 — `Orchestrator/Tab` e "Concluir/Reabrir" por dentro, com paridade (backend, ~1 dia)
-Status: ⏳
+## T4 — `Orchestrator/Tab` e "Concluir/Reabrir" por dentro, com paridade (backend, ~1 dia) · ✅ (24/12, 4a4c269)
+Status: ✅ (24/12, `4a4c269`; gates `06-gates-tarefa-4.md`; revisão `07-revisao-tarefa-4.md`)
 Objetivo: `POST /api/schedule/requests/{id}/complete` e `/reopen` (`B/Orchestrator/CompleteAppointment/Routes/api.php:9-10`) passam pela comanda sem mudar nenhum número nem nenhuma resposta. Sem rota nova, sem tela, sem migration. "Concluir" e "Reabrir" entram juntos: com só um deles o estado fica incoerente (comanda fechada com agendamento reaberto).
 
 **O que já existe e será usado (não reescrever):**
@@ -119,6 +119,7 @@ ACs literais:
 - AC15: `ArchitectureTest` verde.
 - **ACN1 (leitura do AC5; decidido pela rotina, revisável):** "devolve o mesmo resultado" vale para a Action `CloseTab` chamada sobre comanda já fechada (devolve a mesma comanda e os mesmos valores, sem gravar nada). Pela rota `schedule/requests/{id}/complete`, repetir o "Concluir" num atendimento já concluído **segue 409 `INVALID_STATUS_TRANSITION`**, como hoje, e continua 1 linha de receita e 1 de comissão. Fato: o teste existente exige esse 409 (`CompleteAppointmentTest.php:100,105-107`) e o ADR 0004 exige que os testes existentes passem sem mudar asserts.
 - **ACN2 (módulos que entraram depois; decidido pela rotina, revisável):** encaixe (`is_fit_in`), ocorrência de série (`series_id`) e atendimento reatribuído antes de concluir (`ReassignBookingRequest.php:52`) concluem com a mesma receita e a mesma comissão do caminho antigo; a comissão vai para o `staff_id` **atual do agendamento**.
+- **ACN15 (reabrir e concluir de novo; decidido pela rotina em 24/12, revisável):** a comanda reaberta mantém os itens com o preço e o custo da 1ª conclusão, mesmo que o catálogo tenha mudado no meio. Fato: o ADR 0004 (`docs/adr/0004-comanda-dominio-sales.md:52`) manda a comanda voltar a `open` com os itens. **Diferença para o caminho antigo**, que relia o catálogo: muda o custo na receita e, com ajuste de custo ativo ou vários serviços, a comissão; o preço só muda se o agendamento não tiver preço congelado.
 
 **Desenho (siga esta ordem; ela é o que garante a paridade e a ordem de erros):**
 
@@ -216,6 +217,7 @@ Comandos: `cd backend && php artisan test --filter=LedgerConsumersParityTest`; p
 Gates: G1, G2, G4 (n.a.), G5, G6 (n.a.: sem leitura nova; o isolamento dos consumidores já tem teste), G7 (n.a.), G8 (n.a.), G9, G10.
 
 ## T5 — LGPD, concorrência, desempenho e docs (backend, ~1 dia)
+Da revisão da T4 (24/12, `07-revisao-tarefa-4.md`): medir também o "Concluir" completo com 1 e 3 serviços, porque `StoreTabItem` faz 5 consultas por serviço, fora do `CloseTab` que o AC16 mede (M2). Medido na T4 com 1 serviço: "Concluir" 28 consultas (antes 12), das quais `CloseTab` 18; "Reabrir" 18.
 Status: ⏳
 ACs literais:
 - AC6: Quando a mesma comanda é fechada 10 vezes seguidas, então 1 linha de receita e 1 de comissão; o fechamento lê a comanda com `lockForUpdate`.
@@ -258,6 +260,7 @@ Comandos: `cd backend && php artisan test --filter='WalkInTabTest|CompleteThroug
 Gates: G1, G2, G4 (n.a.), G5, G6 (isolamento: produto, serviço e profissional de outro tenant), G7 (o orçamento do AC16 segue ≤ 15 com o ramo novo), G8 (n.a.), G9, G10.
 
 ## T7 — API, permissões e lista (backend, ~1 dia)
+Da revisão da T4 (24/12, `07-revisao-tarefa-4.md`): `CloseTab` e `ReopenTab` chamadas direto travam a comanda e depois o agendamento, o inverso do "Concluir"; as rotas novas devem travar primeiro o agendamento (M1).
 Status: ⏳
 D10, D11 e D12 decididos pelo dono em 2026-12-07: A, A, A. Esta tarefa expõe por HTTP o que T4 e T6 criaram; pagamentos ficam na T7b.
 ACs literais:

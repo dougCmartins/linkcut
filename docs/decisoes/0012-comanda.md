@@ -85,6 +85,13 @@ Padrão provisório para o executor não parar; o dono confirma ou troca (spec, 
 ## 7. Execução
 <!-- Preenchido pelo executor. Uma entrada por execução, a mais nova em cima. -->
 
+### 2026-12-24 (rotina 18:45) — T4 (parte do P4)
+- **Feito:** "Concluir" e "Reabrir" passam pela comanda, sem mudar resposta nem permissão (`4a4c269`).
+- **Evidência:** 26 cenários de paridade iguais ao caminho antigo; suíte 949, 0 falhas; revisão APROVADA no ciclo 1 (`planos/comanda/07-revisao-tarefa-4.md`).
+- **Pendente:** T4b fecha o P4. Conferência em produção do dono antes da T6.
+- **Perguntas:** ACN15 e ACN1 (revisáveis) e o teto de 15 consultas, no painel.
+- **Riscos ou desvios:** ao reabrir e concluir de novo, valem o preço e o custo da 1ª conclusão; antes o sistema relia o catálogo. "Concluir" faz 28 consultas (antes 12), a enxugar na T5.
+
 ### 2026-12-07 — revisão do Claude (modo B da delegação)
 - **Revisado:** T1, T2 e T3 conferidos no código contra AC11, AC13, AC15, AC17, AC43-AC47. Tudo na `main` (merge de `cursor/aceleracao` + correções em `d38fe77`).
 - **Corrigido:** (1) a nota do Cursor estava errada: `ListOpenCommissionEntries` existe (`Finance/Actions/ListOpenCommissionEntries.php`); o `TabLedgerTest` agora prova o AC46 também nela. (2) `CommissionEntryMapper` devolvia `booking_request_id` NULL como `0` e não levava `tab_id`; agora passa `null` e `tab_id`. (3) `AllocateCents` usava divisão em ponto flutuante; passou a usar só inteiros (`intdiv` e resto), para o AC17 ficar exato em qualquer valor.

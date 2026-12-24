@@ -147,3 +147,9 @@
 - **Decidido pela rotina (revisável):** `ToggleSwitch` ganhou área de toque invisível de 44 px e `ChoiceChips` passou de 40 para 44 px de altura, em todas as telas que os usam.
 - **Quem:** rotina, com parecer do `linkcut-analista-ds`.
 - **Onde vale:** `docs/planos/design-system/parecer-alvo-toque-44px.md`.
+
+## 2026-12-24 · 0012 ACN15 (reabrir e concluir de novo)
+- **Decidido pela rotina (revisável):** a comanda reaberta mantém o preço e o custo dos itens da 1ª conclusão; regras e ajustes de comissão continuam sendo relidos. Efeito para a dona: corrigir o custo do serviço, reabrir e concluir de novo não corrige mais o número, até existir o descarte de comanda (T7b, ACN9).
+- **Por quê:** o ADR 0004 (`:52`) manda a comanda voltar a `open` com itens e pagamentos.
+- **Quem:** rotina, com parecer do `linkcut-revisor`.
+- **Onde vale:** `docs/planos/comanda/03-tarefas.md` (ACN15).

@@ -39,8 +39,11 @@ Decididas pela rotina em 24/12 (revisáveis; detalhe e fato de cada uma em `03-t
 - Conferência em produção do dono antes da T6 (ver acima).
 - Errata da spec (`02-spec.md`), a cargo do orquestrador e do projetista: trocar `PERIOD_CLOSED` por `COMMISSION_PERIOD_CLOSED` (AC9, AC30, AC41, AC42 e seção 5); ajustar o AC5 conforme ACN1; incluir ACN1 a ACN14; fixar o cenário do AC16 (1 serviço + 19 produtos); chaves de erro do front em `errors.api.<camelCase>`.
 - Decisão 0012, seção 4 (do arquiteto): P4 passa a cobrir T4 + T4b e P7 a cobrir T7 + T7b; a seção 6 ainda lista D10 a D12 como abertas, embora o cabeçalho já registre o aceite.
-- Painel `docs/planos/README.md:35,83` ainda mostra 15 tarefas e 12,5 dias para a 0012.
 - Risco aberto: teto de 15 consultas do AC16 (ADR 0004). A T5 enxuga `SealTab` e `CloseTab`; a T13 soma até 2 consultas. Se não couber, a pergunta vai ao dono.
 
 ## Próximo passo
-Rotina executa a T4 (`03-tarefas.md`, seção T4; prompt `05-cursor-tarefa-4.md` sob pedido). Depois T4b e T5; então parada para a conferência do dono em produção.
+Rotina executa a T4b (paridade dos consumidores, 0,5 d) e a T5 (1 d). Depois disso, parada: a T6 espera a conferência do dono em produção.
+
+## Execução
+- **T4** ✅ 24/12 18:45 (`4a4c269`; gates `06-gates-tarefa-4.md`, revisão `07-revisao-tarefa-4.md`: ciclo 0 CORRIGIR, ciclo 1 APROVADA). Suíte 949. Decisão nova ACN15: a comanda reaberta mantém preço e custo da 1ª conclusão. M1 anotado na T7, M2 na T5, travas antigas no B-0028.
+- **Antes de publicar esta versão em produção:** anotar a soma e a contagem de receita e comissão de um tenant. Sem o "antes", a conferência da F1 não tem com o que comparar.
