@@ -73,7 +73,7 @@ describe('agendaSheetTarget', () => {
     // Arrange
     const appointment = {
       id: 7, staffId: 2, clientName: 'Rui', clientWhatsapp: null, serviceName: 'Corte', startsAt: '10:00', endsAt: '10:30',
-      status: 'confirmed' as const, canCancel: false, isFitIn: false, seriesId: null,
+      status: 'confirmed' as const, canCancel: false, canAnswer: false, isFitIn: false, seriesId: null,
     }
     const booked: AgendaGrid = { ...grid, columns: [column(1, true), { ...column(2, false), appointments: [appointment] }] }
 

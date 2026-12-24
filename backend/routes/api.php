@@ -11,7 +11,6 @@ require base_path('src/Domain/Orchestrator/Onboarding/Routes/api.php');
 require base_path('src/Domain/Tenant/Routes/api.php');
 require base_path('src/Domain/Settings/Routes/api.php');
 require base_path('src/Domain/Orchestrator/PublicBrand/Routes/api.php');
-require base_path('src/Domain/Orchestrator/PublicPage/Routes/api.php');
 require base_path('src/Domain/Finance/Routes/api.php');
 require base_path('src/Domain/Orchestrator/StaffAgenda/Routes/api.php');
 require base_path('src/Domain/Orchestrator/AgendaGrid/Routes/api.php');
@@ -38,6 +37,8 @@ require base_path('src/Domain/Orchestrator/StaffPhoto/Routes/api.php');
 require base_path('src/Domain/Orchestrator/StaffSchedule/Routes/api.php');
 require base_path('src/Domain/Orchestrator/ServiceStaff/Routes/api.php');
 require base_path('src/Domain/Orchestrator/StaffMove/Routes/api.php');
+// Keep last: public/{slug} captures any public/<word>.
+require base_path('src/Domain/Orchestrator/PublicPage/Routes/api.php');
 
 // Development only: the seed's test accounts for the sign-in page (known passwords, never outside local/testing).
 if (app()->environment(['local', 'testing'])) {

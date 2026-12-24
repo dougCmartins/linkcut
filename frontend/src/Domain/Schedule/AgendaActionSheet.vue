@@ -10,12 +10,13 @@ import { createStaffBlock, deleteStaffBlock } from '@/Domain/Team/staffSchedule.
 import { capitalize, formatLongDate, fromIsoDate } from '@/utils/date'
 import { buildWhatsappUrl } from '@/utils/phone'
 import { fromMinutes, toMinutes } from '@/utils/time'
-import { useAgendaGridStore } from './agendaGrid.store'
+import { AppointmentStatus } from '@/types/appointmentStatus'
+import { isAlreadyAnswered, useAgendaGridStore } from './agendaGrid.store'
 import type { AgendaSheet } from './agendaSheetTarget'
 import { agendaStatusStyle } from './agendaStatusStyle'
 import { buildCancellationMessage } from './appointmentMessage'
 
-/** Actions on the grid: block a free time, unblock a block, or see and cancel an appointment. */
+/** Actions on the grid: block a free time, unblock a block, or see, answer and cancel an appointment. */
 const props = defineProps<{
   sheet: AgendaSheet
   /** "YYYY-MM-DD": the day of the loaded grid. */
@@ -90,11 +91,24 @@ function unblock(): void {
 
 const appointment = computed(() => (props.sheet.mode === 'appointment' ? props.sheet.appointment : null))
 const cancelledStatus = computed(() => (appointment.value ? store.cancelledStatusOf(appointment.value.id) : undefined))
-const status = computed(() => cancelledStatus.value ?? appointment.value?.status)
-const canCancel = computed(() => Boolean(appointment.value?.canCancel) && !cancelledStatus.value)
-const isCancelling = computed(() => Boolean(appointment.value) && store.isCancelling(appointment.value!.id))
-const cancelFailure = computed(() => (appointment.value ? store.cancelFailures.get(appointment.value.id) : undefined))
-const isConfirming = ref(false)
+const acceptedHere = computed(() => Boolean(appointment.value) && store.isAccepted(appointment.value!.id))
+const rejectedHere = computed(() => Boolean(appointment.value) && store.isRejected(appointment.value!.id))
+const status = computed(() => {
+  if (cancelledStatus.value) return cancelledStatus.value
+  const shown = appointment.value?.status
+  return shown === AppointmentStatus.Pending && acceptedHere.value ? AppointmentStatus.Confirmed : shown
+})
+const canAnswer = computed(
+  () => Boolean(appointment.value?.canAnswer) && status.value === AppointmentStatus.Pending && !rejectedHere.value,
+)
+/** A request just confirmed here is cancellable by whoever confirmed it. */
+const canCancel = computed(
+  () => !canAnswer.value && !rejectedHere.value && !cancelledStatus.value && (Boolean(appointment.value?.canCancel) || acceptedHere.value),
+)
+const isBusy = computed(() => Boolean(appointment.value) && store.isSending(appointment.value!.id))
+const failure = computed(() => (appointment.value ? store.failures.get(appointment.value.id) : undefined))
+const isConfirmingCancel = ref(false)
+const isConfirmingReject = ref(false)
 
 /** Only after cancelling here: an appointment the client cancelled gets no "we cancelled" message. */
 const notifyUrl = computed(() => {
@@ -112,17 +126,38 @@ const notifyUrl = computed(() => {
 /** The first tap asks to confirm, the second one cancels. The store keeps the answer if the sheet is closed. */
 function cancel(): void {
   if (!appointment.value) return
-  if (!isConfirming.value) {
-    isConfirming.value = true
+  if (!isConfirmingCancel.value) {
+    isConfirmingCancel.value = true
     return
   }
-  isConfirming.value = false
+  isConfirmingCancel.value = false
   void store.cancel(appointment.value, props.date)
 }
 
-// A refusal shown here has been seen: the grid does not repeat it.
+function accept(): void {
+  if (!appointment.value) return
+  isConfirmingReject.value = false
+  void store.accept(appointment.value, props.date)
+}
+
+/** Two taps, like the cancellation. */
+function reject(): void {
+  if (!appointment.value || isBusy.value) return
+  if (!isConfirmingReject.value) {
+    isConfirmingReject.value = true
+    return
+  }
+  isConfirmingReject.value = false
+  void store.reject(appointment.value, props.date)
+}
+
+// A refusal shown here has been seen: the grid does not repeat it. If the appointment left the grid, the sheet
+// closed by itself and the page still has to tell it.
 onBeforeUnmount(() => {
-  if (appointment.value) store.cancelFailures.delete(appointment.value.id)
+  const id = appointment.value?.id
+  if (id === undefined) return
+  const hasLeftGrid = store.grid && !store.grid.columns.some((column) => column.appointments.some((item) => item.id === id))
+  if (!hasLeftGrid) store.failures.delete(id)
 })
 </script>
 
@@ -173,12 +208,19 @@ onBeforeUnmount(() => {
         <p class="font-display text-lg font-bold">{{ sheet.appointment.clientName }}</p>
         <p class="text-sm">{{ sheet.appointment.serviceName }}</p>
         <p class="text-sm">{{ t('agendaGrid.sheet.interval', { start: sheet.appointment.startsAt, end: sheet.appointment.endsAt }) }}</p>
-        <p class="text-sm font-semibold text-muted">{{ t(agendaStatusStyle[status!].labelKey) }}</p>
-        <p v-if="cancelFailure" class="text-sm font-semibold text-danger" role="alert">
-          {{ t(`errors.api.${messageKey(cancelFailure.error)}`) }}
+        <p class="text-sm font-semibold text-muted" role="status">{{ t(agendaStatusStyle[status!].labelKey) }}</p>
+        <p v-if="failure" class="text-sm font-semibold text-danger" role="alert">
+          {{ t(isAlreadyAnswered(failure) ? 'agendaGrid.alreadyAnswered' : `errors.api.${messageKey(failure.error)}`) }}
         </p>
-        <BaseButton v-if="canCancel" variant="danger" size="lg" block :disabled="isCancelling" @click="cancel">
-          <span aria-live="polite">{{ t(isConfirming ? 'agendaGrid.sheet.confirmCancel' : 'agendaGrid.sheet.cancel') }}</span>
+        <!-- Keys: a button that answers is never reused as the one that cancels. -->
+        <div v-if="canAnswer" key="answer" class="grid gap-2">
+          <BaseButton size="lg" block :disabled="isBusy" @click="accept">{{ t('agendaGrid.sheet.accept') }}</BaseButton>
+          <BaseButton variant="danger" size="lg" block :disabled="isBusy" @click="reject">
+            <span aria-live="polite">{{ t(isConfirmingReject ? 'agendaGrid.sheet.confirmReject' : 'agendaGrid.sheet.reject') }}</span>
+          </BaseButton>
+        </div>
+        <BaseButton v-if="canCancel" key="cancel" variant="danger" size="lg" block :disabled="isBusy" @click="cancel">
+          <span aria-live="polite">{{ t(isConfirmingCancel ? 'agendaGrid.sheet.confirmCancel' : 'agendaGrid.sheet.cancel') }}</span>
         </BaseButton>
         <BaseButton v-if="notifyUrl" variant="secondary" size="lg" block :href="notifyUrl">
           {{ t('agendaGrid.sheet.notify') }}

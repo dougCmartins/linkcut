@@ -29,6 +29,7 @@ const appointment = (id: number, startsAt: string, endsAt: string, status: Agend
   endsAt,
   status,
   canCancel: false,
+  canAnswer: false,
   isFitIn: false,
   seriesId: null,
 })

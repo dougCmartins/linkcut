@@ -991,6 +991,10 @@ export default {
     cancelMessage: 'Oi, {client}! Passando para avisar que seu horário de {day}, às {time}, foi cancelado.',
     cancelMessageAt: 'Oi, {client}! Passando para avisar que seu horário de {day}, às {time}, na {barbershop}, foi cancelado.',
     cancelFailed: 'Não foi possível cancelar o horário de {client} ({day}, às {time}). {reason}',
+    acceptFailed: 'Não foi possível confirmar o horário de {client} ({day}, às {time}). {reason}',
+    alreadyAnswered: 'Este pedido já tinha sido respondido ou cancelado. Confira a situação dele na agenda.',
+    rejected: 'Horário de {client} ({day}, às {time}) recusado.',
+    rejectFailed: 'Não foi possível recusar o horário de {client} ({day}, às {time}). {reason}',
     cell: {
       free: 'livre',
       freeLocked: 'livre, sem permissão para bloquear',
@@ -1015,6 +1019,9 @@ export default {
       appointmentTitle: 'Atendimento',
       cancel: 'Cancelar agendamento',
       confirmCancel: 'Toque de novo para confirmar',
+      accept: 'Confirmar',
+      reject: 'Recusar',
+      confirmReject: 'Toque de novo para recusar',
       notify: 'Avisar no WhatsApp',
     },
     status: {
@@ -1082,6 +1089,7 @@ export default {
       tenantNotFound: 'Não encontramos esta barbearia.',
       barbershopAddressMissing: 'Esta barbearia ainda não informou o endereço. Fale com o barbeiro pelo WhatsApp.',
       ownerRequired: 'Só a dona da conta pode gerenciar a equipe.',
+      ownerPermissionsLocked: 'O administrador tem acesso total. As permissões valem só para os outros barbeiros.',
       ownershipTransferInvalidTarget: 'Escolha um barbeiro ativo da sua equipe para ser o dono da conta.',
       ownershipTransferPending: 'Já existe um pedido de troca do dono da conta em andamento.',
       ownershipTransferNotFound: 'Este pedido de troca do dono da conta não existe mais. Atualize a página.',
@@ -1255,6 +1263,7 @@ export default {
     },
     photo: 'Foto de {name}',
     permissions: 'O que este barbeiro vê',
+    fullAccess: 'Administrador: acesso total',
     perm: {
       seePrices: 'Ver preços e valores',
       seeOwnCommission: 'Ver a própria comissão',

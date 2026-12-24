@@ -19,6 +19,7 @@ export const RESERVED_SLUGS = [
   'privacidade',
   'public',
   'pulse',
+  'push-key',
   'suporte',
   'termos',
   'www',

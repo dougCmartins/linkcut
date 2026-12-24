@@ -23,6 +23,7 @@ final class AgendaAppointmentData extends Data
         public readonly string $ends_at,
         public readonly BookingStatus $status,
         public readonly bool $can_cancel,
+        public readonly bool $can_answer,
         public readonly bool $is_fit_in,
         public readonly ?int $series_id,
     ) {}

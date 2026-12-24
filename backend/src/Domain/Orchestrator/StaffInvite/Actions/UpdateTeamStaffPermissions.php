@@ -29,6 +29,6 @@ final class UpdateTeamStaffPermissions
             throw new OwnerRequiredException;
         }
 
-        return $this->photoUrls->forStaff($this->updateStaffPermissions->handle($id, $data));
+        return $this->photoUrls->forStaff($this->updateStaffPermissions->handle($id, $data, $user->id));
     }
 }

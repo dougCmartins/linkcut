@@ -10,8 +10,10 @@ use Domain\Notification\Models\ClientPushSubscription;
 use Domain\Schedule\Enums\BookingStatus;
 use Domain\Schedule\Tests\Concerns\ScheduleFixtures;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Notification;
 use Illuminate\Support\Facades\Queue;
+use Illuminate\Support\Facades\Route;
 use Laravel\Passport\Passport;
 use Tests\TestCase;
 
@@ -34,6 +36,32 @@ final class ClientPushTest extends TestCase
     private function bookingPayload(int $serviceId): array
     {
         return ['client_name' => 'Ana Souza', 'client_whatsapp' => '11912345678', 'client_email' => 'ana@example.com', 'service_ids' => [$serviceId], 'date' => '2026-10-20', 'time' => '10:00'];
+    }
+
+    public function test_the_public_key_of_the_server_is_given_without_signing_in(): void
+    {
+        // Arrange
+        config(['services.webpush.public_key' => 'BServerPublicKey']);
+
+        // Act
+        $response = $this->getJson('/api/public/push-key');
+
+        // Assert
+        $response->assertOk()->assertExactJson(['public_key' => 'BServerPublicKey']);
+    }
+
+    public function test_no_fixed_public_route_is_captured_by_the_barbershop_link(): void
+    {
+        // Arrange
+        $routes = Route::getRoutes();
+        $fixed = collect($routes->get('GET'))->map->uri()->filter(fn (string $uri): bool => preg_match('#^api/public/[^/{}]+$#', $uri) === 1)->values();
+
+        // Act
+        $resolved = $fixed->map(fn (string $uri): string => $routes->match(Request::create("/{$uri}"))->uri());
+
+        // Assert
+        $this->assertContains('api/public/push-key', $fixed);
+        $this->assertSame($fixed->all(), $resolved->all());
     }
 
     public function test_right_after_booking_this_device_can_sign_up_with_the_signed_link_of_the_booking(): void

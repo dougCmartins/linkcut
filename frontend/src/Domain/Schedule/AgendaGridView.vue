@@ -11,8 +11,8 @@ import { capitalize, formatLongDate, fromIsoDate } from '@/utils/date'
 import { toMinutes } from '@/utils/time'
 import AgendaActionSheet from './AgendaActionSheet.vue'
 import AgendaDayNav from './AgendaDayNav.vue'
-import type { AgendaColumn } from './agendaGrid.model'
-import { useAgendaGridStore } from './agendaGrid.store'
+import type { AgendaAppointment, AgendaColumn } from './agendaGrid.model'
+import { isAlreadyAnswered, useAgendaGridStore } from './agendaGrid.store'
 import { formatSheetTarget, resolveSheet, type AgendaSheetTarget } from './agendaSheetTarget'
 import { AgendaSlotState, agendaStatusStyle, type AgendaState } from './agendaStatusStyle'
 import { gridWindow, layoutColumn, type PositionedEvent } from './useAgendaGridLayout'
@@ -128,15 +128,15 @@ function closeSheet(): void {
 function openSheet(target: AgendaSheetTarget): void {
   conflictingBookings.value = null
   // Opening something else dismisses the refusals already on the page.
-  for (const id of [...store.cancelFailures.keys()]) {
-    if (target.mode !== 'appointment' || target.appointmentId !== id) store.cancelFailures.delete(id)
+  for (const id of [...store.failures.keys()]) {
+    if (target.mode !== 'appointment' || target.appointmentId !== id) store.failures.delete(id)
   }
   overlay.open(formatSheetTarget(target))
 }
 
 /** A refusal already on the page is about the day being left; one that arrives later is still told. */
 function changeDay(show: () => Promise<void>): void {
-  store.cancelFailures.clear()
+  store.failures.clear()
   void show()
 }
 
@@ -169,22 +169,31 @@ const openedSheet = computed(() => {
   return sheet && { key: value, sheet, date: store.grid.date, done: doneFor(organization.activeUnitId, value) }
 })
 
-/** Refused cancellations whose sheet is not on screen (closed while sending): told on the page. */
-const unseenCancelFailures = computed(() => {
+function appointmentParams({ appointment, date }: { appointment: AgendaAppointment; date: string }) {
+  return {
+    client: appointment.clientName,
+    day: capitalize(formatLongDate(fromIsoDate(date))),
+    time: appointment.startsAt,
+  }
+}
+
+/** Refused actions whose sheet is not on screen (closed while sending): told on the page. */
+const unseenFailures = computed(() => {
   const opened = openedSheet.value?.sheet
   const openedId = opened?.mode === 'appointment' ? opened.appointment.id : null
-  return [...store.cancelFailures]
+  return [...store.failures]
     .filter(([id]) => id !== openedId)
-    .map(([id, { error, appointment, date }]) => ({
+    .map(([id, failure]) => ({
       id,
-      text: t('agendaGrid.cancelFailed', {
-        client: appointment.clientName,
-        day: capitalize(formatLongDate(fromIsoDate(date))),
-        time: appointment.startsAt,
-        reason: t(`errors.api.${messageKey(error)}`),
+      text: t(`agendaGrid.${failure.action}Failed`, {
+        ...appointmentParams(failure),
+        reason: t(isAlreadyAnswered(failure) ? 'agendaGrid.alreadyAnswered' : `errors.api.${messageKey(failure.error)}`),
       }),
     }))
 })
+
+/** For screen readers: a rejected request leaves the grid and its sheet closes. */
+const announcement = computed(() => (store.lastRejected ? t('agendaGrid.rejected', appointmentParams(store.lastRejected)) : ''))
 
 watch(overlay.value, () => (closingValue.value = null))
 
@@ -250,13 +259,15 @@ onBeforeUnmount(() => document.removeEventListener('visibilitychange', refreshOn
     </p>
 
     <p
-      v-for="failure in unseenCancelFailures"
+      v-for="failure in unseenFailures"
       :key="failure.id"
       class="mt-4 rounded-card bg-danger/10 px-3 py-2 text-sm font-semibold text-danger"
       role="alert"
     >
       {{ failure.text }}
     </p>
+
+    <p class="sr-only" aria-live="polite" data-testid="agenda-announcement">{{ announcement }}</p>
 
     <div
       v-if="showsSkeleton"

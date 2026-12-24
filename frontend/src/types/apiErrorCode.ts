@@ -44,6 +44,7 @@ export const ApiErrorCode = {
   ProductOrderInvalid: 'PRODUCT_ORDER_INVALID',
   ProductsLimitReached: 'PRODUCTS_LIMIT_REACHED',
   OwnerRequired: 'OWNER_REQUIRED',
+  OwnerPermissionsLocked: 'OWNER_PERMISSIONS_LOCKED',
   StaffInviteInvalid: 'STAFF_INVITE_INVALID',
   StaffNotFound: 'STAFF_NOT_FOUND',
   StaffInactive: 'STAFF_INACTIVE',
