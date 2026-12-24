@@ -2,6 +2,83 @@
 
 <!-- uma entrada por rodada fechada; modelo em .claude/skills/linkcut-orquestrador/references/registros.md -->
 
+### 2026-12-18 — agenda pelo painel (0011) — T7a e T7 (rotina 18:45, branch `claude/rotina-linkcut-611uk5`)
+- **Executor:** `linkcut-implementador` (T7a opus; T7 sonnet + 1 ciclo de correção). Antes: `linkcut-projetista` (fable) decidiu P2-P5 e criou a T7a.
+- **ACs provados:** T7a: AC-P2a..d, AC-P3a..b, AC-P4a..d em `PanelFreeTimesTest`, `FitInAppointmentTest`, `SearchBookingClientsTest`. T7: AC77-AC83, AC87 (parte), AC-T7b, AC-T7c em `frontend/src/Domain/Schedule/__tests__/AppointmentNewView.test.ts` e `appointmentMessage.test.ts`.
+- **Gates:** T7a: G1 ✅ · G2 ✅ (732, 0 falhas) · G3/G4 n.a. · G5 ✅ · G6 ✅ · G7 ✅ com ressalva (índice) · G8 n.a. · G9 ✅ · G10 ✅ (opus, ciclo 0, 0 achados). T7: G1/G2 n.a. · G3 ✅ (646) · G4 sem novo · G5 ✅ · G6 ✅ · G7 n.a. · G8 n.a. (roteiro com o dono) · G9 ✅ · G10 ✅ (opus, ciclo 1; 2 MENOR para a T17)
+
+### 2026-12-18 — agenda pelo painel (0011) — T4 e T5 (rotina 08:45, branch `claude/rotina-linkcut-7r85eh`)
+- **Executor:** `linkcut-implementador` (3 chamadas: T4, T5 e 1 correção de 2 MENOR da T5).
+- **ACs provados:** T4: AC32-AC37 e AC4 (encaixe) em `backend/src/Domain/Orchestrator/CreateAppointment/Tests/Feature/FitInAppointmentTest.php` (11 testes, 54 asserções). T5: AC21-AC25 e AC15 (parte) em `.../Tests/Feature/SearchBookingClientsTest.php` e `backend/tests/Feature/QueryBudgetTest.php`.
+- **Gates:** T4: G1 ✅ · G2 ✅ (712) · G3/G4 n.a. · G5 ✅ · G6 ✅ · G7 n.a. · G8 n.a. · G9 ✅ (1 arquivo fora da lista, justificado) · G10 ✅ (sonnet, ciclo 0). T5: G1 ✅ · G2 ✅ (721, 0 falhas) · G3/G4 n.a. · G5 ✅ · G6 ✅ · G7 ✅ com ressalva (índice) · G8 n.a. · G9 ✅ · G10 ✅ (opus, ciclo 0; 2 MENOR corrigidos)
+- **Commits:** `26846f6`, `bf5f279`, mais o commit de registros e o merge na `main`.
+- **Alucinações:** nenhuma.
+- **Dias:** estimado 0,5 + 0,5 · real: 1 disparo.
+
+### 2026-12-17 — agenda pelo painel (0011) — T3 (rotina 18:45, branch `claude/rotina-linkcut-zhr5ks`)
+- **Executor:** `linkcut-implementador` (2 chamadas: implementação e 1 ciclo de correção).
+- **ACs provados:** AC1-AC20, AC26-AC31 e AC30b em `backend/src/Domain/Orchestrator/CreateAppointment/Tests/Feature/CreateAppointmentByStaffTest.php` (37 testes, 159 asserções).
+- **Gates:** G1 ✅ · G2 ✅ (701 testes, 0 falhas) · G3 n.a. · G4 n.a. · G5 ✅ · G6 ✅ · G7 n.a. (rota de escrita) · G8 n.a. (sem tela) · G9 ✅ · G10 ✅ (sonnet, ciclo 0 CORRIGIR → ciclo 1 APROVADA)
+- **Commits:** `577663f`, mais o commit de registros e o merge na `main`.
+- **Alucinações:** nenhuma.
+- **Dias:** estimado 1 · real: 1 disparo.
+
+### 2026-12-17 — agenda pelo painel (0011) — T2 (rotina 13:45, branch `claude/rotina-linkcut-7s8eci`)
+- **Executor:** `linkcut-implementador` (1 chamada, sem ciclo de correção).
+- **ACs provados:** AC39-AC42, AC6/AC7 (base), AC15 (parte) em `backend/src/Domain/Orchestrator/CreateAppointment/Tests/Feature/PanelFreeTimesTest.php`; AC43 em `backend/tests/Feature/QueryBudgetTest.php:177-198`; AC-T2a (`--filter=PublicBooking` 49/212 antes e depois).
+- **Gates:** G1 ✅ · G2 ✅ (664 testes, 0 falhas) · G3 n.a. · G4 n.a. · G5 ✅ · G6 ✅ · G7 com ressalva (k6 com o dono) · G8 n.a. · G9 ✅ · G10 ✅ (sonnet, ciclo 0)
+- **Commits:** `e71ee84`, mais o commit de registros e o merge na `main`.
+- **Alucinações:** nenhuma.
+- **Dias:** estimado 1 · real: 1 disparo.
+
+### 2026-12-17 — agenda pelo painel (0011) — T1 (rotina 08:45, branch `claude/rotina-linkcut-2x3nnt`)
+- **Executor:** `linkcut-implementador` (1 chamada, sem ciclo de correção).
+- **ACs provados:** AC-T1a, AC-T1b em `backend/src/Domain/Schedule/Tests/Feature/CreateBookingRequestTest.php`; AC37 (dados) em `BookingRequestDataTest.php`; AC-T1c em `BookingSeriesTest.php`.
+- **Gates:** G1 ✅ · G2 ✅ (655 testes, 0 falhas) · G3 n.a. · G4 ✅ · G5 ✅ · G6 ✅ · G7 n.a. · G8 n.a. · G9 ✅ · G10 ✅ (opus, ciclo 0)
+- **Commits:** `979c063`, mais o commit de registros e o merge na `main`.
+- **Alucinações:** nenhuma.
+- **Dias:** estimado 0,75 · real: 1 disparo.
+
+### 2026-12-16 — serviço exclusivo de barbeiro (0006) — T4 e T5, módulo Aplicado (rotina 18:45, branch `claude/rotina-linkcut-o1dxkg`)
+- **Executor:** `linkcut-implementador` (T4: 1 chamada + ajuste de fixture + 1 ciclo de correção da revisão); T5 orquestrador + `linkcut-verificador`.
+- **ACs provados:** AC27-AC32 em `frontend/src/Domain/Schedule/__tests__/BookingModalStaff.test.ts` e `staffSelection.test.ts`; AC33 na passada final (651 + 608 testes, 0 falhas). AC34 (navegador) com o dono.
+- **Gates:** T4: G1 n.a. · G2 n.a. · G3 ✅ · G4 ✅ · G5 ✅ · G6 ✅ · G7 ✅ (estático) · G8 n.a. · G9 ✅ · G10 ✅ (sonnet, ciclo 1). T5: G1-G4 ✅, G7 com ressalva, G8 n.a.
+- **Commits:** `306ff77`, `af98b5a`, `9bfdbc1` (wip com o código), merge `b231be6`; registros e merge de fechamento.
+- **Alucinações:** nenhuma.
+- **Dias:** estimado 1 (0,5 + 0,5) · real: 1 disparo.
+
+### 2026-12-16 — serviço exclusivo de barbeiro (0006) — T3 (rotina 13:45, branch `claude/rotina-linkcut-h1i136`)
+- **Executor:** `linkcut-implementador` (1 chamada + 1 ciclo para os MENOR da revisão).
+- **ACs provados:** AC19-AC25 em `frontend/src/Domain/Settings/__tests__/ServiceStaffPicker.test.ts`; AC26 typecheck + grep.
+- **Gates:** G1 n.a. · G2 n.a. · G3 ✅ (591 testes, 0 falhas) · G4 ✅ · G5 ✅ · G6 ✅ · G7 n.a. · G8 n.a. (roteiro com o dono) · G9 ✅ · G10 ✅ (sonnet, ciclo 0)
+- **Commits:** `996c5a2` (wip), `b8ef1f5`, mais o commit de registros e o merge na `main`.
+- **Alucinações:** 1 leve (`linkcut-verificador`).
+- **Dias:** estimado 1 · real: 1 disparo.
+
+### 2026-12-16 — serviço exclusivo de barbeiro (0006) — T2 (rotina 08:45, branch `claude/rotina-linkcut-312xb9`)
+- **Executor:** `linkcut-implementador` (1 chamada + 1 ciclo para os MENOR de teste da revisão).
+- **ACs provados:** AC10-AC17 em `backend/src/Domain/Orchestrator/ServiceStaff/Tests/Feature/ServiceStaffTest.php`; AC18 em `backend/tests/Feature/QueryBudgetTest.php`.
+- **Gates:** G1 ✅ · G2 ✅ (651 testes, 0 falhas) · G3 n.a. · G4 ✅ · G5 ✅ · G6 ✅ · G7 ✅ · G8 n.a. · G9 ✅ · G10 ✅ (sonnet, ciclo 0)
+- **Commits:** `8852b29`, `248a179` (wip), `5532051`, mais o commit de registros e o merge na `main`.
+- **Alucinações:** nenhuma.
+- **Dias:** estimado 1 · real: 1 disparo.
+
+### 2026-12-15 — serviço exclusivo de barbeiro (0006) — T1 (rotina 18:45, branch `claude/rotina-linkcut-x7l1xk`)
+- **Executor:** `linkcut-implementador` (1 chamada + 2 ciclos para o IMPORTANTE de isolamento da revisão).
+- **ACs provados:** AC1-AC5 e AC9 em `backend/src/Domain/Orchestrator/PublicBooking/Tests/Feature/StaffAgendaTest.php`; AC6-AC7 em `backend/src/Domain/Team/Tests/Feature/NewStaffServicesTest.php`; AC8 em `backend/src/Domain/Orchestrator/StaffSchedule/Tests/Feature/StaffServicesTest.php`.
+- **Gates:** G1 ✅ · G2 ✅ (640 testes, 0 falhas) · G3 n.a. · G4 ✅ · G5 ✅ · G6 ✅ · G7 n.a. com ressalva (k6 com o dono) · G8 n.a. · G9 ✅ · G10 ✅ (sonnet, ciclo 2)
+- **Commits:** `f6c3017`, `f17ae1b`, `6708b83`, `41e6015` (wip), mais o commit de registros e o merge na `main`.
+- **Alucinações:** nenhuma.
+- **Dias:** estimado 1 · real: 1 disparo.
+
+### 2026-12-15 — conta e acesso (0010) — T11, módulo fechado (rotina 13:45, branch `claude/rotina-linkcut-nlrgyj`)
+- **Executor:** `linkcut-implementador` (1 chamada + 1 ciclo para 1 IMPORTANTE e 3 MENOR da revisão).
+- **ACs provados:** AC48 em `frontend/src/Domain/Settings/__tests__/OwnershipCard.test.ts` (15 testes).
+- **Gates:** G1 ✅ · G2 ✅ (629 testes, 0 falhas) · G3 ✅ (vitest 581, typecheck, build) · G4 ✅ · G5 ✅ · G6 ✅ · G7 n.a. · G8 n.a. (roteiro com o dono) · G9 ✅ · G10 ✅ (sonnet, ciclo 1)
+- **Commits:** `441e055`, `8908ff5` (wip), `8889770`, mais o commit de registros e o merge na `main`.
+- **Alucinações:** nenhuma.
+- **Dias:** estimado 1 · real: 1 disparo. Módulo 0010: estimado 11 · real 14 disparos (11/12 18:45 a 15/12 13:45).
+
 ### 2026-12-15 — conta e acesso (0010) — T10 (rotina 08:45, branch `claude/rotina-linkcut-0xluyf`)
 - **Executor:** `linkcut-implementador` (1 chamada + 1 ciclo para 4 MENOR da revisão).
 - **ACs provados:** AC33-AC37, AC39, AC40 (sequencial), AC42 e o recusar do AC38 em `backend/src/Domain/Orchestrator/OwnershipTransfer/Tests/Feature/AcceptOwnershipTransferTest.php` (13 testes) e `RequestOwnershipTransferTest.php`.
@@ -203,3 +280,56 @@ Projetistas fecharam as specs dos módulos 5, 6 e 7 com as respostas do dono ("A
 - **Conta e acesso:** `conta-e-acesso/02-spec.md`, 9 tarefas, D1-D13 (`linkcut-explorador` + `linkcut-projetista`).
 - **Agenda (criar pelo painel, recorrente, encaixe, exceções):** `agenda-recorrente-e-encaixe/02-spec.md`, 17 tarefas em 3 cortes, D1-D10. Achado: a dona não cria agendamento pelo painel hoje.
 - **Comanda:** `comanda/05-atam.md`, `06-cbam.md`, `07-adr-rascunho.md` (domínio novo `Sales`, ADR 0004 proposto), D1-D9; spec depois do ADR.
+
+## 2026-12-18 · 0011 T6 (front base da tela de agendamento)
+- Rota `/painel/agenda/novo`, api/store/model e textos da tela nova (`27dc893`); G3 verde (626 testes); revisão APROVADA. Antes, a revisão do Fable sobre as tarefas T6 a T17 (16 ajustes em `03-tarefas.md`).
+
+## 2026-12-19 · B-0001 (auditoria de dependências do front)
+- `npm audit --omit=dev --audit-level=high` volta a sair 0: vue-i18n 11.4.15→11.5.2 e vite 8.3.4→8.4.4 (`cb36f89`); revisão APROVADA no ciclo 1 (`bugs/B-0001-revisao.md`).
+
+## 2026-12-19 · 0011 T8 (entrada no painel e rótulo "Encaixe")
+- Botão "Novo agendamento" no painel, rótulo "Encaixe" no cartão de hoje, `isFitIn`/`seriesId` no modelo (`9bb9be0`); Vitest 652; revisão APROVADA, 0 achados. Corte 1 da 0011 completo.
+
+## 2026-12-19 · 0011 T9 (série de agendamentos)
+- `POST schedule/appointments/series`: semanal/quinzenal, 2-12, atômica, pula e relata ocupadas, push resumo (`9647fc1`); suíte 755, 0 falhas; revisão APROVADA no ciclo 1 (Action `CreateBookingSeries` no Schedule).
+
+## 2026-12-19 · 0011 T10 (cancelar série)
+- `POST schedule/series/{id}/cancel`: total ou por intervalo, sem e-mail, idempotente, barbeiro só nas ocorrências dele (`a63e742`); suíte 770, 0 falhas; revisão APROVADA no ciclo 1; MENOR 2 e 4 da T9 resolvidos.
+
+## 2026-12-19 · 0011 T11 (front da série)
+- Tela de série em `/painel/agenda/novo`: Repetir, criadas e puladas com motivo, WhatsApp (`cf511cd`); 664 testes; revisão APROVADA; corte 2 completo.
+
+## 2026-12-20 · 0011 T12 (exceção de jornada, backend)
+- CRUD de exceção de jornada por período (só dona), sobreposição 422 e `conflicting_bookings` (`8b26ed6`); suíte 792, 0 falhas; revisão APROVADA.
+
+## 2026-12-20 · 0011 T13 (HoursForDate na disponibilidade)
+- Exceção de jornada vale na disponibilidade pública, no pedido público, nos horários livres e na criação do painel e da série (`8728e57`); suíte 809, 0 falhas; revisão APROVADA; k6 pendente.
+## 2026-12-20 · 0011 T14 (seção Horário por período)
+- Seção na agenda da equipe: lista, cria, remove exceções, aviso de conflitos (`bcceebd`); Vitest 677, 0 falhas; revisão APROVADA; G8 com o dono.
+## 2026-12-21 · 0011 T15 (services_off_grid e aviso)
+- Aba Agenda avisa serviços cuja duração não é múltiplo do intervalo (`3b6d41c`); suíte 811, Vitest 681, 0 falhas; revisão APROVADA (ciclo 1); G8 com o dono.
+## 2026-12-21 · 0007 T2 (jornada do dia e bloqueios em lote)
+- `ListStaffDaySchedules` (3 consultas, com exceção de jornada) e `StaffBlockDayRange` extraído sem mudar a rota pública (`520c453`); suíte 837, 0 falhas; revisão APROVADA (ciclo 1); k6 pendente.
+## 2026-12-21 · 0007 T2b (agendamentos e colunas do dia)
+- `ListBookingRequestsForDate` e `ListAgendaStaff` (1 consulta cada, `works_on_day` na mesma consulta) (`5265e64`); suíte 853, 0 falhas; revisão APROVADA, 2 MENOR aplicados.
+## 2026-12-21 · 0007 T3 (`GET schedule/grid` para a dona)
+- Endpoint da grade, 7 consultas constantes, barbeiro com `columns: []` até a T3b (`e8e42cd`); suíte 874, 0 falhas; revisão APROVADA (2 MENOR para a T3b).
+## 2026-12-21 · 0007 T3b (`GET schedule/grid` para o barbeiro)
+- Visibilidade por `see_unit_agenda`, contato e nota só do próprio, 13 consultas constantes (`a9a9c90`); suíte 884, 0 falhas; revisão APROVADA, 3 MENOR tratados.
+## 2026-12-22 · 0007 T4 (cancelar pela equipe)
+- `POST schedule/requests/{id}/cancel` com `AssertCanActOnBooking`, sem aviso automático (`ac57f18`); suíte 898, 0 falhas; revisão APROVADA, 2 MENOR (leitura repetida prevista no plano; volta do horário provada só no atendimento da dona).
+## 2026-12-22 · 0007 T5 (front base da grade)
+- Rota, api, store, model, layout puro e estilos por status (`c629929`); Vitest 741, 0 falhas; revisão APROVADA no ciclo 1 (I1 de privacidade corrigido: store limpo na saída e na troca de unidade); M2 e M5 passados para a T8.
+## 2026-12-22 · 0007 T6 (AgendaGrid, estrutura)
+- Componente genérico da grade (`2714625`); Vitest 750, 0 falhas; revisão APROVADA, 4 MENOR (M1/M2 para a T8).
+## 2026-12-23 · B-0009, B-0002 e 0007 T7
+- B-0009: barbeiro de filial mantém a própria unidade e id antigo é descartado (`f213c08`). B-0002: `composer audit --no-dev` sai 0 (`f4587d9`). 0007 T7: eventos e teclado da grade (`73b032d`). Suíte backend 0 falhas; Vitest 785; revisões APROVADAS.
+
+## 2026-12-23 · 0007 T8 (tela da grade)
+- `/painel/agenda` com navegação de dia, estados e legenda (`bce6ad3`); Vitest 799; revisão APROVADA no ciclo 1; G8 com o dono.
+
+## 2026-12-23 · 0007 T9 (bloquear e desbloquear pela grade)
+- Folha na grade para bloquear e desbloquear (`af42930`); Vitest 846; revisão APROVADA; G8 com o dono.
+
+## 2026-12-24 · 0007 T10 (cancelar pela grade e avisar no WhatsApp)
+- Folha do atendimento com cancelar em 2 toques e link do WhatsApp (`7357bb2`); Vitest 873; revisão APROVADA no ciclo 1; G8 com o dono.

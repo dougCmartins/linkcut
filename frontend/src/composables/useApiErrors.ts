@@ -52,6 +52,17 @@ const MESSAGE_KEYS: Partial<Record<string, string>> = {
   [ApiErrorCode.CommissionForbidden]: 'commissionForbidden',
   [ApiErrorCode.CommissionNotFound]: 'commissionNotFound',
   [ApiErrorCode.CommissionPeriodClosed]: 'commissionPeriodClosed',
+  [ApiErrorCode.OwnershipTransferInvalidTarget]: 'ownershipTransferInvalidTarget',
+  [ApiErrorCode.OwnershipTransferPending]: 'ownershipTransferPending',
+  [ApiErrorCode.OwnershipTransferNotFound]: 'ownershipTransferNotFound',
+  [ApiErrorCode.OwnershipTransferExpired]: 'ownershipTransferExpired',
+  [ApiErrorCode.DateInThePast]: 'dateInThePast',
+  [ApiErrorCode.FitInNotAllowed]: 'fitInNotAllowed',
+  [ApiErrorCode.BookingForbidden]: 'bookingForbidden',
+  [ApiErrorCode.ServiceNotFound]: 'serviceNotFound',
+  [ApiErrorCode.SeriesNotFound]: 'seriesNotFound',
+  [ApiErrorCode.HourOverrideOverlap]: 'hourOverrideOverlap',
+  [ApiErrorCode.StaffNotBookable]: 'staffNotBookable',
 }
 
 export const UNEXPECTED_ERROR_KEY = 'unexpected'
@@ -63,7 +74,12 @@ export function useApiErrors() {
   }
 
   function messageKey(caught: unknown): string {
-    return (caught instanceof ApiError && MESSAGE_KEYS[caught.code]) || UNEXPECTED_ERROR_KEY
+    return caught instanceof ApiError ? codeMessageKey(caught.code) : UNEXPECTED_ERROR_KEY
+  }
+
+  /** Same map for a code that came in a success body (e.g. the reason of a skipped occurrence of a series). */
+  function codeMessageKey(code: string): string {
+    return MESSAGE_KEYS[code] || UNEXPECTED_ERROR_KEY
   }
 
   function hasErrorCode(caught: unknown, code: ApiErrorCode): boolean {
@@ -86,5 +102,5 @@ export function useApiErrors() {
     return caught instanceof ApiError ? caught.requestId : null
   }
 
-  return { errorCode, messageKey, hasErrorCode, hasFieldError, attemptsLeft, requestId }
+  return { errorCode, messageKey, codeMessageKey, hasErrorCode, hasFieldError, attemptsLeft, requestId }
 }

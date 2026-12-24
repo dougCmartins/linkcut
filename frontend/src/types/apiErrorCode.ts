@@ -20,6 +20,7 @@ export const ApiErrorCode = {
   TenantInactive: 'TENANT_INACTIVE',
   TenantNotResolved: 'TENANT_NOT_RESOLVED',
   TenantNotFound: 'TENANT_NOT_FOUND',
+  UnitForbidden: 'UNIT_FORBIDDEN',
   ImageNotFound: 'IMAGE_NOT_FOUND',
   InvalidImage: 'INVALID_IMAGE',
   ExpenseNotFound: 'EXPENSE_NOT_FOUND',
@@ -54,6 +55,17 @@ export const ApiErrorCode = {
   CommissionForbidden: 'COMMISSION_FORBIDDEN',
   CommissionNotFound: 'COMMISSION_NOT_FOUND',
   CommissionPeriodClosed: 'COMMISSION_PERIOD_CLOSED',
+  OwnershipTransferInvalidTarget: 'OWNERSHIP_TRANSFER_INVALID_TARGET',
+  OwnershipTransferPending: 'OWNERSHIP_TRANSFER_PENDING',
+  OwnershipTransferNotFound: 'OWNERSHIP_TRANSFER_NOT_FOUND',
+  OwnershipTransferExpired: 'OWNERSHIP_TRANSFER_EXPIRED',
+  DateInThePast: 'DATE_IN_THE_PAST',
+  FitInNotAllowed: 'FIT_IN_NOT_ALLOWED',
+  BookingForbidden: 'BOOKING_FORBIDDEN',
+  ServiceNotFound: 'SERVICE_NOT_FOUND',
+  SeriesNotFound: 'SERIES_NOT_FOUND',
+  HourOverrideOverlap: 'HOUR_OVERRIDE_OVERLAP',
+  StaffNotBookable: 'STAFF_NOT_BOOKABLE',
 } as const
 
 export type ApiErrorCode = (typeof ApiErrorCode)[keyof typeof ApiErrorCode]

@@ -7,7 +7,6 @@ namespace Domain\Schedule\Actions;
 use Carbon\CarbonImmutable;
 use Domain\Schedule\Data\BookingRequestData;
 use Domain\Schedule\Data\NewBookingRequestData;
-use Domain\Schedule\Enums\BookingStatus;
 use Domain\Schedule\Exceptions\SlotUnavailableException;
 use Domain\Schedule\Models\BookingRequest;
 use Domain\Tenant\Context\CurrentTenant;
@@ -16,7 +15,7 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
 
 /**
- * Saves a pending request. Two clients can ask for the same barber and time at once, so the unit row is
+ * Saves a request (pending unless told otherwise). Two clients can ask for the same barber and time at once, so the unit row is
  * locked while the overlap is checked again for that staff_id: the second one gets SLOT_UNAVAILABLE.
  */
 final class CreateBookingRequest
@@ -29,7 +28,8 @@ final class CreateBookingRequest
 
         $request = DB::transaction(function () use ($data, $endsAt): BookingRequest {
             Tenant::query()->whereKey($this->currentTenant->id())->lockForUpdate()->firstOrFail(['id']);
-            if (BookingRequest::query()
+            // A fit-in is the one booking allowed to sit over another (it still holds the time afterwards).
+            if (! $data->is_fit_in && BookingRequest::query()
                 ->blocking()
                 ->where('staff_id', $data->staff_id)
                 ->overlapping($data->date, $data->starts_at, $endsAt)
@@ -40,7 +40,7 @@ final class CreateBookingRequest
             return BookingRequest::query()->create([
                 ...$data->toArray(),
                 'ends_at' => $endsAt,
-                'status' => BookingStatus::Pending,
+                'status' => $data->status,
             ]);
         });
         Log::info('schedule_booking_requested', [

@@ -21,6 +21,9 @@ final class UpdateStaffServicesData extends Data
     /** @return array<string, list<string>> */
     public static function rules(): array
     {
-        return ['service_ids.*' => ['integer', 'min:1', 'distinct']];
+        return [
+            'service_ids' => ['min:1'],
+            'service_ids.*' => ['integer', 'min:1', 'distinct'],
+        ];
     }
 }

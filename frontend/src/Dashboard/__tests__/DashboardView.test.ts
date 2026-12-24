@@ -72,6 +72,17 @@ describe('DashboardView', () => {
     expect(link.getAttribute('target')).toBeNull()
   })
 
+  it.each(['owner', 'barber'] as const)('links the %s to the agenda grid', (role) => {
+    // Arrange & Act
+    renderWithPlugins(DashboardView, {}, () => {
+      signInAsOwner()
+      useAuthStore().session!.user.role = role
+    })
+
+    // Assert
+    expect(screen.getByRole('link', { name: /Ver agenda em grade/ }).getAttribute('href')).toBe('/painel/agenda')
+  })
+
   it("shows today's date and that the numbers are month to date", () => {
     // Arrange & Act
     renderWithPlugins(DashboardView, {}, signInAsOwner)
@@ -362,5 +373,17 @@ describe('DashboardView', () => {
     // Assert
     expect(barberNotice).toBeNull()
     expect(await screen.findByText(/Cadastre o endereço da barbearia/)).toBeTruthy()
+  })
+
+  it.each(['owner', 'barber'] as const)('the %s has the "Novo agendamento" button to the new appointment screen', async (role) => {
+    // Arrange & Act
+    renderWithPlugins(DashboardView, {}, () => {
+      signInAsOwner()
+      useAuthStore().session!.user.role = role
+    })
+
+    // Assert
+    const link = await screen.findByRole('link', { name: /Novo agendamento/ })
+    expect(link.getAttribute('href')).toBe('/painel/agenda/novo')
   })
 })

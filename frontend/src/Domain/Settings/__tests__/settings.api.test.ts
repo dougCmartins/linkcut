@@ -56,3 +56,20 @@ describe('settings api: service weekdays', () => {
     expect(saved.services[1]?.availableWeekdays).toBeUndefined()
   })
 })
+
+describe('settings api: services off grid', () => {
+  it('reads services_off_grid as servicesOffGrid and does not send it on save', async () => {
+    // Arrange
+    const api = installFakeApi({
+      'PUT /settings/schedule': ({ body }: FakeCall) => ({ status: 200, body: { ...(body as object), services_off_grid: [2] } }),
+    })
+    const schedule = { ...createTestSettings().schedule, servicesOffGrid: [9] }
+
+    // Act
+    const saved = await saveSection('schedule', schedule)
+
+    // Assert
+    expect(saved.servicesOffGrid).toEqual([2])
+    expect(JSON.stringify(api.calls[0]?.body)).not.toContain('off_grid')
+  })
+})

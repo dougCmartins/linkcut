@@ -4,7 +4,7 @@ import type { AppointmentStatus } from '@/types/appointmentStatus'
 
 /** Schedule API (snake_case on the wire, camelCase in the SPA). */
 
-interface BookingRequestBody {
+export interface BookingRequestBody {
   id: number
   client_name: string
   client_whatsapp: string
@@ -20,9 +20,11 @@ interface BookingRequestBody {
   price_in_cents?: number | null
   client_notes?: string | null
   staff_id?: number | null
+  is_fit_in?: boolean | null
+  series_id?: number | null
 }
 
-const toRequest = (body: BookingRequestBody): BookingRequest => ({
+export const toRequest = (body: BookingRequestBody): BookingRequest => ({
   id: body.id,
   clientName: body.client_name,
   clientWhatsapp: body.client_whatsapp,
@@ -37,6 +39,8 @@ const toRequest = (body: BookingRequestBody): BookingRequest => ({
   priceInCents: body.price_in_cents ?? null,
   clientNotes: body.client_notes ?? null,
   staffId: body.staff_id ?? null,
+  isFitIn: body.is_fit_in ?? false,
+  seriesId: body.series_id ?? null,
 })
 
 const publicPath = (slug: string) => `/public/${encodeURIComponent(slug)}`

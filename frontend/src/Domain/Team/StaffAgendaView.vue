@@ -6,16 +6,17 @@ import { useApiErrors } from '@/composables/useApiErrors'
 import SaveBar from '@/Domain/Settings/SaveBar.vue'
 import { useSettingsStore } from '@/Domain/Settings/settings.store'
 import StaffBlocksSection from './StaffBlocksSection.vue'
+import StaffHourOverridesSection from './StaffHourOverridesSection.vue'
 import StaffHoursSection from './StaffHoursSection.vue'
 import StaffServicesSection from './StaffServicesSection.vue'
 import { useStaffScheduleStore } from './staffSchedule.store'
 import { validateStaffHours } from './staffSchedule.validation'
-import type { NewStaffTimeBlock } from './staffSchedule.model'
+import type { NewStaffHourOverride, NewStaffTimeBlock } from './staffSchedule.model'
 import { useTeamStore } from './team.store'
 
 /**
  * A barber's agenda, set by the owner (the route guard sends a barber back to the panel): working hours with the
- * break, the services they do and the blocks. Hours and services share one "Salvar"; blocks save on their own.
+ * break, the hours for a period, the services they do and the blocks. Hours and services share one "Salvar"; periods and blocks save on their own.
  */
 const { t } = useI18n()
 const route = useRoute()
@@ -56,6 +57,8 @@ async function save(): Promise<void> {
 
 const addBlock = (block: NewStaffTimeBlock) => run(() => schedule.addBlock(block))
 const removeBlock = (blockId: number) => run(() => schedule.removeBlock(blockId))
+const addHourOverride = (override: NewStaffHourOverride) => run(() => schedule.addHourOverride(override))
+const removeHourOverride = (overrideId: number) => run(() => schedule.removeHourOverride(overrideId))
 
 onBeforeRouteLeave(() => {
   if (!schedule.isDirty) return true
@@ -92,6 +95,7 @@ watch(
 
     <div v-if="isLoaded" class="mt-6 grid gap-5">
       <StaffHoursSection v-model="schedule.hours" :error-for="errorFor" :is-closed="schedule.isAgendaClosed" />
+      <StaffHourOverridesSection :overrides="schedule.hourOverrides" @add="addHourOverride" @remove="removeHourOverride" />
       <StaffServicesSection v-model="schedule.serviceIds" :services="settings.schedule.services" />
       <StaffBlocksSection :blocks="schedule.blocks" @add="addBlock" @remove="removeBlock" />
     </div>

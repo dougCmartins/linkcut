@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest'
+import ptBR from '@/i18n/pt-BR'
 import { UNEXPECTED_ERROR_KEY, useApiErrors } from './useApiErrors'
 import { ApiError } from '@/http/apiError'
 import { ApiErrorCode } from '@/types/apiErrorCode'
@@ -21,6 +22,17 @@ describe('useApiErrors', () => {
     expect(keys).toEqual(['invalidCredentials', 'sessionExpired', 'network', UNEXPECTED_ERROR_KEY, UNEXPECTED_ERROR_KEY])
   })
 
+  it('maps a bare code from a success body to the same keys', () => {
+    // Arrange
+    const { codeMessageKey } = useApiErrors()
+
+    // Act
+    const keys = [codeMessageKey('SLOT_UNAVAILABLE'), codeMessageKey('STAFF_NOT_BOOKABLE'), codeMessageKey('NOPE')]
+
+    // Assert
+    expect(keys).toEqual(['slotUnavailable', 'staffNotBookable', UNEXPECTED_ERROR_KEY])
+  })
+
   it('reads attempts_left of a wrong code', () => {
     // Arrange
     const { attemptsLeft } = useApiErrors()
@@ -38,5 +50,25 @@ describe('useApiErrors', () => {
 
     // Assert
     expect(left).toEqual([3, null])
+  })
+
+  it.each([
+    [ApiErrorCode.DateInThePast, 'dateInThePast'],
+    [ApiErrorCode.FitInNotAllowed, 'fitInNotAllowed'],
+    [ApiErrorCode.BookingForbidden, 'bookingForbidden'],
+    [ApiErrorCode.ServiceNotFound, 'serviceNotFound'],
+    [ApiErrorCode.SeriesNotFound, 'seriesNotFound'],
+    [ApiErrorCode.HourOverrideOverlap, 'hourOverrideOverlap'],
+    [ApiErrorCode.StaffNotBookable, 'staffNotBookable'],
+  ])('maps %s to %s, a key that exists in pt-BR', (code, key) => {
+    // Arrange
+    const { messageKey } = useApiErrors()
+
+    // Act
+    const result = messageKey(new ApiError(code, 422))
+
+    // Assert
+    expect(result).toBe(key)
+    expect(Object.keys(ptBR.errors.api)).toContain(key)
   })
 })

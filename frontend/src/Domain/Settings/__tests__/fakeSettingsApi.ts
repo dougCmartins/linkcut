@@ -66,6 +66,7 @@ export function createTestSettings(): AppSettings {
       slotIntervalMinutes: 30,
       bookingWindowDays: 7,
       vacation: { isEnabled: false, startsOn: null, endsOn: null, message: 'Estou de férias!' },
+      servicesOffGrid: [],
     },
     theme: {
       palette: ThemePalette.Default,
@@ -236,6 +237,7 @@ export function installFakeSettingsApi(settings = createTestSettings(), extraRou
       return { status: 200, body: current.theme }
     },
     'POST /settings/images': () => ({ status: 201, body: testImage(nextId++) }),
+    'GET /team/service-staff': () => ({ status: 200, body: [] }),
     'GET /tenant': () => ({ status: 200, body: TENANT }),
     [`GET /public/${SLUG}`]: () => ({ status: 200, body: publicPageBody(settings) }),
     [`GET /public/${SLUG}/booking-options`]: () => ({ status: 200, body: scheduleBody(settings.schedule, false) }),

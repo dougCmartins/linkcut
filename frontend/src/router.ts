@@ -84,6 +84,18 @@ export const routes: RouteRecordRaw[] = [
     meta: { requiresAuth: true, requiresOwner: true },
   },
   {
+    path: '/painel/agenda',
+    name: 'agenda-grid',
+    component: () => import('@/Domain/Schedule/AgendaGridView.vue'),
+    meta: { requiresAuth: true },
+  },
+  {
+    path: '/painel/agenda/novo',
+    name: 'appointment-new',
+    component: () => import('@/Domain/Schedule/AppointmentNewView.vue'),
+    meta: { requiresAuth: true },
+  },
+  {
     path: '/painel/equipe',
     name: 'team',
     component: () => import('@/Domain/Team/TeamView.vue'),

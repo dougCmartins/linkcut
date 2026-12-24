@@ -14,8 +14,12 @@ require base_path('src/Domain/Orchestrator/PublicBrand/Routes/api.php');
 require base_path('src/Domain/Orchestrator/PublicPage/Routes/api.php');
 require base_path('src/Domain/Finance/Routes/api.php');
 require base_path('src/Domain/Orchestrator/StaffAgenda/Routes/api.php');
+require base_path('src/Domain/Orchestrator/AgendaGrid/Routes/api.php');
 require base_path('src/Domain/Orchestrator/PublicBooking/Routes/api.php');
 require base_path('src/Domain/Orchestrator/CompleteAppointment/Routes/api.php');
+require base_path('src/Domain/Orchestrator/CancelAppointment/Routes/api.php');
+require base_path('src/Domain/Orchestrator/CreateAppointment/Routes/api.php');
+require base_path('src/Domain/Orchestrator/AppointmentSeries/Routes/api.php');
 require base_path('src/Domain/Orchestrator/AnswerBookingRequest/Routes/api.php');
 require base_path('src/Domain/Notification/Routes/api.php');
 require base_path('src/Domain/Client/Routes/api.php');
@@ -32,6 +36,7 @@ require base_path('src/Domain/Orchestrator/OwnershipTransfer/Routes/api.php');
 require base_path('src/Domain/Orchestrator/StaffInvite/Routes/api.php');
 require base_path('src/Domain/Orchestrator/StaffPhoto/Routes/api.php');
 require base_path('src/Domain/Orchestrator/StaffSchedule/Routes/api.php');
+require base_path('src/Domain/Orchestrator/ServiceStaff/Routes/api.php');
 require base_path('src/Domain/Orchestrator/StaffMove/Routes/api.php');
 
 // Development only: the seed's test accounts for the sign-in page (known passwords, never outside local/testing).

@@ -1,9 +1,15 @@
 # preco-e-tempo-por-profissional — status
 - **Módulo:** "Serviço exclusivo de barbeiro" (escopo mudou por decisão do dono em 2026-12-05; F25 e F26 descartados)
-- **Status:** spec aprovada (2026-12-05); tarefas planejadas, nada executado
-- **Decisão no repo:** rascunho em `04-decisao-rascunho.md` (0006), ainda não copiada para `docs/decisoes/`
+- **Status:** Aplicado (16/12, rotina 18:45; relatório `09-relatorio.md`); T1-T5 ✅ na `main`
+- **Decisão no repo:** `docs/decisoes/0006-servico-exclusivo-de-barbeiro.md`
 - **Executor:** este chat (`linkcut-implementador`); Cursor só se o dono pedir
-- **Tarefas (`03-tarefas.md`):** T1 backend regras ⏳ (~1 dia) · T2 backend API ⏳ (~1 dia) · T3 tela do serviço ⏳ (~1 dia, depois de T2) · T4 link da bio ⏳ (~0,5 dia) · T5 smoke e gates ⏳ (~0,5 dia)
+- **Tarefas (`03-tarefas.md`):** T1 backend regras ✅ (`41e6015`, gates em `06-gates-tarefa-1.md`, revisão `07-revisao-tarefa-1.md` APROVADA no ciclo 2) · T2 backend API ✅ (`5532051`, gates `06-gates-tarefa-2.md`, revisão `07-revisao-tarefa-2.md` APROVADA no ciclo 0) · T3 tela do serviço ✅ (`b8ef1f5`, gates `06-gates-tarefa-3.md`, revisão `07-revisao-tarefa-3.md` APROVADA no ciclo 0) · T4 link da bio ✅ (`9bfdbc1`, gates `06-gates-tarefa-4.md`, revisão `07-revisao-tarefa-4.md` APROVADA no ciclo 1) · T5 fechamento ✅ (gates `06-gates-tarefa-5.md`; AC34 smoke com o dono)
 - **Decisões pendentes:** nenhuma. Hipótese técnica a confirmar com o dono se quiser (spec R3): API recusa barbeiro ativo sem nenhum serviço
 - **Achado fora do MVP:** `UpdateStaffServices.php:23-28` não confere se o serviço é da unidade (não verificado se explorável)
-- **Próximo passo:** orquestrador copia `04-decisao-rascunho.md` para `docs/decisoes/0006-servico-exclusivo-de-barbeiro.md` e inicia T1
+- **Tarefa em execução:** nenhuma (5/5, módulo fechado)
+- **Pendências da T1:** k6 `loadtest/public.js` com o dono (rota pública tocada; comando em `06-gates-tarefa-1.md`); MENOR 2 (ex-dona recebe só a interseção de serviços) nas perguntas do painel.
+- **Pendências da T2:** MENOR 4 (sem `lockForUpdate` no `PUT`, risco baixo) e MENOR 5 (a T3 traduz o erro `last_service`); ver `06-gates-tarefa-2.md`.
+- **Pendências da T3:** smoke G8 com o dono (roteiro abaixo); MENOR 3 (sem teste de integração da aba).
+- **Smoke G8 da T3 (dona@cortefino.app, 375 px e desktop):** 1) Configurações > Agenda, unidade com 2+ barbeiros: serviço salvo mostra "Quem faz este serviço", resumo e um interruptor por barbeiro, sem corte lateral; 2) serviço novo mostra "Salve a agenda para escolher os barbeiros"; salvar a agenda e ver os interruptores; 3) desligar todos: "Salvar barbeiros" desabilitado e "Ligue pelo menos um barbeiro"; 4) alterar e salvar: "Barbeiros salvos", resumo muda, barra de salvar da Agenda não é usada; 5) tirar de um barbeiro o único serviço dele: erro no bloco, escolhas ficam; 6) sem rede: erro, escolhas ficam; 7) unidade com 1 barbeiro e onboarding: sem o bloco.
+- **Pendências da T4:** smoke G8 e Lighthouse com o dono (roteiro em `06-gates-tarefa-4.md`); 2 MENOR (horários antigos visíveis enquanto a lista recarrega; teste sem afirmar recarga após falha). A 0013 (`StaffCard.vue`) não estava na `main`: `showAny` ficou no `StaffPicker.vue` atual; quando a 0013 T4 rodar, levar a prop ao card.
+- **Próximo passo:** nenhum no módulo (Aplicado). Com o dono: smoke AC34 (`06-gates-tarefa-5.md`), smoke T3/T4, Lighthouse, k6 da T1 e as perguntas do painel.

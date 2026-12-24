@@ -57,6 +57,9 @@ const price = computed(() => formatBRL(props.request.completedPriceInCents ?? pr
         <h3 class="text-base break-words" :class="isDone ? 'text-muted' : ''">{{ request.clientName }}</h3>
         <p class="text-sm text-muted break-words">{{ request.serviceName }}</p>
         <p class="text-xs text-muted">{{ distance }}</p>
+        <p v-if="request.isFitIn" class="mt-1 inline-block rounded-full bg-raised px-2 py-0.5 text-[11px] font-bold text-ink ring-1 ring-line">
+          {{ t('dashboard.agenda.fitIn') }}
+        </p>
       </div>
       <p
         v-if="!isCancelled"

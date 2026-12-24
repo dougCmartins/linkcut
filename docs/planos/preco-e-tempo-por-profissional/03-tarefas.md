@@ -6,8 +6,8 @@ Gates: `.claude/skills/linkcut-orquestrador/references/gates.md`. Cada tarefa: a
 Comandos de pronto (backend): `cd backend && vendor/bin/pint --test && php artisan test`
 Comandos de pronto (frontend): `cd frontend && npm run typecheck && npx vitest run && VITE_API_URL=/api npm run build`
 
-## T1 — Regras do agendamento e da equipe (backend, ~1 dia)
-Status: ⏳
+## T1 — Regras do agendamento e da equipe (backend, ~1 dia) · ✅ (15/12, 41e6015)
+Status: ✅
 ACs literais:
 - AC1: Dado VIP ligado só ao Rafael e Ana ligada ao Corte, quando `GET public/{slug}/staff?service_ids[]=<VIP>`, então só o Rafael vem.
 - AC2: Dado o mesmo cenário com Ana livre e menos carregada, quando `POST booking-requests` do VIP sem `staff_id`, então o pedido grava `staff_id` do Rafael e `price_in_cents` 8000.
@@ -29,8 +29,8 @@ Testes exigidos (AAA): AC1 `StaffAgendaTest::test_exclusive_service_lists_only_i
 Regra de `forStaff`: com outro barbeiro ativo da unidade que tenha ao menos uma ligação, liga o novo só aos serviços que todos esses barbeiros fazem; senão liga a todos (como hoje).
 Gates: G1, G2, G4 (n.a., sem dependência), G5, G6 (isolamento: leitura sempre partindo de `Staff` escopado), G7 (rota pública tocada: k6 `loadtest/public.js`), G9, G10.
 
-## T2 — API da tela do serviço (backend, ~1 dia)
-Status: ⏳
+## T2 — API da tela do serviço (backend, ~1 dia) · ✅ (16/12, 5532051)
+Status: ✅
 ACs literais:
 - AC10: Dona chama `GET team/service-staff` e recebe os barbeiros ativos da unidade, cada um com `staff_id`, `name` e `service_ids` (lista de ids dos serviços que faz).
 - AC11: Dona chama `PUT team/service-staff/{serviceId}` com `{"staff_ids":[<Rafael>]}`, então 200 com `{service_id, staff_ids:[<Rafael>]}`; as ligações dos outros barbeiros ativos com esse serviço somem e as ligações deles com os demais serviços ficam.
@@ -50,8 +50,8 @@ Não tocar: `StaffServiceCoverage.php`, `UpdateStaffServices.php`, `ManageStaffS
 Testes exigidos (AAA): AC10 `ServiceStaffTest::test_owner_lists_active_barbers_with_their_services`; AC11 `::test_owner_sets_who_does_a_service`; AC12 `::test_public_staff_reflects_the_change_at_once`; AC13 `::test_empty_list_is_refused`; AC14 `::test_it_never_leaves_an_active_barber_without_services`; AC15 `::test_saving_twice_is_idempotent_and_keeps_inactive_barbers`; AC16 `::test_other_tenant_staff_and_service_are_not_found`; AC17 `::test_non_owner_is_rejected`; AC18 `QueryBudgetTest::test_service_staff_list_takes_the_same_queries_whatever_the_team_size`. `ArchitectureTest` verde.
 Gates: G1, G2, G4 (n.a.), G5, G6 (isolamento AC16; sem cache a invalidar, ver spec seção 1), G7 (endpoint novo entra no `QueryBudgetTest`), G9, G10.
 
-## T3 — Tela do serviço (frontend, ~1 dia; depois de T2)
-Status: ⏳
+## T3 — Tela do serviço (frontend, ~1 dia; depois de T2) · ✅ (16/12, b8ef1f5)
+Status: ✅
 ACs literais:
 - AC19: Na aba Agenda, serviço salvo (id numérico) em unidade com 2 ou mais barbeiros ativos mostra "Quem faz este serviço" com um interruptor por barbeiro, ligado conforme `GET team/service-staff`.
 - AC20: Serviço novo (id com prefixo `new-`) mostra o aviso "Salve a agenda para escolher os barbeiros" e nenhum interruptor.
@@ -68,8 +68,8 @@ Não tocar: `backend/`, `OnboardingView.vue`, `components/ui/*` (nenhum componen
 Testes exigidos (AAA, `ServiceStaffPicker.test.ts`): AC19 `shows one switch per active barber, on for those who do the service`; AC20 `a new service asks to save first`; AC21 `a unit with one barber shows no block`; AC22 `saves the chosen barbers with its own request`; AC23 `at least one barber must stay on`; AC24 `shows the error and keeps the choices` e `shows a loading state`; AC25 `summarises who does the service`; AC26 typecheck + grep de texto solto nos `.vue` do diff.
 Gates: G1 (n.a., sem PHP), G3, G5, G6 (i18n), G8 (smoke: dona em 375 px e desktop), G9, G10.
 
-## T4 — Link da bio (frontend, ~0,5 dia)
-Status: ⏳
+## T4 — Link da bio (frontend, ~0,5 dia) · ✅ (16/12, 9bfdbc1)
+Status: ✅
 ACs literais:
 - AC27: Ao escolher um serviço feito por um só barbeiro, o seletor mostra só esse barbeiro, já selecionado, sem "Qualquer um"; os horários e o pedido saem com o `staff_id` dele.
 - AC28: Ao escolher um serviço feito por 2 ou mais, "Qualquer um" aparece e fica escolhido, e o pedido sai sem `staff_id`.
@@ -83,8 +83,8 @@ Não tocar: `backend/`, `Domain/Settings/*`, `Domain/Team/*`, `booking.api.ts` e
 Testes exigidos (AAA, `BookingModalStaff.test.ts`): AC27 `a service with one barber goes straight to him`; AC28 `a service with several barbers keeps "Qualquer um"`; AC29 `automatic choice goes back to "any" when the exclusive service is removed` e `a manual choice stays`; AC30 `a failed staff list selects nobody`; AC31 `the price shown is the service's and the picker shows none`; AC32 `shows the error and reloads the barbers when the barber stopped doing the service`. Casos existentes (`:84-153`) passam sem alteração.
 Gates: G3, G5, G6 (i18n, sem texto novo esperado), G7 (página pública tocada: Lighthouse celular ≥ 90 e CLS ≤ 0,1; o seletor mantém a altura), G8, G9, G10.
 
-## T5 — Fechamento: smoke e gates (orquestrador, ~0,5 dia)
-Status: ⏳
+## T5 — Fechamento: smoke e gates (orquestrador, ~0,5 dia) · ✅ (16/12, gates; AC34 com o dono)
+Status: ✅ (AC34 smoke com o dono)
 ACs literais:
 - AC33: `ArchitectureTest` e `QueryBudgetTest` seguem verdes.
 - AC34: No navegador, dona cria "Corte VIP com Rafael" R$ 80 e liga só o Rafael; o link da bio mostra o serviço, leva ao Rafael já selecionado, agenda por R$ 80; a lista do Corte (R$ 65) continua com todos.

@@ -26,6 +26,16 @@ return [
         'title' => 'Novo pedido de agendamento',
         'body' => ':client · :service · :date às :time',
     ],
+    // Push sent to the barber and the owner when someone books a client at the panel (the author is not notified).
+    'panel_booking' => [
+        'title' => 'Novo agendamento na agenda',
+        'body' => ':client · :service · :date às :time',
+    ],
+    // One summary push for a series booked at the panel (D5 = A): the first time and how many were booked.
+    'panel_series' => [
+        'title' => 'Novo agendamento recorrente na agenda',
+        'body' => '{1} :client · :service · :date às :time|[2,*] :client · :service · :count horários a partir de :date às :time',
+    ],
     // Push sent to the barber when a client cancels from the client area (the time is free again).
     'booking_cancelled' => [
         'title' => 'Horário cancelado pelo cliente',

@@ -19,8 +19,12 @@ use Domain\Team\Actions\ListLoanEndDates;
 use Domain\Team\Actions\ListLoanReturnDates;
 use Domain\Team\Actions\ListStaffBlockRangesForDate;
 use Domain\Team\Actions\ListStaffBusinessHours;
+use Domain\Team\Actions\ListStaffHourOverridesInRange;
 use Domain\Team\Data\StaffBusinessHourData;
+use Domain\Team\Data\StaffHourOverrideData;
 use Domain\Team\Data\StaffIdData;
+use Domain\Team\Support\HoursForDate;
+use Domain\Team\Support\StaffServiceCoverage;
 use Domain\Tenant\Context\TenantClock;
 use Spatie\LaravelData\DataCollection;
 
@@ -35,6 +39,7 @@ final class ShowAvailability
         private readonly ListLoanReturnDates $listLoanReturnDates,
         private readonly ListStaffBusinessHours $listHours,
         private readonly ListStaffBlockRangesForDate $listBlocks,
+        private readonly ListStaffHourOverridesInRange $listOverrides,
         private readonly TenantClock $clock,
     ) {}
 
@@ -45,7 +50,7 @@ final class ShowAvailability
         $service = AvailableTimes::services($options, $serviceIds);
 
         $staffIds = $data->staff_id !== null
-            ? [$data->staff_id]
+            ? StaffServiceCoverage::filter([$data->staff_id], $serviceIds !== [] ? $serviceIds : [$service->id])
             : $this->listActiveStaff->handle($serviceIds !== [] ? $serviceIds : [$service->id]);
 
         $now = $this->clock->now();
@@ -55,6 +60,9 @@ final class ShowAvailability
         $lastDays = $this->listLoanEndDates->handle($staffIds);
         // A barber lent out of this unit is offered again only after the last day of the loan (docs/decisoes/0009).
         $returnDays = $this->listLoanReturnDates->handle($staffIds);
+        // Hours overrides of the window: one read per barber that reaches the day loop, whatever the number of overrides.
+        /** @var array<int, list<StaffHourOverrideData>> $overrides */
+        $overrides = [];
 
         $days = [];
         for ($day = $today; $day <= $last; $day = $day->addDay()) {
@@ -72,7 +80,8 @@ final class ShowAvailability
                 if (isset($returnDays[$staffId]) && $date <= $returnDays[$staffId]) {
                     continue;
                 }
-                $staffHours = $this->staffHoursForDay($staffId, $day->dayOfWeek);
+                $overrides[$staffId] ??= $this->listOverrides->handle(new StaffIdData(id: $staffId), $today->toDateString(), $last->toDateString())->all();
+                $staffHours = $this->staffHoursForDay($staffId, $date, $overrides[$staffId]);
                 $hours = $staffHours === null ? null : new BusinessHourData(
                     weekday: $staffHours->weekday,
                     is_open: $staffHours->is_open,
@@ -102,11 +111,9 @@ final class ShowAvailability
         return new AvailabilityData(service_id: $service->id, days: new DataCollection(AvailableDayData::class, $days));
     }
 
-    private function staffHoursForDay(int $staffId, int $weekday): ?StaffBusinessHourData
+    /** @param list<StaffHourOverrideData> $overrides */
+    private function staffHoursForDay(int $staffId, string $date, array $overrides): ?StaffBusinessHourData
     {
-        $hours = $this->listHours->handle(new StaffIdData(id: $staffId));
-
-        /** @var StaffBusinessHourData|null */
-        return collect($hours->all())->first(fn (StaffBusinessHourData $item): bool => $item->weekday === $weekday);
+        return HoursForDate::resolve($this->listHours->handle(new StaffIdData(id: $staffId))->all(), $overrides, $date);
     }
 }
