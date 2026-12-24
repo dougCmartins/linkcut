@@ -49,7 +49,7 @@ Cada passo corresponde a uma tarefa de `docs/planos/agenda-em-grade/03-tarefas.m
   - **Aceite:** AC17 (carga), AC25, AC26, AC27, AC29 com `AgendaDayNav.test.ts`, `AgendaGridView.test.ts` e o caso novo de `DashboardView`; testes atuais da dashboard intactos; smoke G8 em 375 px anotado.
 - [ ] **P9 — Folha: bloquear e desbloquear (T9).** Depende de P1, P8 e da 0005. `AgendaActionSheet` com os modos bloquear e desbloquear sobre `BaseSheet`, respeitando `can_block`.
   - **Aceite:** AC20, AC21, AC22 (3 casos de barbeiro) e AC24 com `AgendaActionSheet.test.ts` e `AgendaGridView.test.ts`; no smoke G8 a dona bloqueia e desbloqueia, o barbeiro sem a chave não abre nada e o barbeiro com a chave bloqueia só a própria coluna.
-- [ ] **P10 — Folha: cancelar e avisar no WhatsApp (T10).** Depende de P9 e P4. Modo atendimento com cancelar em 2 toques e "Avisar no WhatsApp".
+- [x] **P10 — Folha: cancelar e avisar no WhatsApp (T10).** Depende de P9 e P4. Modo atendimento com cancelar em 2 toques e "Avisar no WhatsApp".
   - **Aceite:** AC23, AC23b e AC24 (cancelar) com `AgendaActionSheet.test.ts`; sem `client_whatsapp` o botão não aparece; smoke G8: cancelar, link `wa.me` com a mensagem, horário livre.
 - [ ] **P11 — Acabamento (T11).** Verificação em 375 px real, contraste nas 12 combinações paleta x modo, foco e leitor de tela, G8 completo.
   - **Aceite:** capturas em 375 px na PR (AC28), contraste AA conferido ou ajustado sem token novo (AC18), roteiro G8 da T11 executado e anotado; `typecheck`, `vitest`, `build`, `pint --test` e `php artisan test` passam.
@@ -140,3 +140,10 @@ Cada passo corresponde a uma tarefa de `docs/planos/agenda-em-grade/03-tarefas.m
 - **Pendente:** T10 e T11. Smoke no navegador com o dono.
 - **Perguntas:** nenhuma.
 - **Riscos ou desvios:** R18 (o dia entra na URL da folha de bloquear); 4 MENOR abertos.
+
+### 2026-12-24 (rotina 08:45) — T10
+- **Feito:** P10, folha do atendimento com cancelar em 2 toques e "Avisar no WhatsApp" `7357bb2`.
+- **Evidência:** Vitest 873, typecheck e build ok; revisão APROVADA no ciclo 1 (`planos/agenda-em-grade/07-revisao-tarefa-10.md`).
+- **Pendente:** T11. Smoke no navegador com o dono. A 0011 T16 destravou.
+- **Perguntas:** texto da mensagem de cancelamento é rascunho da rotina.
+- **Riscos ou desvios:** "Avisar no WhatsApp" só aparece para o que foi cancelado nesta tela e some ao recarregar (revisável); 1 MENOR aberto (M1, leitor de tela e foco) para a T11.

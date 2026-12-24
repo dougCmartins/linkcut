@@ -336,7 +336,7 @@ Testes exigidos (Vitest, AAA): os acima.
 Gates: G3, G5, G6, G9, G10; G8: dona bloqueia 14:00-14:30 numa coluna e vê o bloqueio; bloqueia por cima de um atendimento e vê o aviso de conflito; toca e desbloqueia; bloqueio semanal mostra o aviso; barbeiro sem a chave não abre nada; ligar `manage_own_blocks` na equipe e o barbeiro bloqueia só a própria coluna; recarregar a página com a folha aberta; botão "voltar" do celular fecha a folha; teclado virtual não cobre o botão Salvar (375 px). Sem stack: "com ressalva" e roteiro com o dono. G1, G2, G7 n.a.
 Pronto: `cd frontend && npm run typecheck && npx vitest run && VITE_API_URL=/api npm run build`.
 
-## T10. `AgendaActionSheet`: atendimento, cancelar e "Avisar no WhatsApp"
+## T10. `AgendaActionSheet`: atendimento, cancelar e "Avisar no WhatsApp" · ✅ (24/12, 7357bb2)
 Esforço 0,75 d. Dependências: T9, T4. Status ⏳.
 ACs literais:
 - AC23: "Dado um atendimento com `can_cancel = true`, ao tocar, a folha mostra cliente, serviço, horário e status e o botão 'Cancelar agendamento'; o primeiro toque pede confirmação, o segundo envia `POST schedule/requests/{id}/cancel`, o atendimento passa a 'cancelado' sem recarregar a página e o horário fica livre para bloquear. Concluído ou cancelado não mostram o botão." `AgendaActionSheet.test.ts`.

@@ -128,3 +128,8 @@
 - **Decidido pela rotina (revisável):** R18, o valor `?folha=bloquear.*` leva o dia da grade; dia diferente fecha a folha, para recarregar a página nunca bloquear outro dia.
 - **Quem:** rotina.
 - **Onde vale:** `docs/planos/agenda-em-grade/03-tarefas.md` (T9 e contrato da 0011 T16).
+
+## 2026-12-24 · 0007 T10 (folha do atendimento)
+- **Decidido pela rotina (revisável):** "Avisar no WhatsApp" só aparece para o atendimento cancelado nesta tela (não diz "foi cancelado" quando foi o cliente que cancelou) e some ao recarregar; a folha pode ser fechada durante o envio e a recusa aparece na página, até trocar de dia.
+- **Quem:** rotina.
+- **Onde vale:** `frontend/src/Domain/Schedule/AgendaActionSheet.vue`, `AgendaGridView.vue`.

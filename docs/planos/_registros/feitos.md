@@ -330,3 +330,6 @@ Projetistas fecharam as specs dos módulos 5, 6 e 7 com as respostas do dono ("A
 
 ## 2026-12-23 · 0007 T9 (bloquear e desbloquear pela grade)
 - Folha na grade para bloquear e desbloquear (`af42930`); Vitest 846; revisão APROVADA; G8 com o dono.
+
+## 2026-12-24 · 0007 T10 (cancelar pela grade e avisar no WhatsApp)
+- Folha do atendimento com cancelar em 2 toques e link do WhatsApp (`7357bb2`); Vitest 873; revisão APROVADA no ciclo 1; G8 com o dono.
