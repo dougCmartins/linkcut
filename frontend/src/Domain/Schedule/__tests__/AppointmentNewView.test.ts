@@ -5,6 +5,7 @@ import { RouterView } from 'vue-router'
 import { installFakeSettingsApi, createTestSettings } from '@/Domain/Settings/__tests__/fakeSettingsApi'
 import { useAppointmentNewStore } from '../appointmentNew.store'
 import { useAuthStore } from '@/Domain/Identity/auth.store'
+import { addDays, formatLongDate, fromIsoDate, toIsoDate } from '@/utils/date'
 import { envelope, type FakeHandler } from '@/utils/testFetch'
 import { renderWithPlugins } from '@/utils/testRender'
 
@@ -50,6 +51,7 @@ interface Options {
   noServices?: boolean
   noTeamRecord?: boolean
   routes?: Record<string, FakeHandler>
+  query?: Record<string, string>
 }
 
 async function renderScreen(options: Options = {}) {
@@ -92,7 +94,7 @@ async function renderScreen(options: Options = {}) {
       })
     },
   )
-  await rendered.router.push('/painel/agenda/novo')
+  await rendered.router.push({ path: '/painel/agenda/novo', query: options.query })
   await rendered.router.isReady()
   await screen.findByRole('heading', { name: 'Novo agendamento' })
   await waitFor(() => expect(screen.queryByRole('status')).toBeNull())
@@ -492,5 +494,121 @@ describe('AppointmentNewView', () => {
 
     // Assert
     expect((screen.getByRole('button', { name: 'Agendar' }) as HTMLButtonElement).disabled).toBe(true)
+  })
+})
+
+describe('AppointmentNewView: opened from the grid', () => {
+  afterEach(() => {
+    vi.unstubAllGlobals()
+    vi.unstubAllEnvs()
+  })
+
+  const inDays = (days: number) => addDays(toIsoDate(new Date()), days)
+  const checkedDay = () => within(screen.getByRole('radiogroup', { name: 'Dia' })).queryByRole('radio', { checked: true })
+  const dayCount = () => within(screen.getByRole('radiogroup', { name: 'Dia' })).getAllByRole('radio').length
+  const checked = (name: string | RegExp) => screen.getByRole('radio', { name }).getAttribute('aria-checked')
+  const service = () => screen.getByRole('checkbox', { name: /Corte/ })
+  const freeTimeCalls = (calls: { path: string }[]) => calls.filter((call) => call.path.startsWith('/schedule/free-times'))
+
+  it('AC-T16a: fills the professional, the day and the time of the query', async () => {
+    // Arrange
+    const date = inDays(1)
+    const { calls } = await renderScreen({ query: { staff: '2', date, time: '09:30' } })
+    const hintBefore = await screen.findByText(/Horário da agenda: 09:30/)
+
+    // Act
+    await fireEvent.click(service())
+
+    // Assert
+    expect(hintBefore).toBeTruthy()
+    await waitFor(() => expect(checked('09:30')).toBe('true'))
+    expect(checked(/Bruno/)).toBe('true')
+    expect(checkedDay()).toBeTruthy()
+    expect(freeTimeCalls(calls)[0]!.path).toContain(`staff_id=2&date=${date}`)
+    expect(screen.queryByText(/Horário da agenda/)).toBeNull()
+  })
+
+  it('AC-T16a: keeps a day past the booking window, shown with its month', async () => {
+    // Arrange
+    const date = inDays(90)
+    const { calls } = await renderScreen({ query: { staff: '2', date, time: '09:00' } })
+    const window = createTestSettings().schedule.bookingWindowDays
+
+    // Act
+    await fireEvent.click(service())
+    await screen.findByRole('radio', { name: '09:00' })
+
+    // Assert
+    expect(dayCount()).toBe(window + 1)
+    expect(checkedDay()).toBeTruthy()
+    expect(freeTimeCalls(calls)[0]!.path).toContain(`date=${date}`)
+    expect(screen.getByText(new RegExp(formatLongDate(fromIsoDate(date)), 'i'))).toBeTruthy()
+  })
+
+  it('AC-T16a: does not choose a time that is no longer free, and says so', async () => {
+    // Arrange
+    await renderScreen({ query: { staff: '2', date: inDays(1), time: '15:00' } })
+
+    // Act
+    await fireEvent.click(service())
+    await screen.findByRole('radio', { name: '09:00' })
+
+    // Assert
+    expect(await screen.findByText('15:00 não está livre. Escolha outro horário.')).toBeTruthy()
+    expect(within(screen.getByRole('radiogroup', { name: 'Horário' })).queryByRole('radio', { checked: true })).toBeNull()
+  })
+
+  it('AC-T16a: a time picked by the user is not replaced by the one of the query', async () => {
+    // Arrange
+    await renderScreen({ query: { staff: '2', date: inDays(1), time: '09:30' } })
+    await fireEvent.click(service())
+    await fireEvent.click(await screen.findByRole('radio', { name: '09:00' }))
+
+    // Act: the services change and the times are looked up again.
+    await fireEvent.click(screen.getByRole('checkbox', { name: /Barba/ }))
+    await screen.findByRole('radio', { name: '09:00' })
+
+    // Assert
+    expect(checked('09:30')).toBe('false')
+  })
+
+  it('AC-T16a: turning fit-in on keeps the time of the query', async () => {
+    // Arrange
+    await renderScreen({ query: { staff: '2', date: inDays(1), time: '15:00' } })
+
+    // Act
+    await fireEvent.click(screen.getByRole('switch', { name: 'Encaixe' }))
+
+    // Assert
+    await waitFor(() => expect((screen.getByLabelText('Hora do encaixe') as HTMLInputElement).value).toBe('15:00'))
+  })
+
+  it.each([
+    { kind: 'unknown values', query: { staff: '99', date: '2026-02-31', time: '25:00' } },
+    { kind: 'texts', query: { staff: 'ana', date: 'amanhã', time: 'cedo' } },
+    { kind: 'a past day', query: { date: '2020-01-01' } },
+  ])('AC-T16a: ignores $kind without an error', async ({ query }) => {
+    // Arrange / Act
+    await renderScreen({ query: query as Record<string, string> })
+
+    // Assert
+    expect(screen.queryByRole('alert')).toBeNull()
+    expect(within(screen.getByRole('radiogroup', { name: 'Profissional' })).queryByRole('radio', { checked: true })).toBeNull()
+    expect(checkedDay()).toBeNull()
+    expect(dayCount()).toBe(createTestSettings().schedule.bookingWindowDays)
+    expect(screen.queryByText(/Horário da agenda/)).toBeNull()
+  })
+
+  it('AC-T16a: the barber stays the professional even with the staff of a colleague', async () => {
+    // Arrange
+    const { calls } = await renderScreen({ role: 'barber', query: { staff: '1', date: inDays(1), time: '09:00' } })
+
+    // Act
+    await fireEvent.click(service())
+
+    // Assert
+    await waitFor(() => expect(checked('09:00')).toBe('true'))
+    expect(screen.getByText('Bruno')).toBeTruthy()
+    expect(freeTimeCalls(calls)[0]!.path).toContain('staff_id=2&')
   })
 })

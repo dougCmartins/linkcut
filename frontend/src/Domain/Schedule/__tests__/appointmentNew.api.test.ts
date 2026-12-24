@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { createAppointment, createSeries, fetchFreeTimes, searchClients } from '../appointmentNew.api'
+import { cancelSeries, createAppointment, createSeries, fetchFreeTimes, searchClients } from '../appointmentNew.api'
 import type { NewAppointmentInput } from '../appointmentNew.model'
 import { installFakeApi } from '@/utils/testFetch'
 
@@ -134,5 +134,30 @@ describe('appointmentNew api', () => {
     expect(result.seriesId).toBe(7)
     expect(result.created[0]).toMatchObject({ id: 9, time: '10:00', seriesId: 7 })
     expect(result.skipped).toEqual([{ date: '2026-12-28', code: 'SLOT_UNAVAILABLE' }])
+  })
+})
+
+describe('cancelSeries', () => {
+  afterEach(() => {
+    vi.unstubAllGlobals()
+    vi.unstubAllEnvs()
+  })
+
+  it.each([
+    { range: undefined, body: {} },
+    { range: { fromDate: '2026-12-24' }, body: { from_date: '2026-12-24' } },
+    { range: { fromDate: '2026-12-24', toDate: '2027-01-07' }, body: { from_date: '2026-12-24', to_date: '2027-01-07' } },
+    { range: { fromDate: '2026-12-24', toDate: undefined }, body: { from_date: '2026-12-24' } },
+  ])('AC-T16b: sends only the dates given ($body) and returns the counts', async ({ range, body }) => {
+    // Arrange
+    const { calls } = installFakeApi({ 'POST /schedule/series/:id/cancel': () => ({ status: 200, body: { cancelled: 3, kept: 1 } }) })
+
+    // Act
+    const result = await cancelSeries(4, range)
+
+    // Assert
+    expect(calls[0]).toMatchObject({ method: 'POST', path: '/schedule/series/4/cancel' })
+    expect(calls[0]?.body).toEqual(body)
+    expect(result).toEqual({ cancelled: 3, kept: 1 })
   })
 })

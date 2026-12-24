@@ -6,7 +6,7 @@ import { agendaStatusStyle } from '../agendaStatusStyle'
 import { useAuthStore } from '@/Domain/Identity/auth.store'
 import { useOrganizationStore } from '@/Domain/Tenant/organization.store'
 import { i18n } from '@/i18n'
-import { envelope, installFakeApi, type FakeCall, type FakeHandler } from '@/utils/testFetch'
+import { envelope, holdFirstRequest, installFakeApi, type FakeCall, type FakeHandler } from '@/utils/testFetch'
 import { renderWithPlugins } from '@/utils/testRender'
 
 const TODAY = '2026-12-23'
@@ -875,5 +875,109 @@ describe('AgendaGridView: answering a request', () => {
     const alert = await screen.findByRole('alert')
     expect(alert.textContent).toContain('Não foi possível confirmar o horário de Caio (Quarta-feira, 23 de dezembro, às 09:30)')
     expect(alert.textContent).toContain(i18n.global.t('errors.api.bookingForbidden'))
+  })
+})
+
+describe('AgendaGridView: fit-in and series', () => {
+  afterEach(() => {
+    vi.unstubAllGlobals()
+    vi.unstubAllEnvs()
+    localStorage.clear()
+  })
+
+  const occurrence = (overrides: Record<string, unknown> = {}) => ({ ...appointment(1, 1, 'Rui', '10:00', '11:00'), series_id: 4, ...overrides })
+
+  it('AC88: a fit-in shows "Encaixe" on the event, also to screen readers', async () => {
+    // Arrange
+    const columns = [column(1, 'Ana', { appointments: [occurrence({ is_fit_in: true }), appointment(2, 1, 'Caio', '11:00', '12:00')] })]
+
+    // Act
+    renderView(() => grid(columns))
+    await columnsOnScreen()
+
+    // Assert
+    const fitIn = button(`${RUI}, encaixe`)
+    expect(within(fitIn).getByText('Encaixe')).toBeTruthy()
+    expect(fitIn.textContent).toContain('Rui · Corte')
+    expect(button('Caio, Corte, 11:00-12:00, confirmado').textContent).not.toContain('Encaixe')
+  })
+
+  it('M4: offers "Agendar aqui" from the unit\'s today on, not on a past day', async () => {
+    // Arrange
+    renderView(byDate)
+    await columnsOnScreen()
+    const bookHere = () => screen.queryByRole('link', { name: 'Agendar aqui' })
+    const openFree = async () => {
+      await fireEvent.click(button('Ana, 09:00, livre'))
+      await screen.findByRole('dialog')
+    }
+    await openFree()
+    const onToday = bookHere()
+    await fireEvent.click(button('Fechar'))
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
+
+    // Act
+    await fireEvent.click(button('Dia anterior'))
+    await screen.findByText('Terça-feira, 22 de dezembro')
+    await columnsOnScreen()
+    await openFree()
+
+    // Assert
+    expect(onToday).not.toBeNull()
+    expect(bookHere()).toBeNull()
+    expect(button('Salvar')).toBeTruthy()
+  })
+
+  it('AC-T16b: the grid comes back updated after a series is cancelled, with the sheet open', async () => {
+    // Arrange
+    let status = 'confirmed'
+    const api = installFakeApi({
+      'GET /schedule/grid': () => grid([column(1, 'Ana', { appointments: [occurrence({ status, can_cancel: status === 'confirmed' })] })]),
+      'POST /schedule/series/:id/cancel': () => {
+        status = 'cancelled'
+        return { status: 200, body: { cancelled: 4, kept: 0 } }
+      },
+    })
+    renderWithPlugins(AgendaGridView)
+    await columnsOnScreen()
+    await fireEvent.click(button(RUI))
+    await screen.findByRole('dialog')
+
+    // Act
+    await fireEvent.click(button('Cancelar a série…'))
+    await fireEvent.click(button('Cancelar os horários'))
+    await fireEvent.click(button('Toque de novo para confirmar'))
+
+    // Assert
+    await screen.findByRole('button', { name: 'Rui, Corte, 10:00-11:00, cancelado' })
+    expect(within(screen.getByRole('dialog')).getByText('Cancelados: 4. Mantidos: 0.')).toBeTruthy()
+    expect(screen.queryByRole('button', { name: 'Cancelar esta' })).toBeNull()
+    expect(gridCalls(api.calls)).toHaveLength(2)
+  })
+
+  it('AC-T16b: tells on the page a series refusal that arrives with the sheet closed', async () => {
+    // Arrange
+    installFakeApi({
+      'GET /schedule/grid': () => grid([column(1, 'Ana', { appointments: [occurrence()] })]),
+      'POST /schedule/series/:id/cancel': () => envelope('SERIES_NOT_FOUND', 404),
+    })
+    const held = holdFirstRequest('/schedule/series/4/cancel')
+    renderWithPlugins(AgendaGridView)
+    await columnsOnScreen()
+    await fireEvent.click(button(RUI))
+    await screen.findByRole('dialog')
+    await fireEvent.click(button('Cancelar a série…'))
+    await fireEvent.click(button('Cancelar os horários'))
+    await fireEvent.click(button('Toque de novo para confirmar'))
+    await fireEvent.click(button('Fechar'))
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
+
+    // Act
+    held.release()
+
+    // Assert
+    const alert = await screen.findByRole('alert')
+    expect(alert.textContent).toContain('Não foi possível cancelar a série de Rui')
+    expect(alert.textContent).toContain(i18n.global.t('errors.api.seriesNotFound'))
   })
 })

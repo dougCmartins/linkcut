@@ -11,12 +11,14 @@ import { capitalize, formatLongDate, fromIsoDate } from '@/utils/date'
 import { buildWhatsappUrl } from '@/utils/phone'
 import { fromMinutes, toMinutes } from '@/utils/time'
 import { AppointmentStatus } from '@/types/appointmentStatus'
+import AgendaSeriesCancel from './AgendaSeriesCancel.vue'
 import { isAlreadyAnswered, useAgendaGridStore } from './agendaGrid.store'
 import type { AgendaSheet } from './agendaSheetTarget'
+import type { SeriesRange } from './appointmentNew.api'
 import { agendaStatusStyle } from './agendaStatusStyle'
-import { buildCancellationMessage } from './appointmentMessage'
+import { buildCancellationMessage, buildSeriesCancellationMessage } from './appointmentMessage'
 
-/** Actions on the grid: block a free time, unblock a block, or see, answer and cancel an appointment. */
+/** Actions on the grid: book or block a free time, unblock a block, or see, answer and cancel an appointment or its series. */
 const props = defineProps<{
   sheet: AgendaSheet
   /** "YYYY-MM-DD": the day of the loaded grid. */
@@ -43,6 +45,11 @@ const showErrors = ref(false)
 const isSending = ref(false)
 const apiError = ref<unknown>(null)
 
+/** '' on a past day of the unit: nothing can be booked there. */
+const bookHere = computed(() => {
+  if (props.sheet.mode !== 'block' || (store.today && props.date < store.today)) return ''
+  return `/painel/agenda/novo?staff=${props.sheet.column.staffId}&date=${props.date}&time=${props.sheet.time}`
+})
 const day = computed(() => capitalize(formatLongDate(fromIsoDate(props.date))))
 const formError = computed(() => {
   if (!startTime.value || !endTime.value) return t('agendaGrid.sheet.timesRequired')
@@ -109,10 +116,20 @@ const isBusy = computed(() => Boolean(appointment.value) && store.isSending(appo
 const failure = computed(() => (appointment.value ? store.failures.get(appointment.value.id) : undefined))
 const isConfirmingCancel = ref(false)
 const isConfirmingReject = ref(false)
+/** What the series cancel waiting for its second tap will cancel; '' when none waits. */
+const seriesWarning = ref('')
+const seriesResult = computed(() => (appointment.value ? store.seriesResultOf(appointment.value.id) : undefined))
+
+// One cancellation waits for its second tap at a time.
+watch(seriesWarning, (warning) => {
+  if (warning) isConfirmingCancel.value = false
+})
 
 /** Outside the buttons: some screen readers do not read a live region inside one. */
 const confirmPrompt = computed(() => {
-  if (isConfirmingCancel.value) return t('agendaGrid.sheet.confirmCancel')
+  // Different texts: a live region only speaks when its text changes.
+  if (seriesWarning.value) return `${t('agendaGrid.sheet.confirmCancel')}. ${seriesWarning.value}`
+  if (isConfirmingCancel.value) return t(appointment.value?.seriesId ? 'agendaGrid.sheet.confirmCancelThis' : 'agendaGrid.sheet.confirmCancel')
   return isConfirmingReject.value ? t('agendaGrid.sheet.confirmReject') : ''
 })
 
@@ -123,7 +140,8 @@ watch(
   () => isBusy.value || isSending.value,
   (busy) => {
     if (busy || !content.value || (document.activeElement && document.activeElement !== document.body)) return
-    const next = content.value.querySelector<HTMLElement>('a[href]') ?? content.value.closest<HTMLElement>('[role="dialog"]')
+    // Only the WhatsApp link: "Agendar aqui" would leave the screen on Enter.
+    const next = content.value.querySelector<HTMLElement>('[data-notify]') ?? content.value.closest<HTMLElement>('[role="dialog"]')
     next?.focus()
   },
   { flush: 'post' },
@@ -132,13 +150,13 @@ watch(
 /** Only after cancelling here: an appointment the client cancelled gets no "we cancelled" message. */
 const notifyUrl = computed(() => {
   const booked = appointment.value
-  if (!booked?.clientWhatsapp || !cancelledStatus.value) return ''
-  const message = buildCancellationMessage((key, params) => t(key, params), {
-    clientName: booked.clientName,
-    date: props.date,
-    time: booked.startsAt,
-    barbershopName: settings.profile.name,
-  })
+  const series = seriesResult.value
+  if (!booked?.clientWhatsapp || (!cancelledStatus.value && !series?.cancelled)) return ''
+  const translate = (key: string, params: Record<string, string>) => t(key, params)
+  const who = { clientName: booked.clientName, time: booked.startsAt, barbershopName: settings.profile.name }
+  const message = cancelledStatus.value
+    ? buildCancellationMessage(translate, { ...who, date: props.date })
+    : buildSeriesCancellationMessage(translate, { ...who, ...series!.range, cancelled: series!.cancelled, kept: series!.kept })
   return buildWhatsappUrl(booked.clientWhatsapp, message)
 })
 
@@ -146,11 +164,16 @@ const notifyUrl = computed(() => {
 function cancel(): void {
   if (!appointment.value) return
   if (!isConfirmingCancel.value) {
+    seriesWarning.value = ''
     isConfirmingCancel.value = true
     return
   }
   isConfirmingCancel.value = false
   void store.cancel(appointment.value, props.date)
+}
+
+function cancelSeries(range: SeriesRange): void {
+  if (appointment.value) void store.cancelSeries(appointment.value, props.date, range)
 }
 
 function accept(): void {
@@ -207,6 +230,7 @@ onBeforeUnmount(() => {
         <!-- The actions of a free time: more can be stacked here. -->
         <div class="grid gap-2">
           <BaseButton type="submit" size="lg" block :disabled="isSending">{{ t('agendaGrid.sheet.save') }}</BaseButton>
+          <BaseButton v-if="bookHere" variant="secondary" size="lg" block :to="bookHere">{{ t('agendaGrid.sheet.bookHere') }}</BaseButton>
         </div>
       </form>
 
@@ -240,9 +264,29 @@ onBeforeUnmount(() => {
           </BaseButton>
         </div>
         <BaseButton v-if="canCancel" key="cancel" variant="danger" size="lg" block :disabled="isBusy" @click="cancel">
-          {{ t(isConfirmingCancel ? 'agendaGrid.sheet.confirmCancel' : 'agendaGrid.sheet.cancel') }}
+          {{
+            t(
+              isConfirmingCancel
+                ? 'agendaGrid.sheet.confirmCancel'
+                : sheet.appointment.seriesId
+                  ? 'agendaGrid.sheet.cancelThis'
+                  : 'agendaGrid.sheet.cancel',
+            )
+          }}
         </BaseButton>
-        <BaseButton v-if="notifyUrl" variant="secondary" size="lg" block :href="notifyUrl">
+        <AgendaSeriesCancel
+          v-if="canCancel && sheet.appointment.seriesId"
+          key="series"
+          v-model:warning="seriesWarning"
+          :date="date"
+          :busy="isBusy"
+          :result="seriesResult"
+          @confirm="cancelSeries"
+        />
+        <p class="text-sm font-semibold" :class="{ 'sr-only': !seriesResult }" aria-live="polite" data-testid="agenda-sheet-series-result">
+          {{ seriesResult ? t('agendaGrid.series.result', { cancelled: seriesResult.cancelled, kept: seriesResult.kept }) : '' }}
+        </p>
+        <BaseButton v-if="notifyUrl" variant="secondary" size="lg" block :href="notifyUrl" data-notify>
           {{ t('agendaGrid.sheet.notify') }}
         </BaseButton>
       </template>

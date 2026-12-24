@@ -342,3 +342,6 @@ Projetistas fecharam as specs dos módulos 5, 6 e 7 com as respostas do dono ("A
 
 ## 2026-12-24 · 0007 T11 (acabamento da grade; módulo fechado)
 - Contraste, foco e rolagem pelo teclado (`09aa54b`); Vitest 1001; revisão APROVADA; medido no Chromium com API falsa; G8 no aparelho com o dono.
+
+## 2026-12-24 · 0011 T16 (agendar e cancelar série pela grade)
+- "Agendar aqui", rótulo "Encaixe" e cancelar a série (`698d1df`); Vitest 1039; revisão APROVADA no ciclo 1; G8 com o dono.

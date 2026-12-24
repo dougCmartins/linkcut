@@ -42,3 +42,27 @@ export function buildCancellationMessage(translate: Translate, input: Cancellati
     barbershop: input.barbershopName,
   })
 }
+
+export type SeriesCancellationMessageInput = Pick<AppointmentMessageInput, 'clientName' | 'time' | 'barbershopName'> & {
+  /** "YYYY-MM-DD". Without it, every upcoming time was cancelled. */
+  fromDate?: string
+  toDate?: string
+  cancelled: number
+  /** Above zero, some occurrences still hold their time and the answer does not say which. */
+  kept: number
+}
+
+/** The WhatsApp text that tells the client the barbershop cancelled a series. It only claims all of it when nothing was kept. */
+export function buildSeriesCancellationMessage(translate: Translate, input: SeriesCancellationMessageInput): string {
+  const day = (date?: string) => (date ? formatLongDate(fromIsoDate(date)) : '')
+  const whole = input.toDate ? 'seriesCancelMessageBetween' : input.fromDate ? 'seriesCancelMessageFrom' : 'seriesCancelMessage'
+  const key = input.kept > 0 ? 'seriesCancelMessageSome' : whole
+  return translate(`agendaGrid.${key}`, {
+    client: input.clientName.trim().split(' ')[0] ?? '',
+    time: input.time,
+    place: input.barbershopName ? translate('agendaGrid.seriesCancelPlace', { barbershop: input.barbershopName }) : '',
+    from: day(input.fromDate),
+    to: day(input.toDate),
+    count: String(input.cancelled),
+  })
+}
