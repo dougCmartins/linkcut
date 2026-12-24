@@ -30,3 +30,15 @@ export function buildAppointmentMessage(translate: Translate, input: Appointment
     barbershop: input.barbershopName,
   })
 }
+
+export type CancellationMessageInput = Pick<AppointmentMessageInput, 'clientName' | 'date' | 'time' | 'barbershopName'>
+
+/** The WhatsApp text that tells the client the barbershop cancelled (first name, day and time). */
+export function buildCancellationMessage(translate: Translate, input: CancellationMessageInput): string {
+  return translate(input.barbershopName ? 'agendaGrid.cancelMessageAt' : 'agendaGrid.cancelMessage', {
+    client: input.clientName.trim().split(' ')[0] ?? '',
+    day: formatLongDate(fromIsoDate(input.date)),
+    time: input.time,
+    barbershop: input.barbershopName,
+  })
+}

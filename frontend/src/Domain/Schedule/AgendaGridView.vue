@@ -7,6 +7,7 @@ import { useApiErrors } from '@/composables/useApiErrors'
 import { useQueryOverlay } from '@/composables/useQueryOverlay'
 import { useOrganizationStore } from '@/Domain/Tenant/organization.store'
 import { AppointmentStatus } from '@/types/appointmentStatus'
+import { capitalize, formatLongDate, fromIsoDate } from '@/utils/date'
 import { toMinutes } from '@/utils/time'
 import AgendaActionSheet from './AgendaActionSheet.vue'
 import AgendaDayNav from './AgendaDayNav.vue'
@@ -126,7 +127,17 @@ function closeSheet(): void {
 
 function openSheet(target: AgendaSheetTarget): void {
   conflictingBookings.value = null
+  // Opening something else dismisses the refusals already on the page.
+  for (const id of [...store.cancelFailures.keys()]) {
+    if (target.mode !== 'appointment' || target.appointmentId !== id) store.cancelFailures.delete(id)
+  }
   overlay.open(formatSheetTarget(target))
+}
+
+/** A refusal already on the page is about the day being left; one that arrives later is still told. */
+function changeDay(show: () => Promise<void>): void {
+  store.cancelFailures.clear()
+  void show()
 }
 
 function onSlotSelect({ columnId, time }: { columnId: number; time: string }): void {
@@ -134,7 +145,7 @@ function onSlotSelect({ columnId, time }: { columnId: number; time: string }): v
 }
 
 function onEventSelect({ eventId, kind }: { eventId: number; kind: string }): void {
-  if (kind !== 'block') return
+  if (kind === 'appointment') return openSheet({ mode: 'appointment', appointmentId: eventId })
   const column = shownColumns.value.find((item) => item.canBlock && item.blocks.some((block) => block.id === eventId))
   if (column) openSheet({ mode: 'unblock', staffId: column.staffId, blockId: eventId })
 }
@@ -156,6 +167,23 @@ const openedSheet = computed(() => {
   if (value === null || value === closingValue.value || !store.grid || showsSkeleton.value) return null
   const sheet = resolveSheet(value, store.grid)
   return sheet && { key: value, sheet, date: store.grid.date, done: doneFor(organization.activeUnitId, value) }
+})
+
+/** Refused cancellations whose sheet is not on screen (closed while sending): told on the page. */
+const unseenCancelFailures = computed(() => {
+  const opened = openedSheet.value?.sheet
+  const openedId = opened?.mode === 'appointment' ? opened.appointment.id : null
+  return [...store.cancelFailures]
+    .filter(([id]) => id !== openedId)
+    .map(([id, { error, appointment, date }]) => ({
+      id,
+      text: t('agendaGrid.cancelFailed', {
+        client: appointment.clientName,
+        day: capitalize(formatLongDate(fromIsoDate(date))),
+        time: appointment.startsAt,
+        reason: t(`errors.api.${messageKey(error)}`),
+      }),
+    }))
 })
 
 watch(overlay.value, () => (closingValue.value = null))
@@ -207,9 +235,9 @@ onBeforeUnmount(() => document.removeEventListener('visibilitychange', refreshOn
       class="mt-4"
       :date="store.grid?.date ?? null"
       :loading="store.isLoading"
-      @previous="store.showPrevious()"
-      @today="store.showToday()"
-      @next="store.showNext()"
+      @previous="changeDay(store.showPrevious)"
+      @today="changeDay(store.showToday)"
+      @next="changeDay(store.showNext)"
     />
 
     <div v-if="store.error" class="mt-4 grid justify-items-start gap-3 rounded-card bg-danger/10 px-4 py-3 ring-1 ring-danger/40">
@@ -219,6 +247,15 @@ onBeforeUnmount(() => document.removeEventListener('visibilitychange', refreshOn
 
     <p v-if="conflictingBookings" class="mt-4 rounded-card bg-danger/10 px-3 py-2 text-sm font-semibold text-danger" role="status">
       {{ t('team.agenda.blocks.conflict', { count: conflictingBookings }, conflictingBookings) }}
+    </p>
+
+    <p
+      v-for="failure in unseenCancelFailures"
+      :key="failure.id"
+      class="mt-4 rounded-card bg-danger/10 px-3 py-2 text-sm font-semibold text-danger"
+      role="alert"
+    >
+      {{ failure.text }}
     </p>
 
     <div

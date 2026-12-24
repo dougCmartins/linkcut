@@ -251,20 +251,6 @@ describe('AgendaGridView', () => {
     expect(disabled(bia!, 'Rui, Corte, 11:00-11:30, confirmado')).toBe('false')
   })
 
-  it('opens nothing yet on a tap on an appointment', async () => {
-    // Arrange
-    const { calls, router } = renderView()
-    await columnsOnScreen()
-
-    // Act
-    await fireEvent.click(button(RUI))
-
-    // Assert
-    expect(screen.queryByRole('dialog')).toBeNull()
-    expect(router.currentRoute.value.query).toEqual({})
-    expect(gridCalls(calls)).toHaveLength(1)
-  })
-
   it('reloads the day on screen when the tab comes back, without the skeleton', async () => {
     // Arrange
     const { calls } = renderView(byDate)
@@ -569,5 +555,175 @@ describe('AgendaGridView: block and unblock sheet', () => {
     // Assert
     expect(sheet()).toBeNull()
     await waitFor(() => expect(query(router)).toEqual({}))
+  })
+})
+
+describe('AgendaGridView: appointment sheet and cancellation', () => {
+  afterEach(() => {
+    vi.restoreAllMocks()
+    vi.unstubAllGlobals()
+    vi.unstubAllEnvs()
+    localStorage.clear()
+  })
+
+  const CANCELLED = 'Rui, Corte, 10:00-11:00, cancelado'
+  const answer = {
+    status: 200,
+    body: {
+      id: 1, client_name: 'Rui', client_whatsapp: '11912345678', service_id: 1, service_name: 'Corte', duration_minutes: 60,
+      date: TODAY, starts_at: '10:00', ends_at: '11:00', status: 'cancelled', client_distance_meters: null,
+    },
+  }
+
+  function renderCancelling(fail?: string) {
+    const api = installFakeApi({
+      'GET /schedule/grid': (call) => grid(THREE_COLUMNS, call.query.get('date') ?? TODAY),
+      'POST /schedule/requests/:id/cancel': () => (fail ? envelope(fail, 409) : answer),
+    })
+    return { ...renderWithPlugins(AgendaGridView), ...api }
+  }
+
+  /** Holds the answer of the cancellation until `release`. */
+  function holdCancel() {
+    const fake = globalThis.fetch
+    let release: () => void = () => {}
+    const held = new Promise<void>((resolve) => (release = resolve))
+    vi.stubGlobal('fetch', async (...args: Parameters<typeof fetch>) => {
+      if (String(args[0]).endsWith('/cancel')) await held
+      return fake(...args)
+    })
+    return () => release()
+  }
+
+  const sheet = () => screen.queryByRole('dialog')
+
+  async function openRui(): Promise<void> {
+    await columnsOnScreen()
+    await fireEvent.click(button(RUI))
+    await screen.findByRole('dialog')
+  }
+
+  async function cancelTwice(): Promise<void> {
+    await fireEvent.click(button('Cancelar agendamento'))
+    await fireEvent.click(button('Toque de novo para confirmar'))
+  }
+
+  it('AC-T10b: a tap on an appointment opens ?folha=atendimento.<id>', async () => {
+    // Arrange
+    const { router } = renderCancelling()
+
+    // Act
+    await openRui()
+
+    // Assert
+    expect(router.currentRoute.value.query).toEqual({ folha: 'atendimento.1' })
+  })
+
+  it('AC-T10b: drops an appointment that is not in the grid of the day', async () => {
+    // Arrange
+    const { router } = renderCancelling()
+
+    // Act
+    await router.push({ query: { folha: 'atendimento.999' } })
+    await columnsOnScreen()
+
+    // Assert
+    await waitFor(() => expect(router.currentRoute.value.query).toEqual({}))
+    expect(sheet()).toBeNull()
+  })
+
+  it('AC-T10c: shows it cancelled without loading the grid again, and frees the time to block', async () => {
+    // Arrange
+    const { calls, router } = renderCancelling()
+    await openRui()
+
+    // Act
+    await cancelTwice()
+    await screen.findByRole('button', { name: CANCELLED })
+    await fireEvent.click(button('Fechar'))
+    await waitFor(() => expect(sheet()).toBeNull())
+    await fireEvent.click(button('Ana, 10:00, livre'))
+    await screen.findByRole('dialog', { name: 'Bloquear horário' })
+
+    // Assert
+    expect(router.currentRoute.value.query).toEqual({ folha: `bloquear.1.1000.${TODAY}` })
+    expect(gridCalls(calls)).toHaveLength(1)
+  })
+
+  it('AC24: keeps the sheet open with the message and the grid unchanged when someone cancelled it first', async () => {
+    // Arrange
+    const { calls } = renderCancelling('INVALID_STATUS_TRANSITION')
+    await openRui()
+
+    // Act
+    await cancelTwice()
+
+    // Assert
+    expect((await within(sheet()!).findByRole('alert')).textContent?.trim()).toBe(i18n.global.t('errors.api.invalidStatusTransition'))
+    expect(screen.getAllByRole('alert')).toHaveLength(1)
+    expect(screen.getByRole('button', { name: RUI })).toBeTruthy()
+    expect(gridCalls(calls)).toHaveLength(1)
+  })
+
+  it('tells the refusal on the page when the sheet was closed while sending', async () => {
+    // Arrange
+    renderCancelling('INVALID_STATUS_TRANSITION')
+    const release = holdCancel()
+    await openRui()
+    await cancelTwice()
+    await fireEvent.click(button('Fechar'))
+    await waitFor(() => expect(sheet()).toBeNull())
+
+    // Act
+    release()
+
+    // Assert
+    const alert = await screen.findByRole('alert')
+    expect(alert.textContent).toContain('Rui (Quarta-feira, 23 de dezembro, às 10:00)')
+    expect(alert.textContent).toContain(i18n.global.t('errors.api.invalidStatusTransition'))
+  })
+
+  it('drops the refusal on the page when the day changes', async () => {
+    // Arrange
+    renderCancelling('INVALID_STATUS_TRANSITION')
+    const release = holdCancel()
+    await openRui()
+    await cancelTwice()
+    await fireEvent.click(button('Fechar'))
+    await waitFor(() => expect(sheet()).toBeNull())
+    release()
+    await screen.findByRole('alert')
+
+    // Act
+    await fireEvent.click(button('Próximo dia'))
+    await screen.findByText('Quinta-feira, 24 de dezembro')
+
+    // Assert
+    expect(screen.queryByRole('alert')).toBeNull()
+  })
+
+  it('a late answer does not change the sheet or the day opened meanwhile', async () => {
+    // Arrange
+    const { router } = renderCancelling()
+    const release = holdCancel()
+    await openRui()
+    await cancelTwice()
+    await fireEvent.click(button('Fechar'))
+    await waitFor(() => expect(sheet()).toBeNull())
+    await fireEvent.click(button('Próximo dia'))
+    await screen.findByText('Quinta-feira, 24 de dezembro')
+    await columnsOnScreen()
+    await fireEvent.click(button(CAIO))
+    await screen.findByRole('dialog')
+
+    // Act
+    release()
+    await screen.findByRole('button', { name: CANCELLED })
+
+    // Assert
+    expect(router.currentRoute.value.query).toEqual({ folha: 'atendimento.2' })
+    expect(within(sheet()!).getByText('Caio')).toBeTruthy()
+    expect(within(sheet()!).getByRole('button', { name: 'Cancelar agendamento' })).toBeTruthy()
+    expect(within(sheet()!).queryByRole('link')).toBeNull()
   })
 })

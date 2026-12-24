@@ -22,6 +22,7 @@ const grid: AgendaGrid = { date: '2026-12-23', columns: [column(1, true), column
 const VALID: [string, AgendaSheetTarget][] = [
   ['bloquear.1.0930.2026-12-23', { mode: 'block', staffId: 1, time: '09:30', date: '2026-12-23' }],
   ['desbloquear.1.9', { mode: 'unblock', staffId: 1, blockId: 9 }],
+  ['atendimento.7', { mode: 'appointment', appointmentId: 7 }],
 ]
 
 describe('agendaSheetTarget', () => {
@@ -45,6 +46,8 @@ describe('agendaSheetTarget', () => {
     'bloquear.a.0900.2026-12-23',
     'bloquear.1.0900.x',
     'desbloquear.1.',
+    'atendimento.',
+    'atendimento.1.2',
   ])(
     'reads nothing from "%s"',
     (value) => {
@@ -66,7 +69,23 @@ describe('agendaSheetTarget', () => {
     expect(blocked).toEqual({ mode: 'unblock', column: grid.columns[0], block })
   })
 
+  it('finds an appointment even in a column without permission to block', () => {
+    // Arrange
+    const appointment = {
+      id: 7, staffId: 2, clientName: 'Rui', clientWhatsapp: null, serviceName: 'Corte', startsAt: '10:00', endsAt: '10:30',
+      status: 'confirmed' as const, canCancel: false, isFitIn: false, seriesId: null,
+    }
+    const booked: AgendaGrid = { ...grid, columns: [column(1, true), { ...column(2, false), appointments: [appointment] }] }
+
+    // Act
+    const sheet = resolveSheet('atendimento.7', booked)
+
+    // Assert
+    expect(sheet).toEqual({ mode: 'appointment', column: booked.columns[1], appointment })
+  })
+
   it.each([
+    ['an appointment not in the grid of the day', 'atendimento.99'],
     ['a column without permission', 'bloquear.2.0930.2026-12-23'],
     ['a block of a column without permission', 'desbloquear.2.9'],
     ['a column not in the grid', 'bloquear.3.0930.2026-12-23'],

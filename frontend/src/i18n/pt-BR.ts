@@ -987,6 +987,9 @@ export default {
     retry: 'Tentar de novo',
     empty: 'Nenhuma agenda para mostrar neste dia. Se você atende nesta unidade, peça à dona para conferir seu cadastro na equipe.',
     legend: 'Legenda',
+    cancelMessage: 'Oi, {client}! Passando para avisar que seu horário de {day}, às {time}, foi cancelado.',
+    cancelMessageAt: 'Oi, {client}! Passando para avisar que seu horário de {day}, às {time}, na {barbershop}, foi cancelado.',
+    cancelFailed: 'Não foi possível cancelar o horário de {client} ({day}, às {time}). {reason}',
     cell: {
       free: 'livre',
       freeLocked: 'livre, sem permissão para bloquear',
@@ -1008,6 +1011,10 @@ export default {
       timesRequired: 'Informe o início e o fim.',
       weekly: 'Este bloqueio se repete toda semana. Desbloquear remove todas as semanas.',
       multiDay: 'Este bloqueio cobre mais de um dia. Desbloquear remove o bloqueio inteiro.',
+      appointmentTitle: 'Atendimento',
+      cancel: 'Cancelar agendamento',
+      confirmCancel: 'Toque de novo para confirmar',
+      notify: 'Avisar no WhatsApp',
     },
     status: {
       confirmed: 'Confirmado',
