@@ -360,3 +360,6 @@ Projetistas fecharam as specs dos módulos 5, 6 e 7 com as respostas do dono ("A
 
 ## 2026-12-25 · Caixa diário projetado (0015, só documentos)
 - Spec com 49 ACs, parecer de design system, 12 tarefas e decisão 0015. Nenhum código mudou; nenhum gate de código rodou.
+
+## 2026-12-25 · 0015 T1 (domínio do caixa)
+- `Cashier` com um caixa aberto por unidade, movimentos, fechar e reabrir, sem API nem tela (`1a26899`); suíte 981; revisão APROVADA no ciclo 1.
