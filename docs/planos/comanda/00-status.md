@@ -1,10 +1,10 @@
 # Comanda (módulo 7) — status
 
-- **Status:** em execução. Spec aprovada (2026-12-07); ADR 0004 Aceito; D1 a D12 resolvidas pelo dono (D1 a D9 "Aceito todas"; D10, D11, D12 com o padrão A, 2026-12-07). T1, T2 e T3 feitas e revisadas (07/12); próxima: T4.
+- **Status:** em execução. Spec aprovada (2026-12-07); ADR 0004 Aceito; D1 a D12 resolvidas pelo dono (D1 a D9 "Aceito todas"; D10, D11, D12 com o padrão A, 2026-12-07). T1 a T5 e T4b feitas (F1 completa, 25/12). **Parada:** a T6 espera a conferência do dono em produção.
 - **Spec:** `02-spec.md` (47 ACs: AC1 a AC17 e AC43 a AC47 na F1, AC18 a AC34 na F2, AC35 a AC42 na F3). Concorrência: `01-concorrencia.md`. Análises: `05-atam.md`, `06-cbam.md`. Mapa do código: `00-mapa-codigo.md` (de 07/12; as referências atuais estão em `03-tarefas.md`).
 - **Decisão no repo:** `docs/decisoes/0012-comanda.md` (Decidido; seção 7 com a execução de T1 a T3 e a revisão de 07/12). ADR 0001 está em `docs/adr/0001-monolito-modular-e-fronteiras.md`.
 - **Executor:** `linkcut-implementador`
-- **Tarefas:** `03-tarefas.md`, 17 tarefas, 14,5 dias; 3 feitas (T1, T2, T3: commits f20d210, 6ab5ec9, 4cbd43d, d38fe77), 14 pendentes, 12 dias.
+- **Tarefas:** `03-tarefas.md`, 17 tarefas, 14,5 dias; 6 feitas (T1 a T5 e T4b; F1 completa), 11 pendentes, 9,5 dias.
   - F1 (6 tarefas, 5 dias): T1 ✅ migrations e models; T2 ✅ `Finance` aceita `tab_id`; T3 ✅ domínio `Sales`; T4 `Orchestrator/Tab` + "Concluir/Reabrir" + paridade; T4b paridade dos consumidores do razão; T5 LGPD, concorrência, desempenho, docs.
   - F2 (6 tarefas, 5,5 dias; fecha o MVP): T6 venda avulsa e itens; T7 API, permissões e lista; T7b pagamentos, descarte e exportação; T8 front base e lista; T9 tela da comanda; T10 entrada pela agenda e fechamento.
   - F3 (5 tarefas, 4 dias; depois do MVP): T11 `Sales` cortesia/desconto/valor/gorjeta; T12 `Orchestrator/Tab` conta completa; T13 período fechado (D8); T14 front; T15 fechamento.
@@ -39,11 +39,14 @@ Decididas pela rotina em 24/12 (revisáveis; detalhe e fato de cada uma em `03-t
 - Conferência em produção do dono antes da T6 (ver acima).
 - Errata da spec (`02-spec.md`), a cargo do orquestrador e do projetista: trocar `PERIOD_CLOSED` por `COMMISSION_PERIOD_CLOSED` (AC9, AC30, AC41, AC42 e seção 5); ajustar o AC5 conforme ACN1; incluir ACN1 a ACN14; fixar o cenário do AC16 (1 serviço + 19 produtos); chaves de erro do front em `errors.api.<camelCase>`.
 - Decisão 0012, seção 4 (do arquiteto): P4 passa a cobrir T4 + T4b e P7 a cobrir T7 + T7b; a seção 6 ainda lista D10 a D12 como abertas, embora o cabeçalho já registre o aceite.
-- Risco aberto: teto de 15 consultas do AC16 (ADR 0004). A T5 enxuga `SealTab` e `CloseTab`; a T13 soma até 2 consultas. Se não couber, a pergunta vai ao dono.
+- Teto de 15 consultas do AC16 (ADR 0004): a T5 chegou a 15 com 1 serviço; com 2 serviços dá 17 e com 3 dá 19, e a T13 soma até 2. Pergunta no painel; precisa de resposta antes da T13.
 
 ## Próximo passo
-Rotina executa a T4b (paridade dos consumidores, 0,5 d) e a T5 (1 d). Depois disso, parada: a T6 espera a conferência do dono em produção.
+**Dono:** conferir em produção a soma e a contagem de receita e de comissão de uma barbearia, antes e depois de publicar a F1 (diferença 0), e registrar a resposta em "CONDIÇÃO ANTES DA T6". Depois de publicar, conferir também se sobrou comanda com nome de cliente que já excluiu a conta (M5 em `06-gates-tarefa-5.md`).
+**Rotina:** com a resposta, abre a T6. Enquanto espera, projeta o módulo 8 (Caixa diário).
 
 ## Execução
 - **T4** ✅ 24/12 18:45 (`4a4c269`; gates `06-gates-tarefa-4.md`, revisão `07-revisao-tarefa-4.md`: ciclo 0 CORRIGIR, ciclo 1 APROVADA). Suíte 949. Decisão nova ACN15: a comanda reaberta mantém preço e custo da 1ª conclusão. M1 anotado na T7, M2 na T5, travas antigas no B-0028.
 - **Antes de publicar esta versão em produção:** anotar a soma e a contagem de receita e comissão de um tenant. Sem o "antes", a conferência da F1 não tem com o que comparar.
+- **T4b** ✅ 25/12 08:45 (`1d442e7`; gates `06-gates-tarefa-4b.md`, revisão `07-revisao-tarefa-4b.md`: APROVADA no ciclo 1). Histórico, mês, CSV, marca e comissão dão os mesmos números com linhas antigas e de comanda.
+- **T5** ✅ 25/12 08:45 (`7baa03c`; gates `06-gates-tarefa-5.md`, revisão `07-revisao-tarefa-5.md`: APROVADA). Fecha a F1 e o B-0029. Suíte 960. Trava e migration não testadas em MySQL.

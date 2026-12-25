@@ -203,7 +203,7 @@ Pare e avise (sem contornar) se: a paridade divergir em qualquer caso; faltar al
 Relatório ao terminar: lista de arquivos, saída do pint e do `php artisan test` (total de testes), os 24 casos com resultado, e o número de consultas de um "Concluir" de 1 serviço (só informativo; o orçamento é da T5).
 Gates: G1, G2, G4 (n.a., sem dependência), G5, G6 (isolamento: teste dos 2 tenants + `CompleteAppointmentTest.php:126-138`), G7 (n.a., sem endpoint novo; orçamento na T5), G8 (n.a., sem tela), G9, G10.
 
-## T4b — Paridade dos consumidores do razão (backend, ~0,5 dia) · ✅ (25/12)
+## T4b — Paridade dos consumidores do razão (backend, ~0,5 dia) · ✅ (25/12, 1d442e7)
 Status: ✅ (25/12; gates `06-gates-tarefa-4b.md`; revisão `07-revisao-tarefa-4b.md`)
 Só testes. Prova que quem lê `revenue_entries` e `commission_entries` devolve os mesmos números com linhas antigas e linhas de comanda misturadas. Separada da T4 para a T4 caber em 1 dia.
 ACs literais:
@@ -216,9 +216,9 @@ Testes exigidos (AAA): AC12 `LedgerConsumersParityTest::test_history_month_csv_a
 Comandos: `cd backend && php artisan test --filter=LedgerConsumersParityTest`; pronto: `vendor/bin/pint --test && php artisan test`.
 Gates: G1, G2, G4 (n.a.), G5, G6 (n.a.: sem leitura nova; o isolamento dos consumidores já tem teste), G7 (n.a.), G8 (n.a.), G9, G10.
 
-## T5 — LGPD, concorrência, desempenho e docs (backend, ~1 dia)
+## T5 — LGPD, concorrência, desempenho e docs (backend, ~1 dia) · ✅ (25/12, 7baa03c)
 Da revisão da T4 (24/12, `07-revisao-tarefa-4.md`): medir também o "Concluir" completo com 1 e 3 serviços, porque `StoreTabItem` faz 5 consultas por serviço, fora do `CloseTab` que o AC16 mede (M2). Medido na T4 com 1 serviço: "Concluir" 28 consultas (antes 12), das quais `CloseTab` 18; "Reabrir" 18.
-Status: ⏳
+Status: ✅ (25/12, `7baa03c`; gates `06-gates-tarefa-5.md`; revisão `07-revisao-tarefa-5.md`)
 ACs literais:
 - AC6: Quando a mesma comanda é fechada 10 vezes seguidas, então 1 linha de receita e 1 de comissão; o fechamento lê a comanda com `lockForUpdate`.
 - AC14: Exclusão de conta de cliente deixa 0 ocorrências do nome em `tabs` (as ligadas aos agendamentos dele) e em `revenue_entries`; valores ficam.
@@ -237,7 +237,7 @@ Gates: G1, G2, G4 (n.a.), G5, G6 (isolamento e LGPD: os dois testes de exclusão
 
 ## F2 — Venda avulsa e produtos (fecha o MVP)
 
-## T6 — Venda avulsa e itens (backend, ~1 dia)
+## T6 — Venda avulsa e itens, espera a conferência do dono (backend, ~1 dia)
 Status: ⏳
 **Pré-condição: conferência em produção do dono registrada em `00-status.md` (ver T5).** Sem rota nesta tarefa: os testes chamam as Actions com usuário autenticado (`actingAsOwner`); as rotas são da T7.
 ACs literais:

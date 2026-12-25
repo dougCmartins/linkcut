@@ -153,3 +153,9 @@
 - **Por quê:** o ADR 0004 (`:52`) manda a comanda voltar a `open` com itens e pagamentos.
 - **Quem:** rotina, com parecer do `linkcut-revisor`.
 - **Onde vale:** `docs/planos/comanda/03-tarefas.md` (ACN15).
+
+## 2026-12-25 · 0012 T5 (comandas de contas já excluídas)
+- **Decidido pela rotina (revisável antes de publicar):** uma migration troca por "Cliente removido" o nome nas comandas ligadas a agendamentos já anonimizados pela exclusão de conta. Não tem volta depois de rodar. Só alcança agendamento com nome trocado, WhatsApp e e-mail vazios e sem conta ligada.
+- **Por quê:** desde a T4 todo "Concluir" grava o nome na comanda; corrigir só daqui para a frente deixaria o nome de quem já pediu a exclusão (B-0029).
+- **Quem:** rotina, com parecer do `linkcut-revisor`.
+- **Onde vale:** `backend/database/migrations/2026_12_25_100000_anonymize_tabs_of_deleted_clients.php`.
