@@ -357,3 +357,6 @@ Projetistas fecharam as specs dos módulos 5, 6 e 7 com as respostas do dono ("A
 
 ## 2026-12-25 · 0012 T5 e B-0029 (F1 completa)
 - Nome do cliente sai das comandas na exclusão da conta, `CloseTab` de 19 para 15 consultas (`7baa03c`); suíte 960; revisão APROVADA.
+
+## 2026-12-25 · Caixa diário projetado (0015, só documentos)
+- Spec com 49 ACs, parecer de design system, 12 tarefas e decisão 0015. Nenhum código mudou; nenhum gate de código rodou.

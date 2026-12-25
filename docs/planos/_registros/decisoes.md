@@ -159,3 +159,9 @@
 - **Por quê:** desde a T4 todo "Concluir" grava o nome na comanda; corrigir só daqui para a frente deixaria o nome de quem já pediu a exclusão (B-0029).
 - **Quem:** rotina, com parecer do `linkcut-revisor`.
 - **Onde vale:** `backend/database/migrations/2026_12_25_100000_anonymize_tabs_of_deleted_clients.php`.
+
+### 2026-12-25 — caixa diário (0015) — D1 a D24, menos D16
+- **Decidido pela rotina (revisável):** domínio `Cashier`; um caixa aberto por unidade; só a dona opera; saída acima do saldo aceita com confirmação; diferença registrada sem virar receita nem despesa; vale só para profissional ativo; só o tipo despesa cria despesa avulsa; F79 vai inteira para o módulo 9; a Fase A roda antes de a 0012 terminar.
+- **Não decidido:** D16 (P1), porque muda uma frase do ADR 0004. Espera o dono.
+- **Quem:** rotina, pelo `linkcut-projetista` (fable).
+- **Onde vale:** `docs/planos/caixa-diario/02-spec.md` (seção de decisões), decisão 0015.
