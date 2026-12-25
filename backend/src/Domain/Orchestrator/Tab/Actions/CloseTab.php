@@ -41,7 +41,7 @@ final class CloseTab
             }
 
             $request = $this->markCompleted->handle(new BookingRequestIdData(id: (int) $tab->booking_request_id));
-            $closing = $this->sealTab->handle($tab->id);
+            $closing = $this->sealTab->handle($tab);
             $this->recordLedger->handle($closing, $request);
 
             return new ClosedTabData(

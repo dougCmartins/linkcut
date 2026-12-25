@@ -11,6 +11,10 @@ use Domain\Finance\Models\RevenueEntry;
 use Domain\Identity\Enums\UserRole;
 use Domain\Identity\Models\User;
 use Domain\Identity\Tests\Concerns\SignsIn;
+use Domain\Sales\Enums\PaymentMethod;
+use Domain\Sales\Models\Tab;
+use Domain\Sales\Models\TabItem;
+use Domain\Sales\Models\TabPayment;
 use Domain\Schedule\Enums\BookingStatus;
 use Domain\Schedule\Models\BookingRequest;
 use Domain\Schedule\Tests\Concerns\ScheduleFixtures;
@@ -223,6 +227,37 @@ final class BarbershopAccountTest extends TestCase
         $this->assertSame(0, CommissionRule::withoutTenantScope()->where('tenant_id', $owner->tenant_id)->count());
         $this->assertNull(Organization::query()->find($owner->organization_id));
         $this->assertNull(User::query()->where('email', 'barbeiro@example.com')->first());
+    }
+
+    public function test_deleting_the_barbershop_removes_its_tabs(): void
+    {
+        // Arrange
+        $this->freezeMondayMorning('18:00');
+        [$other, $owner] = [$this->barbershop('navalha'), $this->barbershop()];
+        foreach ([$other, $owner] as $barber) {
+            $this->closedAndPaidTab($barber);
+        }
+
+        // Act
+        $response = $this->deleteJson('/api/account', ['password' => 'password', 'slug_confirmation' => 'rafael']);
+
+        // Assert
+        $response->assertNoContent();
+        foreach ([Tab::class, TabItem::class, TabPayment::class] as $model) {
+            $this->assertSame(0, $model::withoutTenantScope()->where('tenant_id', $owner->tenant_id)->count(), $model);
+            $this->assertSame(1, $model::withoutTenantScope()->where('tenant_id', $other->tenant_id)->count(), $model);
+        }
+    }
+
+    /** A concluded appointment with its tab, one item and one payment; the owner stays signed in. */
+    private function closedAndPaidTab(User $owner): void
+    {
+        $booking = $this->bookingRequest($owner, '2026-10-19', '15:00', BookingStatus::Confirmed);
+        $this->actingAsOwner($owner);
+        $this->postJson("/api/schedule/requests/{$booking->id}/complete")->assertSuccessful();
+        app(CurrentTenant::class)->run($owner->tenant_id, fn () => TabPayment::query()->create([
+            'tab_id' => Tab::query()->sole()->id, 'method' => PaymentMethod::Cash, 'amount_in_cents' => 5000,
+        ]));
     }
 
     public function test_a_unit_of_a_brand_with_other_units_is_not_deleted(): void

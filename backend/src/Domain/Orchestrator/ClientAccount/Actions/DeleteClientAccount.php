@@ -13,6 +13,8 @@ use Domain\Finance\Actions\AnonymizeRevenueClients;
 use Domain\Finance\Data\BookingRequestIdsData;
 use Domain\Review\Actions\DeleteClientReviews;
 use Domain\Review\Data\ClientReviewsQueryData;
+use Domain\Sales\Actions\AnonymizeTabClients;
+use Domain\Sales\Data\BookingIdsData;
 use Domain\Schedule\Actions\AnonymizeClientBookings;
 use Domain\Schedule\Data\ClientBookingsQueryData;
 use Domain\Settings\Support\PublicSettingsCache;
@@ -20,8 +22,8 @@ use Domain\Tenant\Context\CurrentTenant;
 use Illuminate\Support\Facades\DB;
 
 /**
- * "Excluir minha conta" (LGPD): after the password, the personal data leaves every barbershop (Schedule and
- * Finance keep the bookings and amounts, without name or contact) and the account is deleted. All or nothing.
+ * "Excluir minha conta" (LGPD): after the password, the personal data leaves every barbershop (Schedule,
+ * Finance and Sales keep the bookings, amounts and tabs, without name or contact) and the account is deleted. All or nothing.
  */
 final class DeleteClientAccount
 {
@@ -29,6 +31,7 @@ final class DeleteClientAccount
         private readonly EnsureClientPassword $ensurePassword,
         private readonly AnonymizeClientBookings $anonymizeBookings,
         private readonly AnonymizeRevenueClients $anonymizeRevenue,
+        private readonly AnonymizeTabClients $anonymizeTabs,
         private readonly DeleteClientReviews $deleteReviews,
         private readonly DeleteClient $deleteClient,
         private readonly CurrentTenant $tenant,
@@ -45,6 +48,7 @@ final class DeleteClientAccount
         DB::transaction(function () use ($client, &$tenantIds): void {
             $bookingIds = $this->anonymizeBookings->handle(new ClientBookingsQueryData(client_id: $client->id, email: $client->email));
             $this->anonymizeRevenue->handle(new BookingRequestIdsData(ids: $bookingIds));
+            $this->anonymizeTabs->handle(new BookingIdsData(ids: $bookingIds));
             $tenantIds = $this->deleteReviews->handle(new ClientReviewsQueryData(client_id: $client->id));
             $this->deleteClient->handle(new ClientIdData(client_id: $client->id));
         });

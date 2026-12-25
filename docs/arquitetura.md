@@ -62,6 +62,7 @@ src/Domain/<Domínio>/
 | `Settings` | perfil (link na bio), portfólio, tema, serviços, horários, imagens, links livres |
 | `Schedule` | pedidos de agendamento (`BookingRequest`), disponibilidade, status |
 | `Finance` | receitas dos atendimentos concluídos, despesas fixas e avulsas, histórico |
+| `Sales` | a comanda (`Tab`): itens, pagamentos e totais de cada atendimento; o histórico do `Finance` ganha uma linha por comanda fechada |
 | `Client` | conta do cliente (global, sem tenant), login, Google, push |
 | `Notification` | push do barbeiro |
 | `Shared` | utilitários sem regra de negócio, como o `PlainText` (limpeza de texto) |
@@ -69,7 +70,7 @@ src/Domain/<Domínio>/
 | `Catalog` | produtos da vitrine (até 50 por barbearia), vistos só pelo cliente logado |
 | `Orchestrator` | fluxos que juntam domínios: agendamento público, concluir atendimento, página pública, exclusão de conta (LGPD) e outros |
 
-**Regra de ouro:** um domínio não chama outro diretamente. Quem cruza domínios é o `Orchestrator`. Exemplo: `CompleteAppointment` muda o status no `Schedule` e lança a receita no `Finance`.
+**Regra de ouro:** um domínio não chama outro diretamente. Quem cruza domínios é o `Orchestrator`. Exemplo: `CompleteAppointment` abre a comanda no `Sales` e a fecha com `CloseTab`, que muda o status no `Schedule`, fecha os totais no `Sales` e lança a receita e a comissão no `Finance`.
 - **Núcleo compartilhado:** só `Tenant` (contexto do tenant) e `Shared` (utilitários sem regra de negócio, como `PlainText`) podem ser usados por todos. O núcleo não conhece nenhum domínio de negócio.
 - **Sem ciclos:** nada fora do `Orchestrator` importa o `Orchestrator`, nem nas rotas.
 - **Guarda automática:** `backend/tests/Feature/ArchitectureTest.php` falha o CI se alguém quebrar essas regras ([ADR 0001](adr/0001-monolito-modular-e-fronteiras.md)).
