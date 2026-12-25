@@ -64,3 +64,6 @@ uma linha em "Lições" no SKILL.md do linkcut-orquestrador.
 
 ### 2026-12-12 (rotina 13:45) — 0010 T3
 - **`linkcut-performance` (G7):** citou `UpdateStaffActive.php:109-113` para o `exists()` da ficha ativa em outra unidade; o arquivo tem 51 linhas e o trecho está em `:43-50` (achado MENOR 4 do `linkcut-revisor`). Leve: a medição em si não muda.
+
+### 2026-12-25 (rotina 13:45) — 0015, projeto
+- **`linkcut-projetista`:** a 1ª versão da spec dizia que o resultado do mês lê só `one_off_expenses`. Realidade: `ShowMonthToDate.php:28-37` soma também despesas fixas e custo dos serviços. Achado pelo `linkcut-explorador` na conferência; corrigido na revisão 2, sem efeito no desenho.

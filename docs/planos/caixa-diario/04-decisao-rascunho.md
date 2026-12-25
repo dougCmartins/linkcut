@@ -1,0 +1,88 @@
+# 0015. Caixa diário: abertura, movimentos, fechamento e histórico no domínio `Cashier`
+
+- **Status:** Decidido (copiado em 25/12 para `docs/decisoes/0015-caixa-diario.md`, que é a versão válida)
+  <!-- Decidido → Em execução → Aplicado. Bloqueado: o executor parou por uma pergunta aberta (ver "Execução"). -->
+- **Data da decisão:** 2026-12-25
+- **Origem:** rotina diária do linkcut (projeto do módulo 8). Nada aqui foi aceito pelo dono: as escolhas são "decidido pela rotina (revisável)".
+- **Base:** `docs/adr/0004-comanda-dominio-sales.md` (item 7, linha "8 Caixa"), `docs/adr/0001-monolito-modular-e-fronteiras.md`. Plano: [spec](../planos/caixa-diario/02-spec.md), [tarefas](../planos/caixa-diario/03-tarefas.md).
+
+<!--
+Seções 1 a 6: escreve o CHAT DO ARQUITETO. O executor não as altera.
+Seção 7: escreve o EXECUTOR (skill executar-decisoes). O arquiteto só lê.
+-->
+
+## 1. Contexto
+A barbearia com gaveta de dinheiro não consegue registrar no linkcut quanto havia ao abrir, o que saiu (sangria, vale, conta paga na hora) nem conferir o que sobrou no fim do dia. É o módulo 8 do plano de concorrência. Público: a dona e o barbeiro individual.
+
+Condição herdada da 0012: o "Concluir" de um toque não ganha passo, não muda de resposta e não fica mais lento; nenhuma regra do caixa bloqueia concluir, fechar comanda ou registrar pagamento.
+
+Limite: o caixa só enxerga dinheiro registrado como pagamento na comanda. O "Concluir" de um toque não registra pagamento, então quem só usa o "Concluir" vê na diferença do fechamento o dinheiro vendido. A tela avisa.
+
+## 2. Decisões do dono
+Nenhuma até agora. Todas as linhas abaixo foram **decididas pela rotina (revisáveis)**.
+- Domínio novo `Cashier` (importa só `Cashier`, `Tenant`, `Shared`); o que cruza domínios fica em `Orchestrator/Cashier`.
+- Um caixa aberto por unidade, garantido pelo banco (`open_guard` + única por tenant).
+- Só a dona opera e vê o caixa; o barbeiro da equipe recebe 403 `OWNER_REQUIRED`.
+- Movimentos: reposição, sangria, despesa (cria a despesa avulsa na mesma transação; é o único tipo que chega ao resultado) e vale a profissional ativo e não removido da unidade. O caixa não calcula nem desconta comissão.
+- Saída maior que o saldo é aceita, com confirmação na tela.
+- Fechamento grava contado, diferença e o que fica; nada vira receita ou despesa. Reabrir só sem outro caixa aberto.
+- Sem fechamento automático; a data de referência é a da abertura, pelo relógio da unidade.
+- Histórico e movimentos por cursor, 50 por fatia, período de até 366 dias.
+- Cor de entrada e saída só como marca decorativa; valor em `text-ink` com sinal.
+- `expenses.subtitle` passa a "Despesas fixas e avulsas entram no lucro e na margem."
+- Esc com `SelectField` aberto dentro do `BaseSheet` fecha só a lista.
+- "Último caixa fechado" (sugestão de abertura) é o fechado de maior `id`.
+
+## 3. Referências
+- **`barber-saas`:** não se aplica.
+- **Planos:** [spec](../planos/caixa-diario/02-spec.md) (ACs, regras R1 a R11, textos de tela), [design system](../planos/caixa-diario/02b-design-system.md), [mapa](../planos/caixa-diario/00-mapa-codigo.md), [concorrência](../planos/caixa-diario/01-concorrencia.md), [rascunho de ADR para a pergunta do dono](../planos/caixa-diario/07-adr-rascunho.md).
+- **Figma, telas e prints:** nenhum. Telas novas: `/painel/caixa`, `/painel/caixa/historico`, `/painel/caixa/historico/:id`, só com componentes existentes do design system.
+
+## 4. Como aplicar
+Passos em ordem; detalhes, arquivos, "não tocar" e comandos em [03-tarefas.md](../planos/caixa-diario/03-tarefas.md). Cada passo para ao terminar e só segue após revisão.
+
+**Fase A — caixa manual (não espera a 0012 nem o dono)**
+- [ ] **P1 — Domínio Cashier (T1).** Migration, models, totais e Actions.
+  - **Aceite:** AC2, AC5, AC19 (modelos), AC20 e AC21 com `CashSessionUniqueTest`, `CashSessionTotalsTest`, `CashModelTenantTest`, `CashSessionConcurrencyTest` e `ArchitectureTest`.
+- [ ] **P2 — Sales com o caixa (T2).** `tab_payments.cash_session_id` e soma por caixa.
+  - **Aceite:** AC25 com `CashSessionPaymentsTest`; testes de `Sales` sem alterar asserts.
+- [ ] **P3 — API de abertura, caixa atual e movimentos (T3).**
+  - **Aceite:** AC1 a AC4, AC6 a AC9, AC12, AC13, AC26 e, nas rotas deste passo, AC18 e AC19.
+- [ ] **P4 — API de fechamento, reabertura, histórico e movimentos (T4).**
+  - **Aceite:** AC10, AC11 e AC14 a AC17; AC18 a AC20 em todas as rotas.
+- [ ] **P5 — Exportação, exclusão, orçamento e docs (T5).**
+  - **Aceite:** AC22 a AC24 com `BarbershopAccountTest` e `QueryBudgetTest`; linha de `Cashier` em `docs/arquitetura.md`.
+- [ ] **P6 — Front: base, menu, caixa atual e abertura (T6).**
+  - **Aceite:** AC27, AC28, AC31, AC33, AC34 e AC49 (parte) com Vitest; typecheck e build verdes.
+- [ ] **P7 — Front: Esc no BaseSheet, movimento e fechamento (T7).**
+  - **Aceite:** AC29, AC30, AC31 e AC47; testes existentes do `BaseSheet` sem alterar asserts.
+- [ ] **P8 — Front: histórico, detalhe, reabrir e texto de Despesas (T8).**
+  - **Aceite:** AC32, AC34, AC48 e AC49.
+- [ ] **P9 — Fechamento da Fase A (T9).**
+  - **Aceite:** AC35 e AC21; `06-gates-tarefa-9.md` com G1 a G10 e smoke em 375 px e desktop.
+
+**Fase B — ligação com a comanda (bloqueada pela pergunta P1 do dono, seção 6, e pelas T7b e T9 da 0012)**
+- [ ] **P10 — Dinheiro da comanda no caixa (T10).** Depende da resposta do dono e da 0012 T7b.
+  - **Aceite:** AC36 a AC43 com `TabPaymentCashierTest`, paridade e `QueryBudgetTest`; `CloseTab` sem consulta a mais.
+- [ ] **P11 — Fora do caixa e vendas no detalhe (T11).**
+  - **Aceite:** AC44 e AC45 com `CashierUnassignedTest` e `QueryBudgetTest`.
+- [ ] **P12 — Front da Fase B (T12).** Depende da 0012 T9.
+  - **Aceite:** AC46; `06-gates-tarefa-12.md` com G1 a G10.
+
+## 5. Fora do escopo
+- Concluir informando a forma de pagamento; barbeiro operando o caixa; um caixa por usuário; exigir pagamento igual ao total.
+- Saldo de Pix e cartão no caixa; contas a receber por bandeira.
+- Desconto do vale na comissão, comissão paga e "Desfazer pagamento", consumo do profissional (módulo 9); vale a profissional desativado ou emprestado para fora na origem.
+- Fechamento automático, troco, contagem por cédula, justificativa da diferença, travar em Despesas a despesa do caixa, exportação CSV, impressão, visão somando unidades.
+- Componentes e tokens novos de design system; desenho do menu (0014).
+- Preço ou cobrança do módulo (do dono). Editar `.env*`, tokens ou configuração.
+
+## 6. Perguntas abertas
+- **P1 do dono (não é o passo P1) — O dinheiro entra no caixa quando o pagamento é registrado, e não no fechamento da comanda?** O ADR 0004 aceito diz "`CloseTab` anexa à sessão aberta" (`docs/adr/0004-comanda-dominio-sales.md:71`).
+  - A) No registro do pagamento: 0 consulta no fechamento e 1 no pagamento em dinheiro. Muda o texto do ADR ([rascunho](../planos/caixa-diario/07-adr-rascunho.md)).
+  - B) Manter a letra do ADR: 2 consultas a mais no `CloseTab`, que já usa 15 de 15 (`backend/tests/Feature/QueryBudgetTest.php:509`), e um 7º passo; o dono decide o teto e os AC36 a AC43 são reescritos.
+  - A rotina recomenda A pelos fatos acima, mas não decide. P10 a P12 esperam; P1 a P9 não dependem.
+- As decisões da seção 2 são revisáveis; o dono troca quando quiser.
+
+## 7. Execução
+<!-- Preenchido pelo executor. Uma entrada por execução, a mais nova em cima. -->

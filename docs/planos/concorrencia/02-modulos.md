@@ -17,8 +17,8 @@ para não trocar de sistema.
 | 5 | Conta e acesso | F13 F65 F123 F169 F231 | 9 (spec) | — | trocar senha (dona e barbeiro), trocar o dono da conta, lixeira de profissional, ficha do profissional |
 | 6 | Agenda: criar pelo painel, recorrente, encaixe e exceções | F08 F09 F59 F60 F61 F124 | 13 (spec) | 0005, 0007 | **base: a dona cria agendamento pelo painel (hoje não cria)**; série, encaixe, jornada por período, push ao barbeiro |
 | 7 | Comanda | F36 F37 F41 F64 F80 F81 F84 F85 F86 F87 F88 F89 F95 F98 | G 10 | 0007 | **domínio novo**: `arquiteto-software` (ATAM/CBAM/ADR) antes da spec. Itens (serviço e produto), cortesia, desconto, gorjeta, formas de pagamento registradas (sem receber online) |
-| 8 | Caixa diário | F38 F39 F40 F42 F43 F69 F79 F83 F161 | M 5 | 7 | abrir com valor inicial, sangria, vale, fechar, reabrir pelo histórico |
-| 9 | Pagamento de comissão | F31 F32 F34 F66 F68 F70 F71 F72 F77 F91 | G 7 | 7, 8 | status "pago" e desfazer, recibo com deduções, salário fixo, vale, bônus, auxiliar, caixinha, comissão de produto |
+| 8 | Caixa diário | F38 F39 F40 F42 F43 F69 F83 F161 | 9,5 (tarefas de 25/12) | 7 (só a Fase B) | abrir com valor inicial, sangria, vale, fechar, reabrir pelo histórico |
+| 9 | Pagamento de comissão | F31 F32 F34 F66 F68 F70 F71 F72 F77 F79 F91 | G 7 | 7, 8 | status "pago" e desfazer, recibo com deduções, salário fixo, vale, bônus, auxiliar, caixinha, comissão de produto |
 | 10 | Produtos e estoque | F135-F144 | G 6 | 7 | entrada e saída, reserva na comanda aberta, uso interno, consignado, combos, código de barras |
 
 Onda 1: ~22 + 49 = **~71 dias de tarefa** (módulos 5 e 6 revistos pelas specs de 07/12).

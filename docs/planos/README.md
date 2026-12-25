@@ -11,7 +11,7 @@ Planos, tarefas e registros do projeto, versionados para a rotina diária execut
   relatórios por módulo no Drive do dono); aqui estão o catálogo (`concorrencia/00-catalogo.md`, F01-F232), as lacunas
   (`concorrencia/01-lacunas.md`) e o agrupamento em módulos e ondas (`concorrencia/02-modulos.md`).
 
-Atualizado: 2026-12-25 (rotina 08:45) · **Sem data-alvo** (decisão do dono de 07/12): a rotina roda **3 vezes por dia** (08:45, 13:45, 18:45)
+Atualizado: 2026-12-25 (rotina 13:45) · **Sem data-alvo** (decisão do dono de 07/12): a rotina roda **3 vezes por dia** (08:45, 13:45, 18:45)
 e o painel mostra a previsão pelo ritmo real, com **margem de 30%**.
 Backlog do foco: **~150 dias de tarefa** em 3 ondas (onda 1 ~71 · onda 2 ~41 · onda 3 ~38 + estudo de pagamento); as specs de 07/12 subiram os módulos 5 (2→9) e 6 (5→13).
 Previsão inicial: com ~2 tarefas fechadas por dia útil, ~75 dias úteis + 30% ≈ **98 dias úteis (fim de abr/2027)**.
@@ -32,10 +32,14 @@ Gargalo real: specs e decisões do dono, que precisam ficar ao menos 2 módulos 
 - **0004 aplicada** (07/12): só o smoke no navegador fica com o dono.
 - **Bugs (24/12):** B-0014 a B-0017, achados pelo dono, corrigidos na `main` local (sem push). B-0018 (gravação na unidade errada) também corrigido. Abertos novos: B-0019 a B-0024, nenhum alto. Em 25/12: B-0029 corrigido na 0012 T5.
 - **Bugs (23/12):** B-0009 (barbeiro de filial sem painel) e B-0002 (`composer audit`) corrigidos na `main`. Smoke do dono para o B-0009: entrar como `barbeiro@cortefino.app` em navegador limpo e abrir `/painel`; depois abrir `/pulse` uma vez após o próximo deploy (pacote atualizado).
-- **Fila da rotina:** 0012. Quadro de tarefas: [`quadro.md`](quadro.md). (A 0012 está parada na T6; o próximo disparo projeta o módulo 8, Caixa diário.)
-- Ritmo real (medido até 19/12): ~3,3 dias de tarefa por dia útil. Restam **~9,5 dias de tarefa** no foco já decidido (0012, T6 a T15), ~3 dias úteis + 30% ≈ **4 dias úteis depois da conferência do dono**. Specs executáveis à frente: **0 módulos** (a 0012 espera o dono), abaixo do mínimo de 2: projetar o módulo 8 (Caixa diário).
+- **0015 decidida pela rotina** (25/12, 13:45): Caixa diário projetado, 12 tarefas (`caixa-diario/`). A Fase A (T1 a T9, 7,5 dias) não espera ninguém; a Fase B (T10 a T12, 2 dias) espera a pergunta P1 abaixo e a 0012.
+- **Fila da rotina:** 0015 → 0012. Quadro de tarefas: [`quadro.md`](quadro.md). (A 0012 está parada na T6. Próximo disparo: o Fable revisa o `03-tarefas.md` da 0015 e a T1 começa.)
+- Ritmo real (medido até 19/12): ~3,3 dias de tarefa por dia útil. Restam **~19 dias de tarefa** no foco já decidido (0012: 9,5; 0015: 9,5), ~6 dias úteis + 30% ≈ **8 dias úteis**, se as respostas do dono chegarem antes do fim da Fase A da 0015. Specs executáveis à frente: **1 módulo** (0015, Fase A), abaixo do mínimo de 2: o próximo a projetar é o 9 (Pagamento de comissão).
 
 ## Perguntas para o dono
+- **0015 P1 (ADR 0004, média, bloqueia só a Fase B do caixa):** em que momento o dinheiro da comanda entra no caixa? O ADR 0004 (linha 71) diz no fechamento da comanda. A) Quando o pagamento é registrado: nenhuma consulta a mais no fechamento; muda essa frase do ADR (rascunho em `caixa-diario/07-adr-rascunho.md`). B) Manter o ADR: 2 consultas a mais no fechamento, que já está no teto de 15, e um 7º passo onde o ADR prevê até 6. Recomendo A.
+- **0015, regras do caixa (média, decididas pela rotina, revisáveis):** um caixa por unidade; só a dona opera; saída maior que o saldo é aceita com confirmação; vale só para profissional ativo da unidade; a diferença do fechamento fica registrada e não vira receita nem despesa. Mudar alguma? Melhor responder antes da T3. Lista completa (D1 a D24) em `caixa-diario/02-spec.md`.
+- **0015, limite do caixa (produto, média):** o "Concluir" de um toque não registra a forma de pagamento. Quem só usa o "Concluir" verá, no fechamento, uma diferença igual ao dinheiro vendido; a tela avisa. Até a 0012 T7b e a Fase B, isso vale para todos. Quer que "concluir informando dinheiro, Pix ou cartão" vire a tarefa seguinte ao MVP do caixa? Não bloqueia.
 - **0012, conferência antes da T6 (ALTA, bloqueia a T6 e toda a fila):** a F1 está completa na `main` (`7baa03c`). Antes de publicar, anote a soma e a contagem de receita e de comissão de uma barbearia; publique; compare (a diferença tem de ser 0) e responda aqui. Depois de publicar, confira também se sobrou comanda com nome de cliente que já excluiu a conta. Passos em `comanda/00-status.md`.
 - **0012 ACN15 (regra de dinheiro, média, decidida pela rotina, revisável):** ao reabrir um atendimento e concluir de novo, ficam o preço e o custo da 1ª conclusão. Antes, corrigir o custo do serviço, reabrir e concluir corrigia o número; agora não corrige, até existir o descarte de comanda (T7b). As regras de comissão continuam sendo relidas. Base: ADR 0004, linha 52. Manter assim? Não bloqueia.
 - **0012 teto de consultas (técnica, média):** o fechamento caiu de 19 para 15 consultas com 1 serviço, no limite do ADR 0004. Com 2 serviços dá 17 e com 3 dá 19, porque a comissão consulta a regra serviço por serviço. Recomendo uma tarefa pequena no `Finance` para ler as regras de uma vez, em vez de subir o teto. Posso criar? Precisa de resposta antes da T13.
@@ -87,8 +91,8 @@ Gargalo real: specs e decisões do dono, que precisam ficar ao menos 2 módulos 
 | 5 | Conta e acesso | F13 F65 F123 F169 F231 | médio: trocar senha, trocar o dono, lixeira | 11 (11 tarefas) | — | ✅ aplicado (15/12): T1-T11 ✅ (smokes com o dono) | `conta-e-acesso/` · 0010 |
 | 6 | Agenda: criar pelo painel, recorrente, encaixe e exceções | F08 F09 F59 F60 F61 F124 | alto: hoje a dona não cria agendamento | 13 (17 tarefas, 3 cortes) | 0004, 0005; só a tela na grade espera a 0007 | ✅ aplicado (24/12): 18/18; smoke com o dono | `agenda-recorrente-e-encaixe/` · 0011 |
 | 7 | Comanda | F36 F37 F41 F64 F80 F81 F84-F89 F95 F98 | alto; domínio novo `Sales` (ADR 0004 aceito) | 14,5 (17 tarefas; MVP F1+F2 = 10,5) | 0007 | em execução: F1 ✅ (6/17); T6 espera o dono | `comanda/` · 0012 |
-| 8 | Caixa diário | F38-F40 F42 F43 F69 F79 F83 F161 | alto | M 5 | 7 | ideia · onda 1 | — |
-| 9 | Pagamento de comissão | F31 F32 F34 F66 F68 F70-F72 F77 F91 | alto: recibo, "pago", vale, salário, caixinha | G 7 | 7, 8 | ideia · onda 1 | — |
+| 8 | Caixa diário | F38-F40 F42 F43 F69 F83 F161 (F79 foi para o 9) | alto | 9,5 (12 tarefas; Fase A 7,5) | Fase A: nada; Fase B: 7 e P1 do dono | decidido: 0/12; Fase A pronta para executar | `caixa-diario/` · 0015 |
+| 9 | Pagamento de comissão | F31 F32 F34 F66 F68 F70-F72 F77 F79 F91 | alto: recibo, "pago", vale, salário, caixinha | G 7 | 7, 8 | ideia · onda 1 | — |
 | 10 | Produtos e estoque | F135-F144 | médio | G 6 | 7 | ideia · onda 1 | — |
 | 11 | Financeiro | F92 F93 F96 F97 | médio | M 5 | 7, 8 | ideia · onda 2 | — |
 | 12 | Relatórios gerenciais | F146-F148 F154-F160 F162 F163 | médio | G 8 | 7, 8, 10 | ideia · onda 2 | — |
