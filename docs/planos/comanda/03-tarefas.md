@@ -203,8 +203,8 @@ Pare e avise (sem contornar) se: a paridade divergir em qualquer caso; faltar al
 Relatório ao terminar: lista de arquivos, saída do pint e do `php artisan test` (total de testes), os 24 casos com resultado, e o número de consultas de um "Concluir" de 1 serviço (só informativo; o orçamento é da T5).
 Gates: G1, G2, G4 (n.a., sem dependência), G5, G6 (isolamento: teste dos 2 tenants + `CompleteAppointmentTest.php:126-138`), G7 (n.a., sem endpoint novo; orçamento na T5), G8 (n.a., sem tela), G9, G10.
 
-## T4b — Paridade dos consumidores do razão (backend, ~0,5 dia)
-Status: ⏳
+## T4b — Paridade dos consumidores do razão (backend, ~0,5 dia) · ✅ (25/12)
+Status: ✅ (25/12; gates `06-gates-tarefa-4b.md`; revisão `07-revisao-tarefa-4b.md`)
 Só testes. Prova que quem lê `revenue_entries` e `commission_entries` devolve os mesmos números com linhas antigas e linhas de comanda misturadas. Separada da T4 para a T4 caber em 1 dia.
 ACs literais:
 - AC12: Dado ledger com linhas antigas (`tab_id` NULL) e linhas de comanda, então histórico, mês até hoje, CSV, relatório da marca, relatório e fechamento de comissão devolvem os mesmos números do caminho antigo.
