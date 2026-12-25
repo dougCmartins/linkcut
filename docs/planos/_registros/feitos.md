@@ -351,3 +351,9 @@ Projetistas fecharam as specs dos módulos 5, 6 e 7 com as respostas do dono ("A
 
 ## 2026-12-24 · 0012 T4 ("Concluir" e "Reabrir" pela comanda)
 - 26 cenários de paridade (`4a4c269`); suíte 949; revisão APROVADA no ciclo 1; conferência em produção com o dono antes da T6.
+
+## 2026-12-25 · 0012 T4b (paridade de quem lê receita e comissão)
+- Só testes (`1d442e7`): histórico, mês, CSV, marca e comissão iguais nos dois caminhos; 3 mutações derrubam o teste; revisão APROVADA no ciclo 1.
+
+## 2026-12-25 · 0012 T5 e B-0029 (F1 completa)
+- Nome do cliente sai das comandas na exclusão da conta, `CloseTab` de 19 para 15 consultas (`7baa03c`); suíte 960; revisão APROVADA.

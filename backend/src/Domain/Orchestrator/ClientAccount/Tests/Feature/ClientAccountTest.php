@@ -6,6 +6,8 @@ namespace Domain\Orchestrator\ClientAccount\Tests\Feature;
 
 use Domain\Client\Models\Client;
 use Domain\Finance\Models\RevenueEntry;
+use Domain\Identity\Models\User;
+use Domain\Sales\Models\Tab;
 use Domain\Schedule\Enums\BookingStatus;
 use Domain\Schedule\Models\BookingRequest;
 use Domain\Schedule\Tests\Concerns\ScheduleFixtures;
@@ -144,6 +146,66 @@ final class ClientAccountTest extends TestCase
         $this->assertSame('Cliente removido', BookingRequest::withoutTenantScope()->findOrFail($old->id)->client_name);
         $this->assertSame('', BookingRequest::withoutTenantScope()->findOrFail($old->id)->client_email);
         $this->assertSame('Ana Souza', BookingRequest::withoutTenantScope()->findOrFail($stranger->id)->client_name);
+    }
+
+    public function test_account_deletion_anonymizes_tabs_and_revenue_names(): void
+    {
+        // Arrange: the client was served at two barbershops; another client at the first one.
+        $this->freezeMondayMorning('18:00');
+        [$owner, $otherOwner] = [$this->barbershop(), $this->barbershop('navalha')];
+        $client = $this->signedInClient();
+        $own = ['client_id' => $client->id, 'client_email' => $client->email];
+        $clientBookingIds = [
+            $this->completedBookingId($owner, '10:00', $own),
+            $this->completedBookingId($otherOwner, '10:00', $own),
+        ];
+        $strangerBookingId = $this->completedBookingId($owner, '15:00', ['client_name' => 'Bia Lima', 'client_email' => 'bia@example.com']);
+        $amountsBefore = $this->tabAndRevenueAmounts();
+        $namesBefore = $this->tabAndRevenueNames($clientBookingIds);
+        $this->app['auth']->forgetGuards();
+        Passport::actingAs($client, [], 'client');
+
+        // Act
+        $this->deleteJson('/api/client/me', ['password' => 'segredo123'])->assertNoContent();
+
+        // Assert
+        $this->assertSame(array_fill(0, 4, 'Ana Souza'), $namesBefore);
+        $this->assertSame(array_fill(0, 4, 'Cliente removido'), $this->tabAndRevenueNames($clientBookingIds));
+        $this->assertSame(['Bia Lima', 'Bia Lima'], $this->tabAndRevenueNames([$strangerBookingId]));
+        $this->assertSame(0, Tab::withoutTenantScope()->where('client_name', 'Ana Souza')->count());
+        $this->assertSame(0, RevenueEntry::withoutTenantScope()->where('client_name', 'Ana Souza')->count());
+        $this->assertSame($amountsBefore, $this->tabAndRevenueAmounts());
+    }
+
+    /** @param array<string, mixed> $attributes */
+    private function completedBookingId(User $owner, string $startsAt, array $attributes): int
+    {
+        $booking = $this->bookingRequest($owner, '2026-10-19', $startsAt, BookingStatus::Confirmed, attributes: $attributes);
+        $this->actingAsOwner($owner);
+        $this->postJson("/api/schedule/requests/{$booking->id}/complete")->assertSuccessful();
+
+        return $booking->id;
+    }
+
+    /**
+     * @param  list<int>  $bookingIds
+     * @return list<string> tab names, then revenue names
+     */
+    private function tabAndRevenueNames(array $bookingIds): array
+    {
+        return [
+            ...Tab::withoutTenantScope()->whereIn('booking_request_id', $bookingIds)->pluck('client_name')->all(),
+            ...RevenueEntry::withoutTenantScope()->whereIn('booking_request_id', $bookingIds)->pluck('client_name')->all(),
+        ];
+    }
+
+    /** @return array{tabs: list<array<string, mixed>>, revenue: list<array<string, mixed>>} */
+    private function tabAndRevenueAmounts(): array
+    {
+        return [
+            'tabs' => Tab::withoutTenantScope()->orderBy('id')->get(['id', 'subtotal_in_cents', 'discount_in_cents', 'tip_in_cents', 'total_in_cents'])->toArray(),
+            'revenue' => RevenueEntry::withoutTenantScope()->orderBy('id')->get(['id', 'price_in_cents', 'cost_in_cents'])->toArray(),
+        ];
     }
 
     private function signedInClient(): Client

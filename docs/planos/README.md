@@ -11,7 +11,7 @@ Planos, tarefas e registros do projeto, versionados para a rotina diária execut
   relatórios por módulo no Drive do dono); aqui estão o catálogo (`concorrencia/00-catalogo.md`, F01-F232), as lacunas
   (`concorrencia/01-lacunas.md`) e o agrupamento em módulos e ondas (`concorrencia/02-modulos.md`).
 
-Atualizado: 2026-12-24 (rotina 18:45) · **Sem data-alvo** (decisão do dono de 07/12): a rotina roda **3 vezes por dia** (08:45, 13:45, 18:45)
+Atualizado: 2026-12-25 (rotina 08:45) · **Sem data-alvo** (decisão do dono de 07/12): a rotina roda **3 vezes por dia** (08:45, 13:45, 18:45)
 e o painel mostra a previsão pelo ritmo real, com **margem de 30%**.
 Backlog do foco: **~150 dias de tarefa** em 3 ondas (onda 1 ~71 · onda 2 ~41 · onda 3 ~38 + estudo de pagamento); as specs de 07/12 subiram os módulos 5 (2→9) e 6 (5→13).
 Previsão inicial: com ~2 tarefas fechadas por dia útil, ~75 dias úteis + 30% ≈ **98 dias úteis (fim de abr/2027)**.
@@ -26,19 +26,19 @@ Gargalo real: specs e decisões do dono, que precisam ficar ao menos 2 módulos 
 - **0010 aplicada** (15/12, 13:45): T1-T11 ✅ na `main` (T11 `8889770`; relatório `conta-e-acesso/09-relatorio.md`). Smokes da T4, T6, T8 e T11 com o dono (roteiros em `conta-e-acesso/00-status.md`).
 - **0006 aplicada** (16/12, 18:45): T1-T5 ✅ na `main` (T4 `9bfdbc1`; relatório `preco-e-tempo-por-profissional/09-relatorio.md`). Smoke de ponta a ponta (AC34), smoke T3/T4, Lighthouse do link da bio e k6 da T1 com o dono (roteiros em `06-gates-tarefa-5.md` e `-4.md`).
 - **0011 aplicada** (24/12, 18:45): 18/18 tarefas ✅ na `main` (T17 `ecdaca3`; relatório `agenda-recorrente-e-encaixe/09-relatorio.md`). Smoke dos três cortes e k6 das T2 e T13 com o dono (roteiro em `agenda-recorrente-e-encaixe/07-revisao-tarefa-17.md`).
-- **0012 em execução** (24/12, 18:45): T1-T3 ✅ (Cursor) e T4 ✅ (`4a4c269`, "Concluir" e "Reabrir" pela comanda) na `main`. **Próximo da rotina:** T4b, depois T5; a T6 espera a conferência do dono em produção.
+- **0012 parada, esperando o dono** (25/12, 08:45): F1 completa na `main`, T1 a T5 e T4b ✅ (T4b `1d442e7`, T5 `7baa03c`). A T6 só abre depois da conferência em produção (primeira pergunta abaixo).
 - **0007 aplicada** (24/12, 13:45): 13/13 tarefas ✅ na `main` (T11 `09aa54b`; relatório `agenda-em-grade/09-relatorio.md`). Smoke no aparelho (T8 a T11) e k6 da T2 com o dono.
 - **0008 aplicada** (08/12, 13:45): T1-T4 ✅ na `main`. Só o smoke no navegador fica com o dono (roteiro em `telas-da-dona/00-status.md`).
 - **0004 aplicada** (07/12): só o smoke no navegador fica com o dono.
-- **Bugs (24/12):** B-0014 a B-0017, achados pelo dono, corrigidos na `main` local (sem push). B-0018 (gravação na unidade errada) também corrigido. Abertos novos: B-0019 a B-0024, nenhum alto.
+- **Bugs (24/12):** B-0014 a B-0017, achados pelo dono, corrigidos na `main` local (sem push). B-0018 (gravação na unidade errada) também corrigido. Abertos novos: B-0019 a B-0024, nenhum alto. Em 25/12: B-0029 corrigido na 0012 T5.
 - **Bugs (23/12):** B-0009 (barbeiro de filial sem painel) e B-0002 (`composer audit`) corrigidos na `main`. Smoke do dono para o B-0009: entrar como `barbeiro@cortefino.app` em navegador limpo e abrir `/painel`; depois abrir `/pulse` uma vez após o próximo deploy (pacote atualizado).
-- **Fila da rotina:** 0012. Quadro de tarefas: [`quadro.md`](quadro.md).
-- Ritmo real (medido até 19/12): 47 tarefas em 35 disparos com execução (07/12 a 19/12, ~11 dias úteis, ~36 dias de tarefa ≈ 3,3 dias de tarefa por dia útil; conta o B-0001). Restam **~11 dias de tarefa** no foco já decidido (0012; 24/12 18:45). ~3,3 dias úteis + 30% ≈ **5 dias úteis (início de jan/2027)**, sem contar a espera da conferência antes da T6. Specs à frente: **1 módulo (0012), abaixo do mínimo de 2**: projetar o módulo 8 (Caixa diário).
+- **Fila da rotina:** 0012. Quadro de tarefas: [`quadro.md`](quadro.md). (A 0012 está parada na T6; o próximo disparo projeta o módulo 8, Caixa diário.)
+- Ritmo real (medido até 19/12): ~3,3 dias de tarefa por dia útil. Restam **~9,5 dias de tarefa** no foco já decidido (0012, T6 a T15), ~3 dias úteis + 30% ≈ **4 dias úteis depois da conferência do dono**. Specs executáveis à frente: **0 módulos** (a 0012 espera o dono), abaixo do mínimo de 2: projetar o módulo 8 (Caixa diário).
 
 ## Perguntas para o dono
-- **0012, conferência antes da T6 (ALTA, bloqueia a T6):** antes de publicar em produção a versão com a T4 (`4a4c269`), anote a soma e a contagem de receita e de comissão de uma barbearia; depois de publicar, compare (a diferença tem de ser 0). Passos em `comanda/03-tarefas.md` (T5).
+- **0012, conferência antes da T6 (ALTA, bloqueia a T6 e toda a fila):** a F1 está completa na `main` (`7baa03c`). Antes de publicar, anote a soma e a contagem de receita e de comissão de uma barbearia; publique; compare (a diferença tem de ser 0) e responda aqui. Depois de publicar, confira também se sobrou comanda com nome de cliente que já excluiu a conta. Passos em `comanda/00-status.md`.
 - **0012 ACN15 (regra de dinheiro, média, decidida pela rotina, revisável):** ao reabrir um atendimento e concluir de novo, ficam o preço e o custo da 1ª conclusão. Antes, corrigir o custo do serviço, reabrir e concluir corrigia o número; agora não corrige, até existir o descarte de comanda (T7b). As regras de comissão continuam sendo relidas. Base: ADR 0004, linha 52. Manter assim? Não bloqueia.
-- **0012 teto de consultas (técnica, média):** o ADR 0004 limita o fechamento da comanda a 15 consultas e hoje ele faz 18. A T5 vai enxugar. Se não couber, você aceita subir o teto? Não bloqueia agora.
+- **0012 teto de consultas (técnica, média):** o fechamento caiu de 19 para 15 consultas com 1 serviço, no limite do ADR 0004. Com 2 serviços dá 17 e com 3 dá 19, porque a comissão consulta a regra serviço por serviço. Recomendo uma tarefa pequena no `Finance` para ler as regras de uma vez, em vez de subir o teto. Posso criar? Precisa de resposta antes da T13.
 - **0012 ACN1 (baixa, decidida pela rotina, revisável):** repetir o "Concluir" num atendimento já concluído continua dando erro (409), como hoje; a spec dizia "devolve o mesmo resultado". Manter? Não bloqueia.
 - **0011 T17 (textos, baixa):** a recusa de cancelar a série ("Só a dona ou o barbeiro da série pode cancelar a série.") e o fim da mensagem do WhatsApp ("Me chame se quiser conferir se ficou algum marcado.") são rascunho da rotina. Quer outra redação? Não bloqueia.
 - **0011 T16 (textos, baixa):** os textos de cancelar a série pela grade ("Cancelar a série…", "Vai cancelar a série: …", e a mensagem do WhatsApp) são rascunho da rotina em `frontend/src/i18n/pt-BR.ts`. Quer outra redação? Não bloqueia.
@@ -86,7 +86,7 @@ Gargalo real: specs e decisões do dono, que precisam ficar ao menos 2 módulos 
 | 4 | Agenda em grade | F01 F04 F06 F07 F10 F12 | alto: tela do dia da barbearia | 9 | 0004, 0005 | ✅ aplicado (24/12): 13/13; smoke com o dono | `agenda-em-grade/` · 0007 |
 | 5 | Conta e acesso | F13 F65 F123 F169 F231 | médio: trocar senha, trocar o dono, lixeira | 11 (11 tarefas) | — | ✅ aplicado (15/12): T1-T11 ✅ (smokes com o dono) | `conta-e-acesso/` · 0010 |
 | 6 | Agenda: criar pelo painel, recorrente, encaixe e exceções | F08 F09 F59 F60 F61 F124 | alto: hoje a dona não cria agendamento | 13 (17 tarefas, 3 cortes) | 0004, 0005; só a tela na grade espera a 0007 | ✅ aplicado (24/12): 18/18; smoke com o dono | `agenda-recorrente-e-encaixe/` · 0011 |
-| 7 | Comanda | F36 F37 F41 F64 F80 F81 F84-F89 F95 F98 | alto; domínio novo `Sales` (ADR 0004 aceito) | 14,5 (17 tarefas; MVP F1+F2 = 10,5) | 0007 | em execução: T1-T4 ✅ (4/17); próxima T4b | `comanda/` · 0012 |
+| 7 | Comanda | F36 F37 F41 F64 F80 F81 F84-F89 F95 F98 | alto; domínio novo `Sales` (ADR 0004 aceito) | 14,5 (17 tarefas; MVP F1+F2 = 10,5) | 0007 | em execução: F1 ✅ (6/17); T6 espera o dono | `comanda/` · 0012 |
 | 8 | Caixa diário | F38-F40 F42 F43 F69 F79 F83 F161 | alto | M 5 | 7 | ideia · onda 1 | — |
 | 9 | Pagamento de comissão | F31 F32 F34 F66 F68 F70-F72 F77 F91 | alto: recibo, "pago", vale, salário, caixinha | G 7 | 7, 8 | ideia · onda 1 | — |
 | 10 | Produtos e estoque | F135-F144 | médio | G 6 | 7 | ideia · onda 1 | — |

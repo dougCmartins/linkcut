@@ -9,6 +9,13 @@ use Domain\Client\Models\Client;
 use Domain\Finance\Models\RevenueEntry;
 use Domain\Identity\Models\User;
 use Domain\Notification\Jobs\SendPushToClient;
+use Domain\Orchestrator\Tab\Actions\CloseTab;
+use Domain\Orchestrator\Tab\Actions\OpenTabForBooking;
+use Domain\Orchestrator\Tab\Data\ClosedTabData;
+use Domain\Sales\Data\TabIdData;
+use Domain\Sales\Enums\TabItemKind;
+use Domain\Sales\Models\TabItem;
+use Domain\Schedule\Data\BookingRequestIdData;
 use Domain\Schedule\Enums\BookingStatus;
 use Domain\Schedule\Tests\Concerns\ScheduleFixtures;
 use Domain\Settings\Actions\CreateDefaultSettings;
@@ -479,6 +486,72 @@ final class QueryBudgetTest extends TestCase
 
         // Assert
         $this->assertSame($forTwo, $forSix, "2 units: {$forTwo} queries; 6 units: {$forSix}");
+    }
+
+    public function test_closing_a_twenty_item_tab_stays_within_budget(): void
+    {
+        // Arrange: 1 service + 19 products. No commission rule, so the percent takes its two lookups (worst case).
+        $owner = $this->barbershop();
+        $tabId = $this->openTabWithProducts($owner, 19);
+        $this->asOwner($owner);
+
+        // Act: only CloseTab, with nothing cached from the Arrange (the tenant's timezone is read here).
+        $this->app->forgetScopedInstances();
+        $closed = null;
+        $queries = $this->countQueries(function () use ($owner, $tabId, &$closed): void {
+            $closed = app(CurrentTenant::class)->run($owner->tenant_id, fn (): ClosedTabData => app(CloseTab::class)->handle(new TabIdData(id: $tabId)));
+        });
+
+        // Assert
+        $this->assertFalse($closed->already_closed);
+        $this->assertCount(20, $closed->tab->items);
+        $this->assertSame(5000 + 19 * 1000, $closed->revenue_in_cents);
+        $this->assertLessThanOrEqual(15, $queries, "Closing a 20-item tab took {$queries} queries");
+    }
+
+    public function test_history_query_count_is_unchanged(): void
+    {
+        // Arrange: one barbershop with a row from before the tabs, another with 20 rows written by closed tabs.
+        [$legacy, $withTabs] = [$this->barbershop(), $this->barbershop('navalha')];
+        app(CurrentTenant::class)->run($legacy->tenant_id, fn () => RevenueEntry::query()->create([
+            'date' => '2026-10-19', 'time' => '08:00', 'client_name' => 'Ana', 'service_name' => 'Corte',
+            'price_in_cents' => 5000, 'cost_in_cents' => 600,
+        ]));
+        $this->asOwner($withTabs);
+        for ($index = 0; $index < 20; $index++) {
+            $booking = $this->bookingRequest($withTabs, '2026-10-19', sprintf('%02d:%02d', 9 + intdiv($index, 4), ($index % 4) * 15), BookingStatus::Confirmed);
+            $this->postJson("/api/schedule/requests/{$booking->id}/complete")->assertSuccessful();
+        }
+        $tabRows = app(CurrentTenant::class)->run($withTabs->tenant_id, fn (): int => RevenueEntry::query()->whereNotNull('tab_id')->count());
+        $url = '/api/finance/history?from=2026-10-01&to=2026-10-31';
+
+        // Act
+        $this->asOwner($legacy);
+        $forLegacy = $this->countQueries(fn () => $this->getJson($url)->assertOk()->assertJsonCount(1, 'items'));
+        $this->asOwner($withTabs);
+        $forTabs = $this->countQueries(fn () => $this->getJson($url)->assertOk()->assertJsonCount(20, 'items'));
+
+        // Assert
+        $this->assertSame(20, $tabRows);
+        $this->assertSame($forLegacy, $forTabs, "1 legacy row: {$forLegacy} queries; 20 tab rows: {$forTabs}");
+    }
+
+    /** The open tab of a confirmed appointment of today: its service plus `$productCount` products of R$ 10. */
+    private function openTabWithProducts(User $owner, int $productCount): int
+    {
+        $booking = $this->bookingRequest($owner, '2026-10-19', '15:00', BookingStatus::Confirmed);
+
+        return app(CurrentTenant::class)->run($owner->tenant_id, function () use ($booking, $productCount): int {
+            $tabId = app(OpenTabForBooking::class)->handle(new BookingRequestIdData(id: $booking->id))->id;
+            for ($index = 1; $index <= $productCount; $index++) {
+                TabItem::query()->create([
+                    'tab_id' => $tabId, 'kind' => TabItemKind::Product, 'ref_id' => $index, 'name' => "Product {$index}",
+                    'quantity' => 1, 'list_price_in_cents' => 1000, 'charged_in_cents' => 1000,
+                ]);
+            }
+
+            return $tabId;
+        });
     }
 
     private function brandWithUnits(int $unitCount, string $orgSlug): void

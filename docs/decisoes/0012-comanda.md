@@ -40,9 +40,9 @@ Passos em ordem; detalhes, arquivos, "não tocar" e comandos em `docs/planos/com
   - **Aceite:** AC43 a AC46 e AC15 com `TabLedgerTest`; testes existentes de `Finance` sem alterar asserts.
 - [ ] **P3 — Domínio `Sales` (T3).** `AllocateCents`, `TabTotals`, Actions de comanda, item, pagamento, selar e desselar.
   - **Aceite:** AC17, AC47, AC13 e AC15 com `AllocateCentsTest`, `TabLifecycleTest`, `TabIsolationTest`.
-- [ ] **P4 — `Orchestrator/Tab` e paridade (T4 e T4b).** `OpenTabForBooking`, `CloseTab`, `ReopenTab`; `CompleteAppointment` e `ReopenAppointment` passam por ela.
+- [x] **P4 — `Orchestrator/Tab` e paridade (T4 e T4b).** `OpenTabForBooking`, `CloseTab`, `ReopenTab`; `CompleteAppointment` e `ReopenAppointment` passam por ela.
   - **Aceite:** AC1 a AC5, AC7 a AC10, AC12 com `CompleteParityTest` (≥ 20 fixtures), `CompleteThroughTabTest`, `ReopenThroughTabTest`, `LedgerConsumersParityTest`; testes existentes sem alterar asserts.
-- [ ] **P5 — LGPD, concorrência, desempenho e docs (T5).** Anonimização de `tabs` no fluxo de exclusão de conta; teste de 10 fechamentos; `QueryBudgetTest`; linha de `Sales` em `docs/arquitetura.md`.
+- [x] **P5 — LGPD, concorrência, desempenho e docs (T5).** Anonimização de `tabs` no fluxo de exclusão de conta; teste de 10 fechamentos; `QueryBudgetTest`; linha de `Sales` em `docs/arquitetura.md`.
   - **Aceite:** AC6, AC14, AC16; conferência em produção do dono (soma e contagem do histórico de um tenant antes e depois, diferença 0) antes de abrir o P6.
 
 **Fase F2 — Venda avulsa e produtos (fecha o MVP)**
@@ -84,6 +84,13 @@ Padrão provisório para o executor não parar; o dono confirma ou troca (spec, 
 
 ## 7. Execução
 <!-- Preenchido pelo executor. Uma entrada por execução, a mais nova em cima. -->
+
+### 2026-12-25 (rotina 08:45) — T4b e T5 (fecham P4, P5 e a F1)
+- **Feito:** paridade de quem lê receita e comissão (`1d442e7`); exclusão de conta tira o nome das comandas, inclusive das contas já excluídas (migration de dados), e fechamento com menos consultas (`7baa03c`, corrige o B-0029).
+- **Evidência:** suíte 960, 0 falhas; `CloseTab` de 20 itens foi de 19 para 15 consultas; revisões APROVADAS (`planos/comanda/07-revisao-tarefa-4b.md` e `-5.md`).
+- **Pendente:** conferência em produção do dono antes da T6.
+- **Perguntas:** teto de 15 consultas para atendimento com 2 ou mais serviços, no painel.
+- **Riscos ou desvios:** trava e migration só rodaram em SQLite; conta excluída entre a migration e a troca do código ainda deixa o nome na comanda (conferir depois de publicar).
 
 ### 2026-12-24 (rotina 18:45) — T4 (parte do P4)
 - **Feito:** "Concluir" e "Reabrir" passam pela comanda, sem mudar resposta nem permissão (`4a4c269`).
