@@ -165,3 +165,8 @@
 - **Não decidido:** D16 (P1), porque muda uma frase do ADR 0004. Espera o dono.
 - **Quem:** rotina, pelo `linkcut-projetista` (fable).
 - **Onde vale:** `docs/planos/caixa-diario/02-spec.md` (seção de decisões), decisão 0015.
+
+### 2026-12-25 — caixa diário (0015) — quem removeu um movimento
+- **Decidido pela rotina (revisável):** `DeleteCashMovement` recebe o usuário e o registra no log; a T3 foi dividida em T3 (abrir e caixa atual) e T3b (movimentos).
+- **Quem:** rotina, a partir da revisão da T1 e da revisão das tarefas pelo `linkcut-projetista` (fable).
+- **Onde vale:** `docs/planos/caixa-diario/03-tarefas.md`.

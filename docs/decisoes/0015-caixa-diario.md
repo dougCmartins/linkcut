@@ -42,11 +42,11 @@ Nenhuma até agora. Todas as linhas abaixo foram **decididas pela rotina (revis�
 Passos em ordem; detalhes, arquivos, "não tocar" e comandos em [03-tarefas.md](../planos/caixa-diario/03-tarefas.md). Cada passo para ao terminar e só segue após revisão.
 
 **Fase A — caixa manual (não espera a 0012 nem o dono)**
-- [ ] **P1 — Domínio Cashier (T1).** Migration, models, totais e Actions.
+- [x] **P1 — Domínio Cashier (T1).** Migration, models, totais e Actions.
   - **Aceite:** AC2, AC5, AC19 (modelos), AC20 e AC21 com `CashSessionUniqueTest`, `CashSessionTotalsTest`, `CashModelTenantTest`, `CashSessionConcurrencyTest` e `ArchitectureTest`.
 - [ ] **P2 — Sales com o caixa (T2).** `tab_payments.cash_session_id` e soma por caixa.
   - **Aceite:** AC25 com `CashSessionPaymentsTest`; testes de `Sales` sem alterar asserts.
-- [ ] **P3 — API de abertura, caixa atual e movimentos (T3).**
+- [ ] **P3 — API de abertura, caixa atual e movimentos (T3 e T3b).**
   - **Aceite:** AC1 a AC4, AC6 a AC9, AC12, AC13, AC26 e, nas rotas deste passo, AC18 e AC19.
 - [ ] **P4 — API de fechamento, reabertura, histórico e movimentos (T4).**
   - **Aceite:** AC10, AC11 e AC14 a AC17; AC18 a AC20 em todas as rotas.
@@ -86,3 +86,10 @@ Passos em ordem; detalhes, arquivos, "não tocar" e comandos em [03-tarefas.md](
 
 ## 7. Execução
 <!-- Preenchido pelo executor. Uma entrada por execução, a mais nova em cima. -->
+
+### 2026-12-25 (rotina 18:45) — T1 (P1)
+- **Feito:** domínio `Cashier` com um caixa aberto por unidade, movimentos, fechamento e reabertura, ainda sem API nem tela (`1a26899`). O Fable revisou as tarefas antes: a T3 virou T3 e T3b, e a Fase A passou de 7,5 para 8 dias.
+- **Evidência:** suíte 981, 0 falhas; revisão APROVADA no ciclo 1 (`planos/caixa-diario/07-revisao-tarefa-1.md`).
+- **Pendente:** T2 a T9 da Fase A. A Fase B espera a P1 do dono e a 0012.
+- **Perguntas:** nenhuma nova.
+- **Riscos ou desvios:** nada rodou em MySQL. `DeleteCashMovement` passou a receber quem remove, para o log (decidido pela rotina, revisável).
