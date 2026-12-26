@@ -236,7 +236,7 @@ Testes exigidos:
 Gates: G1, G2, G4 (n.a.), G5, G6 (`CashierIsolationTest`; sem rota pública), G7 (orçamento na T5, AC24), G8 (n.a.), G9, G10.
 Comandos: `cd backend && php artisan test --filter='CashierOpenTest|CashierCurrentTest|CashierPermissionTest|CashierIsolationTest|ArchitectureTest'`; pronto: comando de backend.
 
-## T3b — API do caixa: movimentos (backend, ~1 dia)
+## T3b — API do caixa: movimentos (backend, ~1 dia) · ✅ (26/12, 18f5a8e)
 Tamanho G · complexidade alta (cruza `Cashier`, `Finance` e `Team` numa transação) · depende de: T3.
 **Da revisão da T3 (26/12):** o teste de vale com `staff_id` de outro tenant é obrigatório, porque `ListStaffNames` lê sem escopo e mostraria o nome; mover a fábrica `cashSession()`, repetida em dois testes da T3, para um trait (A4); dar nomes diferentes aos dois profissionais em `CashierCurrentTest` (A2); acrescentar os limites aceitos 0, 10.000.000 e nota com 120 em `CashierOpenTest` (A3).
 Objetivo: `POST cashier/current/movements` e `DELETE cashier/current/movements/{movementId}`, os dois devolvendo `CashierData`.
@@ -274,6 +274,7 @@ Comandos: `cd backend && php artisan test --filter='CashMovementTest|CashierPerm
 ## T4 — API do caixa: fechar, reabrir, histórico e movimentos (backend, ~1 dia)
 Tamanho G · complexidade alta · depende de: T3b.
 **Da revisão da T3 (26/12):** `PresentCashierSession` devolve totais 0 e previsto errado, sem erro, quando recebe um caixa sem os movimentos carregados (A1): resolver aqui, e testar o ramo do caixa fechado, que ainda não tem teste.
+**Da revisão da T3b (26/12):** acrescentar em `CashMovementTest` o caso "caixa antigo fechado e outro aberto": remover um movimento do antigo dá 409 `CASH_SESSION_CLOSED`, não 404 (M1; o "de outro caixa: 404" do AC9 vale só para outra unidade). Em `CloseCashierData`, não dar `= null` a campo com regra de obrigatório: o laravel-data pula as regras do campo ausente que tem valor padrão.
 Objetivo: `POST cashier/current/close`, `POST cashier/sessions/{id}/reopen`, `GET cashier/sessions`, `GET cashier/sessions/{id}`, `GET cashier/movements`.
 ACs:
 - AC10: Dado caixa aberto, quando fecha com `counted_in_cents` e `carry_over_in_cents`, então grava `expected_in_cents`, `cash_sales_in_cents`, `counted_in_cents`, `difference_in_cents` = contado − previsto, `carry_over_in_cents`, `closed_at`, `closed_by`, `status = closed`; `carry_over` maior que o contado: 422. Sem `carry_over`, vale 0.

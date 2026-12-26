@@ -4,7 +4,9 @@ declare(strict_types=1);
 
 namespace Domain\Orchestrator\Cashier\Tests\Feature;
 
+use Domain\Cashier\Models\CashMovement;
 use Domain\Cashier\Models\CashSession;
+use Domain\Finance\Models\OneOffExpense;
 use Domain\Schedule\Tests\Concerns\ScheduleFixtures;
 use Domain\Tenant\Context\CurrentTenant;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -33,9 +35,14 @@ final class CashierPermissionTest extends TestCase
 
         // Assert — nothing of the cash register is read or written
         $response->assertForbidden()->assertJsonPath('code', 'OWNER_REQUIRED');
-        $touched = preg_grep('/cash_sessions|cash_movements|tab_payments/', array_column(DB::getQueryLog(), 'query'));
+        $touched = preg_grep('/cash_sessions|cash_movements|tab_payments|one_off_expenses/', array_column(DB::getQueryLog(), 'query'));
         $this->assertSame([], array_values($touched));
-        $this->assertSame(0, app(CurrentTenant::class)->run($owner->tenant_id, static fn (): int => CashSession::query()->count()));
+        $written = app(CurrentTenant::class)->run($owner->tenant_id, static fn (): array => [
+            CashSession::query()->count(),
+            CashMovement::query()->count(),
+            OneOffExpense::query()->count(),
+        ]);
+        $this->assertSame([0, 0, 0], $written);
     }
 
     /** @param array<string, mixed> $payload */
@@ -55,6 +62,8 @@ final class CashierPermissionTest extends TestCase
         return [
             'current' => ['GET', '/api/cashier/current', []],
             'open' => ['POST', '/api/cashier/sessions', ['opening_in_cents' => 1_000]],
+            'add movement' => ['POST', '/api/cashier/current/movements', ['kind' => 'expense', 'amount_in_cents' => 500, 'description' => 'Coffee']],
+            'remove movement' => ['DELETE', '/api/cashier/current/movements/1', []],
         ];
     }
 }
