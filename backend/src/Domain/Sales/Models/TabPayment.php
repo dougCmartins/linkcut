@@ -23,6 +23,7 @@ final class TabPayment extends Model
         'card_brand',
         'card_kind',
         'amount_in_cents',
+        'cash_session_id',
     ];
 
     protected function casts(): array
@@ -33,6 +34,7 @@ final class TabPayment extends Model
             'card_brand' => CardBrand::class,
             'card_kind' => CardKind::class,
             'amount_in_cents' => 'integer',
+            'cash_session_id' => 'integer',
         ];
     }
 

@@ -31,6 +31,7 @@ final class StoreTabPayment
             'card_brand' => $data->card_brand,
             'card_kind' => $data->card_kind,
             'amount_in_cents' => $data->amount_in_cents,
+            'cash_session_id' => $data->cash_session_id,
         ]);
 
         $items = TabItem::query()->where('tab_id', $tab->id)->orderBy('id')->get();
