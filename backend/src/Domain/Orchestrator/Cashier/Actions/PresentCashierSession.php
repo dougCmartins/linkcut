@@ -13,11 +13,13 @@ use Domain\Orchestrator\Cashier\Data\CashierSessionData;
 use Domain\Sales\Actions\SummarizeCashPaymentsBySession;
 use Domain\Team\Actions\ListStaffNames;
 use Domain\Tenant\Context\TenantClock;
+use InvalidArgumentException;
 use Spatie\LaravelData\DataCollection;
 
 /**
- * A cash session, read with its movements, as the screen shows it. While open, the cash sales and the expected
- * balance are computed now; once closed, they are the recorded ones.
+ * A cash session as the screen shows it. While open, the cash sales and the expected balance are computed now; once
+ * closed, they are the recorded ones. The totals per kind come from the movements of the session or, in a list, from
+ * the sums the caller already read; with neither, they would silently be 0, so the call is refused.
  */
 final class PresentCashierSession
 {
@@ -28,9 +30,14 @@ final class PresentCashierSession
         private readonly TenantClock $clock,
     ) {}
 
-    public function handle(CashSessionData $session): CashierSessionData
+    /** @param array<string, int>|null $sumByKind total per CashMovementKind value, for a session read without its movements */
+    public function handle(CashSessionData $session, ?array $sumByKind = null): CashierSessionData
     {
         $this->assertOperator->handle();
+
+        if ($session->movements === null && $sumByKind === null) {
+            throw new InvalidArgumentException('A cash session needs its movements, or their sums, to be presented.');
+        }
 
         $movements = $session->movements?->toCollection() ?? collect();
         $isOpen = $session->status === CashSessionStatus::Open;
@@ -40,7 +47,7 @@ final class PresentCashierSession
         $totals = CashSessionTotals::compute(
             $session->opening_in_cents,
             $cashSales,
-            $movements
+            $sumByKind ?? $movements
                 ->groupBy(static fn (CashMovementData $movement): string => $movement->kind->value)
                 ->map(static fn ($ofKind): int => (int) $ofKind->sum('amount_in_cents'))
                 ->all(),
@@ -68,7 +75,7 @@ final class PresentCashierSession
             difference_in_cents: $session->difference_in_cents,
             carry_over_in_cents: $session->carry_over_in_cents,
             closing_note: $session->closing_note,
-            movements: new DataCollection(CashierMovementData::class, $movements
+            movements: $session->movements === null ? null : new DataCollection(CashierMovementData::class, $movements
                 ->map(static fn (CashMovementData $movement): CashierMovementData => new CashierMovementData(
                     id: $movement->id,
                     kind: $movement->kind,

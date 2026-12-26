@@ -64,6 +64,11 @@ final class CashierPermissionTest extends TestCase
             'open' => ['POST', '/api/cashier/sessions', ['opening_in_cents' => 1_000]],
             'add movement' => ['POST', '/api/cashier/current/movements', ['kind' => 'expense', 'amount_in_cents' => 500, 'description' => 'Coffee']],
             'remove movement' => ['DELETE', '/api/cashier/current/movements/1', []],
+            'close' => ['POST', '/api/cashier/current/close', ['counted_in_cents' => 1_000]],
+            'reopen' => ['POST', '/api/cashier/sessions/1/reopen', []],
+            'history' => ['GET', '/api/cashier/sessions?from=2026-12-01&to=2026-12-31', []],
+            'detail' => ['GET', '/api/cashier/sessions/1', []],
+            'movements' => ['GET', '/api/cashier/movements?from=2026-12-01&to=2026-12-31', []],
         ];
     }
 }

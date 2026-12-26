@@ -375,6 +375,30 @@ final class CashMovementTest extends TestCase
         $this->assertCount(1, $this->expensesOf($owner));
     }
 
+    public function test_movement_of_an_older_closed_session_is_refused_while_another_is_open(): void
+    {
+        // Arrange
+        $owner = $this->shopWithOpenSession(5_000, '2026-12-24');
+        $oldMovementId = $this->add(['kind' => 'supply', 'amount_in_cents' => 1_200]);
+        $oldSessionId = app(CurrentTenant::class)->run($owner->tenant_id, function (): int {
+            $old = CashSession::query()->sole();
+            $old->update(['status' => CashSessionStatus::Closed, 'open_guard' => null]);
+            $this->cashSession(self::TODAY);
+
+            return (int) $old->id;
+        });
+
+        // Act
+        $response = $this->deleteJson(self::MOVEMENTS."/{$oldMovementId}");
+
+        // Assert
+        $response->assertStatus(409)
+            ->assertJsonPath('code', 'CASH_SESSION_CLOSED')
+            ->assertJsonPath('data.cash_session_id', $oldSessionId)
+            ->assertJsonPath('data.business_date', '2026-12-24');
+        $this->assertSame([$oldMovementId], array_column($this->movementsOf($owner), 'id'));
+    }
+
     public function test_unknown_movement_is_not_found(): void
     {
         // Arrange
