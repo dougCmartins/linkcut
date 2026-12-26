@@ -18,5 +18,6 @@ final class TabPaymentData extends Data
         public readonly ?CardBrand $card_brand,
         public readonly ?CardKind $card_kind,
         public readonly int $amount_in_cents,
+        public readonly ?int $cash_session_id = null,
     ) {}
 }

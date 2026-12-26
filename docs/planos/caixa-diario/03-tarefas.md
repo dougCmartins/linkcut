@@ -172,7 +172,7 @@ Os três testes de apoio não substituem os ACs de API da T3b e da T4 (AC9 a AC1
 Gates: G1, G2, G4 (n.a., sem dependência nova), G5 (tabela acima), G6 (`CashModelTenantTest`, os dois métodos), G7 (n.a., sem endpoint), G8 (n.a., sem tela), G9, G10 (inclui conferir por leitura os dois `integer` com sinal e a ausência de `DB::transaction`).
 Comandos: `cd backend && php artisan test --filter='CashSession|CashModel|ArchitectureTest'`; pronto: comando de backend.
 
-## T2 — Sales: coluna cash_session_id e soma por caixa (backend, ~0,5 dia)
+## T2 — Sales: coluna cash_session_id e soma por caixa (backend, ~0,5 dia) · ✅ (26/12, e001ccc)
 Tamanho P · complexidade baixa · depende de: nada.
 Objetivo: o pagamento poder guardar o caixa e o `Sales` somar o dinheiro de um caixa. Ninguém grava o campo por HTTP nesta fase (isso é a T10).
 ACs:

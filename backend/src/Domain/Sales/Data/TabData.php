@@ -77,6 +77,7 @@ final class TabData extends Data
                 card_brand: $payment->card_brand,
                 card_kind: $payment->card_kind,
                 amount_in_cents: (int) $payment->amount_in_cents,
+                cash_session_id: $payment->cash_session_id !== null ? (int) $payment->cash_session_id : null,
             );
         }
 

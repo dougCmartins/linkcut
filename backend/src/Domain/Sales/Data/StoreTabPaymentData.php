@@ -17,5 +17,6 @@ final class StoreTabPaymentData extends Data
         public readonly int $amount_in_cents,
         public readonly ?CardBrand $card_brand = null,
         public readonly ?CardKind $card_kind = null,
+        public readonly ?int $cash_session_id = null,
     ) {}
 }
