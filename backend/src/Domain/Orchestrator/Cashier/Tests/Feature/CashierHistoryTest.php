@@ -1,0 +1,252 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Domain\Orchestrator\Cashier\Tests\Feature;
+
+use Carbon\CarbonImmutable;
+use Domain\Cashier\Actions\FindCashSession;
+use Domain\Cashier\Enums\CashMovementKind;
+use Domain\Cashier\Enums\CashSessionStatus;
+use Domain\Cashier\Models\CashMovement;
+use Domain\Cashier\Models\CashSession;
+use Domain\Orchestrator\Cashier\Actions\PresentCashierSession;
+use Domain\Orchestrator\Cashier\Tests\Concerns\CashierFixtures;
+use Domain\Sales\Enums\PaymentMethod;
+use Domain\Sales\Enums\TabStatus;
+use Domain\Sales\Models\Tab;
+use Domain\Sales\Models\TabPayment;
+use Domain\Schedule\Tests\Concerns\ScheduleFixtures;
+use Domain\Tenant\Context\CurrentTenant;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use InvalidArgumentException;
+use PHPUnit\Framework\Attributes\DataProvider;
+use Tests\TestCase;
+
+final class CashierHistoryTest extends TestCase
+{
+    use CashierFixtures;
+    use RefreshDatabase;
+    use ScheduleFixtures;
+
+    protected function setUp(): void
+    {
+        parent::setUp();
+        $this->travelTo(CarbonImmutable::parse('2026-12-26 10:00:00', 'America/Sao_Paulo'));
+    }
+
+    public function test_history_lists_sessions_of_the_period(): void
+    {
+        // Arrange — two sessions on the first day, the open one on the last, one just outside on each side
+        $owner = $this->barbershop();
+        $ids = app(CurrentTenant::class)->run($owner->tenant_id, function (): array {
+            $this->closedSession('2026-12-19');
+            $open = $this->cashSession('2026-12-26', ['opening_in_cents' => 1_000]);
+            $first = $this->closedSession('2026-12-20', ['cash_sales_in_cents' => 400, 'expected_in_cents' => 1_100, 'counted_in_cents' => 1_000, 'difference_in_cents' => -100]);
+            $second = $this->closedSession('2026-12-20');
+            $this->closedSession('2026-12-27');
+            $this->movement($open->id, CashMovementKind::Withdrawal, 300);
+            $this->movement($first->id, CashMovementKind::Supply, 500);
+            $this->movement($first->id, CashMovementKind::Supply, 200);
+            $this->payment(2_000, $open->id);
+            // Linked after the closing: the recorded values stay.
+            $this->payment(9_000, $first->id);
+
+            return ['open' => $open->id, 'second' => $second->id, 'first' => $first->id];
+        });
+        $this->actingAsOwner($owner);
+
+        // Act
+        $response = $this->getJson('/api/cashier/sessions?from=2026-12-20&to=2026-12-26');
+
+        // Assert
+        $response->assertSuccessful()
+            ->assertJsonPath('today', '2026-12-26')
+            ->assertJsonPath('next_cursor', null)
+            ->assertJsonPath('items.0.status', 'open')
+            ->assertJsonPath('items.0.cash_sales_in_cents', 2_000)
+            ->assertJsonPath('items.0.withdrawals_in_cents', 300)
+            ->assertJsonPath('items.0.expected_in_cents', 2_700)
+            ->assertJsonPath('items.0.counted_in_cents', null)
+            ->assertJsonPath('items.0.movements', null)
+            ->assertJsonPath('items.1.supplies_in_cents', 0)
+            ->assertJsonPath('items.2.status', 'closed')
+            ->assertJsonPath('items.2.cash_sales_in_cents', 400)
+            ->assertJsonPath('items.2.supplies_in_cents', 700)
+            ->assertJsonPath('items.2.expected_in_cents', 1_100)
+            ->assertJsonPath('items.2.counted_in_cents', 1_000)
+            ->assertJsonPath('items.2.difference_in_cents', -100);
+        $this->assertSame(array_values($ids), array_column($response->json('items'), 'id'));
+    }
+
+    public function test_history_is_sliced_by_cursor(): void
+    {
+        // Arrange — three sessions a day, so the slices split a day; the ids do not follow the dates
+        $owner = $this->barbershop();
+        app(CurrentTenant::class)->run($owner->tenant_id, function (): void {
+            foreach (range(0, 50) as $index) {
+                $this->closedSession(CarbonImmutable::parse('2026-12-01')->addDays($index % 17)->toDateString());
+            }
+        });
+        $this->actingAsOwner($owner);
+
+        // Act
+        $first = $this->getJson('/api/cashier/sessions?from=2026-12-01&to=2026-12-31');
+        $second = $this->getJson('/api/cashier/sessions?from=2026-12-01&to=2026-12-31&cursor='.urlencode((string) $first->json('next_cursor')));
+
+        // Assert
+        $first->assertSuccessful()->assertJsonCount(50, 'items');
+        $second->assertSuccessful()->assertJsonCount(1, 'items')->assertJsonPath('next_cursor', null);
+        $listed = array_column([...$first->json('items'), ...$second->json('items')], 'id');
+        $expected = app(CurrentTenant::class)->run($owner->tenant_id, static fn (): array => CashSession::query()
+            ->orderByDesc('business_date')->orderByDesc('id')->pluck('id')->all());
+        $this->assertSame($expected, $listed);
+    }
+
+    #[DataProvider('invalidPeriods')]
+    public function test_invalid_period_is_rejected(string $query, string $field): void
+    {
+        // Arrange
+        $this->actingAsOwner($this->barbershop());
+
+        // Act
+        $response = $this->getJson("/api/cashier/sessions{$query}");
+
+        // Assert
+        $response->assertStatus(422)->assertJsonPath('code', 'VALIDATION_FAILED');
+        $this->assertContains($field, array_keys($response->json('errors')));
+    }
+
+    /** @return array<string, array{0: string, 1: string}> */
+    public static function invalidPeriods(): array
+    {
+        return [
+            'from after to' => ['?from=2026-12-02&to=2026-12-01', 'to'],
+            'invalid from' => ['?from=banana&to=2026-12-01', 'from'],
+            'invalid to' => ['?from=2026-12-01&to=2026-13-40', 'to'],
+            '367 days' => ['?from=2025-01-01&to=2026-01-03', 'to'],
+            'no period' => ['', 'from'],
+        ];
+    }
+
+    public function test_period_of_366_days_is_accepted(): void
+    {
+        // Arrange
+        $this->actingAsOwner($this->barbershop());
+
+        // Act
+        $response = $this->getJson('/api/cashier/sessions?from=2025-01-01&to=2026-01-02');
+
+        // Assert
+        $response->assertSuccessful()->assertJsonPath('items', []);
+    }
+
+    public function test_detail_of_a_closed_session_uses_the_recorded_values(): void
+    {
+        // Arrange
+        $owner = $this->barbershop();
+        [$id, $movementIds] = app(CurrentTenant::class)->run($owner->tenant_id, function (): array {
+            $session = $this->cashSession('2026-12-26', ['opening_in_cents' => 1_000]);
+            $this->payment(2_000, $session->id);
+
+            return [$session->id, [
+                $this->movement($session->id, CashMovementKind::Supply, 500),
+                $this->movement($session->id, CashMovementKind::Withdrawal, 300),
+            ]];
+        });
+        $this->actingAsOwner($owner);
+        $this->postJson('/api/cashier/current/close', ['counted_in_cents' => 3_000, 'carry_over_in_cents' => 800])->assertSuccessful();
+
+        // Act — a payment is linked to the session after it was closed
+        $before = $this->getJson("/api/cashier/sessions/{$id}");
+        app(CurrentTenant::class)->run($owner->tenant_id, fn () => $this->payment(9_000, $id));
+        $after = $this->getJson("/api/cashier/sessions/{$id}");
+
+        // Assert
+        $before->assertSuccessful()
+            ->assertJsonPath('status', 'closed')
+            ->assertJsonPath('cash_sales_in_cents', 2_000)
+            ->assertJsonPath('supplies_in_cents', 500)
+            ->assertJsonPath('withdrawals_in_cents', 300)
+            ->assertJsonPath('expected_in_cents', 3_200)
+            ->assertJsonPath('counted_in_cents', 3_000)
+            ->assertJsonPath('difference_in_cents', -200)
+            ->assertJsonPath('carry_over_in_cents', 800);
+        $this->assertSame(array_reverse($movementIds), array_column($before->json('movements'), 'id'));
+        $after->assertSuccessful()->assertExactJson($before->json());
+    }
+
+    public function test_unknown_session_is_not_found(): void
+    {
+        // Arrange
+        $this->actingAsOwner($this->barbershop());
+
+        // Act
+        $response = $this->getJson('/api/cashier/sessions/999');
+
+        // Assert
+        $response->assertNotFound()->assertJsonPath('code', 'CASH_SESSION_NOT_FOUND');
+    }
+
+    #[DataProvider('statuses')]
+    public function test_session_read_without_its_movements_is_not_presented(bool $isOpen): void
+    {
+        // Arrange — FindCashSession does not read the movements
+        $owner = $this->barbershop();
+        $this->actingAsOwner($owner);
+        $this->expectException(InvalidArgumentException::class);
+
+        app(CurrentTenant::class)->run($owner->tenant_id, function () use ($isOpen): void {
+            $session = $isOpen ? $this->cashSession('2026-12-26') : $this->closedSession('2026-12-26');
+            $this->movement($session->id, CashMovementKind::Supply, 500);
+
+            // Act
+            app(PresentCashierSession::class)->handle(app(FindCashSession::class)->handle($session->id));
+        });
+    }
+
+    /** @return array<string, array{0: bool}> */
+    public static function statuses(): array
+    {
+        return ['open' => [true], 'closed' => [false]];
+    }
+
+    /** @param array<string, mixed> $attributes */
+    private function closedSession(string $businessDate, array $attributes = []): CashSession
+    {
+        return $this->cashSession($businessDate, [
+            'status' => CashSessionStatus::Closed,
+            'open_guard' => null,
+            'closed_at' => now(),
+            'closed_by' => 1,
+            'expected_in_cents' => 0,
+            'counted_in_cents' => 0,
+            'difference_in_cents' => 0,
+            'carry_over_in_cents' => 0,
+            ...$attributes,
+        ]);
+    }
+
+    private function movement(int $sessionId, CashMovementKind $kind, int $amountInCents): int
+    {
+        return (int) CashMovement::query()->create([
+            'cash_session_id' => $sessionId,
+            'kind' => $kind,
+            'amount_in_cents' => $amountInCents,
+            'occurred_on' => '2026-12-26',
+            'created_by' => 1,
+        ])->id;
+    }
+
+    private function payment(int $amountInCents, int $sessionId): void
+    {
+        $tab = Tab::query()->create(['client_name' => 'Ana', 'status' => TabStatus::Open, 'date' => '2026-12-26']);
+
+        TabPayment::query()->create([
+            'tab_id' => $tab->id,
+            'method' => PaymentMethod::Cash,
+            'amount_in_cents' => $amountInCents,
+            'cash_session_id' => $sessionId,
+        ]);
+    }
+}

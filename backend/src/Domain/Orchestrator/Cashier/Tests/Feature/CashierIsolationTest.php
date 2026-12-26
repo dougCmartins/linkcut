@@ -8,6 +8,8 @@ use Carbon\CarbonImmutable;
 use Domain\Cashier\Enums\CashMovementKind;
 use Domain\Cashier\Enums\CashSessionStatus;
 use Domain\Cashier\Models\CashMovement;
+use Domain\Cashier\Models\CashSession;
+use Domain\Identity\Models\User;
 use Domain\Orchestrator\Cashier\Tests\Concerns\CashierFixtures;
 use Domain\Sales\Enums\PaymentMethod;
 use Domain\Sales\Enums\TabStatus;
@@ -71,28 +73,82 @@ final class CashierIsolationTest extends TestCase
             ->assertJsonPath('suggested_opening_in_cents', 0);
     }
 
-    public function test_other_tenant_movement_is_not_found(): void
+    public function test_other_tenant_session_and_movement_are_not_found(): void
+    {
+        // Arrange — A has an open session; B a closed one with a movement
+        $this->travelTo(CarbonImmutable::parse('2026-12-26 10:00:00', 'America/Sao_Paulo'));
+        $ownerA = $this->barbershop();
+        $ownerB = $this->barbershop('bruno');
+        app(CurrentTenant::class)->run($ownerA->tenant_id, fn () => $this->cashSession('2026-12-26'));
+        [$foreignSessionId, $foreignMovementId] = $this->closedSessionWithMovement($ownerB);
+        $before = $this->rowsOf($ownerB);
+        $this->actingAsOwner($ownerA);
+
+        // Act
+        $detail = $this->getJson("/api/cashier/sessions/{$foreignSessionId}");
+        $reopening = $this->postJson("/api/cashier/sessions/{$foreignSessionId}/reopen");
+        $removal = $this->deleteJson("/api/cashier/current/movements/{$foreignMovementId}");
+
+        // Assert — B stays as it was
+        $detail->assertNotFound()->assertJsonPath('code', 'CASH_SESSION_NOT_FOUND');
+        $reopening->assertNotFound()->assertJsonPath('code', 'CASH_SESSION_NOT_FOUND');
+        $removal->assertNotFound()->assertJsonPath('code', 'CASH_MOVEMENT_NOT_FOUND');
+        $this->assertSame($before, $this->rowsOf($ownerB));
+    }
+
+    public function test_lists_never_show_another_tenant(): void
     {
         // Arrange
         $this->travelTo(CarbonImmutable::parse('2026-12-26 10:00:00', 'America/Sao_Paulo'));
         $ownerA = $this->barbershop();
         $ownerB = $this->barbershop('bruno');
-        app(CurrentTenant::class)->run($ownerA->tenant_id, fn () => $this->cashSession('2026-12-26'));
-        $foreignId = app(CurrentTenant::class)->run($ownerB->tenant_id, fn (): int => (int) CashMovement::query()->create([
-            'cash_session_id' => $this->cashSession('2026-12-26')->id,
-            'kind' => CashMovementKind::Supply,
-            'amount_in_cents' => 700,
-            'occurred_on' => '2026-12-26',
-            'created_by' => 1,
-        ])->id);
+        [$ownSessionId, $ownMovementId] = $this->closedSessionWithMovement($ownerA);
+        $this->closedSessionWithMovement($ownerB);
         $this->actingAsOwner($ownerA);
 
         // Act
-        $response = $this->deleteJson("/api/cashier/current/movements/{$foreignId}");
+        $history = $this->getJson('/api/cashier/sessions?from=2026-12-01&to=2026-12-31');
+        $movements = $this->getJson('/api/cashier/movements?from=2026-12-01&to=2026-12-31');
 
         // Assert
-        $response->assertNotFound()->assertJsonPath('code', 'CASH_MOVEMENT_NOT_FOUND');
-        $left = app(CurrentTenant::class)->run($ownerB->tenant_id, static fn (): array => CashMovement::query()->pluck('id')->all());
-        $this->assertSame([$foreignId], $left);
+        $history->assertSuccessful()->assertJsonPath('items.0.supplies_in_cents', 700);
+        $this->assertSame([$ownSessionId], array_column($history->json('items'), 'id'));
+        $movements->assertSuccessful()->assertJsonPath('totals.0', ['kind' => 'supply', 'total_in_cents' => 700]);
+        $this->assertSame([$ownMovementId], array_column($movements->json('items'), 'id'));
+    }
+
+    /** @return array{0: int, 1: int} the session and its movement */
+    private function closedSessionWithMovement(User $owner): array
+    {
+        return app(CurrentTenant::class)->run($owner->tenant_id, function (): array {
+            $session = $this->cashSession('2026-12-26', [
+                'status' => CashSessionStatus::Closed,
+                'open_guard' => null,
+                'closed_at' => now(),
+                'closed_by' => 1,
+                'expected_in_cents' => 700,
+                'counted_in_cents' => 700,
+                'difference_in_cents' => 0,
+                'carry_over_in_cents' => 0,
+            ]);
+            $movement = CashMovement::query()->create([
+                'cash_session_id' => $session->id,
+                'kind' => CashMovementKind::Supply,
+                'amount_in_cents' => 700,
+                'occurred_on' => '2026-12-26',
+                'created_by' => 1,
+            ]);
+
+            return [(int) $session->id, (int) $movement->id];
+        });
+    }
+
+    /** @return array{0: list<array<string, mixed>>, 1: list<array<string, mixed>>} */
+    private function rowsOf(User $owner): array
+    {
+        return app(CurrentTenant::class)->run($owner->tenant_id, static fn (): array => [
+            CashSession::query()->get()->toArray(),
+            CashMovement::query()->get()->toArray(),
+        ]);
     }
 }

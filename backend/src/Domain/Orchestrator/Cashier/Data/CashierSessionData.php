@@ -9,10 +9,10 @@ use Spatie\LaravelData\Attributes\DataCollectionOf;
 use Spatie\LaravelData\Data;
 use Spatie\LaravelData\DataCollection;
 
-/** A cash session with its totals, amounts in cents. Movements come newest first. */
+/** A cash session with its totals, amounts in cents. Movements come newest first; null in lists, which do not read them. */
 final class CashierSessionData extends Data
 {
-    /** @param DataCollection<int, CashierMovementData> $movements */
+    /** @param DataCollection<int, CashierMovementData>|null $movements */
     public function __construct(
         public readonly int $id,
         public readonly CashSessionStatus $status,
@@ -34,6 +34,6 @@ final class CashierSessionData extends Data
         public readonly ?int $carry_over_in_cents,
         public readonly ?string $closing_note,
         #[DataCollectionOf(CashierMovementData::class)]
-        public readonly DataCollection $movements,
+        public readonly ?DataCollection $movements,
     ) {}
 }

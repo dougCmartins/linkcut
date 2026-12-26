@@ -271,7 +271,7 @@ Testes exigidos (`CashMovementTest`, salvo indicação):
 Gates: G1, G2, G4 (n.a.), G5, G6 (isolamento do movimento e do profissional de outro tenant), G7 (orçamento na T5), G8 (n.a.), G9, G10.
 Comandos: `cd backend && php artisan test --filter='CashMovementTest|CashierPermissionTest|CashierIsolationTest|CashSessionConcurrencyTest|ArchitectureTest'`; pronto: comando de backend.
 
-## T4 — API do caixa: fechar, reabrir, histórico e movimentos (backend, ~1 dia)
+## T4 — API do caixa: fechar, reabrir, histórico e movimentos (backend, ~1 dia) · ✅ (26/12, 43dbde8)
 Tamanho G · complexidade alta · depende de: T3b.
 **Da revisão da T3 (26/12):** `PresentCashierSession` devolve totais 0 e previsto errado, sem erro, quando recebe um caixa sem os movimentos carregados (A1): resolver aqui, e testar o ramo do caixa fechado, que ainda não tem teste.
 **Da revisão da T3b (26/12):** acrescentar em `CashMovementTest` o caso "caixa antigo fechado e outro aberto": remover um movimento do antigo dá 409 `CASH_SESSION_CLOSED`, não 404 (M1; o "de outro caixa: 404" do AC9 vale só para outra unidade). Em `CloseCashierData`, não dar `= null` a campo com regra de obrigatório: o laravel-data pula as regras do campo ausente que tem valor padrão.
@@ -314,6 +314,7 @@ Comandos: `cd backend && php artisan test --filter='Cashier|CashMovement|CashSes
 
 ## T5 — Exportação, exclusão, orçamento de consultas e docs (backend, ~0,5 dia)
 Tamanho P · complexidade média · depende de: T4.
+**Da revisão da T4 (26/12):** (M1) `cursor` forjado em `cashier/sessions` e `cashier/movements` dá 500 (`cursor=e30`) ou cai na primeira fatia; deve dar 422 (`OC/Data/CashierPeriodData.php:28`, `CashMovementQueryData.php:29`). Corrigir aqui, só no caixa; o mesmo defeito em `B/Finance/Actions/ListHistory.php:28` fica para o quadro de bugs. (M2) acrescentar em `CashierHistoryTest` um caso perto da virada do dia, que prove que `today` é o da unidade e não o de UTC. Acrescentar também `cashier/movements` com `kind` na segunda fatia.
 ACs:
 - AC22: A exportação de dados da barbearia traz a chave nova `cashier` com os caixas e os movimentos só do tenant atual.
 - AC23: Excluir a barbearia remove caixas e movimentos dela e deixa os de outro tenant.
@@ -378,6 +379,7 @@ Comandos: `cd frontend && npx vitest run src/components/ui src/Domain/Cashier`; 
 
 ## T8 — Front: histórico, detalhe, reabrir e texto de Despesas (frontend, ~1 dia)
 Tamanho G · complexidade média · depende de: T4, T7.
+**Da T4 (26/12):** nos itens de `GET cashier/sessions`, `movements` vem `null` (o detalhe traz a lista); o tipo do front precisa aceitar `null`. Os totais de `GET cashier/movements` cobrem os 4 tipos do período inteiro e ignoram o filtro `kind` (decidido pela rotina, revisável).
 ACs:
 - AC32: `/painel/caixa/historico` tem as abas "Caixas" e "Movimentos" (`BaseTabs` com os painéis `tabpanel`), filtro de período (`HistoryPeriodFilter`, partindo do `today` da API), filtro de tipo com "Todos", "Carregar mais" enquanto houver `next_cursor`, vazio e erro; cada caixa mostra "Aberto" ou "Fechado" em texto; o detalhe mostra o resumo e "Reabrir caixa" com confirmação "Reabrir" / "Desistir"; `CASH_SESSION_ALREADY_OPEN` aparece traduzido.
 - AC34 (parte): ao trocar de unidade, a tela do histórico, se aberta, recarrega com a unidade nova; a tela de detalhe volta para `/painel/caixa`.

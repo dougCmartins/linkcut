@@ -48,7 +48,7 @@ Passos em ordem; detalhes, arquivos, "não tocar" e comandos em [03-tarefas.md](
   - **Aceite:** AC25 com `CashSessionPaymentsTest`; testes de `Sales` sem alterar asserts.
 - [x] **P3 — API de abertura, caixa atual e movimentos (T3 e T3b).**
   - **Aceite:** AC1 a AC4, AC6 a AC9, AC12, AC13, AC26 e, nas rotas deste passo, AC18 e AC19.
-- [ ] **P4 — API de fechamento, reabertura, histórico e movimentos (T4).**
+- [x] **P4 — API de fechamento, reabertura, histórico e movimentos (T4).**
   - **Aceite:** AC10, AC11 e AC14 a AC17; AC18 a AC20 em todas as rotas.
 - [ ] **P5 — Exportação, exclusão, orçamento e docs (T5).**
   - **Aceite:** AC22 a AC24 com `BarbershopAccountTest` e `QueryBudgetTest`; linha de `Cashier` em `docs/arquitetura.md`.
@@ -86,6 +86,13 @@ Passos em ordem; detalhes, arquivos, "não tocar" e comandos em [03-tarefas.md](
 
 ## 7. Execução
 <!-- Preenchido pelo executor. Uma entrada por execução, a mais nova em cima. -->
+
+### 2026-12-26 (rotina 18:45) — T4 (P4)
+- **Feito:** a dona fecha o caixa com o valor contado e o que fica na gaveta, reabre um caixa fechado, vê o histórico e o detalhe de cada caixa e a lista de movimentos por período, pela API (`43dbde8`).
+- **Evidência:** suíte 1085, 0 falhas; revisão APROVADA na 1ª rodada (`planos/caixa-diario/07-revisao-tarefa-4.md`).
+- **Pendente:** T5 a T9 da Fase A. A Fase B espera a P1 do dono e a 0012.
+- **Perguntas:** nenhuma nova.
+- **Riscos ou desvios:** nada rodou em MySQL. Os totais da lista de movimentos ignoram o filtro de tipo (leitura literal do AC17, revisável). Um `cursor` adulterado nas listas dá erro 500 em vez de 422; a correção entra na T5.
 
 ### 2026-12-26 (rotina 13:45) — T3b (fecha o P3)
 - **Feito:** a dona lança reposição, sangria, vale e despesa no caixa aberto e remove um movimento, pela API (`18f5a8e`). A despesa do caixa entra uma vez no mês e sai junto com o movimento.
