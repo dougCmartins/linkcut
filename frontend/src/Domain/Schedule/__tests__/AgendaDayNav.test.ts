@@ -20,6 +20,17 @@ describe('AgendaDayNav', () => {
     expect(screen.getByText('Quarta-feira, 23 de dezembro').getAttribute('aria-live')).toBe('polite')
   })
 
+  it('shows the buttons as plain text, without outline or shadow', () => {
+    // Arrange & Act
+    renderWithPlugins(AgendaDayNav, { props: { date: '2026-12-23', loading: false } })
+
+    // Assert
+    for (const name of NAMES) {
+      expect(button(name).className).toContain('bg-transparent')
+      expect(button(name).className).not.toMatch(/ring-1|shadow-soft/)
+    }
+  })
+
   it('asks for the previous day, today and the next day', async () => {
     // Arrange
     const { emitted } = renderWithPlugins(AgendaDayNav, { props: { date: '2026-12-23', loading: false } })

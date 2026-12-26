@@ -47,4 +47,21 @@ describe('BaseTabs', () => {
     expect(dot('Portfólio').className).not.toContain('invisible')
     expect(dot('Portfólio').className).toContain('bg-accent')
   })
+
+  it.each([
+    { count: 1, isCompact: true },
+    { count: 2, isCompact: false },
+  ])('with $count tab(s), shrinks the menu to its content: $isCompact', ({ count, isCompact }) => {
+    // Arrange
+    const tabs = [
+      { id: 'security', label: 'Segurança' },
+      { id: 'link', label: 'Link' },
+    ].slice(0, count)
+
+    // Act
+    render(BaseTabs, { props: { modelValue: 'security', idPrefix: 'settings', label: 'Abas', tabs } })
+
+    // Assert
+    expect(screen.getByRole('tablist').classList.contains('max-w-fit')).toBe(isCompact)
+  })
 })

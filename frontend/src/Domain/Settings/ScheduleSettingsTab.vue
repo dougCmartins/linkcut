@@ -95,7 +95,7 @@ function removeService(index: number): void {
 </script>
 
 <template>
-  <div class="grid gap-5 lg:max-w-2xl">
+  <div class="grid gap-5">
     <SettingsCard :title="t('settings.schedule.servicesTitle')" :description="t('settings.schedule.servicesDescription')">
       <ServiceRow
         v-for="(service, index) in schedule.services"
