@@ -11,7 +11,7 @@ Planos, tarefas e registros do projeto, versionados para a rotina diária execut
   relatórios por módulo no Drive do dono); aqui estão o catálogo (`concorrencia/00-catalogo.md`, F01-F232), as lacunas
   (`concorrencia/01-lacunas.md`) e o agrupamento em módulos e ondas (`concorrencia/02-modulos.md`).
 
-Atualizado: 2026-12-25 (rotina 18:45) · **Sem data-alvo** (decisão do dono de 07/12): a rotina roda **3 vezes por dia** (08:45, 13:45, 18:45)
+Atualizado: 2026-12-26 (rotina 08:45) · **Sem data-alvo** (decisão do dono de 07/12): a rotina roda **3 vezes por dia** (08:45, 13:45, 18:45)
 e o painel mostra a previsão pelo ritmo real, com **margem de 30%**.
 Backlog do foco: **~150 dias de tarefa** em 3 ondas (onda 1 ~71 · onda 2 ~41 · onda 3 ~38 + estudo de pagamento); as specs de 07/12 subiram os módulos 5 (2→9) e 6 (5→13).
 Previsão inicial: com ~2 tarefas fechadas por dia útil, ~75 dias úteis + 30% ≈ **98 dias úteis (fim de abr/2027)**.
@@ -32,9 +32,9 @@ Gargalo real: specs e decisões do dono, que precisam ficar ao menos 2 módulos 
 - **0004 aplicada** (07/12): só o smoke no navegador fica com o dono.
 - **Bugs (24/12):** B-0014 a B-0017, achados pelo dono, corrigidos na `main` local (sem push). B-0018 (gravação na unidade errada) também corrigido. Abertos novos: B-0019 a B-0024, nenhum alto. Em 25/12: B-0029 corrigido na 0012 T5.
 - **Bugs (23/12):** B-0009 (barbeiro de filial sem painel) e B-0002 (`composer audit`) corrigidos na `main`. Smoke do dono para o B-0009: entrar como `barbeiro@cortefino.app` em navegador limpo e abrir `/painel`; depois abrir `/pulse` uma vez após o próximo deploy (pacote atualizado).
-- **0015 em execução** (25/12, 18:45): Caixa diário, 1/13 tarefas (`caixa-diario/`). T1 ✅ na `main` (`1a26899`), ainda sem API nem tela. O que resta da Fase A (T2 a T9, 7 dias) não espera ninguém; a Fase B (T10 a T12, 2 dias) espera a pergunta P1 abaixo e a 0012.
-- **Fila da rotina:** 0015 → 0012. Quadro de tarefas: [`quadro.md`](quadro.md). (A 0012 está parada na T6. Próximo disparo: 0015 T2, pequena, e em seguida a T3.)
-- Ritmo real (medido até 19/12): ~3,3 dias de tarefa por dia útil. Restam **~18,5 dias de tarefa** no foco já decidido (0012: 9,5; 0015: 9), ~6 dias úteis + 30% ≈ **8 dias úteis**, se as respostas do dono chegarem antes do fim da Fase A da 0015. Specs executáveis à frente: **1 módulo** (0015, Fase A), abaixo do mínimo de 2: o próximo a projetar é o 9 (Pagamento de comissão).
+- **0015 em execução** (26/12, 08:45): Caixa diário, 3/13 tarefas (`caixa-diario/`). T1 (`1a26899`), T2 (`e001ccc`) e T3 (`2ddf4d6`, abrir e ver o caixa pela API) ✅ na `main`, ainda sem tela. O que resta da Fase A (T3b a T9, 6 dias) não espera ninguém; a Fase B (T10 a T12, 2 dias) espera a pergunta P1 abaixo e a 0012.
+- **Fila da rotina:** 0015 → 0012. Quadro de tarefas: [`quadro.md`](quadro.md). (A 0012 está parada na T6. Próximo disparo: 0015 T3b, grande.)
+- Ritmo real (medido até 19/12): ~3,3 dias de tarefa por dia útil. Restam **~17,5 dias de tarefa** no foco já decidido (0012: 9,5; 0015: 8), ~5,3 dias úteis + 30% ≈ **7 dias úteis**, se as respostas do dono chegarem antes do fim da Fase A da 0015. Specs executáveis à frente: **1 módulo** (0015, Fase A), abaixo do mínimo de 2: o próximo a projetar é o 9 (Pagamento de comissão).
 
 ## Perguntas para o dono
 - **0015 P1 (ADR 0004, média, bloqueia só a Fase B do caixa):** em que momento o dinheiro da comanda entra no caixa? O ADR 0004 (linha 71) diz no fechamento da comanda. A) Quando o pagamento é registrado: nenhuma consulta a mais no fechamento; muda essa frase do ADR (rascunho em `caixa-diario/07-adr-rascunho.md`). B) Manter o ADR: 2 consultas a mais no fechamento, que já está no teto de 15, e um 7º passo onde o ADR prevê até 6. Recomendo A.

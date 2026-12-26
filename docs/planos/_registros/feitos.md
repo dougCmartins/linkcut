@@ -363,3 +363,6 @@ Projetistas fecharam as specs dos módulos 5, 6 e 7 com as respostas do dono ("A
 
 ## 2026-12-25 · 0015 T1 (domínio do caixa)
 - `Cashier` com um caixa aberto por unidade, movimentos, fechar e reabrir, sem API nem tela (`1a26899`); suíte 981; revisão APROVADA no ciclo 1.
+
+## 2026-12-26 · 0015 T2 e T3 (caixa: pagamento ligado ao caixa e API de abertura)
+- T2 `e001ccc`: `tab_payments.cash_session_id` e soma do dinheiro por caixa. T3 `2ddf4d6`: `GET cashier/current` e `POST cashier/sessions`, só para a dona. Suíte 999; as duas revisões APROVADAS na 1ª rodada.

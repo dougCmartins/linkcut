@@ -44,7 +44,7 @@ Passos em ordem; detalhes, arquivos, "não tocar" e comandos em [03-tarefas.md](
 **Fase A — caixa manual (não espera a 0012 nem o dono)**
 - [x] **P1 — Domínio Cashier (T1).** Migration, models, totais e Actions.
   - **Aceite:** AC2, AC5, AC19 (modelos), AC20 e AC21 com `CashSessionUniqueTest`, `CashSessionTotalsTest`, `CashModelTenantTest`, `CashSessionConcurrencyTest` e `ArchitectureTest`.
-- [ ] **P2 — Sales com o caixa (T2).** `tab_payments.cash_session_id` e soma por caixa.
+- [x] **P2 — Sales com o caixa (T2).** `tab_payments.cash_session_id` e soma por caixa.
   - **Aceite:** AC25 com `CashSessionPaymentsTest`; testes de `Sales` sem alterar asserts.
 - [ ] **P3 — API de abertura, caixa atual e movimentos (T3 e T3b).**
   - **Aceite:** AC1 a AC4, AC6 a AC9, AC12, AC13, AC26 e, nas rotas deste passo, AC18 e AC19.
@@ -86,6 +86,13 @@ Passos em ordem; detalhes, arquivos, "não tocar" e comandos em [03-tarefas.md](
 
 ## 7. Execução
 <!-- Preenchido pelo executor. Uma entrada por execução, a mais nova em cima. -->
+
+### 2026-12-26 (rotina 08:45) — T2 (P2) e T3 (metade do P3)
+- **Feito:** o pagamento da comanda pode guardar o caixa, e o `Sales` soma o dinheiro por caixa (`e001ccc`). `GET cashier/current` e `POST cashier/sessions`, só para a dona (`2ddf4d6`).
+- **Evidência:** suíte 999, 0 falhas; as duas revisões APROVADAS na 1ª rodada (`planos/caixa-diario/07-revisao-tarefa-2.md` e `-3.md`).
+- **Pendente:** T3b (movimentos), que fecha o P3, e T4 a T9. A Fase B espera a P1 do dono e a 0012.
+- **Perguntas:** nenhuma nova.
+- **Riscos ou desvios:** nada rodou em MySQL. O ramo do caixa fechado na apresentação só terá teste na T4.
 
 ### 2026-12-25 (rotina 18:45) — T1 (P1)
 - **Feito:** domínio `Cashier` com um caixa aberto por unidade, movimentos, fechamento e reabertura, ainda sem API nem tela (`1a26899`). O Fable revisou as tarefas antes: a T3 virou T3 e T3b, e a Fase A passou de 7,5 para 8 dias.

@@ -1,6 +1,6 @@
 # Caixa diário (módulo 8) — status
 
-- **Status:** em andamento, 2/13 tarefas (T1 ✅ em 25/12, `1a26899`; T2 ✅ em 26/12, `e001ccc`). Projetado e aprovado pela rotina em 2026-12-25 (13:45), revisável pelo dono. Fase A pronta para executar; Fase B bloqueada.
+- **Status:** em andamento, 3/13 tarefas (T1 ✅ em 25/12, `1a26899`; T2 ✅ em 26/12, `e001ccc`; T3 ✅ em 26/12, `2ddf4d6`; nenhuma parada no meio). Projetado e aprovado pela rotina em 2026-12-25 (13:45), revisável pelo dono. Fase A pronta para executar; Fase B bloqueada.
 - **Spec:** `02-spec.md` (49 ACs: AC1 a AC35 e AC47 a AC49 na Fase A; AC36 a AC46 na Fase B). Design system: `02b-design-system.md` (nenhum componente novo). Mapa: `00-mapa-codigo.md`. Concorrência: `01-concorrencia.md`. Rascunho de ADR: `07-adr-rascunho.md`.
 - **Decisão no repo:** `docs/decisoes/0015-caixa-diario.md`. O passo P3 da decisão cobre T3 + T3b.
 - **Tarefas:** `03-tarefas.md`. Fase A: T1 a T9 mais a T3b, 8 dias. Fase B: T10 a T12, 2 dias.
@@ -21,5 +21,5 @@
 - A spec não foi corrigida: o caminho errado do teste do `BaseSheet` no AC47 continua lá (achado 1); a T7 usa o caminho certo.
 
 ## Próximo passo
-**Rotina:** T3 (sonnet), depois T3b (opus).
+**Rotina:** T3b (opus, 1 dia, fecha o disparo). Ler antes a nota "Da revisão da T3" na tarefa.
 **Dono:** responder a P1 e ver as regras no painel ("Perguntas para o dono").

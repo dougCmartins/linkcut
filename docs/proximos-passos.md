@@ -357,3 +357,4 @@ A análise está no [ATAM](arquitetura/contas-e-filiais-atam.md), no [CBAM](arqu
 - **2026-12-25 (08:45):** decisão [0012](decisoes/0012-comanda.md): T4b (`1d442e7`) e T5 (`7baa03c`, com o B-0029) na `main`; F1 completa. **A T6 espera o dono** conferir receita e comissão em produção. Próximo da rotina: projetar o módulo 8 (Caixa diário).
 - **2026-12-25 (13:45):** decisão [0015](decisoes/0015-caixa-diario.md) (Caixa diário) projetada pela rotina, 12 tarefas. Fase A pronta para executar; Fase B espera a P1 do dono e a 0012. Próximo: revisão do Fable e T1.
 - **2026-12-25 (18:45):** 0015 T1 na `main` (`1a26899`): domínio do caixa, sem API nem tela. Próximo: T2 (coluna do caixa no pagamento) e T3 (API de abertura).
+- **2026-12-26 (08:45):** 0015 T2 (`e001ccc`, caixa no pagamento) e T3 (`2ddf4d6`, abrir e ver o caixa pela API) na `main`. Próximo: T3b (movimentos do caixa).
