@@ -67,3 +67,6 @@ uma linha em "Lições" no SKILL.md do linkcut-orquestrador.
 
 ### 2026-12-25 (rotina 13:45) — 0015, projeto
 - **`linkcut-projetista`:** a 1ª versão da spec dizia que o resultado do mês lê só `one_off_expenses`. Realidade: `ShowMonthToDate.php:28-37` soma também despesas fixas e custo dos serviços. Achado pelo `linkcut-explorador` na conferência; corrigido na revisão 2, sem efeito no desenho.
+
+### 2026-12-26 (chat) — B-0022
+- **Orquestrador (desenho):** supus que o `localStorage` gravado sob a trava já estaria visível para a próxima aba. Realidade: no Firefox ele chega alguns ms depois, e a correção passava nos testes com trava falsa mas falhava no navegador. Corrigido com 200 ms de folga. Regra: corrida entre abas se prova em navegador real.
