@@ -8,12 +8,13 @@ use Carbon\CarbonImmutable;
 use Domain\Cashier\Enums\CashMovementKind;
 use Domain\Cashier\Enums\CashSessionStatus;
 use Domain\Cashier\Models\CashMovement;
-use Domain\Cashier\Models\CashSession;
+use Domain\Orchestrator\Cashier\Tests\Concerns\CashierFixtures;
 use Domain\Sales\Enums\PaymentMethod;
 use Domain\Sales\Enums\TabStatus;
 use Domain\Sales\Models\Tab;
 use Domain\Sales\Models\TabPayment;
 use Domain\Schedule\Tests\Concerns\ScheduleFixtures;
+use Domain\Team\Models\Staff;
 use Domain\Tenant\Context\CurrentTenant;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
@@ -21,6 +22,7 @@ use Tests\TestCase;
 
 final class CashierCurrentTest extends TestCase
 {
+    use CashierFixtures;
     use RefreshDatabase;
     use ScheduleFixtures;
 
@@ -57,6 +59,8 @@ final class CashierCurrentTest extends TestCase
         [, $firstStaffId] = $this->barberStaff($owner);
         [, $secondStaffId] = $this->barberStaff($owner);
         $ids = app(CurrentTenant::class)->run($owner->tenant_id, function () use ($firstStaffId, $secondStaffId): array {
+            Staff::query()->whereKey($firstStaffId)->update(['name' => 'Caio']);
+            Staff::query()->whereKey($secondStaffId)->update(['name' => 'Davi']);
             $session = $this->cashSession('2026-12-26', ['opening_in_cents' => 10_000]);
             $this->payment(PaymentMethod::Cash, 1_000, $session->id);
 
@@ -84,8 +88,9 @@ final class CashierCurrentTest extends TestCase
             ->assertJsonPath('session.expenses_in_cents', 300)
             ->assertJsonPath('session.advances_in_cents', 800)
             ->assertJsonPath('session.expected_in_cents', 11_400)
-            ->assertJsonPath('session.movements.0.staff_name', 'Barber')
-            ->assertJsonPath('session.movements.1.staff_name', 'Barber')
+            ->assertJsonPath('session.movements.0.staff_name', 'Davi')
+            ->assertJsonPath('session.movements.1.staff_name', 'Caio')
+            ->assertJsonPath('session.movements.2.staff_name', null)
             ->assertJsonPath('session.movements.2.description', 'Coffee')
             ->assertJsonPath('session.movements.2.kind', 'expense');
         $this->assertSame(array_reverse($ids), array_column($response->json('session.movements'), 'id'));
@@ -133,21 +138,6 @@ final class CashierCurrentTest extends TestCase
         $response->assertSuccessful()
             ->assertJsonPath('session.cash_sales_in_cents', 4_000)
             ->assertJsonPath('session.expected_in_cents', 14_000);
-    }
-
-    /** @param array<string, mixed> $attributes */
-    private function cashSession(string $businessDate, array $attributes = []): CashSession
-    {
-        return CashSession::query()->create([
-            'status' => CashSessionStatus::Open,
-            'open_guard' => 1,
-            'business_date' => $businessDate,
-            'opening_in_cents' => 0,
-            'opened_at' => now(),
-            'opened_by' => 1,
-            'cash_sales_in_cents' => 0,
-            ...$attributes,
-        ]);
     }
 
     private function movement(

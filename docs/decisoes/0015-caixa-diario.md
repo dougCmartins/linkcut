@@ -46,7 +46,7 @@ Passos em ordem; detalhes, arquivos, "não tocar" e comandos em [03-tarefas.md](
   - **Aceite:** AC2, AC5, AC19 (modelos), AC20 e AC21 com `CashSessionUniqueTest`, `CashSessionTotalsTest`, `CashModelTenantTest`, `CashSessionConcurrencyTest` e `ArchitectureTest`.
 - [x] **P2 — Sales com o caixa (T2).** `tab_payments.cash_session_id` e soma por caixa.
   - **Aceite:** AC25 com `CashSessionPaymentsTest`; testes de `Sales` sem alterar asserts.
-- [ ] **P3 — API de abertura, caixa atual e movimentos (T3 e T3b).**
+- [x] **P3 — API de abertura, caixa atual e movimentos (T3 e T3b).**
   - **Aceite:** AC1 a AC4, AC6 a AC9, AC12, AC13, AC26 e, nas rotas deste passo, AC18 e AC19.
 - [ ] **P4 — API de fechamento, reabertura, histórico e movimentos (T4).**
   - **Aceite:** AC10, AC11 e AC14 a AC17; AC18 a AC20 em todas as rotas.
@@ -86,6 +86,13 @@ Passos em ordem; detalhes, arquivos, "não tocar" e comandos em [03-tarefas.md](
 
 ## 7. Execução
 <!-- Preenchido pelo executor. Uma entrada por execução, a mais nova em cima. -->
+
+### 2026-12-26 (rotina 13:45) — T3b (fecha o P3)
+- **Feito:** a dona lança reposição, sangria, vale e despesa no caixa aberto e remove um movimento, pela API (`18f5a8e`). A despesa do caixa entra uma vez no mês e sai junto com o movimento.
+- **Evidência:** suíte 1039, 0 falhas; revisão APROVADA na 1ª rodada (`planos/caixa-diario/07-revisao-tarefa-3b.md`).
+- **Pendente:** T4 a T9 da Fase A. A Fase B espera a P1 do dono e a 0012.
+- **Perguntas:** nenhuma nova.
+- **Riscos ou desvios:** nada rodou em MySQL. Movimento de caixa antigo já fechado responde 409, não 404 (o AC9 dizia as duas coisas); o teste desse caso vai na T4.
 
 ### 2026-12-26 (rotina 08:45) — T2 (P2) e T3 (metade do P3)
 - **Feito:** o pagamento da comanda pode guardar o caixa, e o `Sales` soma o dinheiro por caixa (`e001ccc`). `GET cashier/current` e `POST cashier/sessions`, só para a dona (`2ddf4d6`).
