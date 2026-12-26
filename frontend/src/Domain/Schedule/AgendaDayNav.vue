@@ -21,14 +21,14 @@ const dayLabel = computed(() => (props.date ? capitalize(formatLongDate(fromIsoD
 <template>
   <nav :aria-label="t('agendaGrid.dayNav')">
     <p class="min-h-6 text-center font-display font-bold text-ink" aria-live="polite">{{ dayLabel }}</p>
-    <div class="mt-2 grid grid-cols-3 gap-2">
-      <BaseButton variant="ghost" size="lg" :aria-label="t('agendaGrid.previousDay')" :disabled="loading || !date" @click="emit('previous')">
+    <div class="mt-2 grid grid-cols-3 justify-items-center gap-2">
+      <BaseButton variant="text" size="lg" :aria-label="t('agendaGrid.previousDay')" :disabled="loading || !date" @click="emit('previous')">
         <span aria-hidden="true">←</span>{{ t('agendaGrid.previous') }}
       </BaseButton>
-      <BaseButton variant="ghost" size="lg" :aria-label="t('agendaGrid.today')" :disabled="loading" @click="emit('today')">
+      <BaseButton variant="text" size="lg" :aria-label="t('agendaGrid.today')" :disabled="loading" @click="emit('today')">
         {{ t('agendaGrid.today') }}
       </BaseButton>
-      <BaseButton variant="ghost" size="lg" :aria-label="t('agendaGrid.nextDay')" :disabled="loading || !date" @click="emit('next')">
+      <BaseButton variant="text" size="lg" :aria-label="t('agendaGrid.nextDay')" :disabled="loading || !date" @click="emit('next')">
         {{ t('agendaGrid.next') }}<span aria-hidden="true">→</span>
       </BaseButton>
     </div>

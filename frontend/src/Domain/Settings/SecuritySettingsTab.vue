@@ -77,7 +77,7 @@ onMounted(() => {
 </script>
 
 <template>
-  <div class="grid gap-5 lg:max-w-2xl">
+  <div class="grid gap-5">
     <SettingsCard :title="t('settings.security.twoFactorTitle')" :description="t('settings.security.twoFactorDescription')">
       <div role="radiogroup" :aria-label="t('settings.security.twoFactorTitle')" class="grid gap-3" :aria-busy="Boolean(savingId)">
         <button

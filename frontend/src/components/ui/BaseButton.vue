@@ -3,7 +3,7 @@ import { computed } from 'vue'
 import { buttonSkinClasses, type ButtonTone } from './buttonSkin'
 import { useButtonStyle } from '@/composables/useButtonStyle'
 
-type ButtonVariant = 'primary' | 'secondary' | 'ghost' | 'danger'
+type ButtonVariant = 'primary' | 'secondary' | 'ghost' | 'danger' | 'text'
 type ButtonSize = 'md' | 'lg'
 
 interface Props {
@@ -31,10 +31,11 @@ const props = withDefaults(defineProps<Props>(), {
 })
 
 const VARIANT_CLASSES: Record<ButtonVariant, string> = {
-  primary: 'bg-accent text-on-accent',
-  secondary: 'bg-surface text-ink ring-1 ring-line',
-  ghost: 'bg-transparent text-ink ring-1 ring-line',
-  danger: 'bg-transparent text-danger ring-1 ring-danger/40',
+  primary: 'bg-accent text-on-accent shadow-soft',
+  secondary: 'bg-surface text-ink ring-1 ring-line shadow-soft',
+  ghost: 'bg-transparent text-ink ring-1 ring-line shadow-soft',
+  danger: 'bg-transparent text-danger ring-1 ring-danger/40 shadow-soft',
+  text: 'bg-transparent text-ink underline-offset-4 hover:underline',
 }
 
 const SIZE_CLASSES: Record<ButtonSize, string> = {
@@ -50,7 +51,7 @@ const lookClasses = computed(() => {
   const isThemed = props.elevated && (props.variant === 'primary' || props.variant === 'secondary')
   return isThemed
     ? buttonSkinClasses(buttonStyle.value, props.variant as ButtonTone)
-    : `${VARIANT_CLASSES[props.variant]} shadow-soft hover:brightness-110 active:scale-[0.98]`
+    : `${VARIANT_CLASSES[props.variant]} hover:brightness-110 active:scale-[0.98]`
 })
 
 const classes = computed(() => [

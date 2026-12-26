@@ -40,6 +40,7 @@ function onKeydown(event: KeyboardEvent): void {
     :label="label"
     :selected-key="activeTab"
     class="gap-1 rounded-full bg-surface p-1 ring-1 ring-line shadow-soft"
+    :class="{ 'max-w-fit': tabs.length === 1 }"
     @keydown="onKeydown"
   >
     <button
