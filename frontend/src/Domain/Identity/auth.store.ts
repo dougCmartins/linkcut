@@ -9,6 +9,7 @@ import { ApiError } from '@/http/apiError'
 import { useApiErrors } from '@/composables/useApiErrors'
 import { setObservabilityUser } from '@/observability/sentry'
 import { logSecurityEvent } from '@/utils/logger'
+import { withTabLock } from '@/utils/tabLock'
 
 /**
  * The session survives closing the browser (localStorage), like the client's: barbers often open the panel from
@@ -46,6 +47,9 @@ function writeSession(session: Session | null): void {
   }
 }
 
+const isSameAccount = (one: Session, other: Session): boolean =>
+  one.user.id === other.user.id && one.user.tenantId === other.user.tenantId
+
 export const useAuthStore = defineStore('auth', () => {
   const apiErrors = useApiErrors()
   const session = ref<Session | null>(readSession())
@@ -57,7 +61,7 @@ export const useAuthStore = defineStore('auth', () => {
   let sessionExpiredListener: (() => void) | null = null
   /**
    * One refresh at a time per refresh token: two parallel ones would look like a reused (stolen) token, and a session
-   * opened meanwhile never waits for the refresh of the previous one.
+   * opened meanwhile never waits for the refresh of the previous one. Other tabs are held back by withTabLock.
    */
   const refreshes = new Map<string, Promise<boolean>>()
 
@@ -69,7 +73,22 @@ export const useAuthStore = defineStore('auth', () => {
     setObservabilityUser(next ? { id: next.user.id, tenantId: next.user.tenantId } : null)
   }
 
+  /**
+   * Takes the pair another tab stored for this same account: it is newer, and the one in memory was already used.
+   * Never another account's pair: after a logout and a new sign-in elsewhere this tab must end.
+   * Only in memory: writing it again could bring back a session that another tab has just ended.
+   */
+  function adoptStored(): boolean {
+    const current = session.value
+    const stored = readSession()
+    if (!current || !stored || stored.refreshToken === current.refreshToken || !isSameAccount(stored, current)) return false
+    session.value = stored
+    return true
+  }
+
   function setUser(next: SessionUser): void {
+    // A stale tab must not write its old pair back over the newer one.
+    adoptStored()
     if (session.value) setSession({ ...session.value, user: next })
   }
 
@@ -144,9 +163,20 @@ export const useAuthStore = defineStore('auth', () => {
     resetLogin()
   }
 
-  async function doRefresh(): Promise<boolean> {
+  /** Runs with the tab lock held; `requested` and `wasStored` (false when storage is blocked) are from before the wait. */
+  async function renew(requested: Session, wasStored: boolean): Promise<boolean> {
+    adoptStored()
     const current = session.value
-    if (!current || current.refreshExpiresAt <= Date.now()) {
+    // Signed out, or in as somebody else, during the wait: nothing to renew for the previous session.
+    if (!current || !isSameAccount(current, requested)) return Boolean(current)
+    // Signed out in another tab during the wait.
+    if (wasStored && !readSession()) {
+      setSession(null)
+      return false
+    }
+    // Another tab renewed it during the wait.
+    if (current.refreshToken !== requested.refreshToken && hasValidAccess()) return true
+    if (current.refreshExpiresAt <= Date.now()) {
       setSession(null)
       return false
     }
@@ -154,26 +184,36 @@ export const useAuthStore = defineStore('auth', () => {
       const renewed = await authApi.refreshSession(current.refreshToken)
       // Signed out, or in again, meanwhile: the answer belongs to a session that is over.
       if (session.value?.refreshToken !== current.refreshToken) return Boolean(session.value)
+      // Signed out in another tab meanwhile: storing the answer would bring the session back.
+      if (wasStored && !readSession()) {
+        setSession(null)
+        return false
+      }
+      // A password change in another tab meanwhile revoked the renewed pair: its own pair is the good one.
+      if (adoptStored()) return true
       setSession(renewed)
       return true
     } catch (caught) {
       logSecurityEvent('session.refresh_failed', { reason: apiErrors.errorCode(caught) })
-      // A password change (here or in another tab) swaps the pair: adopt the newer one instead of wiping it.
-      // (Never another account's pair: after a logout and a new sign-in elsewhere this tab must end.)
-      if (!session.value) return false
-      if (session.value.refreshToken !== current.refreshToken) return true
-      const stored = readSession()
-      const isSameAccount = stored?.user.id === current.user.id && stored?.user.tenantId === current.user.tenantId
-      if (stored && isSameAccount && stored.refreshToken !== current.refreshToken) {
-        setSession(stored)
-        return true
-      }
+      if (session.value?.refreshToken !== current.refreshToken) return Boolean(session.value)
+      // Without tab locks, or after a password change in another tab, the newer pair may only be there now.
+      if (adoptStored()) return true
       setSession(null)
       return false
     }
   }
 
+  async function doRefresh(): Promise<boolean> {
+    const requested = session.value
+    if (!requested) return false
+    const wasStored = readSession() !== null
+    // One lock per account: a new sign-in never waits for the previous account's refresh.
+    return withTabLock(`${SESSION_KEY}.${requested.user.id}`, () => renew(requested, wasStored))
+  }
+
   function refreshAccess(): Promise<boolean> {
+    // Before the token is read, so parallel callers in a stale tab share the refresh of the adopted pair.
+    if (adoptStored() && hasValidAccess()) return Promise.resolve(true)
     const token = session.value?.refreshToken ?? ''
     const running = refreshes.get(token) ?? doRefresh().finally(() => refreshes.delete(token))
     refreshes.set(token, running)
