@@ -170,3 +170,12 @@
 - **Decidido pela rotina (revisável):** `DeleteCashMovement` recebe o usuário e o registra no log; a T3 foi dividida em T3 (abrir e caixa atual) e T3b (movimentos).
 - **Quem:** rotina, a partir da revisão da T1 e da revisão das tarefas pelo `linkcut-projetista` (fable).
 - **Onde vale:** `docs/planos/caixa-diario/03-tarefas.md`.
+
+### 2026-12-26 — respostas do dono no chat (depois da rotina 18:45)
+- **0015 P1 = A:** o dinheiro da comanda entra no caixa quando o pagamento é registrado. Muda a frase do ADR 0004 (linha 71), pelo rascunho `docs/planos/caixa-diario/07-adr-rascunho.md`. A Fase B do caixa passa a esperar só a 0012 (T7b; a T12 também a T9).
+- **0012, conferência antes da T6:** o dono não vai rodar a conferência em produção; pediu que a rotina faça um ensaio local no lugar. Limite: o ensaio usa dados de demonstração, não os de produção.
+- **Dependências do backend:** pode atualizar `nesbot/carbon` e `spomky-labs/pki-framework` (fecha o B-0010).
+- **"Concluir" informando a forma de pagamento:** vira a tarefa seguinte ao MVP do caixa. Ideia para depois (sem tarefa): no onboarding, exigir a configuração da forma de pagamento para ativar a barbearia.
+- **Teto de consultas da 0012:** ainda sem resposta; o dono pediu uma explicação simples.
+- **Quem:** dono, no chat. O dono pediu que tudo isso vá para a rotina, não para o chat.
+- **Onde vale:** painel ("Pedidos do dono para a rotina"), `caixa-diario/00-status.md`, `comanda/00-status.md`.

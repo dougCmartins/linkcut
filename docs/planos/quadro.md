@@ -1,6 +1,6 @@
 # Quadro de tarefas
 
-Gerado em 26/12/2026 18:57 (Brasília) a partir dos `03-tarefas.md` e das decisões. Não edite à mão: a rotina
+Gerado em 26/12/2026 19:05 (Brasília) a partir dos `03-tarefas.md` e das decisões. Não edite à mão: a rotina
 regenera a cada disparo com `python3 .claude/skills/linkcut-orquestrador/scripts/task_board.py`.
 
 **A fazer 25 · em execução 0 · bloqueadas 3 · com o Cursor 0 · feitas 93**

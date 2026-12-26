@@ -8,7 +8,7 @@
 - **Executor:** `linkcut-implementador` (opus nas de complexidade alta: T1, T3b, T4, T7, T10).
 
 ## Bloqueios
-- Fase B: resposta do dono à P1 (o dinheiro entra no caixa no registro do pagamento ou no fechamento da comanda) e a 0012 T7b; a T12 também espera a 0012 T9. Resposta do dono: _ainda não registrada_.
+- Fase B: resposta do dono à P1 (o dinheiro entra no caixa no registro do pagamento ou no fechamento da comanda) e a 0012 T7b; a T12 também espera a 0012 T9. Resposta do dono (26/12, chat): **A**, o dinheiro entra no caixa quando o pagamento é registrado; falta aplicar no ADR 0004 (pedido 2 do painel). A Fase B segue esperando a 0012 T7b.
 
 ## Decidido pela revisão (revisável)
 - Remover movimento de um caixa antigo já fechado, com outro aberto, dá 409 `CASH_SESSION_CLOSED` (o AC9 também dizia 404 para "outro caixa"; o 404 fica para inexistente ou de outra unidade). Revisão da T3b, M1.
