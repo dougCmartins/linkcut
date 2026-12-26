@@ -370,5 +370,8 @@ Projetistas fecharam as specs dos módulos 5, 6 e 7 com as respostas do dono ("A
 ## 2026-12-26 · 0015 T3b (movimentos do caixa)
 - `18f5a8e`: `POST cashier/current/movements` e `DELETE cashier/current/movements/{id}` (reposição, sangria, vale, despesa), só para a dona. Suíte 1039; revisão APROVADA na 1ª rodada.
 
+## 2026-12-26 · 0015 T4 (fechar, reabrir e histórico do caixa)
+- `43dbde8`: `POST cashier/current/close`, `POST cashier/sessions/{id}/reopen`, `GET cashier/sessions`, `GET cashier/sessions/{id}` e `GET cashier/movements`, só para a dona. Suíte 1085; revisão APROVADA na 1ª rodada, 2 achados menores levados para a T5.
+
 ## 2026-12-26 · B-0022 (chat): sessão com duas abas abertas
 - `df60378`: a renovação da sessão é uma só entre as abas, para barbeiro e cliente. Backend sem mudança. Frontend com 1.088 testes; revisão APROVADA nas duas rodadas. Abertos B-0033 e B-0034.

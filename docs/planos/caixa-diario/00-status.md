@@ -1,6 +1,6 @@
 # Caixa diário (módulo 8) — status
 
-- **Status:** em andamento, 4/13 tarefas (T1 ✅ em 25/12, `1a26899`; T2 ✅ em 26/12, `e001ccc`; T3 ✅ em 26/12, `2ddf4d6`; T3b ✅ em 26/12, `18f5a8e`; nenhuma parada no meio). Projetado e aprovado pela rotina em 2026-12-25 (13:45), revisável pelo dono. Fase A pronta para executar; Fase B bloqueada.
+- **Status:** em andamento, 5/13 tarefas (T1 ✅ em 25/12, `1a26899`; T2 ✅ em 26/12, `e001ccc`; T3 ✅ em 26/12, `2ddf4d6`; T3b ✅ em 26/12, `18f5a8e`; T4 ✅ em 26/12, `43dbde8`; nenhuma parada no meio). Projetado e aprovado pela rotina em 2026-12-25 (13:45), revisável pelo dono. Fase A pronta para executar; Fase B bloqueada.
 - **Spec:** `02-spec.md` (49 ACs: AC1 a AC35 e AC47 a AC49 na Fase A; AC36 a AC46 na Fase B). Design system: `02b-design-system.md` (nenhum componente novo). Mapa: `00-mapa-codigo.md`. Concorrência: `01-concorrencia.md`. Rascunho de ADR: `07-adr-rascunho.md`.
 - **Decisão no repo:** `docs/decisoes/0015-caixa-diario.md`. O passo P3 da decisão cobre T3 + T3b.
 - **Tarefas:** `03-tarefas.md`. Fase A: T1 a T9 mais a T3b, 8 dias. Fase B: T10 a T12, 2 dias.
@@ -15,7 +15,12 @@
 - Toda Action de escrita do `Cashier` lê o caixa com trava ela mesma; nenhuma abre transação (quem abre é o `Orchestrator`). Detalhe em `03-tarefas.md`, "Fechado antes de começar".
 - O item "Caixa" entra no menu "Mais" depois de "Despesas" (a 0014 pode mudar: conferir antes da T6).
 
+- Os totais de `GET cashier/movements` trazem os 4 tipos do período inteiro e ignoram o filtro `kind` (leitura literal do AC17). Revisão da T4.
+- Nos itens do histórico, `movements` vem `null`; só o detalhe traz a lista (`CashierSessionData`). Revisão da T4.
+
 ## Não verificado
+- Fechar e reabrir: a espera real de trava entre duas conexões em MySQL (T4; a suíte roda em SQLite).
+- Cursor forjado nas listas do caixa: 500, lido no código do Laravel pela revisão da T4, não executado; correção anotada na T5.
 - `DELETE cashier/current/movements/{id}` com número maior que o inteiro do PHP: pode dar 500 em vez de 404 (mesmo padrão em `backend/src/Domain/Orchestrator/StaffSchedule/Routes/api.php:16`).
 - Ordem de travas e índice único com nulo em MySQL: a suíte roda em SQLite.
 - Coluna com sinal (`expected_in_cents`, `difference_in_cents`): SQLite não recusa negativo em coluna sem sinal; conferido por leitura no G10 da T1.
@@ -23,5 +28,5 @@
 - A spec não foi corrigida: o caminho errado do teste do `BaseSheet` no AC47 continua lá (achado 1); a T7 usa o caminho certo.
 
 ## Próximo passo
-**Rotina:** T4 (opus, 1 dia, fecha o disparo). Ler antes as notas "Da revisão da T3" e "Da revisão da T3b" na tarefa.
+**Rotina:** T5 (sonnet, 0,5 dia, pequena) e, se fechar verde, T6 (front, 1 dia, fecha o disparo). Ler antes a nota "Da revisão da T4" na T5.
 **Dono:** responder a P1 e ver as regras no painel ("Perguntas para o dono").
