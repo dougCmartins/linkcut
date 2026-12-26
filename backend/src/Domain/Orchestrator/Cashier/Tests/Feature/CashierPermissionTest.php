@@ -1,0 +1,60 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Domain\Orchestrator\Cashier\Tests\Feature;
+
+use Domain\Cashier\Models\CashSession;
+use Domain\Schedule\Tests\Concerns\ScheduleFixtures;
+use Domain\Tenant\Context\CurrentTenant;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\DB;
+use Laravel\Passport\Passport;
+use PHPUnit\Framework\Attributes\DataProvider;
+use Tests\TestCase;
+
+final class CashierPermissionTest extends TestCase
+{
+    use RefreshDatabase;
+    use ScheduleFixtures;
+
+    /** @param array<string, mixed> $payload */
+    #[DataProvider('routes')]
+    public function test_team_barber_is_refused_on_every_route(string $method, string $uri, array $payload): void
+    {
+        // Arrange
+        $owner = $this->barbershop();
+        [$barber] = $this->barberStaff($owner);
+        Passport::actingAs($barber);
+        DB::enableQueryLog();
+
+        // Act
+        $response = $this->json($method, $uri, $payload);
+
+        // Assert — nothing of the cash register is read or written
+        $response->assertForbidden()->assertJsonPath('code', 'OWNER_REQUIRED');
+        $touched = preg_grep('/cash_sessions|cash_movements|tab_payments/', array_column(DB::getQueryLog(), 'query'));
+        $this->assertSame([], array_values($touched));
+        $this->assertSame(0, app(CurrentTenant::class)->run($owner->tenant_id, static fn (): int => CashSession::query()->count()));
+    }
+
+    /** @param array<string, mixed> $payload */
+    #[DataProvider('routes')]
+    public function test_routes_require_authentication(string $method, string $uri, array $payload): void
+    {
+        // Act
+        $response = $this->json($method, $uri, $payload);
+
+        // Assert
+        $response->assertUnauthorized()->assertJsonPath('code', 'UNAUTHENTICATED');
+    }
+
+    /** @return array<string, array{0: string, 1: string, 2: array<string, mixed>}> */
+    public static function routes(): array
+    {
+        return [
+            'current' => ['GET', '/api/cashier/current', []],
+            'open' => ['POST', '/api/cashier/sessions', ['opening_in_cents' => 1_000]],
+        ];
+    }
+}

@@ -37,6 +37,7 @@ require base_path('src/Domain/Orchestrator/StaffPhoto/Routes/api.php');
 require base_path('src/Domain/Orchestrator/StaffSchedule/Routes/api.php');
 require base_path('src/Domain/Orchestrator/ServiceStaff/Routes/api.php');
 require base_path('src/Domain/Orchestrator/StaffMove/Routes/api.php');
+require base_path('src/Domain/Orchestrator/Cashier/Routes/api.php');
 // Keep last: public/{slug} captures any public/<word>.
 require base_path('src/Domain/Orchestrator/PublicPage/Routes/api.php');
 
