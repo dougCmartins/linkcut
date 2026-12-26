@@ -13,6 +13,7 @@
 - **2026-11-25:** decisão [0002](decisoes/0002-filiais-e-equipe-telas.md): fecha o P4 frontend (cliente escolhe barbeiro, horários/serviços/bloqueios, passar atendimento) e cria a tela "Nova filial". Antes das telas, P0 trava a criação de filial só para a dona (hoje um barbeiro consegue pela API).
 - **2026-12-22 (18:45):** decisão [0007](decisoes/0007-agenda-em-grade.md) em execução: T6 / P6 (`AgendaGrid`, estrutura, `2714625`) na `main`. Próximo: T7 (eventos, cores e acessibilidade).
 - **2026-12-22 (13:45):** decisão [0007](decisoes/0007-agenda-em-grade.md) em execução: T5 / P5 (front base da grade, `c629929`) na `main`. A rota `/painel/agenda` existe, sem tela até a T8. Próximo: T6 (`AgendaGrid`, estrutura).
+- **2026-12-26 (chat):** B-0022 corrigido: duas abas abertas com a sessão vencida não deslogam mais a pessoa.
 - **2026-12-24 (chat):** bugs B-0014 a B-0017 corrigidos (aviso no aparelho, admin com acesso total, cores em `/account`, Confirmar/Recusar na agenda). B-0018 (gravação na unidade errada após renovar a sessão) também corrigido.
 - **2026-12-23 (08:45):** bugs B-0009 (barbeiro de filial sem painel, `f213c08`) e B-0002 (dependências do backend, `f4587d9`) corrigidos; decisão [0007](decisoes/0007-agenda-em-grade.md): T7 (`73b032d`) na `main`. Próximo: T8.
 - **2026-12-23 (13:45):** decisão [0007](decisoes/0007-agenda-em-grade.md) em execução: T8 / P8 (tela `/painel/agenda`, `bce6ad3`) na `main`. Smoke com o dono (`planos/agenda-em-grade/06-gates-tarefa-8.md`). Próximo: T9 (bloquear e desbloquear).
