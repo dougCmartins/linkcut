@@ -1,10 +1,10 @@
 # Caixa diário — spec
-Status: aprovada para a Fase A · Fase B bloqueada por P1 (dono)   Data: 2026-12-25 (revisão 2, mesmo dia)
+Status: aprovada · P1 respondida pelo dono (A, 26/12/2026) · Fase B espera só a 0012 (T7b; a tela, a T9)   Data: 2026-12-25 (revisão 2, mesmo dia; P1 aplicada em 2026-12-27)
 
 Módulo 8 de `docs/planos/concorrencia/02-modulos.md:20`. Cobre F38, F39, F40, F42, F43, F83, F161, a parte de caixa de F69 e nada de F79 (ver D10 e D11).
-Base: ADR `docs/adr/0001-monolito-modular-e-fronteiras.md` e `docs/adr/0004-comanda-dominio-sales.md` (item 7, linha "8 Caixa"). Mapa do código: `00-mapa-codigo.md`. Concorrência: `01-concorrencia.md`. Design system: `02b-design-system.md` (0 bloqueantes, 5 importantes, todos incorporados aqui). Rascunho de ADR para P1: `07-adr-rascunho.md`.
+Base: ADR `docs/adr/0001-monolito-modular-e-fronteiras.md` e `docs/adr/0004-comanda-dominio-sales.md` (item 7, linha "8 Caixa"). Mapa do código: `00-mapa-codigo.md`. Concorrência: `01-concorrencia.md`. Design system: `02b-design-system.md` (0 bloqueantes, 5 importantes, todos incorporados aqui). ADR 0005 da P1 (aceito pelo dono em 26/12/2026): texto em `07-adr-rascunho.md`.
 Vocabulário: caixa = `CashSession` no código (uma abertura até um fechamento); movimento = `CashMovement`; comanda = `Tab`. Caminhos de backend relativos a `backend/src/Domain/` (B), `backend/tests/` (BT); de frontend a `frontend/src/` (F). "Não verificado" = não conferi.
-Decisões D1 a D24 (seção 9): **decididas pela rotina (revisáveis)**. Só P1 ficou para o dono.
+Decisões D1 a D24 (seção 9): **decididas pela rotina (revisáveis)**. Só P1 ficou para o dono, que respondeu A em 26/12/2026 (D16).
 Revisão 2: nenhum AC foi renumerado. Mudaram de texto AC7, AC14, AC17, AC27 a AC30, AC32, AC34; entraram AC47 a AC49.
 
 ## 1. Problema e público
@@ -46,7 +46,7 @@ Diferencial do linkcut: o caixa nunca trava a venda (pagamento sem caixa aberto 
 8. Exportação e exclusão da barbearia cobrindo o caixa.
 9. Correção no `BaseSheet` para o Esc com `SelectField` aberto (AC47) e novo texto de `expenses.subtitle` (AC48).
 
-**Fase B — ligação com a comanda (bloqueada por P1; depois da T7b da 0012; a parte de tela depois da T9).**
+**Fase B — ligação com a comanda (P1 respondida: A; depois da T7b da 0012; a parte de tela depois da T9).**
 10. Pagamento em dinheiro registrado na comanda entra no caixa aberto (sem caixa aberto: fica "fora do caixa", sem erro).
 11. Pagamento em dinheiro de caixa fechado não pode ser removido nem a comanda descartada: reabra o caixa primeiro (F38).
 12. "Fora do caixa": aviso com total e botão "Incluir no caixa".
@@ -123,7 +123,7 @@ Cada AC aponta o teste previsto. `Cx` = `B/Cashier/Tests`, `OCx` = `B/Orchestrat
 - **AC48** `expenses.subtitle` deixa de dizer "Tudo o que sai do caixa entra no lucro e na margem." (`F/i18n/pt-BR.ts:428`) e passa a "Despesas fixas e avulsas entram no lucro e na margem." (D23). Teste: os existentes de `ExpensesView` verdes; grep do texto antigo = 0.
 - **AC49** Nas três rotas do caixa o item "Mais" do menu aparece ativo. Teste: `F/Dashboard/__tests__/PanelNav.test.ts` › `marks more as active on the cashier routes`.
 
-### Fase B — ligação com a comanda (bloqueada por P1; depois da T7b)
+### Fase B — ligação com a comanda (P1 respondida: A; depois da T7b)
 - **AC36** Dado caixa aberto e nunca reaberto, quando um pagamento em dinheiro é registrado em uma comanda (pela dona ou pelo barbeiro na comanda própria), então o pagamento guarda `cash_session_id` do caixa; Pix e cartão ficam com NULL. Teste: `Tab/TabPaymentCashierTest` › `test_cash_payment_joins_the_open_session`, `::test_pix_and_card_stay_out`.
 - **AC37** Sem caixa aberto, o pagamento em dinheiro é gravado com `cash_session_id` NULL e a resposta é a mesma de hoje (D4). Teste: `TabPaymentCashierTest` › `test_cash_payment_without_open_session_is_recorded_anyway`.
 - **AC38** Dado caixa reaberto cuja `business_date` é diferente da data da comanda, o pagamento fica com NULL; reaberto com a mesma data, entra (R6). Teste: `TabPaymentCashierTest` › `test_reopened_session_of_another_day_does_not_take_new_sales`.
@@ -327,7 +327,7 @@ Escolha: **C**, dentro dos ADRs aceitos. Não precisa de ADR novo.
 | D13 | Unicidade do caixa aberto em MySQL e SQLite | `open_guard` anulável + única `(tenant_id, open_guard)` | Nenhum dos dois tem índice parcial; o repositório já usa o padrão (`2026_12_14_100000_create_ownership_transfers_table.php:12-15,28`) |
 | D14 | Ordem de travas | Agendamento → comanda → caixa; nunca caixa → comanda | Mesma direção do "Concluir" (`CompleteAppointment.php:37-42`) e do "Reabrir" (`ReopenAppointment.php:47-48`) |
 | D15 | Quais pagamentos entram no caixa | Só dinheiro | O ADR chama a coluna de `cash_session_id`; o caixa confere a gaveta. Pix e cartão por caixa ficam fora |
-| D16 | Em que momento o dinheiro entra no caixa | **Não decidida: P1 do dono** | Ver abaixo |
+| D16 | Em que momento o dinheiro entra no caixa | Quando o pagamento é registrado (`RecordTabPayment`), não no `CloseTab`. **Decidida pelo dono: P1 = A, 26/12/2026** | Resposta do dono (`docs/planos/_registros/decisoes.md:175`); ADR 0005 (texto em `07-adr-rascunho.md`). Ver abaixo |
 | D17 | Remover movimento | Remoção definitiva, só em caixa aberto, com log | Só a dona opera (D3); caixa fechado é imutável (R4) |
 | D18 | Fase A antes da 0012 terminar, com tela | Sim | A T6 espera o dono (`docs/planos/comanda/00-status.md:13`); a Fase A não edita arquivo que as tarefas pendentes da 0012 reescrevem; o texto do AC31 continua verdadeiro depois da Fase B, então não há tela provisória |
 | D19 | Quem pode receber vale | Só profissional ativo e não removido desta unidade; a API recusa os demais com 404 e o seletor não os mostra. Transferido e emprestado para fora ficam de fora na origem | `FindStaffById` não filtra `active` nem `removed_at` (`:18-21`) e `Staff` só tem o `TenantScope`, então sem a regra qualquer linha antiga do tenant receberia vale; o front não distingue transferido de emprestado (`02b-design-system.md:66`); o emprestado está ativo no destino (`Staff.php:52-63`) |
@@ -339,19 +339,20 @@ Escolha: **C**, dentro dos ADRs aceitos. Não precisa de ADR novo.
 
 ### Pergunta para o dono
 **P1 — O dinheiro entra no caixa quando o pagamento é registrado, e não no fechamento da comanda?**
+**Respondida: A** (dono, 26/12/2026, pelo chat; `docs/planos/_registros/decisoes.md:175`). O texto abaixo fica como registro da pergunta.
 O ADR 0004 aceito diz, na linha do módulo 8: "`CloseTab` anexa à sessão aberta" (`docs/adr/0004-comanda-dominio-sales.md:71`). O mesmo ADR limita o fechamento da comanda a 15 consultas (`:198`) e o `CloseTab` a 6 passos antes de rever o desenho (`:177`). Seguir a letra da linha 71 custa 2 consultas a mais em toda comanda com dinheiro (achar o caixa com trava e gravar o vínculo), com o `CloseTab` já em 15 de 15 (`QueryBudgetTest.php:509`), e é o 7º passo (a T13 leva a 6). Esta spec propõe anexar no `RecordTabPayment`: 0 consulta no fechamento, 1 no registro do pagamento em dinheiro. Efeito visível: dinheiro registrado em comanda ainda aberta já conta no caixa.
-- A) Aceitar (rascunho de ADR em `07-adr-rascunho.md`). A Fase B segue como escrita.
-- B) Manter a letra do ADR. Então o dono também decide o teto de consultas do `CloseTab` com dinheiro (17) e o 7º passo; AC36 a AC43 são reescritos.
+- A) Aceitar (rascunho de ADR em `07-adr-rascunho.md`). A Fase B segue como escrita. **Escolhida pelo dono.**
+- B) Manter a letra do ADR. Então o dono também decide o teto de consultas do `CloseTab` com dinheiro (17) e o 7º passo; AC36 a AC43 são reescritos. Não escolhida.
 
-A rotina não decide P1 porque muda o texto de um ADR aceito. **A Fase A está aprovada e não depende da resposta. A Fase B fica bloqueada até a resposta**: o gancho de escrita (AC36 a AC43) muda conforme A ou B, e AC44 a AC46 só fazem sentido depois dele.
+A rotina não decidiu P1 porque muda o texto de um ADR aceito; quem decidiu foi o dono. Com a resposta A, os AC36 a AC46 valem como escritos e a Fase B deixa de esperar a P1: espera só a 0012 (T7b; a parte de tela, a T9). O gancho da linha 71 do ADR 0004 passa a ser lido pelo ADR 0005 (texto em `07-adr-rascunho.md`); o ADR 0004 não é editado (`docs/adr/README.md:10`). A Fase A não dependia da resposta.
 
 ## 10. Fases, dependências com a 0012 e esforço
 | Parte | Depende de | Por quê |
 |---|---|---|
 | Fase A inteira (AC1 a AC35, AC47 a AC49) | Nada pendente da 0012 nem do dono. Usa o que a T1 e a T3 já entregaram (`tab_payments`, `TabPayment`, `StoreTabPayment`) | Não toca `CloseTab`, `ReopenTab`, `TabController` nem a tela da comanda |
-| Gancho de escrita (AC36 a AC43) | **P1** e **T7b** | `RecordTabPayment`, `RemoveTabPayment` e `DiscardTab` nascem na T7b (`docs/planos/comanda/03-tarefas.md:293`) |
-| Fora do caixa e vendas no detalhe (AC44, AC45) | P1 e T7b | Sem o gancho não existe pagamento ligado nem de fora |
-| Erro traduzido na tela da comanda (AC46, parte) | P1 e **T9** | `TabView.vue` nasce na T9 (`03-tarefas.md:321`) |
+| Gancho de escrita (AC36 a AC43) | **T7b** (P1 respondida: A) | `RecordTabPayment`, `RemoveTabPayment` e `DiscardTab` nascem na T7b (`docs/planos/comanda/03-tarefas.md:293`) |
+| Fora do caixa e vendas no detalhe (AC44, AC45) | T7b | Sem o gancho não existe pagamento ligado nem de fora |
+| Erro traduzido na tela da comanda (AC46, parte) | **T9** | `TabView.vue` nasce na T9 (`03-tarefas.md:321`) |
 | T6, T7, T8, T10, T11 a T15 | — | O caixa não depende delas, e elas não dependem do caixa. A T13 mexe no `CloseTab`; o caixa não |
 
 O que roda já: tudo da Fase A. O que só tem valor completo depois: a conferência de verdade (precisa de pagamento registrado: T7b para a API, T9 para a tela).
@@ -367,7 +368,7 @@ Tarefas sugeridas (até 1 dia cada; "pare ao terminar"; detalhe em `03-tarefas.m
 | A6 | Front: correção do `BaseSheet`, folha de movimento, fechamento (AC29, AC30, AC47) | 1 | A5 |
 | A6b | Front: histórico, detalhe, reabrir, `expenses.subtitle` (AC32, AC35, AC48) | 0,5 | A6 |
 | A7 | Fechamento da Fase A: gates G1 a G10 e smoke | 0,5 | A6b |
-| B1 | Gancho na comanda, trava de caixa fechado, fora do caixa, orçamento (AC36 a AC45) | 1 | P1, T7b |
+| B1 | Gancho na comanda, trava de caixa fechado, fora do caixa, orçamento (AC36 a AC45) | 1 | T7b |
 | B2 | Front da Fase B e fechamento (AC46) | 0,5 | B1, T9 |
 
 Esforço: Fase A 6 dias; Fase B 1,5 dia; **total 7,5 dias** (a revisão 2 somou 0,5 dia: correção do `BaseSheet`, cursor com "Carregar mais", recarga na troca de unidade e textos). O `02-modulos.md:20` estimou M 5. A diferença: tarefas de até 1 dia com front e back separados, exportação e exclusão (LGPD), orçamento de consultas e os dois fechamentos de fase. Para caber em 5: tirar o tipo `expense` e a aba de movimentos (cerca de 0,5 dia) e juntar A4 com A7; a rotina não recomenda, porque a despesa pelo caixa é o uso diário que evita lançar duas vezes.
