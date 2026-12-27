@@ -378,3 +378,8 @@ Projetistas fecharam as specs dos módulos 5, 6 e 7 com as respostas do dono ("A
 
 ## 2026-12-27 · rotina 08:45 · 0012: ensaio local da conferência da F1 (pedido 1 do dono)
 - Sem commit de código. Banco SQLite no commit `5667bac6` (antes das tabelas de `Sales`), comissão gerada pelas rotas do app antigo, depois `migrate` com a `main`: diferença 0 em receita, comissão, histórico, mês e relatório de comissão, em 4 tenants. T6 da 0012 aberta. Evidência em `comanda/08-ensaio-conferencia-f1.md`. Não é produção; `PerformanceSeeder` não roda em SQLite.
+
+## 2026-12-27 · rotina 13:45 · pedidos do dono 1 e 2 e 0015 T5
+- `b906674`: ADR 0005 aceito (o dinheiro entra no caixa quando o pagamento é registrado); spec e T10 a T12 do caixa sem a espera da P1. Só documentação, pelo `linkcut-projetista` (fable); a cópia para `docs/adr/` foi do orquestrador.
+- `b3142bb`: `nesbot/carbon` 3.17.0 e `spomky-labs/pki-framework` 1.7.0, fecha o B-0010. `composer audit --no-dev` sai 0; suíte 1085, 0 falhas; revisão APROVADA (`bugs/B-0010-revisao.md`).
+- `f4eacef`: 0015 T5. AC22 a AC24 em `BarbershopAccountTest` e `QueryBudgetTest`; M1 e M2 da revisão da T4 em `CashierHistoryTest` e `CashMovementReportTest`. Suíte 1114, 0 falhas; G1 ✅ G2 ✅ G3/G4 n.a. G5 ✅ G6 ✅ G7 ✅ G8 n.a. G10 ✅ (opus, 1ª rodada, 2 MENOR para a T9).

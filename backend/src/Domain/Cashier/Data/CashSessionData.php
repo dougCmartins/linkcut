@@ -9,7 +9,7 @@ use Spatie\LaravelData\Attributes\DataCollectionOf;
 use Spatie\LaravelData\Data;
 use Spatie\LaravelData\DataCollection;
 
-/** A cash session as recorded. `movements` is null except in ShowCashSession. */
+/** A cash session as recorded. `movements` is null except in ShowCashSession and ListAllCashSessions. */
 final class CashSessionData extends Data
 {
     /** @param DataCollection<int, CashMovementData>|null $movements */

@@ -184,3 +184,9 @@
 - **Decidido pela rotina (revisável):** o pedido do dono citava banco SQLite e o `PerformanceSeeder`, mas o seeder recusa SQLite (`backend/database/seeders/PerformanceSeeder.php:38`) e não gera comissão. A rotina manteve o SQLite e gerou comissão pelas rotas do app antigo (regras, atendimentos concluídos e reabertos, fechamentos) em 3 tenants. Diferença 0; T6 aberta.
 - **Modelo do verificador:** `linkcut-verificador` rodou em sonnet neste ensaio (o padrão é haiku), por ser conferência de dinheiro com scripts próprios.
 - **Onde vale:** `comanda/08-ensaio-conferencia-f1.md`, `comanda/00-status.md`.
+
+## 2026-12-27 · rotina 13:45 · P1 do caixa aplicada como ADR novo, não como edição do 0004
+- **Decidido pela rotina (revisável):** o dono pediu mudar a frase da linha 71 do ADR 0004. `docs/adr/README.md:10` diz que ADR aceito não se edita; a resposta A foi gravada como ADR 0005, que complementa o 0004, e o 0004 ficou intacto.
+- **Modelo do implementador na 0015 T5:** opus (o `00-status.md` previa sonnet), por tocar exportação e exclusão de dados (LGPD).
+- **MENOR da revisão da T5:** não corrigidos neste disparo (teto de 3 tarefas); anotados na T9.
+- **Onde vale:** `docs/adr/0005-caixa-dinheiro-entra-no-registro-do-pagamento.md`, `caixa-diario/03-tarefas.md` (T9).

@@ -1,6 +1,6 @@
 # 0005 (rascunho). Caixa: o dinheiro entra no caixa quando o pagamento é registrado
 
-- **Status:** Proposto (rascunho da rotina; espera o dono, pergunta P1 de `02-spec.md`). Não foi copiado para `docs/adr/`.
+- **Status:** Aplicado em 2026-12-27: virou o [ADR 0005](../../adr/0005-caixa-dinheiro-entra-no-registro-do-pagamento.md), aceito pelo dono (opção A da P1 de `02-spec.md`, 26/12/2026, pelo chat; `docs/planos/_registros/decisoes.md:175`). Este arquivo fica como histórico do rascunho.
 - **Data:** 2026-12-25
 - **Decisores:** dono do produto, arquiteto (Claude)
 - **Análises:** sem ATAM nem CBAM próprios. A comparação abaixo é curta; se o dono quiser a análise completa, ela passa pela skill `arquiteto-software`.

@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Domain\Orchestrator\Cashier\Data;
 
 use Carbon\CarbonImmutable;
+use Domain\Cashier\Support\SliceCursor;
 use Domain\Finance\Support\PeriodWithinOneYear;
 use Spatie\LaravelData\Attributes\MergeValidationRules;
 use Spatie\LaravelData\Attributes\Validation\AfterOrEqual;
@@ -29,12 +30,18 @@ final class CashierPeriodData extends Data
         public readonly ?string $cursor = null,
     ) {}
 
+    /** @return array<string, list<object>> */
+    public static function rules(ValidationContext $context): array
+    {
+        return [...self::periodRules($context), 'cursor' => [new SliceCursor('business_date')]];
+    }
+
     /**
      * PeriodWithinOneYear throws on a date it cannot parse, so it only joins when both can be; DateFormat refuses the rest.
      *
      * @return array<string, list<object>>
      */
-    public static function rules(ValidationContext $context): array
+    public static function periodRules(ValidationContext $context): array
     {
         foreach (['from', 'to'] as $field) {
             $date = $context->payload[$field] ?? null;

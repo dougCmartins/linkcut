@@ -103,6 +103,59 @@ final class CashierHistoryTest extends TestCase
         $this->assertSame($expected, $listed);
     }
 
+    public function test_today_is_the_day_of_the_unit_near_midnight(): void
+    {
+        // Arrange — 23:30 on the 26th in São Paulo is already 02:30 on the 27th in UTC
+        $this->travelTo(CarbonImmutable::parse('2026-12-26 23:30:00', 'America/Sao_Paulo'));
+        $owner = $this->barbershop();
+        app(CurrentTenant::class)->run($owner->tenant_id, fn () => $this->cashSession('2026-12-26'));
+        $this->actingAsOwner($owner);
+
+        // Act
+        $response = $this->getJson('/api/cashier/sessions?from=2026-12-20&to=2026-12-26');
+
+        // Assert
+        $this->assertSame('2026-12-27', now('UTC')->toDateString());
+        $response->assertSuccessful()
+            ->assertJsonPath('today', '2026-12-26')
+            ->assertJsonPath('items.0.is_from_previous_day', false);
+    }
+
+    #[DataProvider('forgedCursors')]
+    public function test_forged_cursor_is_rejected(string $cursor): void
+    {
+        // Arrange
+        $this->actingAsOwner($this->barbershop());
+
+        // Act
+        $response = $this->getJson('/api/cashier/sessions?from=2026-12-01&to=2026-12-31&cursor='.urlencode($cursor));
+
+        // Assert
+        $response->assertStatus(422)->assertJsonPath('code', 'VALIDATION_FAILED');
+        $this->assertSame(['cursor'], array_keys($response->json('errors')));
+    }
+
+    /** @return array<string, array{0: string}> */
+    public static function forgedCursors(): array
+    {
+        $encode = static fn (mixed $parameters): string => rtrim(strtr(base64_encode((string) json_encode($parameters)), '+/', '-_'), '=');
+        $valid = ['business_date' => '2026-12-20', 'id' => 1, '_pointsToNextItems' => true];
+
+        return [
+            'empty object' => ['e30'],
+            'not base64 json' => ['banana'],
+            'json that is not an object' => [$encode(1)],
+            'column of the other list' => [$encode(['occurred_on' => '2026-12-20', 'id' => 1, '_pointsToNextItems' => true])],
+            'without id' => [$encode(['business_date' => '2026-12-20', '_pointsToNextItems' => true])],
+            'without direction' => [$encode(['business_date' => '2026-12-20', 'id' => 1])],
+            'backwards' => [$encode([...$valid, '_pointsToNextItems' => false])],
+            'invalid date' => [$encode([...$valid, 'business_date' => '2026-02-30'])],
+            'date with a null byte' => [$encode([...$valid, 'business_date' => "2026-12-20\0"])],
+            'date as array' => [$encode([...$valid, 'business_date' => ['2026-12-20']])],
+            'id as text' => [$encode([...$valid, 'id' => '1 or 1=1'])],
+        ];
+    }
+
     #[DataProvider('invalidPeriods')]
     public function test_invalid_period_is_rejected(string $query, string $field): void
     {

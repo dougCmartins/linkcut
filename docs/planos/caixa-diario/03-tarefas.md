@@ -32,7 +32,7 @@ Os `arquivo:linha` foram conferidos em 2026-12-25 (revisão das 18:45). Se a 001
 | A | T7 | Front: `BaseSheet`, movimento, fechamento | 1 | G | alta | T3b, T4, T6 | AC29-AC31, AC47 |
 | A | T8 | Front: histórico, detalhe, reabrir | 1 | G | média | T4, T7 | AC32, AC34, AC48, AC49 |
 | A | T9 | Fechamento da Fase A | 0,5 | P | baixa | T5, T8 | AC21, AC35 |
-| B | T10 | Dinheiro da comanda no caixa | 1 | G | alta | P1 do dono; 0012 T7b | AC36-AC43 |
+| B | T10 | Dinheiro da comanda no caixa | 1 | G | alta | 0012 T7b | AC36-AC43 |
 | B | T11 | Fora do caixa e vendas no detalhe (API) | 0,5 | M | média | T10 | AC44, AC45 |
 | B | T12 | Front da Fase B e fechamento | 0,5 | M | média | T11; 0012 T9 | AC46 |
 
@@ -312,7 +312,7 @@ Testes exigidos:
 Gates: G1, G2, G4 (n.a.), G5, G6, G7 (orçamento na T5), G8 (n.a.), G9, G10.
 Comandos: `cd backend && php artisan test --filter='Cashier|CashMovement|CashSession'`; pronto: comando de backend.
 
-## T5 — Exportação, exclusão, orçamento de consultas e docs (backend, ~0,5 dia)
+## T5 — Exportação, exclusão, orçamento de consultas e docs (backend, ~0,5 dia) · ✅ (27/12, f4eacef)
 Tamanho P · complexidade média · depende de: T4.
 **Da revisão da T4 (26/12):** (M1) `cursor` forjado em `cashier/sessions` e `cashier/movements` dá 500 (`cursor=e30`) ou cai na primeira fatia; deve dar 422 (`OC/Data/CashierPeriodData.php:28`, `CashMovementQueryData.php:29`). Corrigir aqui, só no caixa; o mesmo defeito em `B/Finance/Actions/ListHistory.php:28` fica para o quadro de bugs. (M2) acrescentar em `CashierHistoryTest` um caso perto da virada do dia, que prove que `today` é o da unidade e não o de UTC. Acrescentar também `cashier/movements` com `kind` na segunda fatia.
 ACs:
@@ -398,6 +398,7 @@ Gates: G3, G4 (n.a.), G5, G6, G7 (n.a.), G8 (375 px e desktop; barbeiro barrado 
 Comandos: `cd frontend && npx vitest run src/Domain/Cashier src/Domain/Finance/Expenses src/Dashboard`; pronto: comando de frontend.
 
 ## T9 — Fechamento da Fase A (orquestrador, ~0,5 dia)
+**Da revisão da T5 (27/12):** (M1) `B/Cashier/Support/SliceCursor.php:29-32` aceita cursor bem formado com data fora de `from`/`to` e `id` menor que 1 (devolve a primeira fatia, sem 500): recusar com 422. (M2) acrescentar em `CashierHistoryTest` e `CashMovementReportTest` os casos de `id` enorme e `cursor` como array. Do G7: avaliar um teste de orçamento para `GET account/export` (36 consultas com 1 ou 30 caixas, medido à mão). Correção pelo `linkcut-implementador` em sonnet, antes do fechamento.
 Tamanho P · complexidade baixa · depende de: T5, T8.
 ACs:
 - AC35: Todo texto novo vem de `F/i18n/pt-BR.ts` (`cashier.*`, `errors.api.*`); telas sem rolagem horizontal em 375 px.
@@ -412,45 +413,45 @@ Comandos: os dois de pronto; `composer audit --no-dev`; `npm audit --omit=dev --
 ---
 
 ## Fase B
-Bloqueada até o dono responder a pergunta **P1** da spec (seção 9): o dinheiro entra no caixa no registro do pagamento (A) ou no fechamento da comanda (B). Com B, os AC36 a AC43 são reescritos antes. Também espera a 0012: **T7b** (`docs/planos/comanda/03-tarefas.md:282,293`, cria `RecordTabPayment`, `RemoveTabPayment`, `DiscardTab`) e **T9** (`:315,321`, cria `TabView.vue`). Esses arquivos ainda não existem (`B/Orchestrator/Tab/Actions/` só tem `CloseTab`, `OpenTabForBooking`, `RecordTabLedger`, `ReopenTab`): caminhos e linhas não verificados. Não confundir com o passo P1 da decisão 0015, que é a T1. As três tarefas abaixo são relidas contra o código quando o bloqueio cair.
+A pergunta **P1** da spec (seção 9) foi respondida pelo dono em 26/12/2026: **A**, o dinheiro entra no caixa no registro do pagamento, não no fechamento da comanda (D16 da spec; `docs/planos/_registros/decisoes.md:175`; ADR 0005, texto em `docs/planos/caixa-diario/07-adr-rascunho.md`). Os AC36 a AC43 valem como estão na spec, sem reescrita. A fase espera só a 0012: **T7b** (`docs/planos/comanda/03-tarefas.md:282,293`, cria `RecordTabPayment`, `RemoveTabPayment`, `DiscardTab`) e **T9** (`:315,321`, cria `TabView.vue`). Esses arquivos ainda não existem (em 27/12, `B/Orchestrator/Tab/Actions/` só tem `CloseTab`, `OpenTabForBooking`, `RecordTabLedger`, `ReopenTab`): caminhos e linhas não verificados. Não confundir com o passo P1 da decisão 0015, que é a T1. As três tarefas abaixo são relidas contra o código quando o bloqueio cair.
 
 ## T10 — Dinheiro da comanda entra no caixa e trava o caixa fechado · ⛔ (backend, ~1 dia)
-Tamanho G · complexidade alta · depende de: P1 do dono (resposta A), 0012 T7b.
-ACs:
-- AC36: caixa aberto nunca reaberto: pagamento em dinheiro (dona ou barbeiro na própria comanda) guarda `cash_session_id`; Pix e cartão NULL.
-- AC37: sem caixa, grava com NULL e a resposta é a de hoje.
-- AC38: caixa reaberto de data diferente da comanda não recebe; mesma data recebe.
-- AC39: dinheiro de caixa fechado não sai nem a comanda é descartada: 409 `CASH_SESSION_CLOSED` com `{cash_session_id, business_date}`; reaberto o caixa, funciona.
-- AC40: reabrir comanda ou atendimento com dinheiro em caixa fechado funciona como hoje.
-- AC41: "Concluir" igual com caixa aberto, fechado ou inexistente, sem ler nem gravar `cash_sessions`.
-- AC42: fechar 20 itens com caixa aberto e 1 dinheiro ligado = mesmo número que sem caixa, ≤ 15; pagamento em dinheiro = Pix + 1 consulta.
-- AC43: comanda com trava antes do caixa com trava; caixa fechado antes da leitura deixa o pagamento NULL.
+Tamanho G · complexidade alta · depende de: 0012 T7b. A P1 do dono já foi respondida (A, 26/12/2026): vale o ADR 0005 (`07-adr-rascunho.md`, itens 1 a 5 da decisão).
+ACs (texto da spec):
+- AC36: Dado caixa aberto e nunca reaberto, quando um pagamento em dinheiro é registrado em uma comanda (pela dona ou pelo barbeiro na comanda própria), então o pagamento guarda `cash_session_id` do caixa; Pix e cartão ficam com NULL.
+- AC37: Sem caixa aberto, o pagamento em dinheiro é gravado com `cash_session_id` NULL e a resposta é a mesma de hoje (D4).
+- AC38: Dado caixa reaberto cuja `business_date` é diferente da data da comanda, o pagamento fica com NULL; reaberto com a mesma data, entra (R6).
+- AC39: Dado pagamento em dinheiro de caixa fechado, quando alguém o remove ou a dona descarta a comanda, então 409 `CASH_SESSION_CLOSED` com `data` = `{cash_session_id, business_date}` e nada muda; depois de reabrir o caixa, as duas ações funcionam e o previsto dele cai.
+- AC40: Reabrir a comanda (ou o atendimento) cujo dinheiro está em caixa fechado funciona como hoje: os pagamentos ficam e os valores gravados do caixa não mudam (D8).
+- AC41: O "Concluir" de um toque devolve a mesma resposta com caixa aberto, fechado ou inexistente, e não grava nem lê nada de `cash_sessions`.
+- AC42: Orçamento: fechar a comanda de 20 itens com caixa aberto e 1 pagamento em dinheiro já ligado a ele faz o mesmo número de consultas que sem caixa, e ≤ 15; registrar pagamento em dinheiro faz exatamente 1 consulta a mais que registrar Pix.
+- AC43: Registrar e remover pagamento leem a comanda com trava antes do caixa com trava (ordem conferida na lista de consultas); se o caixa fecha antes da leitura, o pagamento fica com NULL.
 
 Arquivos: novos `B/Cashier/Actions/AssertCashSessionsOpen.php`, `B/Orchestrator/Tab/Tests/Feature/TabPaymentCashierTest.php`; editar (criados pela T7b, não verificado) `B/Orchestrator/Tab/Actions/RecordTabPayment.php`, `RemoveTabPayment.php`, `DiscardTab.php`; editar `B/Orchestrator/Tab/Tests/Feature/ReopenThroughTabTest.php`, `CompleteThroughTabTest.php`, `BT/Feature/QueryBudgetTest.php`.
-Passos: `RecordTabPayment` lê o caixa com trava depois da comanda, aplica a R6 em memória e passa o id a `StoreTabPayment`; remover e descartar chamam `AssertCashSessionsOpen` só se algum pagamento tem caixa.
-Não tocar: `CloseTab`, `ReopenTab`, `CompleteAppointment`, `ReopenAppointment`, `Finance/*`, `frontend/`, asserts existentes.
-Testes exigidos: `TabPaymentCashierTest::test_cash_payment_joins_the_open_session`, `::test_pix_and_card_stay_out`, `::test_cash_payment_without_open_session_is_recorded_anyway`, `::test_reopened_session_of_another_day_does_not_take_new_sales`, `::test_cash_payment_of_a_closed_session_cannot_be_removed`, `::test_tab_with_cash_in_a_closed_session_cannot_be_discarded`, `::test_after_reopening_the_session_it_can`, `::test_tab_is_locked_before_the_cash_session`, `::test_session_closed_meanwhile_leaves_the_payment_out`; `ReopenThroughTabTest::test_reopening_a_tab_keeps_the_closed_session_untouched`; `CompleteThroughTabTest::test_completion_ignores_the_cashier` + `CompleteParityTest` sem alterar asserts; `QueryBudgetTest::test_closing_a_tab_costs_the_same_with_an_open_cash_session`, `::test_cash_payment_costs_one_query_more_than_pix`.
+Passos: `RecordTabPayment` lê o caixa com trava depois da comanda (ordem de travas agendamento → comanda → caixa, R11 e ADR 0005, item 4), aplica a R6 em memória e passa o id a `StoreTabPayment`; remover e descartar chamam `AssertCashSessionsOpen` só se algum pagamento tem caixa.
+Não tocar: `CloseTab`, `ReopenTab`, `CompleteAppointment`, `ReopenAppointment` (ADR 0005, item 2: não conhecem o caixa), `Finance/*`, `frontend/`, asserts existentes.
+Testes exigidos: AC36 `TabPaymentCashierTest::test_cash_payment_joins_the_open_session`, `::test_pix_and_card_stay_out`; AC37 `::test_cash_payment_without_open_session_is_recorded_anyway`; AC38 `::test_reopened_session_of_another_day_does_not_take_new_sales`; AC39 `::test_cash_payment_of_a_closed_session_cannot_be_removed`, `::test_tab_with_cash_in_a_closed_session_cannot_be_discarded`, `::test_after_reopening_the_session_it_can`; AC43 `::test_tab_is_locked_before_the_cash_session`, `::test_session_closed_meanwhile_leaves_the_payment_out`; AC40 `ReopenThroughTabTest::test_reopening_a_tab_keeps_the_closed_session_untouched`; AC41 `CompleteThroughTabTest::test_completion_ignores_the_cashier` + `CompleteParityTest` sem alterar asserts; AC42 `QueryBudgetTest::test_closing_a_tab_costs_the_same_with_an_open_cash_session`, `::test_cash_payment_costs_one_query_more_than_pix`.
 Gates: G1, G2, G4 (n.a.), G5, G6, G7 (`QueryBudgetTest`), G8 (n.a.), G9, G10.
 Comandos: `cd backend && php artisan test --filter='TabPaymentCashierTest|ReopenThroughTabTest|CompleteThroughTabTest|CompleteParityTest|QueryBudgetTest'`; pronto: comando de backend.
 
 ## T11 — Fora do caixa e vendas em dinheiro no detalhe · ⛔ (backend, ~0,5 dia)
-Tamanho M · complexidade média · depende de: T10.
-ACs:
-- AC44: `cashier/current` traz `unassigned` (total e quantidade) de dinheiro sem caixa de comandas com data ≥ `business_date`; `POST cashier/current/include-unassigned` liga ao caixa aberto e devolve o resumo; repetir não muda nada; não pega Pix, cartão, data anterior nem outro tenant.
-- AC45: o detalhe lista as vendas em dinheiro (comanda, cliente, valor, hora) com o mesmo número de consultas para 1 ou 30.
+Tamanho M · complexidade média · depende de: T10 (que espera a 0012 T7b). Não depende mais da P1 (respondida: A; ADR 0005).
+ACs (texto da spec):
+- AC44: `cashier/current` traz `unassigned` (total e quantidade) dos pagamentos em dinheiro sem caixa de comandas com data ≥ `business_date`; `POST cashier/current/include-unassigned` liga esses pagamentos ao caixa aberto e devolve o resumo; repetir não muda nada; não pega Pix, cartão, data anterior nem outro tenant.
+- AC45: O detalhe do caixa lista as vendas em dinheiro (comanda, cliente, valor, hora) com o mesmo número de consultas para 1 ou 30 vendas.
 
 Arquivos: novos `B/Sales/Actions/ListCashPaymentsBySession.php`, `SummarizeUnassignedCashPayments.php`, `AttachUnassignedCashPayments.php` (e Data), `B/Orchestrator/Cashier/Actions/IncludeUnassignedCashPayments.php`, `Data/UnassignedCashData.php`, `CashPaymentLineData.php`, `OCx/CashierUnassignedTest.php`; editar Data, `ShowCurrentCashier`, `ShowCashSessionDetail`, controller, rotas, `CashierPermissionTest`, `CashierIsolationTest`, `CashierHistoryTest`, `QueryBudgetTest`.
-Passos: leituras; `Attach` em dois passos, sem subconsulta em `tabs` dentro do `UPDATE` (R11), com o caixa travado.
+Passos: leituras; `Attach` em dois passos, sem subconsulta em `tabs` dentro do `UPDATE` (R11; ADR 0005, item 4: nunca caixa → comanda), com o caixa travado.
 Não tocar: `Orchestrator/Tab/*`, `Finance/*`, `frontend/`.
-Testes exigidos: `CashierUnassignedTest::test_unassigned_cash_is_reported`, `::test_include_attaches_once`, `::test_include_skips_other_methods_dates_and_tenants`; `CashierHistoryTest::test_detail_lists_the_cash_sales`; `QueryBudgetTest::test_cashier_detail_takes_the_same_queries_whatever_the_sales`; provedor de permissão e de isolamento com a rota nova; AC24 segue verde.
+Testes exigidos: AC44 `CashierUnassignedTest::test_unassigned_cash_is_reported`, `::test_include_attaches_once`, `::test_include_skips_other_methods_dates_and_tenants`; AC45 `CashierHistoryTest::test_detail_lists_the_cash_sales`, `QueryBudgetTest::test_cashier_detail_takes_the_same_queries_whatever_the_sales`; provedor de permissão e de isolamento com a rota nova; AC24 segue verde.
 LGPD: o nome do cliente na lista de vendas vem de `tabs.client_name`, que a exclusão de conta do cliente já anonimiza (`B/Sales/Actions/AnonymizeTabClients.php`; conteúdo não verificado nesta revisão). O caixa não copia o nome.
 Gates: G1, G2, G4 (n.a.), G5, G6, G7, G8 (n.a.), G9, G10.
 Comandos: `cd backend && php artisan test --filter='CashierUnassignedTest|CashierHistoryTest|CashierPermissionTest|CashierIsolationTest|QueryBudgetTest'`; pronto: comando de backend.
 
 ## T12 — Front da Fase B e fechamento · ⛔ (frontend, ~0,5 dia)
-Tamanho M · complexidade média · depende de: T11, 0012 T9.
-ACs:
-- AC46: com `unassigned.count > 0`, aviso "fora do caixa" com total e "Incluir no caixa"; na comanda, `CASH_SESSION_CLOSED` traduzido com a data.
+Tamanho M · complexidade média · depende de: T11, 0012 T9. Não depende mais da P1 (respondida: A; ADR 0005).
+ACs (texto da spec):
+- AC46: (frontend) Com `unassigned.count` > 0, a tela do caixa mostra o aviso "fora do caixa" com o total e "Incluir no caixa"; na tela da comanda, `CASH_SESSION_CLOSED` aparece traduzido com a data do caixa.
 - Parte de tela do AC44 e do AC45: inclusão e lista de vendas no detalhe (spec, seções 3 item 13 e 7).
 
 Arquivos: editar `CashierView.vue`, `CashSessionView.vue`, `cashier.model.ts`, `cashier.api.ts`, `cashier.store.ts`, `fakeCashierApi.ts`, `F/i18n/pt-BR.ts`, `CashierView.test.ts`, `CashSessionView.test.ts`; `F/Domain/Sales/TabView.vue` e `__tests__/TabView.test.ts` (criados pela 0012 T9, não verificado).

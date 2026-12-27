@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Domain\Orchestrator\Cashier\Data;
 
 use Domain\Cashier\Enums\CashMovementKind;
+use Domain\Cashier\Support\SliceCursor;
 use Spatie\LaravelData\Attributes\MergeValidationRules;
 use Spatie\LaravelData\Attributes\Validation\AfterOrEqual;
 use Spatie\LaravelData\Attributes\Validation\DateFormat;
@@ -33,6 +34,6 @@ final class CashMovementQueryData extends Data
     /** @return array<string, list<object>> */
     public static function rules(ValidationContext $context): array
     {
-        return CashierPeriodData::rules($context);
+        return [...CashierPeriodData::periodRules($context), 'cursor' => [new SliceCursor('occurred_on')]];
     }
 }
