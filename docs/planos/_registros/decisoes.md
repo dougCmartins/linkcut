@@ -190,3 +190,8 @@
 - **Modelo do implementador na 0015 T5:** opus (o `00-status.md` previa sonnet), por tocar exportação e exclusão de dados (LGPD).
 - **MENOR da revisão da T5:** não corrigidos neste disparo (teto de 3 tarefas); anotados na T9.
 - **Onde vale:** `docs/adr/0005-caixa-dinheiro-entra-no-registro-do-pagamento.md`, `caixa-diario/03-tarefas.md` (T9).
+
+## 2026-12-27 · rotina 18:45 · 0015 T6
+- **Decidido pela rotina (revisável):** cartão "Entradas" = só reposições, "Saídas" = sangria + despesa + vale (a spec não define); limite de R$ 100.000,00 na abertura validado no aparelho, com texto novo `cashier.validation.amountRange`; `frontend/src/App.vue` incluído na T6 para limpar o caixa na saída da conta (achado I3 da revisão); no 409 de caixa já aberto, a tela recarrega e mostra o caixa.
+- **MENOR da revisão da T6:** M3, N1, N2 e N3 anotados na T7; registro do texto novo e do `App.vue` na spec, na T9.
+- **Onde vale:** `caixa-diario/00-status.md`, `caixa-diario/03-tarefas.md` (T7, T9), `caixa-diario/06-gates-tarefa-6.md`.

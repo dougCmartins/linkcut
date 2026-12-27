@@ -34,7 +34,7 @@ describe('PanelMoreSheet', () => {
     vi.unstubAllEnvs()
   })
 
-  it('lists for the owner the team, commission, history and expenses', async () => {
+  it('lists for the owner the team, commission, history, expenses and cashier', async () => {
     // Arrange
     installPanelTeam()
 
@@ -42,9 +42,9 @@ describe('PanelMoreSheet', () => {
     const { sheet } = await openMenu('/painel')
 
     // Assert
-    await vi.waitFor(() => expect(linksOf(sheet)).toEqual(['Minha equipe', 'Comissão', 'Histórico', 'Despesas']))
+    await vi.waitFor(() => expect(linksOf(sheet)).toEqual(['Minha equipe', 'Comissão', 'Histórico', 'Despesas', 'Caixa']))
     const icons = within(sheet).getAllByRole('link').map((link) => link.querySelector('svg path')?.getAttribute('d'))
-    expect(new Set(icons.filter(Boolean)).size).toBe(4)
+    expect(new Set(icons.filter(Boolean)).size).toBe(5)
   })
 
   it('invites the owner without a team to add the first barber', async () => {
@@ -75,7 +75,7 @@ describe('PanelMoreSheet', () => {
   })
 
   it.each<['owner' | 'barber', Keys, string[]]>([
-    ['owner', {}, ['/painel/equipe', '/painel/comissao', '/painel/historico', '/painel/despesas']],
+    ['owner', {}, ['/painel/equipe', '/painel/comissao', '/painel/historico', '/painel/despesas', '/painel/caixa']],
     [
       'barber',
       { seeOwnCommission: true, seePrices: true, manageOwnBlocks: true },

@@ -74,6 +74,12 @@ export const routes: RouteRecordRaw[] = [
     meta: { requiresAuth: true, requiresOwner: true },
   },
   {
+    path: '/painel/caixa',
+    name: 'cashier',
+    component: () => import('@/Domain/Cashier/CashierView.vue'),
+    meta: { requiresAuth: true, requiresOwner: true },
+  },
+  {
     path: '/painel/configuracoes',
     name: 'settings',
     component: () => import('@/Domain/Settings/SettingsView.vue'),

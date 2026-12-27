@@ -52,7 +52,7 @@ Passos em ordem; detalhes, arquivos, "não tocar" e comandos em [03-tarefas.md](
   - **Aceite:** AC10, AC11 e AC14 a AC17; AC18 a AC20 em todas as rotas.
 - [x] **P5 — Exportação, exclusão, orçamento e docs (T5).**
   - **Aceite:** AC22 a AC24 com `BarbershopAccountTest` e `QueryBudgetTest`; linha de `Cashier` em `docs/arquitetura.md`.
-- [ ] **P6 — Front: base, menu, caixa atual e abertura (T6).**
+- [x] **P6 — Front: base, menu, caixa atual e abertura (T6).**
   - **Aceite:** AC27, AC28, AC31, AC33, AC34 e AC49 (parte) com Vitest; typecheck e build verdes.
 - [ ] **P7 — Front: Esc no BaseSheet, movimento e fechamento (T7).**
   - **Aceite:** AC29, AC30, AC31 e AC47; testes existentes do `BaseSheet` sem alterar asserts.
@@ -86,6 +86,13 @@ Passos em ordem; detalhes, arquivos, "não tocar" e comandos em [03-tarefas.md](
 
 ## 7. Execução
 <!-- Preenchido pelo executor. Uma entrada por execução, a mais nova em cima. -->
+
+### 2026-12-27 (rotina 18:45) — T6 (P6)
+- **Feito:** primeira tela do caixa (`2a5045a`): a dona entra em "Mais" → "Caixa" (`/painel/caixa`), abre o caixa com o valor sugerido e vê o saldo previsto, entradas, saídas, vendas em dinheiro e os movimentos. Ainda não lança movimento nem fecha pela tela (T7). O barbeiro não vê o item e é barrado na rota.
+- **Evidência:** typecheck e build verdes; Vitest 136 arquivos, 1112 testes, 0 falhas; revisão APROVADA na 2ª rodada (`planos/caixa-diario/07-revisao-tarefa-6.md`; gates em `06-gates-tarefa-6.md`).
+- **Pendente:** T7 a T9 da Fase A. A Fase B espera só a 0012 (T7b; a T12 também a T9). Smoke no navegador com o dono (roteiro em `planos/caixa-diario/00-status.md`).
+- **Perguntas:** composição dos cartões e limite de R$ 100.000,00 na abertura, decididos pela rotina (revisáveis; ver o painel).
+- **Riscos ou desvios:** a 1ª rodada da revisão reprovou por prova fraca em dois ACs e pela falta de limpeza do caixa na saída da conta; corrigido em 1 ciclo. `frontend/src/App.vue` entrou na tarefa (fora da lista da spec). Nada visto em navegador; os testes usam uma API falsa espelhada no backend. 3 MENOR de teste ficaram para a T7.
 
 ### 2026-12-27 (rotina 13:45) — P1 do dono aplicada e T5 (P5)
 - **Feito:** a resposta A do dono virou o ADR 0005 (`docs/adr/0005-caixa-dinheiro-entra-no-registro-do-pagamento.md`, `b906674`); a spec e as tarefas T10 a T12 deixaram de esperar a P1. T5 (`f4eacef`): a exportação de dados da barbearia traz os caixas e os movimentos; `cursor` adulterado em `cashier/sessions` e `cashier/movements` responde 422; testes de orçamento de consultas das três listas do caixa.

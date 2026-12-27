@@ -18,6 +18,7 @@ const ICONS: Record<PanelMoreItemName, string> = {
   commission: 'M19 5 5 19M9 6.5a2.5 2.5 0 1 1-5 0 2.5 2.5 0 0 1 5 0ZM20 17.5a2.5 2.5 0 1 1-5 0 2.5 2.5 0 0 1 5 0Z',
   history: 'M3 12a9 9 0 1 0 3-6.7L3 8M3 3v5h5M12 7v5l3.5 2',
   expenses: 'M5 2v20l2.3-1.5L9.7 22l2.3-1.5 2.3 1.5 2.4-1.5L19 22V2l-2.3 1.5L14.3 2 12 3.5 9.7 2 7.3 3.5ZM9 8h6M9 12h6M9 16h3',
+  cashier: 'M4 10h16v10a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1zM7 10V4h10v6M10 7h4M8 14h.01M12 14h.01M16 14h.01M9 17.5h6',
   'my-agenda': 'M8 2v4M16 2v4M3 10h18M5 4h14a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2ZM9 16l2 2 4-4',
 }
 

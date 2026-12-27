@@ -1,6 +1,6 @@
 # Caixa diário (módulo 8) — status
 
-- **Status:** em andamento, 6/13 tarefas (T5 ✅ em 27/12, `f4eacef`; T1 ✅ em 25/12, `1a26899`; T2 ✅ em 26/12, `e001ccc`; T3 ✅ em 26/12, `2ddf4d6`; T3b ✅ em 26/12, `18f5a8e`; T4 ✅ em 26/12, `43dbde8`; nenhuma parada no meio). Projetado e aprovado pela rotina em 2026-12-25 (13:45), revisável pelo dono. Fase A pronta para executar; Fase B bloqueada.
+- **Status:** em andamento, 7/13 tarefas (T6 ✅ em 27/12, `2a5045a`; T5 ✅ em 27/12, `f4eacef`; T1 ✅ em 25/12, `1a26899`; T2 ✅ em 26/12, `e001ccc`; T3 ✅ em 26/12, `2ddf4d6`; T3b ✅ em 26/12, `18f5a8e`; T4 ✅ em 26/12, `43dbde8`; nenhuma parada no meio). Projetado e aprovado pela rotina em 2026-12-25 (13:45), revisável pelo dono. Fase A pronta para executar; Fase B bloqueada.
 - **Spec:** `02-spec.md` (49 ACs: AC1 a AC35 e AC47 a AC49 na Fase A; AC36 a AC46 na Fase B). Design system: `02b-design-system.md` (nenhum componente novo). Mapa: `00-mapa-codigo.md`. Concorrência: `01-concorrencia.md`. Rascunho de ADR: `07-adr-rascunho.md`.
 - **Decisão no repo:** `docs/decisoes/0015-caixa-diario.md`. O passo P3 da decisão cobre T3 + T3b.
 - **Tarefas:** `03-tarefas.md`. Fase A: T1 a T9 mais a T3b, 8 dias. Fase B: T10 a T12, 2 dias.
@@ -27,6 +27,22 @@
 - `B/Finance/Actions/RestoreOneOffExpense.php`: se restaura a despesa apagada pela remoção de um movimento (achado 16 de `03-tarefas.md`).
 - A spec não foi corrigida: o caminho errado do teste do `BaseSheet` no AC47 continua lá (achado 1); a T7 usa o caminho certo.
 
+## Decidido pela rotina na T6 (27/12, revisável)
+- O cartão "Entradas" mostra só as reposições; as vendas em dinheiro têm linha própria. "Saídas" soma sangria, despesa e vale. Assim valor inicial + vendas + entradas − saídas = saldo previsto (a spec não define a composição; a revisão conferiu contra a API).
+- A abertura recusa no próprio aparelho valor negativo ou acima de R$ 100.000,00, com o texto novo "Informe um valor entre R$ 0,00 e R$ 100.000,00." (`cashier.validation.amountRange`, rascunho do executor).
+- `frontend/src/App.vue` entrou na tarefa (3 linhas): o caixa é limpo quando a conta sai, como os outros dados do painel (achado I3 da revisão).
+- Quando a API recusa a abertura porque já há caixa aberto (outra aba), a tela mostra a mensagem e carrega o caixa aberto.
+
+## Smoke da T6 para o dono (G8 n.a. na nuvem; 375 px e desktop)
+1. Como dona, "Mais" → "Caixa": o item vem depois de "Despesas" e "Mais" fica ativo.
+2. Sem caixa aberto: valor sugerido, ou `0,00` sem a dica.
+3. Enviar 100.000,01: aparece o erro e o foco vai para o campo. Enviar vazio: abre com R$ 0,00 e mostra o aviso de nenhuma venda em dinheiro.
+4. Trocar de unidade na tela do caixa: nenhum valor da anterior permanece.
+5. Abrir o caixa em duas abas e enviar nas duas: a segunda mostra a mensagem e o caixa já aberto.
+6. Sair e entrar com outra conta na mesma aba: nenhum valor da conta anterior.
+7. Como barbeiro: sem o item, e `/painel/caixa` volta para `/painel`.
+Roteiro completo (11 passos) em `07-revisao-tarefa-6.md`.
+
 ## Próximo passo
-**Rotina:** T6 (front, 1 dia, fecha o disparo): base do caixa, menu, caixa atual e abertura. Conferir antes a posição do item "Caixa" no menu (nota acima sobre a 0014). Os 2 MENOR da revisão da T5 estão anotados na T9.
-**Dono:** ver as regras no painel ("Perguntas para o dono"). G8 da T5: n.a. (só API). Smoke opcional: em Configurações, exportar os dados da barbearia e conferir a chave `cashier` no arquivo.
+**Rotina:** T7 (front, 1 dia, complexidade alta: `linkcut-implementador` em opus; fecha o disparo): Esc no `BaseSheet`, folha de movimento e fechamento. As pendências MENOR da revisão da T6 estão anotadas no topo da T7; as da T5 e o registro do texto novo, na T9.
+**Dono:** smoke da T6 acima; regras no painel ("Perguntas para o dono").
