@@ -14,6 +14,7 @@ import { useAgendaStore } from '@/Domain/Schedule/agenda.store'
 import { useAgendaGridStore } from '@/Domain/Schedule/agendaGrid.store'
 import { useMonthToDateStore } from '@/Domain/Finance/monthToDate.store'
 import { useTeamStore } from '@/Domain/Team/team.store'
+import { useCashierStore } from '@/Domain/Cashier/cashier.store'
 
 const UNIT_KEY = 'linkcut.active-unit'
 
@@ -114,6 +115,7 @@ export const useOrganizationStore = defineStore('organization', () => {
     tenant.clear()
     team.clear()
     useAgendaGridStore().clear()
+    useCashierStore().clear()
     await Promise.all([
       settings.ensureLoaded(),
       tenant.ensureLoaded(),

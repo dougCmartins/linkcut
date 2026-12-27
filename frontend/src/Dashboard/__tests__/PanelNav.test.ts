@@ -81,6 +81,25 @@ describe('PanelNav', () => {
     expect(menu().querySelectorAll('li .sr-only')).toHaveLength(menu().querySelectorAll('li').length)
   })
 
+  it('marks more as active on the cashier routes', async () => {
+    // Arrange
+    installPanelTeam()
+    const { router } = await openAt('/painel')
+    // The history and detail screens do not exist yet: stand-ins with their route names.
+    router.addRoute({ path: '/test/cashier-history', name: 'cashier-history', component: PanelNav })
+    router.addRoute({ path: '/test/cashier-session', name: 'cashier-session', component: PanelNav })
+
+    for (const name of ['cashier', 'cashier-history', 'cashier-session']) {
+      // Act
+      await router.push({ name })
+
+      // Assert
+      const current = menu().querySelectorAll('[aria-current="page"]')
+      expect(current).toHaveLength(1)
+      expect(current[0]!.textContent?.trim()).toBe('Mais')
+    }
+  })
+
   it('hides "Mais" from a barber without any key', async () => {
     // Arrange
     const { calls } = installPanelTeam()

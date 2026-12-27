@@ -7,6 +7,7 @@ import { useI18n } from 'vue-i18n'
 import { useConsentStore } from '@/Legal/consent.store'
 import { useAgendaGridStore } from '@/Domain/Schedule/agendaGrid.store'
 import { useBookingStore } from '@/Domain/Schedule/booking.store'
+import { useCashierStore } from '@/Domain/Cashier/cashier.store'
 import { useAuthStore } from '@/Domain/Identity/auth.store'
 import { lastVisitedSlug, usePublicPageStore } from '@/Domain/Settings/publicPage.store'
 import { useSettingsStore } from '@/Domain/Settings/settings.store'
@@ -41,6 +42,7 @@ const tenantStore = useTenantStore()
 const organizationStore = useOrganizationStore()
 const teamStore = useTeamStore()
 const agendaGridStore = useAgendaGridStore()
+const cashierStore = useCashierStore()
 const { visitorMode } = useVisitorMode(() => publicPageStore.slug)
 
 // Before the first navigation ends, the address already says which page is opening (no flash of the default theme).
@@ -87,6 +89,7 @@ watch(
       organizationStore.clear()
       teamStore.clear()
       agendaGridStore.clear()
+      cashierStore.clear()
     }
   },
 )

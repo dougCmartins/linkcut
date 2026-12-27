@@ -18,7 +18,7 @@ export function usePanelAccess() {
   return { isOwner, myStaff, canSeeCommission, canSeePrices, canManageOwnBlocks }
 }
 
-export type PanelMoreItemName = 'team' | 'commission' | 'history' | 'expenses' | 'my-agenda'
+export type PanelMoreItemName = 'team' | 'commission' | 'history' | 'expenses' | 'cashier' | 'my-agenda'
 
 /** Entries of the "Mais" sheet this person may open. The menu hides "Mais" when the list is empty. */
 export function usePanelMoreItems() {
@@ -32,6 +32,7 @@ export function usePanelMoreItems() {
       { name: 'commission', label: t('commission.title'), isVisible: canSeeCommission.value },
       { name: 'history', label: t('history.title'), isVisible: canSeePrices.value },
       { name: 'expenses', label: t('expenses.title'), isVisible: isOwner.value },
+      { name: 'cashier', label: t('cashier.title'), isVisible: isOwner.value },
       { name: 'my-agenda', label: t('team.myAgenda.open'), isVisible: canManageOwnBlocks.value },
     ]
     return all.filter((item) => item.isVisible)

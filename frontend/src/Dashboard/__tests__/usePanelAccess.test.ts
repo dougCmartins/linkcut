@@ -1,6 +1,9 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { createPinia, setActivePinia } from 'pinia'
-import { usePanelAccess } from '../usePanelAccess'
+import { defineComponent, h } from 'vue'
+import { usePanelAccess, usePanelMoreItems } from '../usePanelAccess'
+import { routes } from '@/router'
+import { renderWithPlugins } from '@/utils/testRender'
 import { useTeamStore } from '@/Domain/Team/team.store'
 import { installPanelTeam, signInAs, type Keys } from './panelFixtures'
 
@@ -30,6 +33,34 @@ describe('usePanelAccess', () => {
 
     // Assert
     expect(access).toEqual({ isOwner: true, prices: true, commission: true, blocks: false })
+  })
+
+  it('shows the cashier entry only to the owner', () => {
+    // Arrange
+    installPanelTeam({ seePrices: true, seeOwnCommission: true, manageOwnBlocks: true })
+    const namesFor = (role: 'owner' | 'barber') => {
+      let names: string[] = []
+      const Probe = defineComponent(() => {
+        const items = usePanelMoreItems()
+        return () => {
+          names = items.value.map((item) => item.name)
+          return h('div')
+        }
+      })
+      renderWithPlugins(Probe, {}, () => signInAs(role))
+      return names
+    }
+
+    // Act
+    const owner = namesFor('owner')
+    const barber = namesFor('barber')
+    const cashierRoutes = routes.filter((route) => route.path.startsWith('/painel/caixa'))
+
+    // Assert
+    expect(owner).toContain('cashier')
+    expect(barber).not.toContain('cashier')
+    expect(cashierRoutes.length).toBeGreaterThan(0)
+    expect(cashierRoutes.every((route) => route.meta?.requiresOwner)).toBe(true)
   })
 
   it('gives a barber without keys nothing', async () => {

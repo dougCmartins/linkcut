@@ -67,6 +67,11 @@ export const ApiErrorCode = {
   SeriesNotFound: 'SERIES_NOT_FOUND',
   HourOverrideOverlap: 'HOUR_OVERRIDE_OVERLAP',
   StaffNotBookable: 'STAFF_NOT_BOOKABLE',
+  CashSessionNotFound: 'CASH_SESSION_NOT_FOUND',
+  CashSessionAlreadyOpen: 'CASH_SESSION_ALREADY_OPEN',
+  CashSessionNotOpen: 'CASH_SESSION_NOT_OPEN',
+  CashSessionClosed: 'CASH_SESSION_CLOSED',
+  CashMovementNotFound: 'CASH_MOVEMENT_NOT_FOUND',
 } as const
 
 export type ApiErrorCode = (typeof ApiErrorCode)[keyof typeof ApiErrorCode]

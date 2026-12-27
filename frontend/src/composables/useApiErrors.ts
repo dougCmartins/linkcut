@@ -64,6 +64,11 @@ const MESSAGE_KEYS: Partial<Record<string, string>> = {
   [ApiErrorCode.SeriesNotFound]: 'seriesNotFound',
   [ApiErrorCode.HourOverrideOverlap]: 'hourOverrideOverlap',
   [ApiErrorCode.StaffNotBookable]: 'staffNotBookable',
+  [ApiErrorCode.CashSessionNotFound]: 'cashSessionNotFound',
+  [ApiErrorCode.CashSessionAlreadyOpen]: 'cashSessionAlreadyOpen',
+  [ApiErrorCode.CashSessionNotOpen]: 'cashSessionNotOpen',
+  [ApiErrorCode.CashSessionClosed]: 'cashSessionClosed',
+  [ApiErrorCode.CashMovementNotFound]: 'cashMovementNotFound',
 }
 
 export const UNEXPECTED_ERROR_KEY = 'unexpected'
@@ -93,6 +98,12 @@ export function useApiErrors() {
     return typeof value === 'number' ? value : null
   }
 
+  /** business_date ("YYYY-MM-DD") of a CASH_SESSION_CLOSED error, or null. */
+  function businessDate(caught: unknown): string | null {
+    const value = caught instanceof ApiError ? caught.data?.business_date : null
+    return typeof value === 'string' ? value : null
+  }
+
   /** A VALIDATION_FAILED error names this field (e.g. a wrong current password). */
   function hasFieldError(caught: unknown, field: string): boolean {
     const errors = caught instanceof ApiError ? caught.envelope?.errors : null
@@ -103,5 +114,5 @@ export function useApiErrors() {
     return caught instanceof ApiError ? caught.requestId : null
   }
 
-  return { errorCode, messageKey, codeMessageKey, hasErrorCode, hasFieldError, attemptsLeft, requestId }
+  return { errorCode, messageKey, codeMessageKey, hasErrorCode, hasFieldError, attemptsLeft, businessDate, requestId }
 }
