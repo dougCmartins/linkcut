@@ -330,7 +330,7 @@ Testes exigidos:
 Gates: G1, G2, G4 (n.a.), G5, G6 (exportação e exclusão com 2 tenants), G7 (`QueryBudgetTest`), G8 (n.a.), G9, G10.
 Comandos: `cd backend && php artisan test --filter='BarbershopAccountTest|QueryBudgetTest'`; pronto: comando de backend.
 
-## T6 — Front: base do caixa, menu, caixa atual e abertura (frontend, ~1 dia)
+## T6 — Front: base do caixa, menu, caixa atual e abertura (frontend, ~1 dia) · ✅ (27/12, 2a5045a)
 Tamanho G · complexidade média · depende de: T3.
 Objetivo: `/painel/caixa` com abertura e resumo (sem movimento nem fechamento, que são a T7).
 ACs:
@@ -355,6 +355,7 @@ Comandos: `cd frontend && npx vitest run src/Domain/Cashier src/Dashboard`; pron
 
 ## T7 — Front: Esc no BaseSheet, folha de movimento e fechamento (frontend, ~1 dia)
 Tamanho G · complexidade alta (muda componente compartilhado) · depende de: T3b, T4, T6.
+**Da revisão da T6 (27/12):** (M3) testar a frase de `errors.api.cashSessionClosed` com a data formatada; (N1) em `CashierView.test.ts` › `does not keep the button disabled by an opening of the previous unit`, conferir a tela depois de liberar a resposta atrasada (hoje remover `send === sends` de `CashierView.vue:82,84` passaria); (N2) teste do 409 `CASH_SESSION_ALREADY_OPEN` seguido de falha na recarga; (N3) `localStorage.clear()` no `beforeEach` de `CashierView.test.ts`; preencher de novo os campos da abertura depois do fechamento (`CashierView.vue:98-107` só reage quando `status` muda, e "Abrir novo caixa" pode mostrar valores antigos); apagar `actionError` no início de cada ação nova.
 ACs:
 - AC47: Dado um `SelectField` com a lista aberta dentro de um `BaseSheet`, quando se aperta Esc, então fecha só a lista e a folha continua aberta com o que foi digitado; um segundo Esc fecha a folha; folha sem lista aberta fecha no primeiro Esc, como hoje.
 - AC29: A folha "Novo movimento" tem tipo (`ChoiceChips` com rótulo "Tipo"), valor e descrição; vale pede o profissional (`SelectField`, acima da descrição) e lista só os membros ativos e não removidos da equipe (D19); despesa exige descrição; saída maior que o saldo previsto mostra a pergunta em texto e pede um segundo toque em "Lançar" (com "Desistir"), sem `window.confirm`; erro da API aparece traduzido e a folha continua aberta com o que foi digitado.
@@ -398,6 +399,7 @@ Gates: G3, G4 (n.a.), G5, G6, G7 (n.a.), G8 (375 px e desktop; barbeiro barrado 
 Comandos: `cd frontend && npx vitest run src/Domain/Cashier src/Domain/Finance/Expenses src/Dashboard`; pronto: comando de frontend.
 
 ## T9 — Fechamento da Fase A (orquestrador, ~0,5 dia)
+**Da revisão da T6 (27/12):** registrar na spec o texto `cashier.validation.amountRange` (`frontend/src/i18n/pt-BR.ts:462`, redigido pelo executor) e `frontend/src/App.vue` na lista de arquivos (limpeza do caixa na saída da conta).
 **Da revisão da T5 (27/12):** (M1) `B/Cashier/Support/SliceCursor.php:29-32` aceita cursor bem formado com data fora de `from`/`to` e `id` menor que 1 (devolve a primeira fatia, sem 500): recusar com 422. (M2) acrescentar em `CashierHistoryTest` e `CashMovementReportTest` os casos de `id` enorme e `cursor` como array. Do G7: avaliar um teste de orçamento para `GET account/export` (36 consultas com 1 ou 30 caixas, medido à mão). Correção pelo `linkcut-implementador` em sonnet, antes do fechamento.
 Tamanho P · complexidade baixa · depende de: T5, T8.
 ACs:

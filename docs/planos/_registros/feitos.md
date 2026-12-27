@@ -383,3 +383,6 @@ Projetistas fecharam as specs dos módulos 5, 6 e 7 com as respostas do dono ("A
 - `b906674`: ADR 0005 aceito (o dinheiro entra no caixa quando o pagamento é registrado); spec e T10 a T12 do caixa sem a espera da P1. Só documentação, pelo `linkcut-projetista` (fable); a cópia para `docs/adr/` foi do orquestrador.
 - `b3142bb`: `nesbot/carbon` 3.17.0 e `spomky-labs/pki-framework` 1.7.0, fecha o B-0010. `composer audit --no-dev` sai 0; suíte 1085, 0 falhas; revisão APROVADA (`bugs/B-0010-revisao.md`).
 - `f4eacef`: 0015 T5. AC22 a AC24 em `BarbershopAccountTest` e `QueryBudgetTest`; M1 e M2 da revisão da T4 em `CashierHistoryTest` e `CashMovementReportTest`. Suíte 1114, 0 falhas; G1 ✅ G2 ✅ G3/G4 n.a. G5 ✅ G6 ✅ G7 ✅ G8 n.a. G10 ✅ (opus, 1ª rodada, 2 MENOR para a T9).
+
+## 2026-12-27 · rotina 18:45 · 0015 T6
+- `2a5045a`: 0015 T6, primeira tela do caixa (`frontend/src/Domain/Cashier/`, rota `/painel/caixa`, item "Caixa" no menu "Mais", só da dona). AC27, AC28, AC31 (resumo), AC33, AC34 e AC49 (parte) em `CashierView.test.ts`, `cashier.store.test.ts`, `usePanelAccess.test.ts` e `PanelNav.test.ts`. Vitest 1112, 0 falhas; G3 ✅ G5 ✅ G6 ✅ G10 ✅ (opus, 2ª rodada; a 1ª reprovou com 3 IMPORTANTE) · G1/G2/G4/G7/G8 n.a.
