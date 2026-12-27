@@ -375,3 +375,6 @@ Projetistas fecharam as specs dos módulos 5, 6 e 7 com as respostas do dono ("A
 
 ## 2026-12-26 · B-0022 (chat): sessão com duas abas abertas
 - `df60378`: a renovação da sessão é uma só entre as abas, para barbeiro e cliente. Backend sem mudança. Frontend com 1.088 testes; revisão APROVADA nas duas rodadas. Abertos B-0033 e B-0034.
+
+## 2026-12-27 · rotina 08:45 · 0012: ensaio local da conferência da F1 (pedido 1 do dono)
+- Sem commit de código. Banco SQLite no commit `5667bac6` (antes das tabelas de `Sales`), comissão gerada pelas rotas do app antigo, depois `migrate` com a `main`: diferença 0 em receita, comissão, histórico, mês e relatório de comissão, em 4 tenants. T6 da 0012 aberta. Evidência em `comanda/08-ensaio-conferencia-f1.md`. Não é produção; `PerformanceSeeder` não roda em SQLite.
