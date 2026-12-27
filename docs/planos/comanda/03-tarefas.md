@@ -237,7 +237,7 @@ Gates: G1, G2, G4 (n.a.), G5, G6 (isolamento e LGPD: os dois testes de exclusão
 
 ## F2 — Venda avulsa e produtos (fecha o MVP)
 
-## T6 — Venda avulsa e itens, espera a conferência do dono (backend, ~1 dia)
+## T6 — Venda avulsa e itens, conferência cumprida por ensaio local em 27/12 (backend, ~1 dia)
 Status: ⏳
 **Pré-condição: conferência em produção do dono registrada em `00-status.md` (ver T5).** Sem rota nesta tarefa: os testes chamam as Actions com usuário autenticado (`actingAsOwner`); as rotas são da T7.
 ACs literais:

@@ -361,3 +361,4 @@ A análise está no [ATAM](arquitetura/contas-e-filiais-atam.md), no [CBAM](arqu
 - **2026-12-26 (08:45):** 0015 T2 (`e001ccc`, caixa no pagamento) e T3 (`2ddf4d6`, abrir e ver o caixa pela API) na `main`. Próximo: T3b (movimentos do caixa).
 - **2026-12-26 (13:45):** 0015 T3b (`18f5a8e`, movimentos do caixa pela API) na `main`. Próximo: T4 (fechar, reabrir e histórico).
 - **2026-12-26 (18:45):** 0015 T4 (`43dbde8`, fechar, reabrir, histórico e lista de movimentos do caixa pela API) na `main`. Próximo: T5 (exportação, exclusão e orçamento de consultas) e T6 (primeira tela do caixa).
+- **2026-12-27 (08:45):** decisão [0012](decisoes/0012-comanda.md): ensaio local da conferência da F1 com diferença 0 (`planos/comanda/08-ensaio-conferencia-f1.md`; não é produção). **T6 aberta.** Próximo da rotina: pedidos do dono 1 e 2 (ADR 0004 e dependências), depois 0015 T5.

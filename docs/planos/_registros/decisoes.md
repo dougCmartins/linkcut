@@ -179,3 +179,8 @@
 - **Teto de consultas da 0012:** ainda sem resposta; o dono pediu uma explicação simples.
 - **Quem:** dono, no chat. O dono pediu que tudo isso vá para a rotina, não para o chat.
 - **Onde vale:** painel ("Pedidos do dono para a rotina"), `caixa-diario/00-status.md`, `comanda/00-status.md`.
+
+## 2026-12-27 · rotina 08:45 · ensaio da conferência da 0012 sem o `PerformanceSeeder`
+- **Decidido pela rotina (revisável):** o pedido do dono citava banco SQLite e o `PerformanceSeeder`, mas o seeder recusa SQLite (`backend/database/seeders/PerformanceSeeder.php:38`) e não gera comissão. A rotina manteve o SQLite e gerou comissão pelas rotas do app antigo (regras, atendimentos concluídos e reabertos, fechamentos) em 3 tenants. Diferença 0; T6 aberta.
+- **Modelo do verificador:** `linkcut-verificador` rodou em sonnet neste ensaio (o padrão é haiku), por ser conferência de dinheiro com scripts próprios.
+- **Onde vale:** `comanda/08-ensaio-conferencia-f1.md`, `comanda/00-status.md`.

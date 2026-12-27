@@ -85,6 +85,13 @@ Padrão provisório para o executor não parar; o dono confirma ou troca (spec, 
 ## 7. Execução
 <!-- Preenchido pelo executor. Uma entrada por execução, a mais nova em cima. -->
 
+### 2026-12-27 (rotina 08:45) — ensaio local da conferência da F1
+- **Feito:** conferência antes da T6, delegada pelo dono em 26/12: banco SQLite no commit anterior às tabelas de `Sales` (`5667bac6`), dados de demonstração e comissão gerada pelas rotas do app antigo; depois `migrate` com a `main` (`6e3a71e`). Contagem e soma de receita e de comissão, `finance/history`, `finance/month-to-date` e relatório de comissão: diferença 0 em 4 tenants. Evidência: `docs/planos/comanda/08-ensaio-conferencia-f1.md`. Nenhum código alterado.
+- **Pendente:** P6 em diante (T6 aberta).
+- **Perguntas:** nenhuma nova.
+- **Riscos ou desvios:** não é produção; não cobre MySQL, volume nem dado real. O `PerformanceSeeder` pedido não roda em SQLite e foi trocado por dados gerados pelas rotas.
+- **Branch / PR:** `claude/rotina-linkcut-r4opv1`, merge na `main`.
+
 ### 2026-12-25 (rotina 08:45) — T4b e T5 (fecham P4, P5 e a F1)
 - **Feito:** paridade de quem lê receita e comissão (`1d442e7`); exclusão de conta tira o nome das comandas, inclusive das contas já excluídas (migration de dados), e fechamento com menos consultas (`7baa03c`, corrige o B-0029).
 - **Evidência:** suíte 960, 0 falhas; `CloseTab` de 20 itens foi de 19 para 15 consultas; revisões APROVADAS (`planos/comanda/07-revisao-tarefa-4b.md` e `-5.md`).
