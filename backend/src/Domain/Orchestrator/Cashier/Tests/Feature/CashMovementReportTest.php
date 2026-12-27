@@ -100,6 +100,71 @@ final class CashMovementReportTest extends TestCase
         $this->assertSame($expected, $listed);
     }
 
+    public function test_second_slice_keeps_the_kind(): void
+    {
+        // Arrange — 51 supplies, each followed by a withdrawal of the same day
+        $owner = $this->barbershop();
+        app(CurrentTenant::class)->run($owner->tenant_id, function (): void {
+            $sessionId = $this->cashSession('2026-12-20')->id;
+            foreach (range(0, 50) as $index) {
+                $day = CarbonImmutable::parse('2026-12-20')->addDays($index % 7)->toDateString();
+                $this->movement($sessionId, CashMovementKind::Supply, 100, $day);
+                $this->movement($sessionId, CashMovementKind::Withdrawal, 50, $day);
+            }
+        });
+        $this->actingAsOwner($owner);
+
+        // Act
+        $first = $this->getJson(self::PERIOD.'&kind=supply');
+        $second = $this->getJson(self::PERIOD.'&kind=supply&cursor='.urlencode((string) $first->json('next_cursor')));
+
+        // Assert
+        $first->assertSuccessful()->assertJsonCount(50, 'items');
+        $second->assertSuccessful()
+            ->assertJsonCount(1, 'items')
+            ->assertJsonPath('totals', null)
+            ->assertJsonPath('next_cursor', null);
+        $listed = array_column([...$first->json('items'), ...$second->json('items')], 'id');
+        $expected = app(CurrentTenant::class)->run($owner->tenant_id, static fn (): array => CashMovement::query()
+            ->where('kind', CashMovementKind::Supply)->orderByDesc('occurred_on')->orderByDesc('id')->pluck('id')->all());
+        $this->assertSame($expected, $listed);
+    }
+
+    #[DataProvider('forgedCursors')]
+    public function test_forged_cursor_is_rejected(string $cursor): void
+    {
+        // Arrange
+        $this->actingAsOwner($this->barbershop());
+
+        // Act
+        $response = $this->getJson(self::PERIOD.'&cursor='.urlencode($cursor));
+
+        // Assert
+        $response->assertStatus(422)->assertJsonPath('code', 'VALIDATION_FAILED');
+        $this->assertSame(['cursor'], array_keys($response->json('errors')));
+    }
+
+    /** @return array<string, array{0: string}> */
+    public static function forgedCursors(): array
+    {
+        $encode = static fn (mixed $parameters): string => rtrim(strtr(base64_encode((string) json_encode($parameters)), '+/', '-_'), '=');
+        $valid = ['occurred_on' => '2026-12-20', 'id' => 1, '_pointsToNextItems' => true];
+
+        return [
+            'empty object' => ['e30'],
+            'not base64 json' => ['banana'],
+            'json that is not an object' => [$encode(1)],
+            'column of the other list' => [$encode(['business_date' => '2026-12-20', 'id' => 1, '_pointsToNextItems' => true])],
+            'without id' => [$encode(['occurred_on' => '2026-12-20', '_pointsToNextItems' => true])],
+            'without direction' => [$encode(['occurred_on' => '2026-12-20', 'id' => 1])],
+            'backwards' => [$encode([...$valid, '_pointsToNextItems' => false])],
+            'invalid date' => [$encode([...$valid, 'occurred_on' => '2026-02-30'])],
+            'date with a null byte' => [$encode([...$valid, 'occurred_on' => "2026-12-20\0"])],
+            'date as array' => [$encode([...$valid, 'occurred_on' => ['2026-12-20']])],
+            'id as text' => [$encode([...$valid, 'id' => '1 or 1=1'])],
+        ];
+    }
+
     #[DataProvider('invalidPeriods')]
     public function test_period_above_one_year_is_rejected(string $from, string $to): void
     {

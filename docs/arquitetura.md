@@ -63,6 +63,7 @@ src/Domain/<Domínio>/
 | `Schedule` | pedidos de agendamento (`BookingRequest`), disponibilidade, status |
 | `Finance` | receitas dos atendimentos concluídos, despesas fixas e avulsas, histórico |
 | `Sales` | a comanda (`Tab`): itens, pagamentos e totais de cada atendimento; o histórico do `Finance` ganha uma linha por comanda fechada |
+| `Cashier` | o caixa diário da unidade (`CashSession`), da abertura ao fechamento, e os movimentos dele (`CashMovement`): suprimento, sangria, despesa e vale |
 | `Client` | conta do cliente (global, sem tenant), login, Google, push |
 | `Notification` | push do barbeiro |
 | `Shared` | utilitários sem regra de negócio, como o `PlainText` (limpeza de texto) |

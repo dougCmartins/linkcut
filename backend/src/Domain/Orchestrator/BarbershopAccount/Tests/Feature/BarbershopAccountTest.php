@@ -4,6 +4,10 @@ declare(strict_types=1);
 
 namespace Domain\Orchestrator\BarbershopAccount\Tests\Feature;
 
+use Domain\Cashier\Enums\CashMovementKind;
+use Domain\Cashier\Enums\CashSessionStatus;
+use Domain\Cashier\Models\CashMovement;
+use Domain\Cashier\Models\CashSession;
 use Domain\Client\Models\Client;
 use Domain\Finance\Models\CommissionEntry;
 use Domain\Finance\Models\CommissionRule;
@@ -11,6 +15,7 @@ use Domain\Finance\Models\RevenueEntry;
 use Domain\Identity\Enums\UserRole;
 use Domain\Identity\Models\User;
 use Domain\Identity\Tests\Concerns\SignsIn;
+use Domain\Orchestrator\Cashier\Tests\Concerns\CashierFixtures;
 use Domain\Sales\Enums\PaymentMethod;
 use Domain\Sales\Models\Tab;
 use Domain\Sales\Models\TabItem;
@@ -35,6 +40,7 @@ use Tests\TestCase;
 /** LGPD for barbers: download every data of the barbershop, or delete the account and everything in it. */
 final class BarbershopAccountTest extends TestCase
 {
+    use CashierFixtures;
     use RefreshDatabase;
     use ScheduleFixtures;
     use SignsIn;
@@ -258,6 +264,92 @@ final class BarbershopAccountTest extends TestCase
         app(CurrentTenant::class)->run($owner->tenant_id, fn () => TabPayment::query()->create([
             'tab_id' => Tab::query()->sole()->id, 'method' => PaymentMethod::Cash, 'amount_in_cents' => 5000,
         ]));
+    }
+
+    public function test_export_includes_the_cashier_of_this_barbershop_only(): void
+    {
+        // Arrange — the rows of the two barbershops alternate, with amounts and texts that appear nowhere else
+        [$owner, $other] = [$this->barbershop(), $this->barbershop('navalha')];
+        $closed = $this->cashierWithMovements($owner, 'mine', 7_310_001, CashSessionStatus::Closed);
+        $theirs = $this->cashierWithMovements($other, 'theirs', 9_420_001);
+        $open = $this->cashierWithMovements($owner, 'mine', 7_310_101);
+        $this->actingAsOwner($owner);
+
+        // Act
+        $response = $this->get('/api/account/export', ['Accept' => 'application/json']);
+
+        // Assert
+        $response->assertOk()
+            ->assertJsonPath('cashier.0.status', 'closed')
+            ->assertJsonPath('cashier.0.opening_in_cents', 7_310_001)
+            ->assertJsonPath('cashier.0.note', 'mine')
+            ->assertJsonPath('cashier.0.movements.0.kind', 'supply')
+            ->assertJsonPath('cashier.0.movements.0.amount_in_cents', 7_310_002)
+            ->assertJsonPath('cashier.0.movements.1.kind', 'advance')
+            ->assertJsonPath('cashier.0.movements.1.description', 'mine')
+            ->assertJsonPath('cashier.1.status', 'open');
+        $exported = array_map(static fn (array $session): array => [
+            'session' => $session['id'],
+            'movements' => array_column($session['movements'], 'id'),
+        ], $response->json('cashier'));
+        $this->assertSame([$closed, $open], $exported);
+        $this->assertNotContains($theirs['session'], array_column($exported, 'session'));
+        $this->assertEmpty(array_intersect($theirs['movements'], array_merge(...array_column($exported, 'movements'))));
+        $this->assertStringNotContainsString('theirs', $response->getContent());
+        $this->assertStringNotContainsString('94200', $response->getContent());
+    }
+
+    public function test_deleting_the_barbershop_removes_its_cashier(): void
+    {
+        // Arrange
+        [$other, $owner] = [$this->barbershop('navalha'), $this->barbershop()];
+        foreach ([$other, $owner] as $barber) {
+            $this->cashierWithMovements($barber, 'cashier', 1_000);
+        }
+        $this->actingAsOwner($owner);
+
+        // Act
+        $response = $this->deleteJson('/api/account', ['password' => 'password', 'slug_confirmation' => 'rafael']);
+
+        // Assert
+        $response->assertNoContent();
+        foreach ([CashSession::class => 1, CashMovement::class => 2] as $model => $kept) {
+            $this->assertSame(0, $model::withoutTenantScope()->where('tenant_id', $owner->tenant_id)->count(), $model);
+            $this->assertSame($kept, $model::withoutTenantScope()->where('tenant_id', $other->tenant_id)->count(), $model);
+        }
+    }
+
+    /**
+     * A cash session with a supply and an advance; the amounts are `$amountInCents` and the next two.
+     *
+     * @return array{session: int, movements: list<int>}
+     */
+    private function cashierWithMovements(User $owner, string $text, int $amountInCents, CashSessionStatus $status = CashSessionStatus::Open): array
+    {
+        $staffId = $this->ownerStaffId($owner);
+
+        return app(CurrentTenant::class)->run($owner->tenant_id, function () use ($text, $amountInCents, $status, $staffId): array {
+            $session = $this->cashSession('2026-10-19', [
+                'status' => $status,
+                'open_guard' => $status === CashSessionStatus::Open ? 1 : null,
+                'opening_in_cents' => $amountInCents,
+                'note' => $text,
+            ]);
+            $movements = [];
+            foreach ([CashMovementKind::Supply, CashMovementKind::Advance] as $index => $kind) {
+                $movements[] = (int) CashMovement::query()->create([
+                    'cash_session_id' => $session->id,
+                    'kind' => $kind,
+                    'amount_in_cents' => $amountInCents + 1 + $index,
+                    'description' => $text,
+                    'staff_id' => $kind === CashMovementKind::Advance ? $staffId : null,
+                    'occurred_on' => '2026-10-19',
+                    'created_by' => 1,
+                ])->id;
+            }
+
+            return ['session' => (int) $session->id, 'movements' => $movements];
+        });
     }
 
     public function test_a_unit_of_a_brand_with_other_units_is_not_deleted(): void

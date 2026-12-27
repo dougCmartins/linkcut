@@ -5,10 +5,14 @@ declare(strict_types=1);
 namespace Tests\Feature;
 
 use Closure;
+use Domain\Cashier\Enums\CashMovementKind;
+use Domain\Cashier\Enums\CashSessionStatus;
+use Domain\Cashier\Models\CashMovement;
 use Domain\Client\Models\Client;
 use Domain\Finance\Models\RevenueEntry;
 use Domain\Identity\Models\User;
 use Domain\Notification\Jobs\SendPushToClient;
+use Domain\Orchestrator\Cashier\Tests\Concerns\CashierFixtures;
 use Domain\Orchestrator\Tab\Actions\CloseTab;
 use Domain\Orchestrator\Tab\Actions\OpenTabForBooking;
 use Domain\Orchestrator\Tab\Data\ClosedTabData;
@@ -43,6 +47,7 @@ use Tests\TestCase;
  */
 final class QueryBudgetTest extends TestCase
 {
+    use CashierFixtures;
     use RefreshDatabase;
     use ScheduleFixtures;
 
@@ -534,6 +539,87 @@ final class QueryBudgetTest extends TestCase
         // Assert
         $this->assertSame(20, $tabRows);
         $this->assertSame($forLegacy, $forTabs, "1 legacy row: {$forLegacy} queries; 20 tab rows: {$forTabs}");
+    }
+
+    public function test_current_cashier_takes_the_same_queries_whatever_the_movements(): void
+    {
+        // Arrange
+        [$one, $fifty] = [$this->cashierOwner('rafael', movements: 1), $this->cashierOwner('navalha', movements: 50)];
+        $url = '/api/cashier/current';
+
+        // Act
+        $this->asOwner($one);
+        $forOne = $this->countQueries(fn () => $this->getJson($url)->assertOk()->assertJsonCount(1, 'session.movements'));
+        $this->asOwner($fifty);
+        $forFifty = $this->countQueries(fn () => $this->getJson($url)->assertOk()->assertJsonCount(50, 'session.movements'));
+
+        // Assert
+        $this->assertSame($forOne, $forFifty, "1 movement: {$forOne} queries; 50 movements: {$forFifty}");
+    }
+
+    public function test_cashier_history_takes_the_same_queries_whatever_the_count(): void
+    {
+        // Arrange: both have the open session, the only one whose cash sales are computed on reading.
+        [$one, $thirty] = [$this->cashierOwner('rafael', movements: 4), $this->cashierOwner('navalha', movements: 4, closedSessions: 29)];
+        $url = '/api/cashier/sessions?from=2026-10-01&to=2026-10-31';
+
+        // Act
+        $this->asOwner($one);
+        $forOne = $this->countQueries(fn () => $this->getJson($url)->assertOk()->assertJsonCount(1, 'items'));
+        $this->asOwner($thirty);
+        $forThirty = $this->countQueries(fn () => $this->getJson($url)->assertOk()->assertJsonCount(30, 'items'));
+
+        // Assert
+        $this->assertSame($forOne, $forThirty, "1 session: {$forOne} queries; 30 sessions: {$forThirty}");
+    }
+
+    public function test_cashier_movements_take_the_same_queries_whatever_the_count(): void
+    {
+        // Arrange
+        [$one, $fifty] = [$this->cashierOwner('rafael', movements: 1), $this->cashierOwner('navalha', movements: 50)];
+        $url = '/api/cashier/movements?from=2026-10-01&to=2026-10-31';
+
+        // Act
+        $this->asOwner($one);
+        $forOne = $this->countQueries(fn () => $this->getJson($url)->assertOk()->assertJsonCount(1, 'items'));
+        $this->asOwner($fifty);
+        $forFifty = $this->countQueries(fn () => $this->getJson($url)->assertOk()->assertJsonCount(50, 'items'));
+
+        // Assert
+        $this->assertSame($forOne, $forFifty, "1 movement: {$forOne} queries; 50 movements: {$forFifty}");
+    }
+
+    /**
+     * An owner with an open cash session of today, plus `$closedSessions` closed ones, each with `$movements` movements.
+     * The kinds take turns starting with an advance, so even a single movement reads the names of the barbers (one
+     * query, skipped when no movement has a barber); the advances alternate between two barbers.
+     */
+    private function cashierOwner(string $slug, int $movements, int $closedSessions = 0): User
+    {
+        $owner = $this->barbershop($slug);
+        $staffIds = [$this->barberStaff($owner)[1], $this->barberStaff($owner)[1]];
+        app(CurrentTenant::class)->run($owner->tenant_id, function () use ($staffIds, $movements, $closedSessions): void {
+            $sessions = [$this->cashSession('2026-10-19')];
+            for ($index = 0; $index < $closedSessions; $index++) {
+                $sessions[] = $this->cashSession('2026-10-18', [
+                    'status' => CashSessionStatus::Closed, 'open_guard' => null, 'closed_at' => now(), 'closed_by' => 1,
+                    'expected_in_cents' => 0, 'counted_in_cents' => 0, 'difference_in_cents' => 0, 'carry_over_in_cents' => 0,
+                ]);
+            }
+            $kinds = [CashMovementKind::Advance, CashMovementKind::Supply, CashMovementKind::Withdrawal, CashMovementKind::Expense];
+            foreach ($sessions as $session) {
+                for ($index = 0; $index < $movements; $index++) {
+                    $kind = $kinds[$index % 4];
+                    CashMovement::query()->create([
+                        'cash_session_id' => $session->id, 'kind' => $kind, 'amount_in_cents' => 1000,
+                        'staff_id' => $kind === CashMovementKind::Advance ? $staffIds[intdiv($index, 4) % 2] : null,
+                        'occurred_on' => $session->business_date->toDateString(), 'created_by' => 1,
+                    ]);
+                }
+            }
+        });
+
+        return $owner;
     }
 
     /** The open tab of a confirmed appointment of today: its service plus `$productCount` products of R$ 10. */

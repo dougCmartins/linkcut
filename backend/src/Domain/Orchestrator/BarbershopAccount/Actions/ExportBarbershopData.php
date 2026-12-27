@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Domain\Orchestrator\BarbershopAccount\Actions;
 
+use Domain\Cashier\Actions\ListAllCashSessions;
 use Domain\Catalog\Actions\ListProducts;
 use Domain\Finance\Actions\ListAllCommissionEntries;
 use Domain\Finance\Actions\ListCommissionAdjustments;
@@ -29,7 +30,8 @@ use Illuminate\Support\Facades\Log;
 /**
  * "Baixar meus dados" (LGPD portability): everything of the barbershop in one JSON file: account, settings,
  * every booking and every finance record, the team (barbers, permissions and invites), commissions (rules,
- * adjustments, entries and closings), the barbers' moves between units and the brand with its units. Images are listed by their address.
+ * adjustments, entries and closings), the cash sessions with their movements, the barbers' moves between units and the
+ * brand with its units. Images are listed by their address.
  * Owner only: the file carries every client's data and every barber's earnings.
  */
 final class ExportBarbershopData
@@ -48,6 +50,7 @@ final class ExportBarbershopData
         private readonly ListCommissionAdjustments $listCommissionAdjustments,
         private readonly ListAllCommissionEntries $listCommissionEntries,
         private readonly ListCommissionClosings $listCommissionClosings,
+        private readonly ListAllCashSessions $listCashSessions,
         private readonly ShowTenantOrganization $showOrganization,
         private readonly ListUnitStaffMoves $listMoves,
     ) {}
@@ -82,6 +85,8 @@ final class ExportBarbershopData
                 'entries' => array_map(fn ($e) => $e->toArray(), $this->listCommissionEntries->handle()),
                 'closings' => array_map(fn ($c) => $c->toArray(), $this->listCommissionClosings->handle()),
             ],
+            // Every cash session with its movements (docs/decisoes/0015).
+            'cashier' => array_map(fn ($session) => $session->toArray(), $this->listCashSessions->handle()),
             // Transfers and loans in or out of this unit (docs/decisoes/0003).
             'team_moves' => array_map(fn ($move) => $move->toArray(), $this->listMoves->handle()),
             'organization' => $this->showOrganization->handle(new TenantIdData(tenant_id: $tenant->id))->toArray(),
