@@ -312,7 +312,7 @@ Testes exigidos:
 Gates: G1, G2, G4 (n.a.), G5, G6, G7 (orçamento na T5), G8 (n.a.), G9, G10.
 Comandos: `cd backend && php artisan test --filter='Cashier|CashMovement|CashSession'`; pronto: comando de backend.
 
-## T5 — Exportação, exclusão, orçamento de consultas e docs (backend, ~0,5 dia)
+## T5 — Exportação, exclusão, orçamento de consultas e docs (backend, ~0,5 dia) · ✅ (27/12, f4eacef)
 Tamanho P · complexidade média · depende de: T4.
 **Da revisão da T4 (26/12):** (M1) `cursor` forjado em `cashier/sessions` e `cashier/movements` dá 500 (`cursor=e30`) ou cai na primeira fatia; deve dar 422 (`OC/Data/CashierPeriodData.php:28`, `CashMovementQueryData.php:29`). Corrigir aqui, só no caixa; o mesmo defeito em `B/Finance/Actions/ListHistory.php:28` fica para o quadro de bugs. (M2) acrescentar em `CashierHistoryTest` um caso perto da virada do dia, que prove que `today` é o da unidade e não o de UTC. Acrescentar também `cashier/movements` com `kind` na segunda fatia.
 ACs:
@@ -398,6 +398,7 @@ Gates: G3, G4 (n.a.), G5, G6, G7 (n.a.), G8 (375 px e desktop; barbeiro barrado 
 Comandos: `cd frontend && npx vitest run src/Domain/Cashier src/Domain/Finance/Expenses src/Dashboard`; pronto: comando de frontend.
 
 ## T9 — Fechamento da Fase A (orquestrador, ~0,5 dia)
+**Da revisão da T5 (27/12):** (M1) `B/Cashier/Support/SliceCursor.php:29-32` aceita cursor bem formado com data fora de `from`/`to` e `id` menor que 1 (devolve a primeira fatia, sem 500): recusar com 422. (M2) acrescentar em `CashierHistoryTest` e `CashMovementReportTest` os casos de `id` enorme e `cursor` como array. Do G7: avaliar um teste de orçamento para `GET account/export` (36 consultas com 1 ou 30 caixas, medido à mão). Correção pelo `linkcut-implementador` em sonnet, antes do fechamento.
 Tamanho P · complexidade baixa · depende de: T5, T8.
 ACs:
 - AC35: Todo texto novo vem de `F/i18n/pt-BR.ts` (`cashier.*`, `errors.api.*`); telas sem rolagem horizontal em 375 px.

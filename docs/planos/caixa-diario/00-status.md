@@ -1,6 +1,6 @@
 # Caixa diário (módulo 8) — status
 
-- **Status:** em andamento, 5/13 tarefas (T1 ✅ em 25/12, `1a26899`; T2 ✅ em 26/12, `e001ccc`; T3 ✅ em 26/12, `2ddf4d6`; T3b ✅ em 26/12, `18f5a8e`; T4 ✅ em 26/12, `43dbde8`; nenhuma parada no meio). Projetado e aprovado pela rotina em 2026-12-25 (13:45), revisável pelo dono. Fase A pronta para executar; Fase B bloqueada.
+- **Status:** em andamento, 6/13 tarefas (T5 ✅ em 27/12, `f4eacef`; T1 ✅ em 25/12, `1a26899`; T2 ✅ em 26/12, `e001ccc`; T3 ✅ em 26/12, `2ddf4d6`; T3b ✅ em 26/12, `18f5a8e`; T4 ✅ em 26/12, `43dbde8`; nenhuma parada no meio). Projetado e aprovado pela rotina em 2026-12-25 (13:45), revisável pelo dono. Fase A pronta para executar; Fase B bloqueada.
 - **Spec:** `02-spec.md` (49 ACs: AC1 a AC35 e AC47 a AC49 na Fase A; AC36 a AC46 na Fase B). Design system: `02b-design-system.md` (nenhum componente novo). Mapa: `00-mapa-codigo.md`. Concorrência: `01-concorrencia.md`. Rascunho de ADR: `07-adr-rascunho.md`.
 - **Decisão no repo:** `docs/decisoes/0015-caixa-diario.md`. O passo P3 da decisão cobre T3 + T3b.
 - **Tarefas:** `03-tarefas.md`. Fase A: T1 a T9 mais a T3b, 8 dias. Fase B: T10 a T12, 2 dias.
@@ -8,7 +8,7 @@
 - **Executor:** `linkcut-implementador` (opus nas de complexidade alta: T1, T3b, T4, T7, T10).
 
 ## Bloqueios
-- Fase B: resposta do dono à P1 (o dinheiro entra no caixa no registro do pagamento ou no fechamento da comanda) e a 0012 T7b; a T12 também espera a 0012 T9. Resposta do dono (26/12, chat): **A**, o dinheiro entra no caixa quando o pagamento é registrado; falta aplicar no ADR 0004 (pedido 2 do painel). A Fase B segue esperando a 0012 T7b.
+- Fase B: resposta do dono à P1 (o dinheiro entra no caixa no registro do pagamento ou no fechamento da comanda) e a 0012 T7b; a T12 também espera a 0012 T9. Resposta do dono (26/12, chat): **A**, o dinheiro entra no caixa quando o pagamento é registrado; aplicada em 27/12 como ADR 0005 (`docs/adr/0005-caixa-dinheiro-entra-no-registro-do-pagamento.md`, `b906674`; o 0004 não foi editado). A Fase B segue esperando a 0012 T7b.
 
 ## Decidido pela revisão (revisável)
 - Remover movimento de um caixa antigo já fechado, com outro aberto, dá 409 `CASH_SESSION_CLOSED` (o AC9 também dizia 404 para "outro caixa"; o 404 fica para inexistente ou de outra unidade). Revisão da T3b, M1.
@@ -28,5 +28,5 @@
 - A spec não foi corrigida: o caminho errado do teste do `BaseSheet` no AC47 continua lá (achado 1); a T7 usa o caminho certo.
 
 ## Próximo passo
-**Rotina:** T5 (sonnet, 0,5 dia, pequena) e, se fechar verde, T6 (front, 1 dia, fecha o disparo). Ler antes a nota "Da revisão da T4" na T5.
-**Dono:** responder a P1 e ver as regras no painel ("Perguntas para o dono").
+**Rotina:** T6 (front, 1 dia, fecha o disparo): base do caixa, menu, caixa atual e abertura. Conferir antes a posição do item "Caixa" no menu (nota acima sobre a 0014). Os 2 MENOR da revisão da T5 estão anotados na T9.
+**Dono:** ver as regras no painel ("Perguntas para o dono"). G8 da T5: n.a. (só API). Smoke opcional: em Configurações, exportar os dados da barbearia e conferir a chave `cashier` no arquivo.

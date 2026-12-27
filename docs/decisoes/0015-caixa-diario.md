@@ -50,7 +50,7 @@ Passos em ordem; detalhes, arquivos, "não tocar" e comandos em [03-tarefas.md](
   - **Aceite:** AC1 a AC4, AC6 a AC9, AC12, AC13, AC26 e, nas rotas deste passo, AC18 e AC19.
 - [x] **P4 — API de fechamento, reabertura, histórico e movimentos (T4).**
   - **Aceite:** AC10, AC11 e AC14 a AC17; AC18 a AC20 em todas as rotas.
-- [ ] **P5 — Exportação, exclusão, orçamento e docs (T5).**
+- [x] **P5 — Exportação, exclusão, orçamento e docs (T5).**
   - **Aceite:** AC22 a AC24 com `BarbershopAccountTest` e `QueryBudgetTest`; linha de `Cashier` em `docs/arquitetura.md`.
 - [ ] **P6 — Front: base, menu, caixa atual e abertura (T6).**
   - **Aceite:** AC27, AC28, AC31, AC33, AC34 e AC49 (parte) com Vitest; typecheck e build verdes.
@@ -62,7 +62,7 @@ Passos em ordem; detalhes, arquivos, "não tocar" e comandos em [03-tarefas.md](
   - **Aceite:** AC35 e AC21; `06-gates-tarefa-9.md` com G1 a G10 e smoke em 375 px e desktop.
 
 **Fase B — ligação com a comanda (bloqueada pela pergunta P1 do dono, seção 6, e pelas T7b e T9 da 0012)**
-- [ ] **P10 — Dinheiro da comanda no caixa (T10).** Depende da resposta do dono e da 0012 T7b.
+- [ ] **P10 — Dinheiro da comanda no caixa (T10).** Depende da 0012 T7b. A P1 do dono foi respondida (A, 26/12): ADR 0005.
   - **Aceite:** AC36 a AC43 com `TabPaymentCashierTest`, paridade e `QueryBudgetTest`; `CloseTab` sem consulta a mais.
 - [ ] **P11 — Fora do caixa e vendas no detalhe (T11).**
   - **Aceite:** AC44 e AC45 com `CashierUnassignedTest` e `QueryBudgetTest`.
@@ -86,6 +86,13 @@ Passos em ordem; detalhes, arquivos, "não tocar" e comandos em [03-tarefas.md](
 
 ## 7. Execução
 <!-- Preenchido pelo executor. Uma entrada por execução, a mais nova em cima. -->
+
+### 2026-12-27 (rotina 13:45) — P1 do dono aplicada e T5 (P5)
+- **Feito:** a resposta A do dono virou o ADR 0005 (`docs/adr/0005-caixa-dinheiro-entra-no-registro-do-pagamento.md`, `b906674`); a spec e as tarefas T10 a T12 deixaram de esperar a P1. T5 (`f4eacef`): a exportação de dados da barbearia traz os caixas e os movimentos; `cursor` adulterado em `cashier/sessions` e `cashier/movements` responde 422; testes de orçamento de consultas das três listas do caixa.
+- **Evidência:** suíte 1114, 0 falhas; `pint` ok; G7 ✅ (`cashier/current` 8 consultas com 1 ou 50 movimentos; `cashier/sessions` e `cashier/movements` 5; `planos/caixa-diario/06-gates-tarefa-5.md`); revisão APROVADA na 1ª rodada, 2 MENOR (`planos/caixa-diario/07-revisao-tarefa-5.md`).
+- **Pendente:** T6 a T9 da Fase A. A Fase B espera só a 0012 (T7b; a T12 também a T9).
+- **Perguntas:** nenhuma nova.
+- **Riscos ou desvios:** nada rodou em MySQL. O ADR 0004 não foi editado (ADR aceito não se edita): o 0005 complementa a linha 71. Os 2 MENOR da revisão foram para a T9: cursor bem formado com data fora do período ou `id` menor que 1 ainda devolve a primeira fatia (sem erro 500 e sem vazar dado), e faltam dois casos de teste. A exportação não tem teste de orçamento de consultas (medida à mão: 36 consultas com 1 ou 30 caixas).
 
 ### 2026-12-26 (rotina 18:45) — T4 (P4)
 - **Feito:** a dona fecha o caixa com o valor contado e o que fica na gaveta, reabre um caixa fechado, vê o histórico e o detalhe de cada caixa e a lista de movimentos por período, pela API (`43dbde8`).
