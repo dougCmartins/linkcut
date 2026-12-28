@@ -1,6 +1,6 @@
 # Caixa diário (módulo 8) — status
 
-- **Status:** em andamento, 7/13 tarefas (T6 ✅ em 27/12, `2a5045a`; T5 ✅ em 27/12, `f4eacef`; T1 ✅ em 25/12, `1a26899`; T2 ✅ em 26/12, `e001ccc`; T3 ✅ em 26/12, `2ddf4d6`; T3b ✅ em 26/12, `18f5a8e`; T4 ✅ em 26/12, `43dbde8`; nenhuma parada no meio). Projetado e aprovado pela rotina em 2026-12-25 (13:45), revisável pelo dono. Fase A pronta para executar; Fase B bloqueada.
+- **Status:** em andamento, 8/13 tarefas (T7 ✅ em 28/12, `6bd6ff5`; T6 ✅ em 27/12, `2a5045a`; T5 ✅ em 27/12, `f4eacef`; T1 ✅ em 25/12, `1a26899`; T2 ✅ em 26/12, `e001ccc`; T3 ✅ em 26/12, `2ddf4d6`; T3b ✅ em 26/12, `18f5a8e`; T4 ✅ em 26/12, `43dbde8`; nenhuma parada no meio). Projetado e aprovado pela rotina em 2026-12-25 (13:45), revisável pelo dono. Fase A pronta para executar; Fase B bloqueada.
 - **Spec:** `02-spec.md` (49 ACs: AC1 a AC35 e AC47 a AC49 na Fase A; AC36 a AC46 na Fase B). Design system: `02b-design-system.md` (nenhum componente novo). Mapa: `00-mapa-codigo.md`. Concorrência: `01-concorrencia.md`. Rascunho de ADR: `07-adr-rascunho.md`.
 - **Decisão no repo:** `docs/decisoes/0015-caixa-diario.md`. O passo P3 da decisão cobre T3 + T3b.
 - **Tarefas:** `03-tarefas.md`. Fase A: T1 a T9 mais a T3b, 8 dias. Fase B: T10 a T12, 2 dias.
@@ -43,6 +43,25 @@
 7. Como barbeiro: sem o item, e `/painel/caixa` volta para `/painel`.
 Roteiro completo (11 passos) em `07-revisao-tarefa-6.md`.
 
+## Decidido pela rotina na T7 (28/12, revisável)
+- Limites na tela iguais aos da API: movimento de R$ 0,01 a R$ 100.000,00 (`cashier.validation.movementAmountRange`) e valor contado de R$ 0,00 a R$ 1.000.000,00 (`cashier.validation.countedRange`); os dois textos são rascunho do executor.
+- "Fechar caixa" abre o formulário no lugar dos botões de ação; com ele aberto, remover movimento fica oculto.
+- Depois de fechar, a tela mostra o resumo do caixa fechado; "Abrir novo caixa" recarrega o caixa atual, preenche o valor sugerido e leva o foco ao título "Abrir caixa".
+- A folha "Novo movimento" abre com `?movimento=1` no endereço e não fecha por Esc, X ou toque fora enquanto envia. O botão voltar ainda fecha (N1, pendência na T8).
+- Se a equipe não carregar, a folha mostra o aviso e "Tentar de novo".
+- `frontend/src/Domain/Cashier/__tests__/cashier.store.test.ts` entrou na tarefa (2 casos pedidos pela revisão).
+
+## Smoke da T7 para o dono (G8 n.a. na nuvem; 375 px e desktop)
+1. Como dona, com o caixa aberto, "Novo movimento": lançar uma reposição; a folha fecha e o saldo muda.
+2. "Vale": abrir a lista de profissionais e apertar Esc; fecha só a lista e o valor digitado continua. Segundo Esc fecha a folha.
+3. Com 6 ou mais profissionais ativos, a lista aparece inteira dentro da folha (não verificado pela rotina).
+4. Sangria maior que o saldo: aparece a pergunta; testar "Desistir" e o segundo toque em "Lançar".
+5. Remover um movimento em dois toques.
+6. "Fechar caixa": contado vazio dá erro; a diferença aparece ao digitar ("Sobra", "Falta", "Confere"); "Fica para o próximo caixa" maior que o contado dá erro; fechar e ver o resumo.
+7. "Abrir novo caixa": o valor inicial é o que ficou.
+8. As outras folhas (ações da agenda, "Mais", perfil e remoção de profissional) ainda fecham no primeiro Esc.
+Roteiro completo (15 passos) em `07-revisao-tarefa-7.md`.
+
 ## Próximo passo
-**Rotina:** T7 (front, 1 dia, complexidade alta: `linkcut-implementador` em opus; fecha o disparo): Esc no `BaseSheet`, folha de movimento e fechamento. As pendências MENOR da revisão da T6 estão anotadas no topo da T7; as da T5 e o registro do texto novo, na T9.
-**Dono:** smoke da T6 acima; regras no painel ("Perguntas para o dono").
+**Rotina:** T8 (front, 1 dia, complexidade média: `linkcut-implementador` em sonnet; fecha o disparo): histórico, detalhe, reabrir e texto de Despesas. A pendência N1 da revisão da T7 está anotada no topo da T8; o M4, na T9.
+**Dono:** smoke da T6 e da T7 acima; regras no painel ("Perguntas para o dono").

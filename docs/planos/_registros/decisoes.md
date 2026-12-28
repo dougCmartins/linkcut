@@ -195,3 +195,8 @@
 - **Decidido pela rotina (revisável):** cartão "Entradas" = só reposições, "Saídas" = sangria + despesa + vale (a spec não define); limite de R$ 100.000,00 na abertura validado no aparelho, com texto novo `cashier.validation.amountRange`; `frontend/src/App.vue` incluído na T6 para limpar o caixa na saída da conta (achado I3 da revisão); no 409 de caixa já aberto, a tela recarrega e mostra o caixa.
 - **MENOR da revisão da T6:** M3, N1, N2 e N3 anotados na T7; registro do texto novo e do `App.vue` na spec, na T9.
 - **Onde vale:** `caixa-diario/00-status.md`, `caixa-diario/03-tarefas.md` (T7, T9), `caixa-diario/06-gates-tarefa-6.md`.
+
+## 2026-12-28 · rotina 08:45 · 0015 T7
+- **Decidido pela rotina (revisável):** limites da tela iguais aos da API, com dois textos novos (`cashier.validation.movementAmountRange`, `cashier.validation.countedRange`); "Fechar caixa" abre o formulário no lugar dos botões e oculta a remoção de movimento; depois de fechar, resumo e "Abrir novo caixa" com foco no título; a folha de movimento usa `?movimento=1` e não fecha por Esc, X ou toque fora durante o envio; `cashier.store.test.ts` incluído na T7 a pedido da revisão.
+- **MENOR da revisão da T7:** N1 (voltar do navegador fecha a folha durante o envio) anotado na T8; M4 (textos novos na spec) na T9.
+- **Onde vale:** `caixa-diario/00-status.md`, `caixa-diario/03-tarefas.md` (T8, T9), `caixa-diario/06-gates-tarefa-7.md`.

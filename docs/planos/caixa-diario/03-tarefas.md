@@ -353,7 +353,7 @@ Testes exigidos: AC27 `CashierView.test.ts` › `shows the opening form with the
 Gates: G1, G2 (n.a., sem PHP), G3, G4 (n.a.), G5, G6 (grep de texto solto), G7 (n.a., sem rota pública), G8 (dona em 375 px e desktop; barbeiro sem o item e barrado em `/painel/caixa`), G9, G10.
 Comandos: `cd frontend && npx vitest run src/Domain/Cashier src/Dashboard`; pronto: comando de frontend.
 
-## T7 — Front: Esc no BaseSheet, folha de movimento e fechamento (frontend, ~1 dia)
+## T7 — Front: Esc no BaseSheet, folha de movimento e fechamento (frontend, ~1 dia) · ✅ (28/12, 6bd6ff5)
 Tamanho G · complexidade alta (muda componente compartilhado) · depende de: T3b, T4, T6.
 **Da revisão da T6 (27/12):** (M3) testar a frase de `errors.api.cashSessionClosed` com a data formatada; (N1) em `CashierView.test.ts` › `does not keep the button disabled by an opening of the previous unit`, conferir a tela depois de liberar a resposta atrasada (hoje remover `send === sends` de `CashierView.vue:82,84` passaria); (N2) teste do 409 `CASH_SESSION_ALREADY_OPEN` seguido de falha na recarga; (N3) `localStorage.clear()` no `beforeEach` de `CashierView.test.ts`; preencher de novo os campos da abertura depois do fechamento (`CashierView.vue:98-107` só reage quando `status` muda, e "Abrir novo caixa" pode mostrar valores antigos); apagar `actionError` no início de cada ação nova.
 ACs:
@@ -380,6 +380,7 @@ Comandos: `cd frontend && npx vitest run src/components/ui src/Domain/Cashier`; 
 
 ## T8 — Front: histórico, detalhe, reabrir e texto de Despesas (frontend, ~1 dia)
 Tamanho G · complexidade média · depende de: T4, T7.
+**Da revisão da T7 (28/12):** (N1) o botão voltar do navegador fecha a folha "Novo movimento" durante o envio (`F/Domain/Cashier/CashierView.vue:255`; `F/composables/useQueryOverlay.ts:20-26,35`): a recusa se perde e os botões da tela seguem ativos. Enviar pela tela, com o `send` de `CashierView.vue:86`, para travar os botões e mostrar a recusa em `actionError`; teste: reter o POST, tirar `?movimento=1` pelo roteador, conferir os botões desabilitados e depois o alerta. Se a recarga de "Abrir novo caixa" falhar, o foco não é movido (conferir). Se o smoke do dono mostrar a lista de profissionais cortada pela folha (6 ou mais ativos, `CashMovementSheet.vue:124`), corrigir aqui.
 **Da T4 (26/12):** nos itens de `GET cashier/sessions`, `movements` vem `null` (o detalhe traz a lista); o tipo do front precisa aceitar `null`. Os totais de `GET cashier/movements` cobrem os 4 tipos do período inteiro e ignoram o filtro `kind` (decidido pela rotina, revisável).
 ACs:
 - AC32: `/painel/caixa/historico` tem as abas "Caixas" e "Movimentos" (`BaseTabs` com os painéis `tabpanel`), filtro de período (`HistoryPeriodFilter`, partindo do `today` da API), filtro de tipo com "Todos", "Carregar mais" enquanto houver `next_cursor`, vazio e erro; cada caixa mostra "Aberto" ou "Fechado" em texto; o detalhe mostra o resumo e "Reabrir caixa" com confirmação "Reabrir" / "Desistir"; `CASH_SESSION_ALREADY_OPEN` aparece traduzido.
@@ -399,6 +400,7 @@ Gates: G3, G4 (n.a.), G5, G6, G7 (n.a.), G8 (375 px e desktop; barbeiro barrado 
 Comandos: `cd frontend && npx vitest run src/Domain/Cashier src/Domain/Finance/Expenses src/Dashboard`; pronto: comando de frontend.
 
 ## T9 — Fechamento da Fase A (orquestrador, ~0,5 dia)
+**Da revisão da T7 (28/12):** (M4) registrar na spec os textos `cashier.validation.movementAmountRange` e `cashier.validation.countedRange` (`frontend/src/i18n/pt-BR.ts`, redigidos pelo executor) e `cashier.store.test.ts` na lista de arquivos da T7.
 **Da revisão da T6 (27/12):** registrar na spec o texto `cashier.validation.amountRange` (`frontend/src/i18n/pt-BR.ts:462`, redigido pelo executor) e `frontend/src/App.vue` na lista de arquivos (limpeza do caixa na saída da conta).
 **Da revisão da T5 (27/12):** (M1) `B/Cashier/Support/SliceCursor.php:29-32` aceita cursor bem formado com data fora de `from`/`to` e `id` menor que 1 (devolve a primeira fatia, sem 500): recusar com 422. (M2) acrescentar em `CashierHistoryTest` e `CashMovementReportTest` os casos de `id` enorme e `cursor` como array. Do G7: avaliar um teste de orçamento para `GET account/export` (36 consultas com 1 ou 30 caixas, medido à mão). Correção pelo `linkcut-implementador` em sonnet, antes do fechamento.
 Tamanho P · complexidade baixa · depende de: T5, T8.

@@ -54,7 +54,7 @@ Passos em ordem; detalhes, arquivos, "não tocar" e comandos em [03-tarefas.md](
   - **Aceite:** AC22 a AC24 com `BarbershopAccountTest` e `QueryBudgetTest`; linha de `Cashier` em `docs/arquitetura.md`.
 - [x] **P6 — Front: base, menu, caixa atual e abertura (T6).**
   - **Aceite:** AC27, AC28, AC31, AC33, AC34 e AC49 (parte) com Vitest; typecheck e build verdes.
-- [ ] **P7 — Front: Esc no BaseSheet, movimento e fechamento (T7).**
+- [x] **P7 — Front: Esc no BaseSheet, movimento e fechamento (T7).**
   - **Aceite:** AC29, AC30, AC31 e AC47; testes existentes do `BaseSheet` sem alterar asserts.
 - [ ] **P8 — Front: histórico, detalhe, reabrir e texto de Despesas (T8).**
   - **Aceite:** AC32, AC34, AC48 e AC49.
@@ -86,6 +86,13 @@ Passos em ordem; detalhes, arquivos, "não tocar" e comandos em [03-tarefas.md](
 
 ## 7. Execução
 <!-- Preenchido pelo executor. Uma entrada por execução, a mais nova em cima. -->
+
+### 2026-12-28 (rotina 08:45) — T7 (P7)
+- **Feito:** a dona lança reposição, sangria, despesa e vale, remove um movimento e fecha o caixa pela tela (`6bd6ff5`). O fechamento mostra a diferença ao digitar e, depois, o resumo com "Abrir novo caixa". No `BaseSheet`, o primeiro Esc fecha só a lista aberta dentro da folha.
+- **Evidência:** typecheck e build verdes; Vitest 138 arquivos, 1149 testes, 0 falhas; `npm audit` de produção 0; revisão APROVADA na 2ª rodada (`planos/caixa-diario/07-revisao-tarefa-7.md`; gates em `06-gates-tarefa-7.md`).
+- **Pendente:** T8 e T9 da Fase A. A Fase B espera só a 0012 (T7b; a T12 também a T9). Smoke no navegador com o dono (roteiro em `planos/caixa-diario/00-status.md`).
+- **Perguntas:** textos e limites novos da tela, decididos pela rotina (revisáveis; ver o painel).
+- **Riscos ou desvios:** a 1ª rodada da revisão reprovou: o descarte da resposta atrasada do fechamento não tinha teste e a folha podia ser fechada durante o envio, perdendo a recusa. Corrigido em 1 ciclo. Sobra um caso menor, anotado na T8: o botão voltar do navegador ainda fecha a folha durante o envio. Nada visto em navegador; a lista de profissionais dentro da folha com 6 ou mais ativos não foi conferida.
 
 ### 2026-12-27 (rotina 18:45) — T6 (P6)
 - **Feito:** primeira tela do caixa (`2a5045a`): a dona entra em "Mais" → "Caixa" (`/painel/caixa`), abre o caixa com o valor sugerido e vê o saldo previsto, entradas, saídas, vendas em dinheiro e os movimentos. Ainda não lança movimento nem fecha pela tela (T7). O barbeiro não vê o item e é barrado na rota.
