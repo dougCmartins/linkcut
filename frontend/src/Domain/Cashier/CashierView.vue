@@ -4,11 +4,15 @@ import { useI18n } from 'vue-i18n'
 import BaseButton from '@/components/ui/BaseButton.vue'
 import MetricCard from '@/components/ui/MetricCard.vue'
 import TextField from '@/components/ui/TextField.vue'
+import CashierCloseForm from './CashierCloseForm.vue'
 import CashMovementRow from './CashMovementRow.vue'
+import CashMovementSheet from './CashMovementSheet.vue'
 import { OPENING_LIMITS } from './cashier.model'
 import { useCashierStore } from './cashier.store'
 import { useOrganizationStore } from '@/Domain/Tenant/organization.store'
 import { useApiErrors } from '@/composables/useApiErrors'
+import { useQueryOverlay } from '@/composables/useQueryOverlay'
+import { ApiErrorCode } from '@/types/apiErrorCode'
 import { LoadStatus } from '@/types/loadStatus'
 import { formatBRL, formatMoneyInput, parseMoneyInput } from '@/utils/currency'
 import { formatDayMonth, fromIsoDate } from '@/utils/date'
@@ -16,7 +20,16 @@ import { formatDayMonth, fromIsoDate } from '@/utils/date'
 const { t } = useI18n()
 const store = useCashierStore()
 const organization = useOrganizationStore()
-const { messageKey, businessDate } = useApiErrors()
+const { errorCode, messageKey, businessDate } = useApiErrors()
+const movementSheet = useQueryOverlay('movimento')
+
+/** The register changed elsewhere (another tab): what is on the screen is no longer true. */
+const OUTDATED_CODES: string[] = [
+  ApiErrorCode.CashSessionAlreadyOpen,
+  ApiErrorCode.CashSessionNotOpen,
+  ApiErrorCode.CashSessionClosed,
+  ApiErrorCode.CashMovementNotFound,
+]
 
 const fields = reactive({ amount: '', note: '' })
 const amountError = ref<string>()
@@ -25,7 +38,11 @@ const actionError = ref('')
 const isSending = ref(false)
 /** A send of an older attempt (or of the previous unit) no longer owns the screen. */
 let sends = 0
+const isClosing = ref(false)
 const form = useTemplateRef<HTMLFormElement>('form')
+const movementsTitle = useTemplateRef<HTMLElement>('movementsTitle')
+const openingTitle = useTemplateRef<HTMLElement>('openingTitle')
+const closeButton = useTemplateRef<InstanceType<typeof BaseButton>>('closeButton')
 
 const dayOf = (isoDate: string) => formatDayMonth(fromIsoDate(isoDate))
 
@@ -65,6 +82,19 @@ function readAmount(): number | null {
   return null
 }
 
+/** Sends one change at a time. */
+async function send(change: () => Promise<void>): Promise<void> {
+  const current = ++sends
+  isSending.value = true
+  try {
+    await change()
+  } catch (caught) {
+    if (current === sends) await showRefusal(caught)
+  } finally {
+    if (current === sends) isSending.value = false
+  }
+}
+
 async function open(): Promise<void> {
   if (isSending.value) return
   actionError.value = ''
@@ -74,25 +104,49 @@ async function open(): Promise<void> {
     form.value?.querySelector<HTMLElement>('[aria-invalid="true"]')?.focus()
     return
   }
-  const send = ++sends
-  isSending.value = true
-  try {
-    await store.open({ openingInCents, note: fields.note.trim() || null })
-  } catch (caught) {
-    if (send === sends) await showRefusal(caught)
-  } finally {
-    if (send === sends) isSending.value = false
-  }
+  await send(() => store.open({ openingInCents, note: fields.note.trim() || null }))
 }
 
-/** A register already open (another tab) is loaded first: loading resets the message. */
+function startMovement(): void {
+  actionError.value = ''
+  movementSheet.open()
+}
+
+async function removeMovement(id: number): Promise<void> {
+  if (isSending.value) return
+  actionError.value = ''
+  await send(() => store.removeMovement(id))
+  await nextTick()
+  // The row left with its button: keep the focus in the list.
+  if (document.activeElement === document.body) movementsTitle.value?.focus()
+}
+
+function startClosing(): void {
+  actionError.value = ''
+  isClosing.value = true
+}
+
+async function cancelClosing(): Promise<void> {
+  isClosing.value = false
+  await nextTick()
+  closeButton.value?.$el.focus()
+}
+
+/** The button that asked is gone after the load: the focus follows to the opening form. */
+async function openNext(): Promise<void> {
+  await store.load()
+  await nextTick()
+  openingTitle.value?.focus()
+}
+
+/** An outdated screen is loaded first: loading resets the message. */
 async function showRefusal(caught: unknown): Promise<void> {
-  const send = sends
-  if (messageKey(caught) === 'cashSessionAlreadyOpen') {
+  const current = sends
+  if (OUTDATED_CODES.includes(errorCode(caught))) {
     await store.load()
     await nextTick()
   }
-  if (send === sends) actionError.value = apiMessage(caught)
+  if (current === sends) actionError.value = apiMessage(caught)
 }
 
 watch(
@@ -103,6 +157,7 @@ watch(
     fields.note = ''
     amountError.value = undefined
     actionError.value = ''
+    isClosing.value = false
   },
 )
 watch(
@@ -111,6 +166,7 @@ watch(
     sends++
     isSending.value = false
     actionError.value = ''
+    if (movementSheet.isOpen.value) movementSheet.close()
     void store.load()
   },
 )
@@ -171,25 +227,38 @@ onMounted(() => void store.load())
         </div>
       </dl>
 
-      <p v-if="store.session.cashSalesInCents === 0" class="mt-4 rounded-card bg-raised px-4 py-3 text-sm text-ink ring-1 ring-line" role="status">
+      <!-- While closing, the form shows it. -->
+      <p v-if="store.session.cashSalesInCents === 0 && !isClosing" class="mt-4 rounded-card bg-raised px-4 py-3 text-sm text-ink ring-1 ring-line" role="status">
         {{ t('cashier.noCashSalesHint') }}
       </p>
 
+      <CashierCloseForm v-if="isClosing" class="mt-6" :session="store.session" @cancel="cancelClosing" @refused="showRefusal" />
+      <div v-else class="mt-4 grid gap-2">
+        <BaseButton size="lg" block elevated :disabled="isSending" @click="startMovement">{{ t('cashier.movement.new') }}</BaseButton>
+        <BaseButton ref="closeButton" variant="secondary" size="lg" block :disabled="isSending" @click="startClosing">
+          {{ t('cashier.close.title') }}
+        </BaseButton>
+      </div>
+
       <section class="mt-8" aria-labelledby="cashier-movements">
-        <h2 id="cashier-movements" class="text-xl">{{ t('cashier.movements.title') }}</h2>
+        <h2 id="cashier-movements" ref="movementsTitle" tabindex="-1" class="text-xl outline-none">{{ t('cashier.movements.title') }}</h2>
         <ul v-if="store.session.movements?.length" class="mt-4 divide-y divide-line rounded-card bg-surface px-4 ring-1 ring-line shadow-soft">
           <li v-for="movement in store.session.movements" :key="movement.id">
-            <CashMovementRow :movement="movement" />
+            <CashMovementRow :movement="movement" :removable="!isClosing" :busy="isSending" @remove="removeMovement(movement.id)" />
           </li>
         </ul>
         <p v-else class="mt-4 rounded-card bg-surface px-4 py-8 text-center text-sm text-muted ring-1 ring-line">
           {{ t('cashier.movements.empty') }}
         </p>
       </section>
+
+      <CashMovementSheet v-if="movementSheet.isOpen.value" :expected-in-cents="store.session.expectedInCents" @close="movementSheet.close" />
     </template>
 
+    <CashierCloseForm v-else-if="store.closedSession" class="mt-6" :session="store.closedSession" @open-next="openNext" />
+
     <section v-else class="mt-6" aria-labelledby="cashier-open">
-      <h2 id="cashier-open" class="text-xl">{{ t('cashier.open.title') }}</h2>
+      <h2 id="cashier-open" ref="openingTitle" tabindex="-1" class="text-xl outline-none">{{ t('cashier.open.title') }}</h2>
       <form ref="form" class="mt-4 grid gap-3 rounded-card bg-raised p-4 ring-1 ring-line" novalidate @submit.prevent="open">
         <TextField
           v-model="fields.amount"

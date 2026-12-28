@@ -1,4 +1,4 @@
-import { afterEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { fireEvent, screen } from '@testing-library/vue'
 import CashierView from '../CashierView.vue'
 import type { CashSessionBody } from '../cashier.api'
@@ -11,6 +11,8 @@ import { cashierBody, installFakeCashierApi, movementBody, sessionBody, useTwoUn
 const plain = (text: string | null) => (text ?? '').replace(/\s/g, ' ')
 const money = (cents: number) => plain(formatBRL(cents))
 const field = () => screen.getByLabelText('Valor inicial em dinheiro') as HTMLInputElement
+/** Lets every answer already on its way reach the screen. */
+const settle = () => new Promise((resolve) => setTimeout(resolve, 20))
 const NO_SALES = /Nenhuma venda em dinheiro foi registrada/
 
 async function renderOpenSession(overrides: Partial<CashSessionBody> = {}) {
@@ -21,6 +23,8 @@ async function renderOpenSession(overrides: Partial<CashSessionBody> = {}) {
 }
 
 describe('CashierView', () => {
+  beforeEach(() => localStorage.clear())
+
   afterEach(() => {
     vi.unstubAllGlobals()
     vi.unstubAllEnvs()
@@ -189,7 +193,12 @@ describe('CashierView', () => {
 
   it('does not keep the button disabled by an opening of the previous unit', async () => {
     // Arrange
-    const { calls } = installFakeCashierApi()
+    const { calls } = installFakeCashierApi({}, {
+      'GET /cashier/current': () => ({ status: 200, body: cashierBody() }),
+      'POST /cashier/sessions': ({ headers }) =>
+        headers['X-Unit'] === '11' ? { status: 200, body: cashierBody({ session: sessionBody() }) } : envelope('SERVER_ERROR', 500),
+    })
+    const openings = () => calls.filter((call) => call.path === '/cashier/sessions')
     const held = holdFirstRequest('/cashier/sessions')
     renderWithPlugins(CashierView)
     const organization = useTwoUnits()
@@ -205,7 +214,209 @@ describe('CashierView', () => {
 
     // Assert
     await vi.waitFor(() => expect(submit().disabled).toBe(false))
+
+    // Act: the late refusal arrives while the new unit is opening its own register
+    const heldInNewUnit = holdFirstRequest('/cashier/sessions')
+    await fireEvent.click(submit())
+    await heldInNewUnit.started()
     held.release()
+    await vi.waitFor(() => expect(openings()).toHaveLength(1))
+    await settle()
+
+    // Assert
+    expect(screen.queryByRole('alert')).toBeNull()
+    expect(submit().disabled).toBe(true)
+
+    // Act
+    heldInNewUnit.release()
+
+    // Assert
+    expect(await screen.findByText('Saldo previsto')).toBeTruthy()
+    expect(openings().map((call) => call.headers['X-Unit'])).toEqual([expect.not.stringMatching('11'), '11'])
+  })
+
+  it('offers to load again when the register open elsewhere cannot be read', async () => {
+    // Arrange
+    let isDown = false
+    const { openElsewhere } = installFakeCashierApi()
+    const answer = globalThis.fetch
+    vi.stubGlobal('fetch', async (url: string, init: RequestInit = {}) =>
+      isDown && url.endsWith('/cashier/current') ? new Response('{}', { status: 500 }) : answer(url, init),
+    )
+    renderWithPlugins(CashierView)
+    await screen.findByRole('button', { name: 'Abrir caixa' })
+    openElsewhere()
+    isDown = true
+
+    // Act
+    await fireEvent.click(screen.getByRole('button', { name: 'Abrir caixa' }))
+
+    // Assert
+    const retry = await screen.findByRole('button', { name: 'Tentar de novo' })
+    await settle()
+    expect(screen.getAllByRole('alert').map((alert) => alert.textContent)).toEqual(['Não foi possível carregar o caixa.'])
+
+    // Act
+    isDown = false
+    await fireEvent.click(retry)
+
+    // Assert
+    expect(await screen.findByText('Saldo previsto')).toBeTruthy()
+    expect(screen.queryByRole('alert')).toBeNull()
+    expect((screen.getByRole('button', { name: 'Novo movimento' }) as HTMLButtonElement).disabled).toBe(false)
+  })
+
+  it('removes a movement after confirming', async () => {
+    // Arrange
+    const { calls } = installFakeCashierApi({
+      session: sessionBody({ supplies_in_cents: 5_000, expected_in_cents: 15_000, movements: [movementBody()] }),
+    })
+    const removals = () => calls.filter((call) => call.method === 'DELETE')
+    renderWithPlugins(CashierView)
+    const remove = await screen.findByRole('button', { name: /^Remover Reposição de/ })
+    expect(plain(remove.getAttribute('aria-label'))).toBe(`Remover Reposição de ${money(5_000)}`)
+    expect(remove.className).toContain('size-11')
+
+    // Act
+    await fireEvent.click(remove)
+
+    // Assert
+    expect(screen.getByRole('group', { name: 'Remover este movimento?' })).toBeTruthy()
+    expect(removals()).toHaveLength(0)
+
+    // Act
+    await fireEvent.click(screen.getByRole('button', { name: 'Desistir' }))
+
+    // Assert
+    expect(screen.queryByRole('group', { name: 'Remover este movimento?' })).toBeNull()
+    expect(removals()).toHaveLength(0)
+
+    // Act
+    await fireEvent.click(remove)
+    await fireEvent.click(screen.getByRole('button', { name: 'Remover' }))
+
+    // Assert
+    expect(await screen.findByText('Nenhum movimento neste caixa.')).toBeTruthy()
+    expect(removals().map((call) => call.path)).toEqual(['/cashier/current/movements/1'])
+    expect(plain(screen.getByText('Saldo previsto').closest('article')!.textContent)).toContain(money(10_000))
+    await vi.waitFor(() => expect(document.activeElement).toBe(screen.getByRole('heading', { name: 'Movimentos' })))
+  })
+
+  it('tells the day of the closed register that keeps the movement', async () => {
+    // Arrange
+    const { closeElsewhere } = installFakeCashierApi({
+      session: sessionBody({ business_date: '2026-10-16', is_from_previous_day: true, movements: [movementBody()] }),
+    })
+    renderWithPlugins(CashierView)
+    await fireEvent.click(await screen.findByRole('button', { name: /^Remover Reposição/ }))
+    closeElsewhere()
+
+    // Act
+    await fireEvent.click(screen.getByRole('button', { name: 'Remover' }))
+
+    // Assert
+    expect((await screen.findByRole('alert')).textContent?.trim()).toBe(
+      'Esse dinheiro está no caixa de 16 de out, que já foi fechado. Reabra esse caixa primeiro.',
+    )
+    expect(screen.getByRole('button', { name: 'Abrir caixa' })).toBeTruthy()
+  })
+
+  it.each(['removing', 'a new movement', 'closing'])('drops the message of the last refusal when starting %s', async (action) => {
+    // Arrange
+    installFakeCashierApi(
+      { session: sessionBody({ movements: [movementBody()] }) },
+      { 'DELETE /cashier/current/movements/:id': () => envelope('SERVER_ERROR', 500) },
+    )
+    renderWithPlugins(CashierView)
+    const remove = async () => {
+      await fireEvent.click(await screen.findByRole('button', { name: /^Remover Reposição/ }))
+      await fireEvent.click(screen.getByRole('button', { name: 'Remover' }))
+    }
+    await remove()
+    await screen.findByRole('alert')
+    await vi.waitFor(() => expect((screen.getByRole('button', { name: 'Fechar caixa' }) as HTMLButtonElement).disabled).toBe(false))
+    const held = holdFirstRequest('/cashier/current/movements/1')
+
+    // Act
+    if (action === 'removing') await remove()
+    else await fireEvent.click(screen.getByRole('button', { name: action === 'closing' ? 'Fechar caixa' : 'Novo movimento' }))
+
+    // Assert
+    expect(screen.queryByRole('alert')).toBeNull()
+    held.release()
+  })
+
+  it('records a movement and shows it in the list', async () => {
+    // Arrange
+    await renderOpenSession()
+    await fireEvent.click(screen.getByRole('button', { name: 'Novo movimento' }))
+    await screen.findByRole('dialog', { name: 'Novo movimento' })
+
+    // Act
+    await fireEvent.update(screen.getByLabelText('Valor'), '25,00')
+    await fireEvent.click(screen.getByRole('button', { name: 'Lançar' }))
+
+    // Assert
+    await vi.waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
+    expect(plain(screen.getByRole('listitem').textContent)).toContain(`+${money(2_500)}`)
+    expect(plain(screen.getByText('Saldo previsto').closest('article')!.textContent)).toContain(money(12_500))
+  })
+
+  it('fills the opening again after a closing', async () => {
+    // Arrange: opened here with values that must not come back
+    installFakeCashierApi({ suggested_opening_in_cents: 3_000 })
+    renderWithPlugins(CashierView)
+    await screen.findByRole('button', { name: 'Abrir caixa' })
+    await fireEvent.update(field(), '99,00')
+    await fireEvent.update(screen.getByLabelText('Observação (opcional)'), 'Antiga')
+    await fireEvent.click(screen.getByRole('button', { name: 'Abrir caixa' }))
+    await fireEvent.click(await screen.findByRole('button', { name: 'Fechar caixa' }))
+    await fireEvent.update(screen.getByLabelText('Dinheiro contado'), '99,00')
+    await fireEvent.update(screen.getByLabelText('Fica para o próximo caixa'), '12,00')
+    await fireEvent.click(screen.getByRole('button', { name: 'Fechar caixa' }))
+    await fireEvent.click(screen.getByRole('button', { name: 'Fechar' }))
+
+    // Act
+    await fireEvent.click(await screen.findByRole('button', { name: 'Abrir novo caixa' }))
+    await screen.findByRole('button', { name: 'Abrir caixa' })
+
+    // Assert
+    expect(field().value).toBe('12,00')
+    expect((screen.getByLabelText('Observação (opcional)') as HTMLInputElement).value).toBe('')
+  })
+
+  it('moves the focus to the opening form after a closing', async () => {
+    // Arrange
+    await renderOpenSession()
+    await fireEvent.click(screen.getByRole('button', { name: 'Fechar caixa' }))
+    await fireEvent.update(screen.getByLabelText('Dinheiro contado'), '100,00')
+    await fireEvent.click(screen.getByRole('button', { name: 'Fechar caixa' }))
+    await fireEvent.click(screen.getByRole('button', { name: 'Fechar' }))
+
+    // Act
+    await fireEvent.click(await screen.findByRole('button', { name: 'Abrir novo caixa' }))
+
+    // Assert
+    const title = await screen.findByRole('heading', { name: 'Abrir caixa' })
+    await vi.waitFor(() => expect(document.activeElement).toBe(title))
+  })
+
+  it('closes the movement sheet when the unit changes', async () => {
+    // Arrange
+    const { calls } = installFakeCashierApi({ session: sessionBody() })
+    renderWithPlugins(CashierView)
+    const organization = useTwoUnits()
+    await fireEvent.click(await screen.findByRole('button', { name: 'Novo movimento' }))
+    await screen.findByRole('dialog', { name: 'Novo movimento' })
+
+    // Act
+    await organization.selectUnit(11).catch(() => undefined)
+
+    // Assert
+    await vi.waitFor(() => expect(calls.filter((call) => call.path === '/cashier/current').at(-1)?.headers['X-Unit']).toBe('11'))
+    expect(await screen.findByText('Saldo previsto')).toBeTruthy()
+    await settle()
+    expect(screen.queryByRole('dialog')).toBeNull()
   })
 
   it('reloads when the unit changes', async () => {

@@ -1,6 +1,6 @@
 import type { CashierBody, CashMovementBody, CashSessionBody } from '../cashier.api'
 import { useOrganizationStore } from '@/Domain/Tenant/organization.store'
-import { envelope, installFakeApi, type FakeHandler } from '@/utils/testFetch'
+import { envelope, installFakeApi, type FakeCall, type FakeHandler } from '@/utils/testFetch'
 
 /** A fake Cashier API with the same contract as the backend. "Today" is fixed. */
 
@@ -50,8 +50,82 @@ export function cashierBody(overrides: Partial<CashierBody> = {}): CashierBody {
   return { today: TODAY, session: null, suggested_opening_in_cents: 0, ...overrides }
 }
 
+const permissions = { see_prices: true, see_own_commission: true, see_unit_agenda: true, manage_own_blocks: true }
+const staffBody = (id: number, name: string, active: boolean, removedAt: string | null = null) => ({
+  id,
+  tenant_id: 10,
+  user_id: null,
+  name,
+  avatar: null,
+  active,
+  pending_invite: false,
+  removed_at: removedAt,
+  permissions,
+})
+
+/** GET /team/staff also lists who is inactive (moved, lent out) or removed. */
+export const STAFF = [
+  staffBody(2, 'Bia', true),
+  staffBody(3, 'Caio', false),
+  staffBody(4, 'Davi', true, `${TODAY}T10:00:00+00:00`),
+]
+
+const TOTAL_OF_KIND = {
+  supply: 'supplies_in_cents',
+  withdrawal: 'withdrawals_in_cents',
+  expense: 'expenses_in_cents',
+  advance: 'advances_in_cents',
+} as const
+
+/** The session after its movements change by one: `sign` 1 when recorded, -1 when removed. */
+function withMovementTotal(session: CashSessionBody, movement: CashMovementBody, sign: 1 | -1): CashSessionBody {
+  const total = TOTAL_OF_KIND[movement.kind]
+  const change = sign * movement.amount_in_cents
+  return {
+    ...session,
+    [total]: session[total] + change,
+    expected_in_cents: session.expected_in_cents + (movement.kind === 'supply' ? change : -change),
+  }
+}
+
+const isIntegerBetween = (value: unknown, min: number, max: number) => Number.isInteger(value) && Number(value) >= min && Number(value) <= max
+
+/** The rules of AddCashMovementData: the refused field, or null. */
+function invalidMovementField(body: FakeCall['body']): string | null {
+  if (!(String(body?.kind) in TOTAL_OF_KIND)) return 'kind'
+  if (!isIntegerBetween(body?.amount_in_cents, 1, 10_000_000)) return 'amount_in_cents'
+  if ((body?.kind === 'expense' && !body.description) || String(body?.description ?? '').length > 40) return 'description'
+  return (body?.kind === 'advance') === (body?.staff_id != null) ? null : 'staff_id'
+}
+
+/** The rules of CloseCashierData: the refused field, or null. */
+function invalidClosingField(body: FakeCall['body']): string | null {
+  if (!isIntegerBetween(body?.counted_in_cents, 0, 100_000_000)) return 'counted_in_cents'
+  if (!isIntegerBetween(body?.carry_over_in_cents ?? 0, 0, Number(body?.counted_in_cents))) return 'carry_over_in_cents'
+  return String(body?.closing_note ?? '').length > 120 ? 'closing_note' : null
+}
+
+const invalid = (field: string) => envelope('VALIDATION_FAILED', 422, null, { [field]: ['invalid'] })
+
 export function installFakeCashierApi(initial: Partial<CashierBody> = {}, extraRoutes: Record<string, FakeHandler> = {}) {
   let cashier = cashierBody(initial)
+  let closed: CashSessionBody | null = null
+  let nextMovementId = 100
+
+  function closeSession(open: CashSessionBody, counted: number, carryOver: number, note: string | null): CashSessionBody {
+    closed = {
+      ...open,
+      status: 'closed',
+      closed_at: `${TODAY}T22:00:00+00:00`,
+      counted_in_cents: counted,
+      difference_in_cents: counted - open.expected_in_cents,
+      carry_over_in_cents: carryOver,
+      closing_note: note,
+    }
+    cashier = { ...cashier, session: null, suggested_opening_in_cents: carryOver }
+    return closed
+  }
+
   const api = installFakeApi({
     'GET /cashier/current': () => ({ status: 200, body: cashier }),
     'POST /cashier/sessions': ({ body }) => {
@@ -61,13 +135,57 @@ export function installFakeCashierApi(initial: Partial<CashierBody> = {}, extraR
       cashier = { ...cashier, session: sessionBody({ opening_in_cents: opening, expected_in_cents: opening, note }) }
       return { status: 200, body: cashier }
     },
+    'POST /cashier/current/movements': ({ body }) => {
+      const field = invalidMovementField(body)
+      if (field) return invalid(field)
+      if (!cashier.session) return envelope('CASH_SESSION_NOT_OPEN', 409)
+      const staff = STAFF.find((member) => member.id === body?.staff_id)
+      if (body?.kind === 'advance' && (!staff?.active || staff.removed_at !== null)) return envelope('STAFF_NOT_FOUND', 404)
+      const movement = movementBody({
+        id: nextMovementId++,
+        kind: body?.kind as CashMovementBody['kind'],
+        amount_in_cents: Number(body?.amount_in_cents),
+        description: (body?.description ?? null) as string | null,
+        staff_id: staff?.id ?? null,
+        staff_name: staff?.name ?? null,
+      })
+      const session = withMovementTotal(cashier.session, movement, 1)
+      cashier = { ...cashier, session: { ...session, movements: [movement, ...(session.movements ?? [])] } }
+      return { status: 200, body: cashier }
+    },
+    'DELETE /cashier/current/movements/:id': ({ params }) => {
+      const isAsked = (movement: CashMovementBody) => movement.id === Number(params.id)
+      if (closed?.movements?.some(isAsked)) {
+        return envelope('CASH_SESSION_CLOSED', 409, { cash_session_id: closed.id, business_date: closed.business_date })
+      }
+      const movement = cashier.session?.movements?.find(isAsked)
+      if (!cashier.session || !movement) return envelope('CASH_MOVEMENT_NOT_FOUND', 404)
+      const session = withMovementTotal(cashier.session, movement, -1)
+      cashier = { ...cashier, session: { ...session, movements: session.movements!.filter((other) => other !== movement) } }
+      return { status: 200, body: cashier }
+    },
+    'POST /cashier/current/close': ({ body }) => {
+      const field = invalidClosingField(body)
+      if (field) return invalid(field)
+      if (!cashier.session) return envelope('CASH_SESSION_NOT_OPEN', 409)
+      const note = (body?.closing_note ?? null) as string | null
+      return {
+        status: 200,
+        body: closeSession(cashier.session, Number(body?.counted_in_cents), Number(body?.carry_over_in_cents ?? 0), note),
+      }
+    },
+    'GET /team/staff': () => ({ status: 200, body: STAFF }),
     ...extraRoutes,
   })
   /** Another tab opens the register: the screen under test does not know yet. */
   const openElsewhere = () => {
     cashier = { ...cashier, session: sessionBody() }
   }
-  return { ...api, openElsewhere }
+  /** Another tab closes it. */
+  const closeElsewhere = () => {
+    if (cashier.session) closeSession(cashier.session, cashier.session.expected_in_cents, 0, null)
+  }
+  return { ...api, openElsewhere, closeElsewhere }
 }
 
 /** A two-unit organization with unit 10 active, so `selectUnit(11)` really switches. */
