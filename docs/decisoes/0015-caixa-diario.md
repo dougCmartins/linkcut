@@ -32,6 +32,7 @@ Nenhuma até agora. Todas as linhas abaixo foram **decididas pela rotina (revis�
 - `expenses.subtitle` passa a "Despesas fixas e avulsas entram no lucro e na margem."
 - Esc com `SelectField` aberto dentro do `BaseSheet` fecha só a lista.
 - "Último caixa fechado" (sugestão de abertura) é o fechado de maior `id`.
+- **Do dono (26/12, chat):** "Concluir" informando dinheiro, Pix ou cartão vira a tarefa seguinte ao MVP do caixa. O como (Fase C) foi decidido pela rotina (revisável): `docs/planos/_registros/decisoes.md`, entrada de 28/12.
 
 ## 3. Referências
 - **`barber-saas`:** não se aplica.
@@ -69,13 +70,21 @@ Passos em ordem; detalhes, arquivos, "não tocar" e comandos em [03-tarefas.md](
 - [ ] **P12 — Front da Fase B (T12).** Depende da 0012 T9.
   - **Aceite:** AC46; `06-gates-tarefa-12.md` com G1 a G10.
 
+**Fase C — "Concluir" informando a forma de pagamento (pedido do dono de 26/12; espera a 0012 T7b e o P10)**
+- [ ] **P13 — "Concluir" com pagamento: rota e Action (T13).** `POST schedule/requests/{id}/complete-with-payment` registra o que falta pagar pelo `RecordTabPayment` e conclui pelo `CompleteAppointment`, em uma transação. `CompleteAppointment`, `ReopenAppointment`, `CloseTab` e `ReopenTab` não são editados (ADR 0005).
+  - **Aceite:** AC50 a AC62 com `PaidCompletionTest` e `QueryBudgetTest`; paridade e testes existentes do "Concluir" sem alterar asserts; `ArchitectureTest` verde.
+- [ ] **P14 — Front: "Concluir com pagamento" e fechamento da Fase C (T14).** Botão opcional no cartão de hoje, folha com "Dinheiro", "Pix" e "Cartão", "Desfazer" que remove o pagamento e texto novo do aviso do caixa.
+  - **Aceite:** AC63 a AC66, AC31 (texto) e AC35 com Vitest; "Concluir atendimento" de um toque sem mudança; `06-gates-tarefa-14.md` com G1 a G10 e smoke em 375 px e desktop.
+
 ## 5. Fora do escopo
-- Concluir informando a forma de pagamento; barbeiro operando o caixa; um caixa por usuário; exigir pagamento igual ao total.
+- Barbeiro operando o caixa; um caixa por usuário; exigir pagamento igual ao total.
 - Saldo de Pix e cartão no caixa; contas a receber por bandeira.
 - Desconto do vale na comissão, comissão paga e "Desfazer pagamento", consumo do profissional (módulo 9); vale a profissional desativado ou emprestado para fora na origem.
 - Fechamento automático, troco, contagem por cédula, justificativa da diferença, travar em Despesas a despesa do caixa, exportação CSV, impressão, visão somando unidades.
 - Componentes e tokens novos de design system; desenho do menu (0014).
 - Preço ou cobrança do módulo (do dono). Editar `.env*`, tokens ou configuração.
+
+- Pagamento dividido, valor diferente do total e troco pela folha da agenda; exigir a forma de pagamento para concluir.
 
 ## 6. Perguntas abertas
 - **P1 do dono (não é o passo P1) — O dinheiro entra no caixa quando o pagamento é registrado, e não no fechamento da comanda?** O ADR 0004 aceito diz "`CloseTab` anexa à sessão aberta" (`docs/adr/0004-comanda-dominio-sales.md:71`).

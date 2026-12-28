@@ -398,3 +398,6 @@ Projetistas fecharam as specs dos módulos 5, 6 e 7 com as respostas do dono ("A
 
 ## 2026-12-28 · rotina 18:45 · B-0040
 - `5c8f1e4`: dependências do backend com aviso de segurança atualizadas (`composer audit --no-dev` sai 0). Suíte com 0 falhas; revisão APROVADA; abre o B-0041 (baixa).
+
+## 2026-12-28 · rotina 18:45 · pedido 3 do dono
+- Pedido 3 projetado: Fase C da 0015, T13 e T14 (só planos, sem código).
