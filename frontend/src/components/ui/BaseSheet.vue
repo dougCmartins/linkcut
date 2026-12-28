@@ -35,6 +35,8 @@ function focusables(): HTMLElement[] {
 function onKeydown(event: KeyboardEvent): void {
   if (openSheets[openSheets.length - 1] !== token) return
   if (event.key === 'Escape') {
+    // An open list (SelectField) takes this Esc for itself: the sheet waits for the next one.
+    if (dialog.value?.querySelector('[aria-haspopup="listbox"][aria-expanded="true"]')) return
     event.stopImmediatePropagation()
     emit('close')
     return

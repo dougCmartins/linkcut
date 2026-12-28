@@ -3,6 +3,25 @@ import { http } from '@/http/client'
 
 /** Cashier API (snake_case on the wire, camelCase in the SPA). */
 
+/** Same limits as the API validation of a movement. */
+export const MOVEMENT_LIMITS = { minInCents: 1, maxInCents: 10_000_000, descriptionMax: 40 } as const
+/** Same limits as the API validation of the closing. */
+export const CLOSING_LIMITS = { maxInCents: 100_000_000, noteMax: 120 } as const
+
+export interface AddCashMovementInput {
+  kind: CashMovementKind
+  amountInCents: number
+  description: string | null
+  /** Only an advance has a barber: the API refuses it in the other kinds. */
+  staffId: number | null
+}
+
+export interface CloseCashierInput {
+  countedInCents: number
+  carryOverInCents: number
+  note: string | null
+}
+
 export interface CashMovementBody {
   id: number
   kind: CashMovementKind
@@ -94,4 +113,35 @@ export async function openCashier(input: OpenCashierInput): Promise<Cashier> {
     body: { opening_in_cents: input.openingInCents, note: input.note },
   })
   return toCashier(data)
+}
+
+export async function addCashMovement(input: AddCashMovementInput): Promise<Cashier> {
+  const { data } = await http<CashierBody>('/cashier/current/movements', {
+    method: 'POST',
+    body: {
+      kind: input.kind,
+      amount_in_cents: input.amountInCents,
+      description: input.description,
+      staff_id: input.staffId,
+    },
+  })
+  return toCashier(data)
+}
+
+export async function removeCashMovement(id: number): Promise<Cashier> {
+  const { data } = await http<CashierBody>(`/cashier/current/movements/${id}`, { method: 'DELETE' })
+  return toCashier(data)
+}
+
+/** Answers the closed session, not the cashier: the next opening is read with `fetchCurrentCashier`. */
+export async function closeCashier(input: CloseCashierInput): Promise<CashSession> {
+  const { data } = await http<CashSessionBody>('/cashier/current/close', {
+    method: 'POST',
+    body: {
+      counted_in_cents: input.countedInCents,
+      carry_over_in_cents: input.carryOverInCents,
+      closing_note: input.note,
+    },
+  })
+  return toSession(data)
 }

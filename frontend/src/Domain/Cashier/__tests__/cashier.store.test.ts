@@ -125,4 +125,42 @@ describe('cashier store', () => {
     expect(store.session).toBeNull()
     expect(store.today).toBeNull()
   })
+
+  it('drops a closing answered after the unit changes', async () => {
+    // Arrange
+    installFakeCashierApi({ session: sessionBody() })
+    const held = holdFirstRequest('/cashier/current/close')
+    renderWithPlugins({ template: '<div />' })
+    const organization = useTwoUnits()
+    const store = useCashierStore()
+    await store.load()
+    const closing = store.close({ countedInCents: 10_000, carryOverInCents: 0, note: null })
+    await held.started()
+
+    // Act
+    await organization.selectUnit(11).catch(() => undefined)
+    held.release()
+    await closing
+
+    // Assert
+    expect(store.closedSession).toBeNull()
+    expect(store.session).toBeNull()
+  })
+
+  it('forgets the closed session when the unit changes', async () => {
+    // Arrange
+    installFakeCashierApi({ session: sessionBody() })
+    renderWithPlugins({ template: '<div />' })
+    const organization = useTwoUnits()
+    const store = useCashierStore()
+    await store.load()
+    await store.close({ countedInCents: 10_000, carryOverInCents: 0, note: null })
+    expect(store.closedSession).not.toBeNull()
+
+    // Act
+    await organization.selectUnit(11).catch(() => undefined)
+
+    // Assert
+    expect(store.closedSession).toBeNull()
+  })
 })

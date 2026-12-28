@@ -1,7 +1,10 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { fireEvent, screen, within } from '@testing-library/vue'
-import { defineComponent, h, nextTick } from 'vue'
+import userEvent from '@testing-library/user-event'
+import { defineComponent, h, nextTick, ref } from 'vue'
 import BaseSheet from './BaseSheet.vue'
+import SelectField from './SelectField.vue'
+import TextField from './TextField.vue'
 import { renderWithPlugins } from '@/utils/testRender'
 
 afterEach(() => {
@@ -115,6 +118,47 @@ describe('BaseSheet', () => {
     expect(emitted('close')).toHaveLength(1)
     expect(underneath).not.toHaveBeenCalled()
     window.removeEventListener('keydown', underneath)
+  })
+
+  it('escape closes an open listbox before the sheet', async () => {
+    // Arrange
+    const user = userEvent.setup()
+    const onClose = vi.fn()
+    const FormSheet = defineComponent({
+      setup() {
+        const note = ref('')
+        const barber = ref('')
+        return () =>
+          h(BaseSheet, { title: 'Formulário', onClose }, () => [
+            h(TextField, { label: 'Nota', modelValue: note.value, 'onUpdate:modelValue': (text: string) => (note.value = text) }),
+            h(SelectField, {
+              label: 'Barbeiro',
+              options: [{ value: '1', label: 'Bia' }],
+              modelValue: barber.value,
+              'onUpdate:modelValue': (value: string) => (barber.value = value),
+            }),
+          ])
+      },
+    })
+    renderWithPlugins(FormSheet)
+    await user.type(screen.getByLabelText('Nota'), 'Troco')
+    const select = screen.getByRole('combobox', { name: 'Barbeiro' })
+    await user.click(select)
+    expect(select.getAttribute('aria-expanded')).toBe('true')
+
+    // Act
+    await user.keyboard('{Escape}')
+
+    // Assert
+    expect(select.getAttribute('aria-expanded')).toBe('false')
+    expect(onClose).not.toHaveBeenCalled()
+    expect((screen.getByLabelText('Nota') as HTMLInputElement).value).toBe('Troco')
+
+    // Act
+    await user.keyboard('{Escape}')
+
+    // Assert
+    expect(onClose).toHaveBeenCalledTimes(1)
   })
 
   it('closes only the top sheet with Escape when two are stacked', async () => {
