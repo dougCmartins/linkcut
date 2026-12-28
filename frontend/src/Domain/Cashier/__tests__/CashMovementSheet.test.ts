@@ -261,4 +261,36 @@ describe('CashMovementSheet', () => {
     // Assert
     await vi.waitFor(() => expect(sheet()).toBeNull())
   })
+
+  it('keeps the screen locked and shows the refusal when the back button removes the sheet mid-send', async () => {
+    // Arrange
+    const api = installFakeCashierApi(
+      { session: sessionBody() },
+      { 'POST /cashier/current/movements': () => envelope('SERVER_ERROR', 500) },
+    )
+    const held = holdFirstRequest('/cashier/current/movements')
+    const { router } = renderWithPlugins(CashierView)
+    await fireEvent.click(await screen.findByRole('button', { name: 'Novo movimento' }))
+    await screen.findByRole('dialog', { name: 'Novo movimento' })
+    await fireEvent.update(amountField(), '20,00')
+    await fireEvent.click(submitButton())
+    await held.started()
+
+    // Act
+    await router.replace({ query: {} })
+
+    // Assert
+    await vi.waitFor(() => expect(sheet()).toBeNull())
+    for (const name of ['Novo movimento', 'Fechar caixa']) {
+      expect((screen.getByRole('button', { name }) as HTMLButtonElement).disabled).toBe(true)
+    }
+
+    // Act
+    held.release()
+
+    // Assert
+    expect((await screen.findByRole('alert')).textContent?.trim()).toBeTruthy()
+    expect((screen.getByRole('button', { name: 'Novo movimento' }) as HTMLButtonElement).disabled).toBe(false)
+    expect(api.calls.filter((call) => call.path === '/cashier/current/movements')).toHaveLength(1)
+  })
 })

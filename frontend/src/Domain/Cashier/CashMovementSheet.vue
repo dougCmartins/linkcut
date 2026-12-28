@@ -15,7 +15,13 @@ import { ApiErrorCode } from '@/types/apiErrorCode'
 import { parseMoneyInput } from '@/utils/currency'
 
 /** "Novo movimento": money that enters or leaves the open register, besides the sales. */
-const props = defineProps<{ expectedInCents: number }>()
+const props = defineProps<{
+  expectedInCents: number
+  /** The screen under the sheet is sending a change. */
+  busy: boolean
+  /** Sends through the screen; `takeRefusal` answers whether the sheet is still here to show it. */
+  send: (input: AddCashMovementInput, takeRefusal: (caught: unknown) => boolean) => Promise<void>
+}>()
 const emit = defineEmits<{ close: [] }>()
 const { t } = useI18n()
 const store = useCashierStore()
@@ -30,6 +36,7 @@ const isConfirming = ref(false)
 const isSending = ref(false)
 /** The register was closed elsewhere: the page under the sheet is no longer true. */
 let isOutdated = false
+let isGone = false
 const form = useTemplateRef<HTMLFormElement>('form')
 
 const kindOptions = computed(() => Object.values(CashMovementKind).map((value) => ({ value, label: t(`cashier.kind.${value}`) })))
@@ -85,17 +92,22 @@ async function submit(): Promise<void> {
   }
 
   isSending.value = true
-  try {
-    await store.addMovement(input)
-    emit('close')
-  } catch (caught) {
+  let isRefused = false
+  await props.send(input, (caught) => {
+    if (isGone) return false
+    isRefused = true
     apiError.value = t(`errors.api.${messageKey(caught)}`)
     isOutdated = hasErrorCode(caught, ApiErrorCode.CashSessionNotOpen)
     isConfirming.value = false
     isSending.value = false
-    // A disabled button drops the focus: keep it in the sheet.
-    await focusOn('[type="submit"]')
+    return true
+  })
+  if (!isRefused) {
+    emit('close')
+    return
   }
+  // A disabled button drops the focus: keep it in the sheet.
+  await focusOn('[type="submit"]')
 }
 
 function cancelConfirmation(): Promise<void> {
@@ -117,6 +129,7 @@ watch(
   },
 )
 onUnmounted(() => {
+  isGone = true
   if (isOutdated) void store.load()
 })
 void team.ensureLoaded()
@@ -167,7 +180,7 @@ void team.ensureLoaded()
         {{ isConfirming ? t('cashier.movement.negativeConfirm') : '' }}
       </p>
       <div class="grid gap-2">
-        <BaseButton type="submit" size="lg" block :disabled="isSending">{{ t('cashier.movement.submit') }}</BaseButton>
+        <BaseButton type="submit" size="lg" block :disabled="isSending || busy">{{ t('cashier.movement.submit') }}</BaseButton>
         <BaseButton v-if="isConfirming" variant="secondary" size="lg" block :disabled="isSending" @click="cancelConfirmation">
           {{ t('cashier.movement.cancel') }}
         </BaseButton>

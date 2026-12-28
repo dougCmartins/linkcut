@@ -378,7 +378,7 @@ Testes exigidos: AC47 `BaseSheet.test.ts` › `escape closes an open listbox bef
 Gates: G3, G4 (n.a.), G5, G6, G7 (n.a.), G8 (375 px e desktop; Esc na folha com a lista aberta; `AgendaActionSheet` ainda fecha com Esc), G9, G10.
 Comandos: `cd frontend && npx vitest run src/components/ui src/Domain/Cashier`; pronto: comando de frontend.
 
-## T8 — Front: histórico, detalhe, reabrir e texto de Despesas (frontend, ~1 dia)
+## T8 — Front: histórico, detalhe, reabrir e texto de Despesas (frontend, ~1 dia) · ✅ (28/12, 9ec1747)
 Tamanho G · complexidade média · depende de: T4, T7.
 **Da revisão da T7 (28/12):** (N1) o botão voltar do navegador fecha a folha "Novo movimento" durante o envio (`F/Domain/Cashier/CashierView.vue:255`; `F/composables/useQueryOverlay.ts:20-26,35`): a recusa se perde e os botões da tela seguem ativos. Enviar pela tela, com o `send` de `CashierView.vue:86`, para travar os botões e mostrar a recusa em `actionError`; teste: reter o POST, tirar `?movimento=1` pelo roteador, conferir os botões desabilitados e depois o alerta. Se a recarga de "Abrir novo caixa" falhar, o foco não é movido (conferir). Se o smoke do dono mostrar a lista de profissionais cortada pela folha (6 ou mais ativos, `CashMovementSheet.vue:124`), corrigir aqui.
 **Da T4 (26/12):** nos itens de `GET cashier/sessions`, `movements` vem `null` (o detalhe traz a lista); o tipo do front precisa aceitar `null`. Os totais de `GET cashier/movements` cobrem os 4 tipos do período inteiro e ignoram o filtro `kind` (decidido pela rotina, revisável).

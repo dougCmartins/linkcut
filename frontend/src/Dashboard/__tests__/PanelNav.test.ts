@@ -85,19 +85,19 @@ describe('PanelNav', () => {
     // Arrange
     installPanelTeam()
     const { router } = await openAt('/painel')
-    // The history and detail screens do not exist yet: stand-ins with their route names.
-    router.addRoute({ path: '/test/cashier-history', name: 'cashier-history', component: PanelNav })
-    router.addRoute({ path: '/test/cashier-session', name: 'cashier-session', component: PanelNav })
+    const names: unknown[] = []
 
-    for (const name of ['cashier', 'cashier-history', 'cashier-session']) {
+    for (const path of ['/painel/caixa', '/painel/caixa/historico', '/painel/caixa/historico/1']) {
       // Act
-      await router.push({ name })
+      await router.push(path)
+      names.push(router.currentRoute.value.name)
 
       // Assert
       const current = menu().querySelectorAll('[aria-current="page"]')
       expect(current).toHaveLength(1)
       expect(current[0]!.textContent?.trim()).toBe('Mais')
     }
+    expect(names).toEqual(['cashier', 'cashier-history', 'cashier-session'])
   })
 
   it('hides "Mais" from a barber without any key', async () => {

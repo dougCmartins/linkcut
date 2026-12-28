@@ -80,6 +80,18 @@ export const routes: RouteRecordRaw[] = [
     meta: { requiresAuth: true, requiresOwner: true },
   },
   {
+    path: '/painel/caixa/historico',
+    name: 'cashier-history',
+    component: () => import('@/Domain/Cashier/CashierHistoryView.vue'),
+    meta: { requiresAuth: true, requiresOwner: true },
+  },
+  {
+    path: '/painel/caixa/historico/:id(\\d+)',
+    name: 'cashier-session',
+    component: () => import('@/Domain/Cashier/CashSessionView.vue'),
+    meta: { requiresAuth: true, requiresOwner: true },
+  },
+  {
     path: '/painel/configuracoes',
     name: 'settings',
     component: () => import('@/Domain/Settings/SettingsView.vue'),
