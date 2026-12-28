@@ -389,3 +389,6 @@ Projetistas fecharam as specs dos módulos 5, 6 e 7 com as respostas do dono ("A
 
 ## 2026-12-28 · rotina 08:45 · 0015 T7
 - `6bd6ff5`: 0015 T7, lançar movimento, remover e fechar o caixa pela tela (`frontend/src/Domain/Cashier/CashMovementSheet.vue`, `CashierCloseForm.vue`), e Esc do `BaseSheet` que fecha primeiro a lista aberta. AC47 em `BaseSheet.test.ts`; AC29 em `CashMovementSheet.test.ts`; AC30 e AC31 em `CashierCloseForm.test.ts`; remoção e pendências da T6 em `CashierView.test.ts` e `cashier.store.test.ts`. Vitest 1149, 0 falhas; G3 ✅ G4 ✅ G5 ✅ G6 ✅ G7 n.a. G8 n.a. G9 ✅ G10 ✅ (opus, 2ª rodada; a 1ª reprovou com 2 IMPORTANTE).
+
+## 2026-12-28 · rotina 13:45 · 0015 T8
+- `9ec1747`: histórico de caixas e movimentos, detalhe e reabrir pela tela, e texto de Despesas. Vitest 1164, 0 falhas; G3 ✅ G4 ✅ G5 ✅ G6 ✅ G10 ✅ (opus, 2ª rodada; a 1ª reprovou por teste que faltava no resumo do detalhe).

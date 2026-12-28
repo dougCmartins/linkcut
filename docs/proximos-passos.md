@@ -365,3 +365,4 @@ A análise está no [ATAM](arquitetura/contas-e-filiais-atam.md), no [CBAM](arqu
 - **2026-12-27 (13:45):** pedidos do dono: resposta A da P1 do caixa virou o [ADR 0005](adr/0005-caixa-dinheiro-entra-no-registro-do-pagamento.md) (`b906674`) e as dependências `nesbot/carbon` e `spomky-labs/pki-framework` foram atualizadas (`b3142bb`, fecha o B-0010). 0015 T5 (`f4eacef`, exportação com o caixa e orçamento de consultas) na `main`. Próximo: 0015 T6 (primeira tela do caixa).
 - **2026-12-27 (18:45):** 0015 T6 (`2a5045a`, primeira tela do caixa: abrir e ver o resumo em "Mais" → "Caixa") na `main`. Próximo: T7 (lançar movimento e fechar pela tela).
 - **2026-12-28 (08:45):** 0015 T7 (`6bd6ff5`, lançar movimento, remover e fechar o caixa pela tela) na `main`. Próximo: T8 (histórico, detalhe e reabrir pela tela).
+- **2026-12-28 (13:45):** 0015 T8 (`9ec1747`, histórico, detalhe e reabrir o caixa pela tela) na `main`. Próximo: T9 (fechamento da Fase A).

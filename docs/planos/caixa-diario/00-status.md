@@ -1,6 +1,6 @@
 # Caixa diário (módulo 8) — status
 
-- **Status:** em andamento, 8/13 tarefas (T7 ✅ em 28/12, `6bd6ff5`; T6 ✅ em 27/12, `2a5045a`; T5 ✅ em 27/12, `f4eacef`; T1 ✅ em 25/12, `1a26899`; T2 ✅ em 26/12, `e001ccc`; T3 ✅ em 26/12, `2ddf4d6`; T3b ✅ em 26/12, `18f5a8e`; T4 ✅ em 26/12, `43dbde8`; nenhuma parada no meio). Projetado e aprovado pela rotina em 2026-12-25 (13:45), revisável pelo dono. Fase A pronta para executar; Fase B bloqueada.
+- **Status:** em andamento, 9/13 tarefas (T8 ✅ em 28/12, `9ec1747`; T7 ✅ em 28/12, `6bd6ff5`; T6 ✅ em 27/12, `2a5045a`; T5 ✅ em 27/12, `f4eacef`; T1 ✅ em 25/12, `1a26899`; T2 ✅ em 26/12, `e001ccc`; T3 ✅ em 26/12, `2ddf4d6`; T3b ✅ em 26/12, `18f5a8e`; T4 ✅ em 26/12, `43dbde8`; nenhuma parada no meio). Projetado e aprovado pela rotina em 2026-12-25 (13:45), revisável pelo dono. Fase A pronta para executar; Fase B bloqueada.
 - **Spec:** `02-spec.md` (49 ACs: AC1 a AC35 e AC47 a AC49 na Fase A; AC36 a AC46 na Fase B). Design system: `02b-design-system.md` (nenhum componente novo). Mapa: `00-mapa-codigo.md`. Concorrência: `01-concorrencia.md`. Rascunho de ADR: `07-adr-rascunho.md`.
 - **Decisão no repo:** `docs/decisoes/0015-caixa-diario.md`. O passo P3 da decisão cobre T3 + T3b.
 - **Tarefas:** `03-tarefas.md`. Fase A: T1 a T9 mais a T3b, 8 dias. Fase B: T10 a T12, 2 dias.
@@ -62,6 +62,9 @@ Roteiro completo (11 passos) em `07-revisao-tarefa-6.md`.
 8. As outras folhas (ações da agenda, "Mais", perfil e remoção de profissional) ainda fecham no primeiro Esc.
 Roteiro completo (15 passos) em `07-revisao-tarefa-7.md`.
 
+## Smoke da T8 para o dono (G8 n.a. na nuvem; 375 px e desktop)
+Como dona: "Caixa" → "Histórico", abas "Caixas" e "Movimentos", trocar o período e o tipo, abrir um caixa fechado, "Reabrir caixa" → "Desistir" e depois "Reabrir". Roteiro completo (13 passos) em `07-revisao-tarefa-8.md`; o passo 11 confere a lista de profissionais na folha.
+
 ## Próximo passo
-**Rotina:** T8 (front, 1 dia, complexidade média: `linkcut-implementador` em sonnet; fecha o disparo): histórico, detalhe, reabrir e texto de Despesas. A pendência N1 da revisão da T7 está anotada no topo da T8; o M4, na T9.
-**Dono:** smoke da T6 e da T7 acima; regras no painel ("Perguntas para o dono").
+**Rotina:** T9 (fechamento da Fase A, 0,5 dia, orquestrador): pendências M2, M4 e M5 da T8, o M4 da T7 e os MENOR da T5 anotados na T9.
+**Dono:** smoke da T6, T7 e T8; regras no painel ("Perguntas para o dono").

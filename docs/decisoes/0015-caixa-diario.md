@@ -56,7 +56,7 @@ Passos em ordem; detalhes, arquivos, "não tocar" e comandos em [03-tarefas.md](
   - **Aceite:** AC27, AC28, AC31, AC33, AC34 e AC49 (parte) com Vitest; typecheck e build verdes.
 - [x] **P7 — Front: Esc no BaseSheet, movimento e fechamento (T7).**
   - **Aceite:** AC29, AC30, AC31 e AC47; testes existentes do `BaseSheet` sem alterar asserts.
-- [ ] **P8 — Front: histórico, detalhe, reabrir e texto de Despesas (T8).**
+- [x] **P8 — Front: histórico, detalhe, reabrir e texto de Despesas (T8).**
   - **Aceite:** AC32, AC34, AC48 e AC49.
 - [ ] **P9 — Fechamento da Fase A (T9).**
   - **Aceite:** AC35 e AC21; `06-gates-tarefa-9.md` com G1 a G10 e smoke em 375 px e desktop.
@@ -86,6 +86,13 @@ Passos em ordem; detalhes, arquivos, "não tocar" e comandos em [03-tarefas.md](
 
 ## 7. Execução
 <!-- Preenchido pelo executor. Uma entrada por execução, a mais nova em cima. -->
+
+### 2026-12-28 (rotina 13:45) — T8 (P8)
+- **Feito:** histórico de caixas e de movimentos, detalhe e reabrir pela tela; o texto de Despesas foi corrigido (`9ec1747`).
+- **Evidência:** vitest 1164, 0 falhas; revisão APROVADA na 2ª rodada (`planos/caixa-diario/07-revisao-tarefa-8.md`).
+- **Pendente:** T9 (fechamento da Fase A). A Fase B espera a 0012 T7b.
+- **Perguntas:** nenhuma nova.
+- **Riscos ou desvios:** nada visto em navegador (smoke com o dono). `CashMovementSheet.vue` entrou na tarefa para a pendência N1.
 
 ### 2026-12-28 (rotina 08:45) — T7 (P7)
 - **Feito:** a dona lança reposição, sangria, despesa e vale, remove um movimento e fecha o caixa pela tela (`6bd6ff5`). O fechamento mostra a diferença ao digitar e, depois, o resumo com "Abrir novo caixa". No `BaseSheet`, o primeiro Esc fecha só a lista aberta dentro da folha.
