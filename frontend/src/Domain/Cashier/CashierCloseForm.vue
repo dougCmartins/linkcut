@@ -9,12 +9,14 @@ import { useCashierStore } from './cashier.store'
 import { useApiErrors } from '@/composables/useApiErrors'
 import { ApiErrorCode } from '@/types/apiErrorCode'
 import { formatBRL, parseMoneyInput } from '@/utils/currency'
+import { useDifferenceText } from './useDifferenceText'
 
 /** Closes an open session with the counted money; given the closed one, shows how it ended. */
 const props = defineProps<{ session: CashSession }>()
 /** `refused`: the register is no longer open, so the page has to be loaded again. */
 const emit = defineEmits<{ cancel: []; refused: [caught: unknown]; openNext: [] }>()
 const { t } = useI18n()
+const differenceText = useDifferenceText()
 const store = useCashierStore()
 const { messageKey, hasErrorCode } = useApiErrors()
 
@@ -27,11 +29,6 @@ const title = useTemplateRef<HTMLElement>('title')
 const form = useTemplateRef<HTMLFormElement>('form')
 
 const isClosed = computed(() => props.session.status === CashSessionStatus.Closed)
-
-function differenceText(inCents: number): string {
-  if (inCents === 0) return t('cashier.close.matches')
-  return t(inCents > 0 ? 'cashier.close.over' : 'cashier.close.short', { amount: formatBRL(Math.abs(inCents)) })
-}
 
 const typedDifference = computed(() => {
   const counted = parseMoneyInput(fields.counted)
@@ -129,7 +126,7 @@ onMounted(() => title.value?.focus())
         <TextField
           v-model="fields.counted"
           inputmode="decimal"
-          placeholder="0,00"
+          :placeholder="t('cashier.amountPlaceholder')"
           :label="t('cashier.close.counted')"
           :error="errors.counted"
         />
@@ -138,7 +135,7 @@ onMounted(() => title.value?.focus())
       <TextField
         v-model="fields.carryOver"
         inputmode="decimal"
-        placeholder="0,00"
+        :placeholder="t('cashier.amountPlaceholder')"
         :label="t('cashier.close.carryOver')"
         :error="errors.carryOver"
       />

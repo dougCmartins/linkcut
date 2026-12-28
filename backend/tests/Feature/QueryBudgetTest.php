@@ -589,6 +589,22 @@ final class QueryBudgetTest extends TestCase
         $this->assertSame($forOne, $forFifty, "1 movement: {$forOne} queries; 50 movements: {$forFifty}");
     }
 
+    public function test_the_barbershop_export_takes_the_same_queries_whatever_the_cash_sessions(): void
+    {
+        // Arrange
+        [$one, $thirty] = [$this->cashierOwner('rafael', movements: 4), $this->cashierOwner('navalha', movements: 4, closedSessions: 29)];
+        $url = '/api/account/export';
+
+        // Act
+        $this->asOwner($one);
+        $forOne = $this->countQueries(fn () => $this->getJson($url)->assertOk()->assertJsonCount(1, 'cashier'));
+        $this->asOwner($thirty);
+        $forThirty = $this->countQueries(fn () => $this->getJson($url)->assertOk()->assertJsonCount(30, 'cashier'));
+
+        // Assert
+        $this->assertSame($forOne, $forThirty, "1 session: {$forOne} queries; 30 sessions: {$forThirty}");
+    }
+
     /**
      * An owner with an open cash session of today, plus `$closedSessions` closed ones, each with `$movements` movements.
      * The kinds take turns starting with an advance, so even a single movement reads the names of the barbers (one
