@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { fireEvent, screen } from '@testing-library/vue'
-import { defineComponent, h } from 'vue'
+import { defineComponent, h, nextTick } from 'vue'
 import { RouterView } from 'vue-router'
 import CashSessionView from '../CashSessionView.vue'
 import { setHttpUnitIdProvider } from '@/http/client'
@@ -150,6 +150,21 @@ describe('CashSessionView', () => {
 
     // Act
     await organization.selectUnit(11).catch(() => undefined)
+
+    // Assert
+    await vi.waitFor(() => expect(router.currentRoute.value.path).toBe('/painel/caixa'))
+  })
+
+  it('leaves the detail when the API refuses the unit', async () => {
+    // Arrange: the store first drops the refused unit, and only then takes the main one
+    const { router } = await renderDetail()
+    const organization = useTwoUnits()
+    await nextTick()
+
+    // Act
+    organization.activeUnitId = null
+    await nextTick()
+    organization.activeUnitId = 11
 
     // Assert
     await vi.waitFor(() => expect(router.currentRoute.value.path).toBe('/painel/caixa'))

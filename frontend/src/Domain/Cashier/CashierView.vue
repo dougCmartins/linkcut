@@ -283,7 +283,7 @@ onMounted(() => void store.load())
         <TextField
           v-model="fields.amount"
           inputmode="decimal"
-          placeholder="0,00"
+          :placeholder="t('cashier.amountPlaceholder')"
           :label="t('cashier.open.amount')"
           :hint="suggestionHint"
           :error="amountError"

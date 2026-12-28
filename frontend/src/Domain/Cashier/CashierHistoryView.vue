@@ -15,11 +15,13 @@ import { useOrganizationStore } from '@/Domain/Tenant/organization.store'
 import { LoadStatus } from '@/types/loadStatus'
 import { formatBRL } from '@/utils/currency'
 import { formatDayMonth, fromIsoDate } from '@/utils/date'
+import { useDifferenceText } from './useDifferenceText'
 
 const Tab = { Sessions: 'sessions', Movements: 'movements' } as const
 const ALL_KINDS = 'all'
 
 const { t } = useI18n()
+const differenceText = useDifferenceText()
 const store = useCashierStore()
 const organization = useOrganizationStore()
 
@@ -114,11 +116,6 @@ function ensureToday(): void {
 function retry(): void {
   if (store.today) void loadFirst()
   else void store.load()
-}
-
-function differenceText(inCents: number): string {
-  if (inCents === 0) return t('cashier.close.matches')
-  return t(inCents > 0 ? 'cashier.close.over' : 'cashier.close.short', { amount: formatBRL(Math.abs(inCents)) })
 }
 
 const dayOf = (isoDate: string) => formatDayMonth(fromIsoDate(isoDate))

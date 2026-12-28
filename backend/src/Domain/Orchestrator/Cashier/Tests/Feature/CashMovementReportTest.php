@@ -144,6 +144,19 @@ final class CashMovementReportTest extends TestCase
         $this->assertSame(['cursor'], array_keys($response->json('errors')));
     }
 
+    public function test_cursor_sent_as_an_array_is_rejected(): void
+    {
+        // Arrange
+        $this->actingAsOwner($this->barbershop());
+
+        // Act
+        $response = $this->getJson(self::PERIOD.'&cursor[]=e30');
+
+        // Assert
+        $response->assertStatus(422)->assertJsonPath('code', 'VALIDATION_FAILED');
+        $this->assertSame(['cursor'], array_keys($response->json('errors')));
+    }
+
     /** @return array<string, array{0: string}> */
     public static function forgedCursors(): array
     {
@@ -162,6 +175,11 @@ final class CashMovementReportTest extends TestCase
             'date with a null byte' => [$encode([...$valid, 'occurred_on' => "2026-12-20\0"])],
             'date as array' => [$encode([...$valid, 'occurred_on' => ['2026-12-20']])],
             'id as text' => [$encode([...$valid, 'id' => '1 or 1=1'])],
+            'id zero' => [$encode([...$valid, 'id' => 0])],
+            'negative id' => [$encode([...$valid, 'id' => -1])],
+            'huge id' => [rtrim(strtr(base64_encode('{"occurred_on":"2026-12-20","id":99999999999999999999,"_pointsToNextItems":true}'), '+/', '-_'), '=')],
+            'date before the period' => [$encode([...$valid, 'occurred_on' => '2026-11-30'])],
+            'date after the period' => [$encode([...$valid, 'occurred_on' => '2099-01-01'])],
         ];
     }
 

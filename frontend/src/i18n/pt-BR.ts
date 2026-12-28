@@ -426,6 +426,7 @@ export default {
   cashier: {
     title: 'Caixa',
     back: 'Voltar',
+    amountPlaceholder: '0,00',
     loading: 'Carregando o caixa',
     loadFailed: 'Não foi possível carregar o caixa.',
     retry: 'Tentar de novo',

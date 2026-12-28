@@ -392,3 +392,6 @@ Projetistas fecharam as specs dos módulos 5, 6 e 7 com as respostas do dono ("A
 
 ## 2026-12-28 · rotina 13:45 · 0015 T8
 - `9ec1747`: histórico de caixas e movimentos, detalhe e reabrir pela tela, e texto de Despesas. Vitest 1164, 0 falhas; G3 ✅ G4 ✅ G5 ✅ G6 ✅ G10 ✅ (opus, 2ª rodada; a 1ª reprovou por teste que faltava no resumo do detalhe).
+
+## 2026-12-28 · rotina 18:45 · 0015 T9
+- `2943de9`: fechamento da Fase A do caixa (cursor fora do período recusado, unidade recusada no detalhe, spec, orçamento da exportação). Vitest 1165 e backend com 0 falhas; G1-G7, G9, G10 ✅; G8 n.a.

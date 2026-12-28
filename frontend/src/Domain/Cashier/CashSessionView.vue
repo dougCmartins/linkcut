@@ -12,8 +12,10 @@ import { useOrganizationStore } from '@/Domain/Tenant/organization.store'
 import { useApiErrors } from '@/composables/useApiErrors'
 import { formatBRL } from '@/utils/currency'
 import { formatDayMonth, fromIsoDate } from '@/utils/date'
+import { useDifferenceText } from './useDifferenceText'
 
 const { t } = useI18n()
+const differenceText = useDifferenceText()
 const route = useRoute()
 const router = useRouter()
 const store = useCashierStore()
@@ -33,11 +35,6 @@ let hasLeft = false
 
 const dayOf = (isoDate: string) => formatDayMonth(fromIsoDate(isoDate))
 const isClosed = computed(() => session.value?.status === CashSessionStatus.Closed)
-
-function differenceText(inCents: number): string {
-  if (inCents === 0) return t('cashier.close.matches')
-  return t(inCents > 0 ? 'cashier.close.over' : 'cashier.close.short', { amount: formatBRL(Math.abs(inCents)) })
-}
 
 const rows = computed(() => {
   const shown = session.value
@@ -104,11 +101,15 @@ async function reopen(): Promise<void> {
   }
 }
 
+/** The unit the detail belongs to. A refused unit passes through null before the main one takes its place. */
+let openedUnitId = organization.activeUnitId
+
 watch(
   () => organization.activeUnitId,
-  (unitId, previous) => {
-    // The first unit of the visit (null before) is the one the address was opened in.
-    if (previous === null || unitId === null) return
+  (unitId) => {
+    // The first unit of the visit is the one the address was opened in.
+    openedUnitId ??= unitId
+    if (unitId === null || unitId === openedUnitId) return
     hasLeft = true
     void router.replace({ name: 'cashier' })
   },
