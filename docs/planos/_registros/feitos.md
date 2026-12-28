@@ -395,3 +395,6 @@ Projetistas fecharam as specs dos módulos 5, 6 e 7 com as respostas do dono ("A
 
 ## 2026-12-28 · rotina 18:45 · 0015 T9
 - `2943de9`: fechamento da Fase A do caixa (cursor fora do período recusado, unidade recusada no detalhe, spec, orçamento da exportação). Vitest 1165 e backend com 0 falhas; G1-G7, G9, G10 ✅; G8 n.a.
+
+## 2026-12-28 · rotina 18:45 · B-0040
+- `5c8f1e4`: dependências do backend com aviso de segurança atualizadas (`composer audit --no-dev` sai 0). Suíte com 0 falhas; revisão APROVADA; abre o B-0041 (baixa).
