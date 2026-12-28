@@ -401,6 +401,31 @@ describe('CashierView', () => {
     await vi.waitFor(() => expect(document.activeElement).toBe(title))
   })
 
+  it('moves the focus to "Tentar de novo" when the load for the next opening fails', async () => {
+    // Arrange
+    let isDown = false
+    installFakeCashierApi(
+      { session: sessionBody() },
+      {
+        'GET /cashier/current': () =>
+          isDown ? envelope('SERVER_ERROR', 500) : { status: 200, body: cashierBody({ session: sessionBody() }) },
+      },
+    )
+    renderWithPlugins(CashierView)
+    await fireEvent.click(await screen.findByRole('button', { name: 'Fechar caixa' }))
+    await fireEvent.update(screen.getByLabelText('Dinheiro contado'), '100,00')
+    await fireEvent.click(screen.getByRole('button', { name: 'Fechar caixa' }))
+    await fireEvent.click(screen.getByRole('button', { name: 'Fechar' }))
+    const openNext = await screen.findByRole('button', { name: 'Abrir novo caixa' })
+    isDown = true
+
+    // Act
+    await fireEvent.click(openNext)
+
+    // Assert
+    await vi.waitFor(() => expect(document.activeElement).toBe(screen.getByRole('button', { name: 'Tentar de novo' })))
+  })
+
   it('closes the movement sheet when the unit changes', async () => {
     // Arrange
     const { calls } = installFakeCashierApi({ session: sessionBody() })

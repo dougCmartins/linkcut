@@ -1,4 +1,5 @@
 import type { Cashier, CashMovement, CashMovementKind, CashSession, CashSessionStatus, OpenCashierInput } from './cashier.model'
+import type { DateRange } from '@/Domain/Finance/History/history.model'
 import { http } from '@/http/client'
 
 /** Cashier API (snake_case on the wire, camelCase in the SPA). */
@@ -20,6 +21,26 @@ export interface CloseCashierInput {
   countedInCents: number
   carryOverInCents: number
   note: string | null
+}
+
+/** A slice of the sessions of a period, newest first and without their movements. */
+export interface CashSessionPage {
+  today: string
+  items: CashSession[]
+  nextCursor: string | null
+}
+
+export interface CashKindTotal {
+  kind: CashMovementKind
+  totalInCents: number
+}
+
+/** A slice of the movements of a period. */
+export interface CashMovementPage {
+  items: CashMovement[]
+  /** Every kind over the whole period; comes only with the first slice. */
+  totals: CashKindTotal[] | null
+  nextCursor: string | null
 }
 
 export interface CashMovementBody {
@@ -60,6 +81,18 @@ export interface CashierBody {
   today: string
   session: CashSessionBody | null
   suggested_opening_in_cents: number
+}
+
+export interface CashSessionPageBody {
+  today: string
+  items: CashSessionBody[]
+  next_cursor: string | null
+}
+
+export interface CashMovementPageBody {
+  items: CashMovementBody[]
+  totals: { kind: CashMovementKind; total_in_cents: number }[] | null
+  next_cursor: string | null
 }
 
 const toMovement = (body: CashMovementBody): CashMovement => ({
@@ -144,4 +177,39 @@ export async function closeCashier(input: CloseCashierInput): Promise<CashSessio
     },
   })
   return toSession(data)
+}
+
+function periodQuery(range: DateRange, filters: Record<string, string | null>): string {
+  const query = new URLSearchParams({ from: range.from, to: range.to })
+  for (const [name, value] of Object.entries(filters)) if (value) query.set(name, value)
+  return query.toString()
+}
+
+export async function fetchCashSessions(range: DateRange, cursor: string | null = null): Promise<CashSessionPage> {
+  const { data } = await http<CashSessionPageBody>(`/cashier/sessions?${periodQuery(range, { cursor })}`)
+  return { today: data.today, items: data.items.map(toSession), nextCursor: data.next_cursor }
+}
+
+export async function fetchCashSession(id: number): Promise<CashSession> {
+  const { data } = await http<CashSessionBody>(`/cashier/sessions/${id}`)
+  return toSession(data)
+}
+
+export async function reopenCashSession(id: number): Promise<Cashier> {
+  const { data } = await http<CashierBody>(`/cashier/sessions/${id}/reopen`, { method: 'POST' })
+  return toCashier(data)
+}
+
+/** Without a kind, the movements of every kind; the totals always cover every kind. */
+export async function fetchCashMovements(
+  range: DateRange,
+  kind: CashMovementKind | null,
+  cursor: string | null = null,
+): Promise<CashMovementPage> {
+  const { data } = await http<CashMovementPageBody>(`/cashier/movements?${periodQuery(range, { kind, cursor })}`)
+  return {
+    items: data.items.map(toMovement),
+    totals: data.totals?.map((total) => ({ kind: total.kind, totalInCents: total.total_in_cents })) ?? null,
+    nextCursor: data.next_cursor,
+  }
 }

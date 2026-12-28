@@ -7,6 +7,7 @@ import TextField from '@/components/ui/TextField.vue'
 import CashierCloseForm from './CashierCloseForm.vue'
 import CashMovementRow from './CashMovementRow.vue'
 import CashMovementSheet from './CashMovementSheet.vue'
+import type { AddCashMovementInput } from './cashier.api'
 import { OPENING_LIMITS } from './cashier.model'
 import { useCashierStore } from './cashier.store'
 import { useOrganizationStore } from '@/Domain/Tenant/organization.store'
@@ -43,6 +44,7 @@ const form = useTemplateRef<HTMLFormElement>('form')
 const movementsTitle = useTemplateRef<HTMLElement>('movementsTitle')
 const openingTitle = useTemplateRef<HTMLElement>('openingTitle')
 const closeButton = useTemplateRef<InstanceType<typeof BaseButton>>('closeButton')
+const retryButton = useTemplateRef<InstanceType<typeof BaseButton>>('retryButton')
 
 const dayOf = (isoDate: string) => formatDayMonth(fromIsoDate(isoDate))
 
@@ -83,13 +85,14 @@ function readAmount(): number | null {
 }
 
 /** Sends one change at a time. */
-async function send(change: () => Promise<void>): Promise<void> {
+async function send(change: () => Promise<void>, takeRefusal: (caught: unknown) => boolean = () => false): Promise<void> {
   const current = ++sends
   isSending.value = true
   try {
     await change()
   } catch (caught) {
-    if (current === sends) await showRefusal(caught)
+    // No await when the refusal is taken: what it shows and the unlocked buttons reach the screen together.
+    if (current === sends && !takeRefusal(caught)) await showRefusal(caught)
   } finally {
     if (current === sends) isSending.value = false
   }
@@ -112,6 +115,15 @@ function startMovement(): void {
   movementSheet.open()
 }
 
+/**
+ * The sheet's send goes through the screen: the phone's back button can remove the sheet before the answer, and then
+ * the screen is the one that stays locked and shows the refusal. `takeRefusal` answers false when the sheet is gone.
+ */
+async function addMovement(input: AddCashMovementInput, takeRefusal: (caught: unknown) => boolean): Promise<void> {
+  actionError.value = ''
+  await send(() => store.addMovement(input), takeRefusal)
+}
+
 async function removeMovement(id: number): Promise<void> {
   if (isSending.value) return
   actionError.value = ''
@@ -132,11 +144,12 @@ async function cancelClosing(): Promise<void> {
   closeButton.value?.$el.focus()
 }
 
-/** The button that asked is gone after the load: the focus follows to the opening form. */
+/** The button that asked is gone after the load: the focus follows to the opening form, or to "Tentar de novo". */
 async function openNext(): Promise<void> {
   await store.load()
   await nextTick()
-  openingTitle.value?.focus()
+  if (store.status === LoadStatus.Failed) retryButton.value?.$el.focus()
+  else openingTitle.value?.focus()
 }
 
 /** An outdated screen is loaded first: loading resets the message. */
@@ -186,6 +199,7 @@ onMounted(() => void store.load())
         </svg>
       </RouterLink>
       <h1 class="min-w-0 flex-1 text-2xl leading-tight">{{ t('cashier.title') }}</h1>
+      <BaseButton to="/painel/caixa/historico" variant="secondary" size="lg">{{ t('cashier.history.open') }}</BaseButton>
     </header>
 
     <p v-if="actionError && store.status === LoadStatus.Ready" class="mt-6 rounded-card bg-danger/10 px-4 py-3 text-sm text-danger ring-1 ring-danger/40" role="alert">
@@ -194,7 +208,7 @@ onMounted(() => void store.load())
 
     <div v-if="store.status === LoadStatus.Failed" class="mt-6 grid justify-items-start gap-3 rounded-card bg-danger/10 px-4 py-3 ring-1 ring-danger/40">
       <p class="text-sm text-danger" role="alert">{{ t('cashier.loadFailed') }}</p>
-      <BaseButton variant="secondary" size="lg" @click="store.load()">{{ t('cashier.retry') }}</BaseButton>
+      <BaseButton ref="retryButton" variant="secondary" size="lg" @click="store.load()">{{ t('cashier.retry') }}</BaseButton>
     </div>
 
     <div v-else-if="store.status !== LoadStatus.Ready" class="mt-6" role="status" aria-busy="true">
@@ -252,7 +266,13 @@ onMounted(() => void store.load())
         </p>
       </section>
 
-      <CashMovementSheet v-if="movementSheet.isOpen.value" :expected-in-cents="store.session.expectedInCents" @close="movementSheet.close" />
+      <CashMovementSheet
+        v-if="movementSheet.isOpen.value"
+        :expected-in-cents="store.session.expectedInCents"
+        :busy="isSending"
+        :send="addMovement"
+        @close="movementSheet.close"
+      />
     </template>
 
     <CashierCloseForm v-else-if="store.closedSession" class="mt-6" :session="store.closedSession" @open-next="openNext" />

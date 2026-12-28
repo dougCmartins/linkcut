@@ -3,16 +3,20 @@ import { ref } from 'vue'
 import {
   addCashMovement,
   closeCashier,
+  fetchCashSessions,
   fetchCurrentCashier,
   openCashier,
   removeCashMovement,
+  reopenCashSession,
   type AddCashMovementInput,
+  type CashSessionPage,
   type CloseCashierInput,
 } from './cashier.api'
 import type { Cashier, CashSession, OpenCashierInput } from './cashier.model'
+import type { DateRange } from '@/Domain/Finance/History/history.model'
 import { LoadStatus } from '@/types/loadStatus'
 
-/** The cash register of the active unit. Read only by its screen, never on unit switch. */
+/** The cash register of the active unit. Read only by its screens, never on unit switch. */
 export const useCashierStore = defineStore('cashier', () => {
   const today = ref<string | null>(null)
   const session = ref<CashSession | null>(null)
@@ -53,6 +57,15 @@ export const useCashierStore = defineStore('cashier', () => {
   const open = (input: OpenCashierInput) => applyAnswer(openCashier(input))
   const addMovement = (input: AddCashMovementInput) => applyAnswer(addCashMovement(input))
   const removeMovement = (id: number) => applyAnswer(removeCashMovement(id))
+  const reopen = (id: number) => applyAnswer(reopenCashSession(id))
+
+  /** A slice of the history; its `today` replaces the stored one, so the period follows the day. */
+  async function listSessions(range: DateRange, cursor: string | null = null): Promise<CashSessionPage> {
+    const asked = clears
+    const page = await fetchCashSessions(range, cursor)
+    if (asked === clears) today.value = page.today
+    return page
+  }
 
   async function close(input: CloseCashierInput): Promise<void> {
     const asked = clears
@@ -83,6 +96,8 @@ export const useCashierStore = defineStore('cashier', () => {
     addMovement,
     removeMovement,
     close,
+    reopen,
+    listSessions,
     clear,
   }
 })

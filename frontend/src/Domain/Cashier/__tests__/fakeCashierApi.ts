@@ -107,9 +107,29 @@ function invalidClosingField(body: FakeCall['body']): string | null {
 
 const invalid = (field: string) => envelope('VALIDATION_FAILED', 422, null, { [field]: ['invalid'] })
 
-export function installFakeCashierApi(initial: Partial<CashierBody> = {}, extraRoutes: Record<string, FakeHandler> = {}) {
+/** What the history screens read: newest first, as the API orders them. */
+export interface FakeHistory {
+  sessions?: CashSessionBody[]
+  movements?: CashMovementBody[]
+  pageSize?: number
+}
+
+/** The slice of a list in the period of the query; the cursor is the position to continue from. */
+function slice<T>(all: T[], dateOf: (item: T) => string, query: URLSearchParams, pageSize: number) {
+  const inPeriod = all.filter((item) => dateOf(item) >= query.get('from')! && dateOf(item) <= query.get('to')!)
+  const start = Number(query.get('cursor') ?? 0)
+  const end = start + pageSize
+  return { inPeriod, isFirst: start === 0, items: inPeriod.slice(start, end), next_cursor: end < inPeriod.length ? String(end) : null }
+}
+
+export function installFakeCashierApi(
+  initial: Partial<CashierBody> = {},
+  extraRoutes: Record<string, FakeHandler> = {},
+  history: FakeHistory = {},
+) {
   let cashier = cashierBody(initial)
   let closed: CashSessionBody | null = null
+  const { sessions: pastSessions = [], movements: pastMovements = [], pageSize = 50 } = history
   let nextMovementId = 100
 
   function closeSession(open: CashSessionBody, counted: number, carryOver: number, note: string | null): CashSessionBody {
@@ -173,6 +193,38 @@ export function installFakeCashierApi(initial: Partial<CashierBody> = {}, extraR
         status: 200,
         body: closeSession(cashier.session, Number(body?.counted_in_cents), Number(body?.carry_over_in_cents ?? 0), note),
       }
+    },
+    'GET /cashier/sessions': ({ query }) => {
+      const { items, next_cursor } = slice(pastSessions, (session) => session.business_date, query, pageSize)
+      const body = { today: cashier.today, items: items.map((session) => ({ ...session, movements: null })), next_cursor }
+      return { status: 200, body }
+    },
+    'GET /cashier/sessions/:id': ({ params }) => {
+      const session = pastSessions.find((past) => past.id === Number(params.id))
+      return session ? { status: 200, body: session } : envelope('CASH_SESSION_NOT_FOUND', 404)
+    },
+    'POST /cashier/sessions/:id/reopen': ({ params }) => {
+      const session = pastSessions.find((past) => past.id === Number(params.id))
+      if (!session) return envelope('CASH_SESSION_NOT_FOUND', 404)
+      if (cashier.session) return envelope('CASH_SESSION_ALREADY_OPEN', 409)
+      cashier = { ...cashier, session: { ...session, status: 'open', reopened_at: `${TODAY}T23:00:00+00:00` } }
+      return { status: 200, body: cashier }
+    },
+    'GET /cashier/movements': ({ query }) => {
+      const page = slice(pastMovements, (movement) => movement.occurred_on, query, pageSize)
+      const kind = query.get('kind')
+      const kindPage = slice(
+        pastMovements.filter((movement) => !kind || movement.kind === kind),
+        (movement) => movement.occurred_on,
+        query,
+        pageSize,
+      )
+      const totals = Object.keys(TOTAL_OF_KIND).map((key) => ({
+        kind: key,
+        total_in_cents: page.inPeriod.reduce((sum, movement) => sum + (movement.kind === key ? movement.amount_in_cents : 0), 0),
+      }))
+      const body = { items: kindPage.items, totals: kindPage.isFirst ? totals : null, next_cursor: kindPage.next_cursor }
+      return { status: 200, body }
     },
     'GET /team/staff': () => ({ status: 200, body: STAFF }),
     ...extraRoutes,
