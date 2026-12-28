@@ -58,7 +58,7 @@ Passos em ordem; detalhes, arquivos, "não tocar" e comandos em [03-tarefas.md](
   - **Aceite:** AC29, AC30, AC31 e AC47; testes existentes do `BaseSheet` sem alterar asserts.
 - [x] **P8 — Front: histórico, detalhe, reabrir e texto de Despesas (T8).**
   - **Aceite:** AC32, AC34, AC48 e AC49.
-- [ ] **P9 — Fechamento da Fase A (T9).**
+- [x] **P9 — Fechamento da Fase A (T9).**
   - **Aceite:** AC35 e AC21; `06-gates-tarefa-9.md` com G1 a G10 e smoke em 375 px e desktop.
 
 **Fase B — ligação com a comanda (bloqueada pela pergunta P1 do dono, seção 6, e pelas T7b e T9 da 0012)**
@@ -86,6 +86,13 @@ Passos em ordem; detalhes, arquivos, "não tocar" e comandos em [03-tarefas.md](
 
 ## 7. Execução
 <!-- Preenchido pelo executor. Uma entrada por execução, a mais nova em cima. -->
+
+### 2026-12-28 (rotina 18:45) — T9 (P9), Fase A fechada
+- **Feito:** cursor com data fora do período ou `id` menor que 1 responde 422; o detalhe do caixa volta para `/painel/caixa` quando a API recusa a unidade; textos da tela registrados na spec; teste de orçamento da exportação (`2943de9`).
+- **Evidência:** backend 0 falhas; Vitest 1165, 0 falhas; typecheck e build ok; revisão APROVADA (`planos/caixa-diario/07-revisao-tarefa-9.md`; gates em `06-gates-tarefa-9.md`).
+- **Pendente:** Fase B (P10 a P12), que espera a 0012 T7b. Smoke da Fase A com o dono.
+- **Perguntas:** nenhuma nova.
+- **Riscos ou desvios:** nada rodou em MySQL nem em navegador (AC35, 375 px, só no smoke). 2 MENOR anotados nos gates.
 
 ### 2026-12-28 (rotina 13:45) — T8 (P8)
 - **Feito:** histórico de caixas e de movimentos, detalhe e reabrir pela tela; o texto de Despesas foi corrigido (`9ec1747`).

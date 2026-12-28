@@ -399,7 +399,7 @@ Testes exigidos: AC32 `CashierHistoryView.test.ts` › `lists sessions and movem
 Gates: G3, G4 (n.a.), G5, G6, G7 (n.a.), G8 (375 px e desktop; barbeiro barrado nas duas rotas novas), G9, G10.
 Comandos: `cd frontend && npx vitest run src/Domain/Cashier src/Domain/Finance/Expenses src/Dashboard`; pronto: comando de frontend.
 
-## T9 — Fechamento da Fase A (orquestrador, ~0,5 dia)
+## T9 — Fechamento da Fase A (orquestrador, ~0,5 dia) · ✅ (28/12, 2943de9)
 **Da revisão da T7 (28/12):** (M4) registrar na spec os textos `cashier.validation.movementAmountRange` e `cashier.validation.countedRange` (`frontend/src/i18n/pt-BR.ts`, redigidos pelo executor) e `cashier.store.test.ts` na lista de arquivos da T7.
 **Da revisão da T6 (27/12):** registrar na spec o texto `cashier.validation.amountRange` (`frontend/src/i18n/pt-BR.ts:462`, redigido pelo executor) e `frontend/src/App.vue` na lista de arquivos (limpeza do caixa na saída da conta).
 **Da revisão da T5 (27/12):** (M1) `B/Cashier/Support/SliceCursor.php:29-32` aceita cursor bem formado com data fora de `from`/`to` e `id` menor que 1 (devolve a primeira fatia, sem 500): recusar com 422. (M2) acrescentar em `CashierHistoryTest` e `CashMovementReportTest` os casos de `id` enorme e `cursor` como array. Do G7: avaliar um teste de orçamento para `GET account/export` (36 consultas com 1 ou 30 caixas, medido à mão). Correção pelo `linkcut-implementador` em sonnet, antes do fechamento.
