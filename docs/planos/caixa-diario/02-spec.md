@@ -53,7 +53,7 @@ Diferencial do linkcut: o caixa nunca trava a venda (pagamento sem caixa aberto 
 13. Detalhe do caixa lista as vendas em dinheiro.
 
 ### Fora do MVP
-- Concluir informando a forma de pagamento em um toque (dinheiro, Pix, cartão): é o que faz o caixa receber as vendas de quem só usa o "Concluir". Maior ganho depois do MVP; toca o cartão da agenda da 0012.
+- Concluir informando a forma de pagamento: virou a Fase C (AC50 a AC66 e textos de tela em `03-tarefas.md`).
 - Barbeiro operando o caixa por uma chave `operate_cashier` (D3); busca do histórico por usuário (F43); um caixa por usuário (F40).
 - Exigir pagamento igual ao total para fechar a comanda (ADR 0004, D5-B).
 - Saldo por forma de pagamento e Pix/cartão no caixa (F42, app); contas a receber por bandeira (módulo 11).

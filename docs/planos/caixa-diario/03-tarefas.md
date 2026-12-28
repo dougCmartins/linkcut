@@ -35,8 +35,10 @@ Os `arquivo:linha` foram conferidos em 2026-12-25 (revisão das 18:45). Se a 001
 | B | T10 | Dinheiro da comanda no caixa | 1 | G | alta | 0012 T7b | AC36-AC43 |
 | B | T11 | Fora do caixa e vendas no detalhe (API) | 0,5 | M | média | T10 | AC44, AC45 |
 | B | T12 | Front da Fase B e fechamento | 0,5 | M | média | T11; 0012 T9 | AC46 |
+| C | T13 | "Concluir" com pagamento: rota e Action | 1 | G | alta | 0012 T7b, T10 | AC50-AC62 |
+| C | T14 | Front: "Concluir com pagamento" e fechamento da Fase C | 1 | G | média | T13 | AC63-AC66, AC31, AC35 |
 
-Totais: **Fase A 8 dias** (10 tarefas), **Fase B 2 dias** (3 tarefas), total 10. A spec estima 6 + 1,5: a diferença vem de dividir a A3 (cerca de 20 ACs) em T3, T3b e T4, de dar 1 dia ao histórico (T8) e de separar o backend da Fase B em T10 e T11. T1 e T2 não dependem uma da outra; a rotina executa a T1 primeiro.
+Totais: **Fase A 8 dias** (10 tarefas), **Fase B 2 dias** (3 tarefas), **Fase C 2 dias** (2 tarefas, pedido 3 do dono), total 12. A spec estima 6 + 1,5: a diferença vem de dividir a A3 (cerca de 20 ACs) em T3, T3b e T4, de dar 1 dia ao histórico (T8) e de separar o backend da Fase B em T10 e T11. T1 e T2 não dependem uma da outra; a rotina executa a T1 primeiro.
 
 ---
 
@@ -483,10 +485,10 @@ Comandos: `cd frontend && npx vitest run src/Domain/Cashier src/Domain/Sales`; p
 | AC11 | T4 | AC28 | T6 | AC45 | T11, T12 |
 | AC12 | T3 | AC29 | T7 | AC46 | T12 |
 | AC13 | T3 | AC30 | T7 | AC47 | T7 |
-| AC14 | T4 | AC31 | T6, T7 | AC48 | T8 |
+| AC14 | T4 | AC31 | T6, T7, T14 | AC48 | T8 |
 | AC15 | T4 | AC32 | T8 | AC49 | T6, T8 |
-| AC16 | T4 | AC33 | T6 | | |
-| AC17 | T4 | AC34 | T6, T8 | | |
+| AC16 | T4 | AC33 | T6 | AC50 a AC62 | T13 |
+| AC17 | T4 | AC34 | T6, T8 | AC63 a AC66 | T14 |
 
 ## Concorrência → tarefa
 Ids de `01-concorrencia.md`. F79 fica fora (módulo 9, D11 da spec).
@@ -519,3 +521,164 @@ Ids de `01-concorrencia.md`. F79 fica fora (módulo 9, D11 da spec).
 15. (revisão) Já existe `B/Tenant/Support/AssertOwner.php:11-21` (dona, sem importar `Identity`), além do de `Finance`. A spec pede `AssertCashierOperator` próprio por causa da futura chave `operate_cashier` (D3); mantido.
 16. (revisão) `DeleteOneOffExpense` apaga com `softDeletes` e existe `B/Finance/Actions/RestoreOneOffExpense.php` (conteúdo não verificado): uma despesa apagada ao remover o movimento pode, em tese, ser restaurada em Despesas sem o movimento voltar. Mesmo tipo de divergência do Rk5 da spec; fica como risco.
 17. (revisão) `ListStaffNames` lê sem escopo de tenant (`B/Team/Actions/ListStaffNames.php:22`). É seguro aqui porque os ids vêm de movimentos do tenant e o AC7 só grava `staff_id` desta unidade; a T3 registra a condição.
+
+---
+
+
+---
+
+## Fase C — "Concluir" informando a forma de pagamento (pedido 3 do dono, 26/12)
+Projetada em 28/12/2026 pelo `linkcut-projetista` (fable), depois da Fase A fechada (T9, `2943de9`). Origem: resposta do dono de 26/12 (`docs/planos/_registros/decisoes.md:178`) e o primeiro item de "Fora do MVP" da spec (`02-spec.md:56`). Os `arquivo:linha` abaixo foram conferidos em 28/12; o que nasce na 0012 T7b e na T10 está marcado "não verificado".
+
+**Problema.** O "Concluir" de um toque fecha a comanda sem pagamento (`B/Orchestrator/CompleteAppointment/Actions/CompleteAppointment.php:41-42`). Quem só usa o "Concluir" vê no fechamento do caixa uma diferença igual ao dinheiro vendido (`02-spec.md:15`, AC31).
+
+**Desenho em uma frase.** Uma rota nova, `POST schedule/requests/{id}/complete-with-payment`, registra o pagamento pelo `RecordTabPayment` e depois conclui pelo `CompleteAppointment`, tudo em uma transação. Na agenda de hoje, um botão opcional "Concluir com pagamento" abre uma folha com "Dinheiro", "Pix" e "Cartão".
+
+**Como respeita os ADRs aceitos (não contrariar):**
+- ADR 0005, item 1: o dinheiro entra no caixa no `RecordTabPayment`. A Action nova só o chama; ela não lê nem importa `Domain\Cashier`.
+- ADR 0005, item 2: `CloseTab`, `ReopenTab`, `CompleteAppointment` e `ReopenAppointment` não conhecem o caixa e **não são editados** nesta fase. O `CloseTab` não ganha passo (teto de 6, ADR 0004 `:177`) nem consulta (teto de 15, `:198`).
+- ADR 0005, item 4: ordem de travas agendamento → comanda → caixa. A Action nova trava o agendamento primeiro; o `RecordTabPayment` trava a comanda e depois o caixa.
+- ADR 0004, D5 e condição de ouro da spec (`02-spec.md:13`): o "Concluir" de um toque continua igual, sem passo, sem pagamento, mesma rota e mesma resposta. Informar o pagamento é opcional.
+- Nada de preço ou cobrança.
+
+**Dependências e ordem.**
+- T13 depende de **0012 T7b** (cria `RecordTabPayment`, `docs/planos/comanda/03-tarefas.md:293`) e de **0015 T10** (o `RecordTabPayment` passa a ligar o dinheiro ao caixa; sem ela o AC50 não é testável).
+- T14 depende de T13. Não depende da 0012 T9 nem da T10.
+- Ordem na fila: 0012 T6 → T7 → T7b → 0015 T10 → **T13 → T14**. T11 e T12 não travam a Fase C (a T12 espera a 0012 T9).
+- Arquivos em comum com a 0012 T10 (`F/Dashboard/TodayAgendaCard.vue`, `F/Dashboard/DashboardView.vue`, `F/i18n/pt-BR.ts`): só acréscimos; quem vier depois relê antes de editar.
+
+ACs novos (AC50 a AC66): não estão na spec; **decididos pela rotina (revisáveis)**. O orquestrador leva à spec como errata (texto em `08-colar-pedido-3.md`).
+
+## T13 — "Concluir" com pagamento: rota e Action · ⛔ (backend, ~1 dia)
+Tamanho G · complexidade alta (dinheiro, cruza `Schedule`, `Sales` e, por dentro do `RecordTabPayment`, o caixa) · depende de: 0012 T7b, T10.
+Objetivo: `POST schedule/requests/{id}/complete-with-payment` conclui o atendimento e registra, na mesma transação, um pagamento do que falta pagar na comanda. A rota `complete` não muda.
+
+ACs:
+- **AC50** Dado atendimento confirmado de hoje e caixa aberto, quando a dona envia `POST schedule/requests/{id}/complete-with-payment` com `method = cash`, então: o atendimento fica concluído; existe 1 comanda `closed` com 1 pagamento `cash` de valor igual ao `total_in_cents` da comanda e com o `cash_session_id` do caixa aberto; `GET cashier/current` mostra `cash_sales_in_cents` acrescido desse valor; a resposta traz `request`, `price_in_cents` e `cost_in_cents` iguais aos da rota `complete`, mais `tab_id` e `payment_id`.
+- **AC51** A linha de receita (`date`, `time`, `client_name`, `service_name`, `price_in_cents`, `cost_in_cents`) e a de comissão (`staff_id`, `base_in_cents`, `percent`, `adjustments_json`, `amount_in_cents`) são idênticas às que a rota `complete` grava para o mesmo atendimento.
+- **AC52** Com `method = pix`, ou `card` com `card_kind` e `card_brand`, o pagamento guarda o método (e tipo e bandeira) e fica com `cash_session_id` NULL; o caixa não muda.
+- **AC53** Validação: `method` ausente ou fora de `cash`, `pix`, `card`; `card` sem `card_kind` (`credit`, `debit`) ou sem `card_brand` (`visa`, `mastercard`, `elo`, `amex`, `hipercard`, `other`); `cash` ou `pix` com tipo ou bandeira: 422, nada gravado e o atendimento segue `confirmed`. O corpo não leva valor: `amount_in_cents` enviado é ignorado.
+- **AC54** Sem caixa aberto, `method = cash` conclui normalmente, com a mesma resposta, e o pagamento fica com `cash_session_id` NULL (D4 da spec). Nenhum estado do caixa devolve erro nesta rota.
+- **AC55** O valor do pagamento é o que falta pagar: `total_in_cents − paid_in_cents` da comanda aberta. Comanda já com pagamento parcial: registra só o restante. Restante menor que 1 centavo (já paga, paga a mais ou total 0): conclui sem pagamento novo e `payment_id` vem `null`.
+- **AC56** Mesmos erros e mesma ordem da rota `complete`: atendimento de outro tenant 404 `BOOKING_REQUEST_NOT_FOUND`; barbeiro da equipe em atendimento alheio 403 `BOOKING_FORBIDDEN`; pendente, de outro dia ou já concluído 409 `INVALID_STATUS_TRANSITION`; sem login 401. Em todos: nenhuma comanda nova, nenhum pagamento, nenhuma linha de receita ou comissão, caixa igual.
+- **AC57** O barbeiro da equipe conclui com pagamento o próprio atendimento de hoje; o dinheiro entra no caixa aberto da unidade. Sem `see_prices`, `price_in_cents` e `cost_in_cents` vêm `null` (como na rota `complete`) e `tab_id` e `payment_id` vêm preenchidos.
+- **AC58** Depois de concluir com pagamento, a dona reabre pela rota `reopen` existente: o pagamento continua na comanda e o caixa não muda (ADR 0004 `:52`). Concluir de novo por qualquer uma das duas rotas não cria pagamento novo: a comanda fica com 1 pagamento.
+- **AC59** Travas e repetição: na lista de consultas, o `select` com trava de `booking_requests` vem antes do de `tabs`, que vem antes do de `cash_sessions`; 10 chamadas seguidas para o mesmo atendimento deixam 1 pagamento, 1 receita e 1 comissão (da 2ª em diante, 409).
+- **AC60** Isolamento: dois tenants concluem com dinheiro; cada pagamento fica no próprio tenant e no caixa da própria unidade.
+- **AC61** O "Concluir" de um toque não muda: `CompleteParityTest`, `CompleteAppointmentTest`, `CommissionOnCompleteTest` e `CompleteThroughTabTest` (com `test_completion_ignores_the_cashier`, da T10) passam sem alterar asserts; `CompleteAppointment.php`, `ReopenAppointment.php`, `CloseTab.php` e `ReopenTab.php` não aparecem no diff; `ArchitectureTest` verde e a Action nova não tem `use Domain\Cashier`.
+- **AC62** Orçamento: concluir com `cash` faz exatamente 1 consulta a mais que concluir com `pix`, com 1 serviço e caixa aberto.
+
+Arquivos:
+- Novos: `B/Orchestrator/CompleteAppointment/Actions/CompleteAppointmentWithPayment.php`; `B/Orchestrator/CompleteAppointment/Data/CompleteWithPaymentData.php` (`method` enum `Sales\Enums\PaymentMethod`; `card_kind` e `card_brand` enums opcionais; regras condicionais do AC53, as mesmas de `B/Sales/Actions/StoreTabPayment.php:43-60`, mas respondendo 422 pela Data); `B/Orchestrator/CompleteAppointment/Data/PaidCompletionData.php` (`request: BookingRequestData`, `price_in_cents`, `cost_in_cents`, `tab_id: int`, `payment_id: ?int`); `B/Orchestrator/CompleteAppointment/Tests/Feature/PaidCompletionTest.php`.
+- Editar: `B/Orchestrator/CompleteAppointment/Routes/api.php:8-12` (uma linha `Route::post('complete-with-payment', …)` no mesmo grupo, que já tem `auth:api`, `tenant` e `whereNumber('id')`); `B/Orchestrator/CompleteAppointment/Controllers/CompleteAppointmentController.php` (método novo ao lado de `complete`, `:18-21`); `BT/Feature/QueryBudgetTest.php` (um caso; `countQueries`, `:742`).
+- Reusar sem editar: `CompleteAppointment` (`…/Actions/CompleteAppointment.php:34-53`); `B/Orchestrator/Tab/Actions/OpenTabForBooking.php:38-43` (devolve a comanda existente como está); `B/Orchestrator/StaffAgenda/Actions/AssertCanActOnBooking.php:25-42` (mesma regra de `CompleteAppointment.php:55-69`, que é privada); `B/Orchestrator/Tab/Actions/RecordTabPayment.php` (0012 T7b; assinatura **não verificada**, releia); `B/Sales/Data/TabData.php:32-33,97-98` (`total_in_cents` ao vivo com a comanda aberta e `paid_in_cents`).
+
+Passos de `CompleteAppointmentWithPayment::handle(BookingRequestIdData $id, CompleteWithPaymentData $payment): PaidCompletionData`, dentro de uma `DB::transaction`:
+1. Ler o agendamento com `lockForUpdate()` (como `CompleteAppointment.php:38`); não achou: `BookingRequestNotFoundException`.
+2. `AssertCanActOnBooking` (403 antes de criar qualquer coisa).
+3. `OpenTabForBooking`. Se a comanda veio `closed`: `InvalidStatusTransitionException` (é o "já concluído" do AC56; sem isso o erro seria `TAB_CLOSED`).
+4. `restante = total_in_cents − paid_in_cents`. Se `restante >= 1`: `RecordTabPayment` com o método, tipo, bandeira e `amount_in_cents = restante`. O id do pagamento novo é o último de `payments` (ordenados por `id`, `StoreTabPayment.php:38`). Senão: nada.
+5. `CompleteAppointment->handle($id)`. É ele que devolve 409 para pendente e outro dia; o erro desfaz a comanda e o pagamento criados nos passos 3 e 4.
+6. Montar `PaidCompletionData` com os três campos de `CompletedAppointmentData` (`…/Data/CompletedAppointmentData.php:13-17`), `tab_id` e `payment_id`.
+Log: `Log::info('appointment_completed_with_payment', …)` com ids, método e centavos, sem nome de cliente.
+
+Regras da tarefa:
+- A Action não lê `cash_sessions`, não chama nada de `Cashier` e não passa `cash_session_id`: quem decide é o `RecordTabPayment` (ADR 0005, item 1).
+- Se o `RecordTabPayment` exigir algo que esta rota não tem, ou conferir a permissão de forma que troque a ordem de erros do AC56, **pare e diga**; não edite a Action da 0012.
+- `tab_id` e `payment_id` não são chave de dinheiro para o `RedactMoneyForStaff` (`backend/app/Http/Middleware/RedactMoneyForStaff.php:117-128`); `price_in_cents` e `cost_in_cents` continuam sendo.
+
+Não tocar: `CompleteAppointment.php`, `ReopenAppointment.php`, `CompletedAppointmentData.php`, `B/Orchestrator/Tab/*`, `Sales/*`, `Cashier/*`, `Orchestrator/Cashier/*`, `Finance/*`, `Schedule/*`, `frontend/`, migrations, asserts existentes. Sem migration nesta tarefa.
+
+Testes exigidos (`PaidCompletionTest`, com `ScheduleFixtures`, como `B/Orchestrator/Tab/Tests/Feature/CompleteThroughTabTest.php:27`; salvo indicação):
+| AC | Método | O que prova |
+|---|---|---|
+| AC50 | `test_cash_completion_records_the_payment_and_reaches_the_open_cash_session` | comanda `closed`, 1 pagamento `cash` = total, `cash_session_id` do caixa, `cashier/current` sobe o valor, campos da resposta |
+| AC51 | `test_ledger_rows_match_the_one_tap_completion` | dois atendimentos iguais, um por rota: colunas de receita e de comissão idênticas (`assertSame` sobre arrays; 1 e 2 serviços, com regra de comissão) |
+| AC52 | `test_pix_and_card_stay_out_of_the_cash_session` | método, tipo e bandeira gravados; `cash_session_id` NULL; `cash_sales_in_cents` igual |
+| AC53 | `test_invalid_payment_is_rejected_and_nothing_changes` (provedor) | 422 em cada caso; 0 comandas, 0 pagamentos, atendimento `confirmed`; `amount_in_cents` enviado não muda o valor gravado |
+| AC54 | `test_cash_without_open_session_completes_anyway` | sem caixa e com caixa fechado: 2xx, pagamento com NULL |
+| AC55 | `test_only_the_remainder_is_recorded`, `::test_paid_or_free_appointment_completes_without_a_new_payment` | parcial: só o restante; já paga, paga a mais e preço 0: `payment_id` null e nenhum pagamento novo |
+| AC56 | `test_refusals_match_the_one_tap_route_and_leave_nothing` (provedor) | outro tenant 404, alheio 403, pendente, amanhã e repetido 409, sem login 401; contagens de `tabs`, `tab_payments`, receita e comissão iguais antes e depois |
+| AC57 | `test_team_barber_completes_own_appointment_with_cash` | entra no caixa da unidade; sem `see_prices`: preço `null`, ids preenchidos |
+| AC58 | `test_reopen_keeps_the_payment_and_completing_again_does_not_duplicate_it` | 1 pagamento depois de reabrir e concluir de novo pelas duas rotas; caixa igual |
+| AC59 | `test_booking_is_locked_before_the_tab_and_the_cash_session`, `::test_ten_calls_leave_one_payment` | ordem das consultas com a marca da trava (técnica de `B/Orchestrator/Tab/Tests/Feature/CloseTabConcurrencyTest.php:63-97`); 1 pagamento, 1 receita, 1 comissão |
+| AC60, G6 | `test_payments_stay_in_the_booking_tenant` | dois tenants com caixa aberto |
+| AC61 | suítes existentes | sem alterar asserts; `ArchitectureTest` verde; G9 confere os 4 arquivos fora do diff |
+| AC62, G7 | `QueryBudgetTest::test_paid_completion_in_cash_costs_one_query_more_than_in_pix` | diferença exata de 1 |
+
+Gates: G1, G2, G4 (n.a., sem dependência nova), G5, G6 (AC60; sem rota pública, sem `throttle` novo, sem cache público), G7 (AC62; não é lista; anotar a contagem da rota com 1 serviço), G8 (n.a., sem tela), G9, G10.
+Comandos: `cd backend && php artisan test --filter='PaidCompletionTest|CompleteParityTest|CompleteAppointmentTest|CompleteThroughTabTest|TabPaymentCashierTest|QueryBudgetTest|ArchitectureTest'`; pronto: comando de backend.
+Pare e avise se: algum teste existente pedir assert diferente; o AC51 divergir em qualquer coluna; for preciso editar um dos 4 arquivos do AC61.
+
+## T14 — Front: "Concluir com pagamento" na agenda de hoje e fechamento da Fase C · ⛔ (frontend, ~1 dia)
+Tamanho G · complexidade média · depende de: T13.
+Objetivo: no cartão do atendimento de hoje, um botão opcional abre a folha de forma de pagamento; "Dinheiro" e "Pix" concluem com um toque na folha, "Cartão" pede tipo e bandeira. O "Concluir atendimento" de um toque fica como está.
+
+ACs:
+- **AC63** No cartão de atendimento confirmado de hoje aparece o botão secundário "Concluir com pagamento", abaixo de "Concluir atendimento"; não aparece em atendimento concluído nem cancelado. O botão e o evento de "Concluir atendimento" não mudam (`F/Dashboard/__tests__/TodayAgendaCard.test.ts` e `DashboardView.test.ts` existentes sem alterar asserts).
+- **AC64** A folha "Como o cliente pagou?" (`BaseSheet`) mostra o cliente e a hora e três botões. "Dinheiro" e "Pix" enviam na hora. "Cartão" mostra "Tipo" (`ChoiceChips`: "Débito", "Crédito") e "Bandeira" (`SelectField`, 6 opções) e o botão "Concluir no cartão"; sem tipo ou sem bandeira aparece a mensagem em `role="alert"` e nada é enviado. Enquanto envia, os botões ficam desabilitados e a folha não fecha. A folha não mostra nem envia valor.
+- **AC65** Depois de concluir com pagamento: o cartão fica "Concluído", o resumo do mês recarrega e o aviso mostra "Atendimento concluído · {valor} no faturamento · {forma}". Quando a API devolve `payment_id` nulo, o aviso é o de hoje (`dashboard.agenda.completedToast`). Recusa da API: a folha fecha, o erro traduzido aparece no alerta da agenda e as listas recarregam (mesmo caminho de `attempt`, `F/Dashboard/DashboardView.vue:123-131`).
+- **AC66** "Desfazer" depois de um concluir com pagamento reabre o atendimento (`POST schedule/requests/{id}/reopen`) e depois remove o pagamento (`DELETE sales/tabs/{tab_id}/payments/{payment_id}`). Se a remoção falhar, o atendimento continua reaberto e aparece "O atendimento voltou para a agenda, mas o pagamento continua registrado na comanda." "Desfazer" de um concluir de um toque chama só o `reopen`, como hoje.
+- **AC31 (texto)** `cashier.noCashSalesHint` passa a ensinar o caminho (texto na tabela abaixo).
+- **AC35 (Fase C)** Todo texto novo vem de `F/i18n/pt-BR.ts`; cartão e folha sem rolagem horizontal em 375 px.
+
+Arquivos:
+- Novos: `F/Dashboard/CompletionPaymentSheet.vue`; `F/Dashboard/__tests__/CompletionPaymentSheet.test.ts`; `docs/planos/caixa-diario/06-gates-tarefa-14.md` (orquestrador).
+- Editar:
+  - `F/Dashboard/TodayAgendaCard.vue`: evento novo `completeWithPayment: [requestId: number]` em `defineEmits` (`:24`) e um `BaseButton variant="secondary" block` entre o botão de concluir (`:83-97`) e o link do WhatsApp (`:98-107`), com `v-if="!isDone"`, `:disabled="isBusy"` e `aria-label` próprio.
+  - `F/Dashboard/DashboardView.vue`: `useQueryOverlay('pagamento')` no padrão de `reassignOverlay` (`:109-113`); função `completeWithPayment` ao lado de `complete` (`:133-141`, intocada); `lastCompleted` (`:94`) passa a guardar também `tabId`, `paymentId` e `method` opcionais; `undo` (`:143-150`) remove o pagamento quando há `paymentId`; `@complete-with-payment` no cartão (`:239-246`); a folha ao lado da `ReassignSheet` (`:330-335`); mensagem do `UndoToast` (`:324-329`).
+  - `F/Domain/Schedule/booking.api.ts`: `completeBookingRequestWithPayment(id, payment)` ao lado de `completeBookingRequest` (`:138-143`), devolvendo o `BookingRequest` com `completedPriceInCents`, mais `tabId` e `paymentId`. Remoção do pagamento: se `F/Domain/Sales/tab.api.ts` já existir (0012 T8), reusar ou acrescentar lá; senão, `removeCompletionPayment(tabId, paymentId)` neste arquivo, e anotar para a 0012 T9 não duplicar.
+  - `F/Domain/Schedule/agenda.store.ts`: `completeWithPayment` ao lado de `complete` (`:81-85`); `undoCompletion` (`:88-90`) intocada.
+  - `F/Domain/Schedule/booking.model.ts`: tipo `CompletionPayment` (`method`, `cardKind?`, `cardBrand?`).
+  - `F/Domain/Schedule/__tests__/fakeScheduleApi.ts`: rotas `POST /schedule/requests/:id/complete-with-payment` (ao lado de `:162-170`, mesmas recusas) e `DELETE /sales/tabs/:id/payments/:paymentId`.
+  - `F/i18n/pt-BR.ts`: chaves novas em `dashboard.agenda` (`:362-377`) e o texto de `cashier.noCashSalesHint` (`:447-448`).
+  - Testes: `F/Dashboard/__tests__/TodayAgendaCard.test.ts`, `DashboardView.test.ts`, `F/Domain/Schedule/__tests__/agenda.store.test.ts` (casos novos). Se algum teste do caixa afirmar o texto antigo de `noCashSalesHint` (grep antes), troque só a frase esperada e diga no relatório.
+- Componentes do DS (todos existentes, sem alteração): `BaseSheet` (`F/components/ui/BaseSheet.vue:16-17`), `BaseButton` (`size="lg"`, `block`), `ChoiceChips` (`F/components/ui/ChoiceChips.vue:7-8`; sempre com `label`; o modelo começa em `''`, nenhum marcado), `SelectField` (`F/components/ui/SelectField.vue:9`; o Esc com a lista aberta já fecha só a lista, AC47), `UndoToast`. Componente novo de DS: nenhum.
+- Padrões a copiar: erro em `role="alert"` e devolução do foco quando o botão é desabilitado no envio (`F/Domain/Schedule/AgendaActionSheet.vue:136-148`); não fechar a folha durante o envio (`F/Domain/Cashier/CashMovementSheet.vue:139`); sem `window.confirm`.
+
+Textos de UI (pt-BR):
+| Chave | Texto |
+|---|---|
+| `dashboard.agenda.completeWithPayment` | Concluir com pagamento |
+| `dashboard.agenda.completeWithPaymentFor` | Concluir com pagamento o atendimento de {client} às {time} |
+| `dashboard.agenda.payment.title` | Como o cliente pagou? |
+| `dashboard.agenda.payment.summary` | {client}, às {time} |
+| `dashboard.agenda.payment.hint` | Registra o total do atendimento nessa forma de pagamento. |
+| `dashboard.agenda.payment.cash` / `.pix` / `.card` | Dinheiro / Pix / Cartão |
+| `dashboard.agenda.payment.cardKind` / `.debit` / `.credit` | Tipo / Débito / Crédito |
+| `dashboard.agenda.payment.cardBrand` / `.cardBrandPlaceholder` | Bandeira / Escolha a bandeira |
+| `dashboard.agenda.payment.brand.visa` / `.mastercard` / `.elo` / `.amex` / `.hipercard` / `.other` | Visa / Mastercard / Elo / Amex / Hipercard / Outra |
+| `dashboard.agenda.payment.confirmCard` | Concluir no cartão |
+| `dashboard.agenda.payment.kindRequired` / `.brandRequired` | Escolha débito ou crédito. / Escolha a bandeira. |
+| `dashboard.agenda.completedPaidToast` | Atendimento concluído · {value} no faturamento · {method} |
+| `dashboard.agenda.paymentKept` | O atendimento voltou para a agenda, mas o pagamento continua registrado na comanda. |
+| `cashier.noCashSalesHint` (chave existente, texto novo) | Nenhuma venda em dinheiro foi registrada neste caixa. Se você recebeu dinheiro, a diferença do fechamento vai incluir esse valor. Para o caixa contar o dinheiro, use "Concluir com pagamento" na agenda. |
+
+Estados: folha parada; "Cartão" aberto; enviando; erro de validação do cartão; recusa da API (no alerta da agenda); sucesso (aviso com "Desfazer"). 375 px primeiro: os três botões em coluna.
+Não tocar: `components/ui/*`, a função `complete` e o botão de um toque, `AgendaGridView.vue`, `AgendaActionSheet.vue`, `F/Domain/Cashier/*` (fora o texto em `pt-BR.ts`), `backend/`.
+
+Testes exigidos (AAA):
+- AC63 `TodayAgendaCard.test.ts` › `emits completeWithPayment with the request id`, `has no payment button on completed or cancelled appointments`.
+- AC64 `CompletionPaymentSheet.test.ts` › `cash and pix confirm in one tap`, `card asks for kind and brand before confirming`, `shows the card validation messages and sends nothing`, `stays open and disabled while sending`, `never shows or sends an amount`.
+- AC65 `DashboardView.test.ts` › `concludes with cash and names the method in the notice`, `uses the plain notice when nothing was left to pay`, `shows the API error when the paid conclusion is refused`; `agenda.store.test.ts` › `completeWithPayment replaces the appointment and returns the payment ids`.
+- AC66 `DashboardView.test.ts` › `undo reopens and removes the payment`, `tells when the payment could not be removed`, `undo of a one tap conclusion only reopens`.
+- AC31 e AC35: grep do texto antigo de `noCashSalesHint` sem resultado; grep de texto solto nos `.vue` do diff; typecheck.
+- Sem alterar asserts: `DashboardView.test.ts` › `accept → agenda → conclude adds the price to the revenue, and undo takes it back` (`:133`) e os demais existentes.
+
+Fechamento da Fase C (nesta tarefa, pelo orquestrador): suítes completas; G8 no navegador, 375 px e desktop: (1) dona, caixa aberto, "Concluir com pagamento" → "Dinheiro": "Vendas em dinheiro registradas" sobe no caixa e o aviso de AC31 some; (2) "Pix": o caixa não muda; (3) "Cartão": pede tipo e bandeira; (4) "Desfazer" depois do dinheiro: o valor sai do caixa; (5) "Concluir atendimento" de um toque: igual a antes, caixa não muda; (6) barbeiro da equipe conclui o próprio com dinheiro e a dona vê no caixa; (7) sem caixa aberto, dinheiro conclui sem erro.
+Gates: G1 a G10 sobre a Fase C; G2 só regressão; G4 (`npm audit --omit=dev --audit-level=high`; só bloqueia com dependência nova); G7 n.a. (nenhuma rota pública).
+Comandos: `cd frontend && npx vitest run src/Dashboard src/Domain/Schedule src/Domain/Cashier`; pronto: os dois comandos de pronto.
+
+### Fora da Fase C
+- Pagamento dividido, valor diferente do total e troco pela folha: é a tela da comanda (0012 T9).
+- Trocar a forma de pagamento depois de passado o "Desfazer": a dona reabre e corrige na tela da comanda (0012 T9); antes dela não há tela para isso.
+- Exigir a forma de pagamento para concluir, por configuração da barbearia ou no onboarding (ideia do dono de 26/12, sem tarefa).
+- Lembrar a última forma usada; botão na agenda em grade (0007); forma de pagamento no histórico; aviso de "sem caixa aberto" na agenda.
+- "Desfazer" para o barbeiro da equipe (reabrir já é só da dona, `B/Orchestrator/Tab/Actions/ReopenTab.php:42-44`).
+
+### Riscos da Fase C
+- Rk-C1: três botões no cartão de hoje (quatro com o "Comanda" da 0012 T10). Se o smoke mostrar o cartão pesado em 375 px, levar ao `linkcut-analista-ds`.
+- Rk-C2: `RecordTabPayment` ainda não existe; se a assinatura ou a permissão dele não servirem, a T13 para (não edita a 0012).
+- Rk-C3: "Desfazer" são duas chamadas; entre elas o pagamento pode ficar na comanda. Não duplica dinheiro (AC55, AC58) e a tela avisa (AC66).
+- Rk-C4: dinheiro de atendimento reaberto continua contado no caixa até o pagamento ser removido (consequência aceita no ADR 0005).
+- Não verificado: MySQL (a suíte roda em SQLite); nada do front em navegador (G8).

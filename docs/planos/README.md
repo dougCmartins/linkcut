@@ -11,7 +11,7 @@ Planos, tarefas e registros do projeto, versionados para a rotina diária execut
   relatórios por módulo no Drive do dono); aqui estão o catálogo (`concorrencia/00-catalogo.md`, F01-F232), as lacunas
   (`concorrencia/01-lacunas.md`) e o agrupamento em módulos e ondas (`concorrencia/02-modulos.md`).
 
-Atualizado: 2026-12-28 (rotina 13:45) · **Sem data-alvo** (decisão do dono de 07/12): a rotina roda **3 vezes por dia** (08:45, 13:45, 18:45)
+Atualizado: 2026-12-28 (rotina 18:45) · **Sem data-alvo** (decisão do dono de 07/12): a rotina roda **3 vezes por dia** (08:45, 13:45, 18:45)
 e o painel mostra a previsão pelo ritmo real, com **margem de 30%**.
 Backlog do foco: **~150 dias de tarefa** em 3 ondas (onda 1 ~71 · onda 2 ~41 · onda 3 ~38 + estudo de pagamento); as specs de 07/12 subiram os módulos 5 (2→9) e 6 (5→13).
 Previsão inicial: com ~2 tarefas fechadas por dia útil, ~75 dias úteis + 30% ≈ **98 dias úteis (fim de abr/2027)**.
@@ -32,15 +32,13 @@ Gargalo real: specs e decisões do dono, que precisam ficar ao menos 2 módulos 
 - **0004 aplicada** (07/12): só o smoke no navegador fica com o dono.
 - **Bugs (24/12):** B-0014 a B-0017, achados pelo dono, corrigidos na `main` local (sem push). B-0018 (gravação na unidade errada) também corrigido. Abertos novos: B-0019 a B-0024, nenhum alto. Em 25/12: B-0029 corrigido na 0012 T5. Em 26/12: B-0022 corrigido (duas abas); abertos B-0033 (média) e B-0034 (baixa).
 - **Bugs (23/12):** B-0009 (barbeiro de filial sem painel) e B-0002 (`composer audit`) corrigidos na `main`. Smoke do dono para o B-0009: entrar como `barbeiro@cortefino.app` em navegador limpo e abrir `/painel`; depois abrir `/pulse` uma vez após o próximo deploy (pacote atualizado).
-- **0015 em execução** (28/12, 13:45): Caixa diário, 9/13 tarefas (`caixa-diario/`). T1 (`1a26899`), T2 (`e001ccc`), T3 (`2ddf4d6`), T3b (`18f5a8e`), T4 (`43dbde8`) e T5 (`f4eacef`, exportação de dados com o caixa, cursor adulterado recusado e orçamento de consultas), T6 (`2a5045a`, primeira tela: abrir o caixa e ver o resumo em "Mais" → "Caixa") e T7 (`6bd6ff5`, lançar movimento, remover e fechar o caixa pela tela) e T8 (`9ec1747`, histórico, detalhe e reabrir) ✅ na `main`. O que resta da Fase A (T9, 0,5 dia) não espera ninguém; a Fase B (T10 a T12, 2 dias) espera só a 0012 T7b (a P1 foi respondida e virou o ADR 0005, `b906674`).
-- **Fila da rotina:** 0015 → 0012. Quadro de tarefas: [`quadro.md`](quadro.md). (Próximo disparo: 0015 T9, fechamento da Fase A, 0,5 dia; a 0012 T6 está aberta. Pedido 3 do dono fica para depois da T9.)
-- Ritmo real (medido até 19/12): ~3,3 dias de tarefa por dia útil. Restam **~12 dias de tarefa** no foco já decidido (0012: 9,5; 0015: 2,5), ~3,6 dias úteis + 30% ≈ **5 dias úteis**, Specs executáveis à frente: **2 módulos** (0015, Fase A; 0012, F2 a partir da T6), no mínimo de 2; o próximo a projetar é o 9 (Pagamento de comissão).
-
-## Pedidos do dono para a rotina (26/12, pelo chat)
-Na ordem; cada um conta como tarefa no teto do disparo. Ao fechar, apague a linha e registre em `_registros/feitos.md`.
-3. **"Concluir" informando dinheiro, Pix ou cartão (depois da T9 do caixa).** `linkcut-projetista` em fable escreve a tarefa (hoje o "Concluir" de um toque não registra a forma de pagamento) e a põe depois do MVP do caixa.
+- **0015 em execução** (28/12, 18:45): Caixa diário, 10/15 tarefas (`caixa-diario/`). **Fase A fechada** (T9 `2943de9`), falta só o smoke do dono. Fase B (T10 a T12, 2 dias) e Fase C ("Concluir" com forma de pagamento, T13 e T14, 2 dias, projetada em 28/12) esperam a 0012 T7b.
+- **Bugs (28/12):** B-0040 (aviso alto em dependência do backend) corrigido (`5c8f1e4`); aberto B-0041 (baixa: e-mail com espaço depois de um ponto passa a ser aceito).
+- **Fila da rotina:** 0012 → 0015. Quadro de tarefas: [`quadro.md`](quadro.md). (Próximo disparo: 0012 T6. Ordem: 0012 T6 → T7 → T7b → 0015 T10 → T13 → T14. Módulo 9 é o próximo a projetar.)
+- Ritmo real (medido até 19/12): ~3,3 dias de tarefa por dia útil. Restam **~13,5 dias de tarefa** no foco já decidido (0012: 9,5; 0015: 4), ~4,1 dias úteis + 30% ≈ **6 dias úteis**. Specs executáveis à frente: **1 módulo** (0012; a 0015 espera a T7b), abaixo do mínimo de 2: projetar o 9 (Pagamento de comissão).
 
 ## Perguntas para o dono
+- **0015 Fase C (baixa, decidida pela rotina, revisável):** o "Concluir" de um toque continua sem pagamento e ganha ao lado o botão "Concluir com pagamento" (Dinheiro, Pix ou Cartão). Quem quiser o caixa conferindo usa o botão novo. Prefere que todo "Concluir" pergunte a forma de pagamento? Não bloqueia.
 - **0015 P1: respondida em 26/12, opção A; aplicada em 27/12** como [ADR 0005](../adr/0005-caixa-dinheiro-entra-no-registro-do-pagamento.md) (`b906674`). O ADR 0004 não foi editado: a regra de `docs/adr/README.md` manda criar um ADR novo, que complementa a linha 71 do 0004. Se preferir a frase trocada dentro do 0004, avise.
 - **0015, regras do caixa (média, decididas pela rotina, revisáveis):** um caixa por unidade; só a dona opera; saída maior que o saldo é aceita com confirmação; vale só para profissional ativo da unidade; a diferença do fechamento fica registrada e não vira receita nem despesa. Mudar alguma? Melhor responder antes da T3. Lista completa (D1 a D24) em `caixa-diario/02-spec.md`.
 - **0015 T7 (tela, baixa, decidida pela rotina, revisável):** os textos novos da folha de movimento e do fechamento (`cashier.*` em `frontend/src/i18n/pt-BR.ts`, entre eles "Informe um valor entre R$ 0,01 e R$ 100.000,00." e "Informe um valor entre R$ 0,00 e R$ 1.000.000,00.") são rascunho da rotina; "Fechar caixa" abre o formulário no lugar dos botões e, enquanto ele está aberto, não dá para remover movimento. Manter assim? Smoke da tela em `caixa-diario/00-status.md` (confira o passo 3: lista de profissionais dentro da folha). Não bloqueia.
@@ -99,7 +97,7 @@ Na ordem; cada um conta como tarefa no teto do disparo. Ao fechar, apague a linh
 | 5 | Conta e acesso | F13 F65 F123 F169 F231 | médio: trocar senha, trocar o dono, lixeira | 11 (11 tarefas) | — | ✅ aplicado (15/12): T1-T11 ✅ (smokes com o dono) | `conta-e-acesso/` · 0010 |
 | 6 | Agenda: criar pelo painel, recorrente, encaixe e exceções | F08 F09 F59 F60 F61 F124 | alto: hoje a dona não cria agendamento | 13 (17 tarefas, 3 cortes) | 0004, 0005; só a tela na grade espera a 0007 | ✅ aplicado (24/12): 18/18; smoke com o dono | `agenda-recorrente-e-encaixe/` · 0011 |
 | 7 | Comanda | F36 F37 F41 F64 F80 F81 F84-F89 F95 F98 | alto; domínio novo `Sales` (ADR 0004 aceito) | 14,5 (17 tarefas; MVP F1+F2 = 10,5) | 0007 | em execução: F1 ✅ (6/17); T6 aberta (27/12) | `comanda/` · 0012 |
-| 8 | Caixa diário | F38-F40 F42 F43 F69 F83 F161 (F79 foi para o 9) | alto | 10 (13 tarefas; Fase A 8) | Fase A: nada; Fase B: 7 (0012 T7b) | em execução: 9/13 (T1 a T8 ✅) | `caixa-diario/` · 0015 |
+| 8 | Caixa diário | F38-F40 F42 F43 F69 F83 F161 (F79 foi para o 9) | alto | 12 (15 tarefas; Fase A 8) | Fase A: nada; Fases B e C: 7 (0012 T7b) | em execução: 10/15 (Fase A ✅) | `caixa-diario/` · 0015 |
 | 9 | Pagamento de comissão | F31 F32 F34 F66 F68 F70-F72 F77 F79 F91 | alto: recibo, "pago", vale, salário, caixinha | G 7 | 7, 8 | ideia · onda 1 | — |
 | 10 | Produtos e estoque | F135-F144 | médio | G 6 | 7 | ideia · onda 1 | — |
 | 11 | Financeiro | F92 F93 F96 F97 | médio | M 5 | 7, 8 | ideia · onda 2 | — |

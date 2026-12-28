@@ -200,3 +200,19 @@
 - **Decidido pela rotina (revisável):** limites da tela iguais aos da API, com dois textos novos (`cashier.validation.movementAmountRange`, `cashier.validation.countedRange`); "Fechar caixa" abre o formulário no lugar dos botões e oculta a remoção de movimento; depois de fechar, resumo e "Abrir novo caixa" com foco no título; a folha de movimento usa `?movimento=1` e não fecha por Esc, X ou toque fora durante o envio; `cashier.store.test.ts` incluído na T7 a pedido da revisão.
 - **MENOR da revisão da T7:** N1 (voltar do navegador fecha a folha durante o envio) anotado na T8; M4 (textos novos na spec) na T9.
 - **Onde vale:** `caixa-diario/00-status.md`, `caixa-diario/03-tarefas.md` (T8, T9), `caixa-diario/06-gates-tarefa-7.md`.
+
+## 2026-12-28 · 0015 Fase C · "Concluir" informando a forma de pagamento (pedido 3 do dono)
+- **Decidido pela rotina (revisável):** nenhuma é preço nem contraria ADR aceito (0004 e 0005 relidos).
+- **C1:** vira a Fase C do caixa (0015), tarefas T13 (backend) e T14 (tela), 2 dias. Por quê: é o primeiro item de "Fora do MVP" da spec do caixa e o dono pediu "a tarefa seguinte ao MVP do caixa".
+- **C2:** o "Concluir atendimento" de um toque continua sem pagamento; informar é opcional, por um botão novo "Concluir com pagamento". Por quê: condição de ouro da spec e D5 do ADR 0004.
+- **C3:** rota nova `complete-with-payment`, que registra o pagamento pelo `RecordTabPayment` e conclui pelo `CompleteAppointment` na mesma transação; `CompleteAppointment` e `CloseTab` não são editados. Por quê: ADR 0005, itens 1 e 2.
+- **C4:** o valor é o que falta pagar na comanda, calculado pela API; a tela não mostra nem envia valor. Por quê: o barbeiro sem `see_prices` não recebe preço (`RedactMoneyForStaff.php:117-128`).
+- **C5:** comanda já paga ou atendimento de preço 0 conclui sem pagamento novo, sem erro.
+- **C6:** cartão pede tipo e bandeira, como na comanda (AC24 da 0012); não há atalho com bandeira "outra".
+- **C7:** o barbeiro da equipe também usa, no próprio atendimento; o dinheiro cai no caixa da unidade (AC36 da spec já previa).
+- **C8:** "Desfazer" reabre e depois remove o pagamento (duas chamadas); se a remoção falhar a tela avisa e o dinheiro não duplica.
+- **C9:** sem caixa aberto, o dinheiro é registrado "fora do caixa" e a agenda não avisa (o barbeiro não vê o caixa, D3).
+- **C10:** o aviso do caixa sem vendas em dinheiro (`cashier.noCashSalesHint`) passa a citar "Concluir com pagamento".
+- **C11:** dependências: 0012 T7b e 0015 T10 (T13); a tela não espera a 0012 T9.
+- **Quem:** rotina, `linkcut-projetista` em fable.
+- **Onde vale:** `docs/planos/caixa-diario/03-tarefas.md` (Fase C), decisão 0015 (P13, P14).

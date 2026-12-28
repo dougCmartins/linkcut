@@ -1,14 +1,22 @@
 # Caixa diário (módulo 8) — status
 
-- **Status:** em andamento, 10/13 tarefas, **Fase A fechada** (T9 ✅ em 28/12, `2943de9`; T8 ✅ em 28/12, `9ec1747`; T7 ✅ em 28/12, `6bd6ff5`; T6 ✅ em 27/12, `2a5045a`; T5 ✅ em 27/12, `f4eacef`; T1 ✅ em 25/12, `1a26899`; T2 ✅ em 26/12, `e001ccc`; T3 ✅ em 26/12, `2ddf4d6`; T3b ✅ em 26/12, `18f5a8e`; T4 ✅ em 26/12, `43dbde8`; nenhuma parada no meio). Projetado e aprovado pela rotina em 2026-12-25 (13:45), revisável pelo dono. Fase A pronta para executar; Fase B bloqueada.
-- **Spec:** `02-spec.md` (49 ACs: AC1 a AC35 e AC47 a AC49 na Fase A; AC36 a AC46 na Fase B). Design system: `02b-design-system.md` (nenhum componente novo). Mapa: `00-mapa-codigo.md`. Concorrência: `01-concorrencia.md`. Rascunho de ADR: `07-adr-rascunho.md`.
-- **Decisão no repo:** `docs/decisoes/0015-caixa-diario.md`. O passo P3 da decisão cobre T3 + T3b.
-- **Tarefas:** `03-tarefas.md`. Fase A: T1 a T9 mais a T3b, 8 dias. Fase B: T10 a T12, 2 dias.
+- **Status:** em andamento, 10/15 tarefas, **Fase A fechada** (T9 ✅ em 28/12, `2943de9`; T8 ✅ em 28/12, `9ec1747`; T7 ✅ em 28/12, `6bd6ff5`; T6 ✅ em 27/12, `2a5045a`; T5 ✅ em 27/12, `f4eacef`; T1 ✅ em 25/12, `1a26899`; T2 ✅ em 26/12, `e001ccc`; T3 ✅ em 26/12, `2ddf4d6`; T3b ✅ em 26/12, `18f5a8e`; T4 ✅ em 26/12, `43dbde8`; nenhuma parada no meio). Projetado e aprovado pela rotina em 2026-12-25 (13:45), revisável pelo dono. Fase A pronta para executar; Fase B bloqueada; Fase C (pedido 3 do dono) projetada em 28/12 e bloqueada pela 0012 T7b.
+- **Spec:** `02-spec.md` (49 ACs: AC1 a AC35 e AC47 a AC49 na Fase A; AC36 a AC46 na Fase B). Design system: `02b-design-system.md` (nenhum componente novo). Mapa: `00-mapa-codigo.md`. Concorrência: `01-concorrencia.md`. Rascunho de ADR: `07-adr-rascunho.md`. A Fase C tem AC50 a AC66, ainda só nas tarefas (errata da spec pendente).
+- **Decisão no repo:** `docs/decisoes/0015-caixa-diario.md`. O passo P3 da decisão cobre T3 + T3b. Passos P13 e P14 (Fase C) a colar: texto em `08-colar-pedido-3.md`.
+- **Tarefas:** `03-tarefas.md`. Fase A: T1 a T9 mais a T3b, 8 dias. Fase B: T10 a T12, 2 dias. Fase C: T13 e T14, 2 dias, escritas em `03-tarefas.md` (anexar ao `03-tarefas.md`; ver `08-colar-pedido-3.md`).
 - Tarefas revisadas pelo Fable: 2026-12-25 (rotina 18:45). T1 reescrita para execução direta (colunas, assinaturas das Actions, quem trava, 13 testes); T3 quebrada em T3 (abrir e caixa atual) e T3b (movimentos), Fase A de 7,5 para 8 dias; ACs devolvidos ao texto literal da spec, `arquivo:linha` corrigidos e 4 testes acrescentados (transação na T3b e na T4, isolamento das Actions na T1, orçamento da lista de movimentos na T5). Escopo e spec sem alteração.
-- **Executor:** `linkcut-implementador` (opus nas de complexidade alta: T1, T3b, T4, T7, T10).
+- **Executor:** `linkcut-implementador` (opus nas de complexidade alta: T1, T3b, T4, T7, T10, T13).
 
 ## Bloqueios
 - Fase B: resposta do dono à P1 (o dinheiro entra no caixa no registro do pagamento ou no fechamento da comanda) e a 0012 T7b; a T12 também espera a 0012 T9. Resposta do dono (26/12, chat): **A**, o dinheiro entra no caixa quando o pagamento é registrado; aplicada em 27/12 como ADR 0005 (`docs/adr/0005-caixa-dinheiro-entra-no-registro-do-pagamento.md`, `b906674`; o 0004 não foi editado). A Fase B segue esperando a 0012 T7b.
+- Fase C: a T13 espera a 0012 T7b e a T10; a T14 espera a T13. Não espera a 0012 T9.
+
+## Fase C — "Concluir" informando a forma de pagamento (pedido 3 do dono, projetada em 28/12)
+- **O que é:** rota nova `POST schedule/requests/{id}/complete-with-payment` (T13) e o botão opcional "Concluir com pagamento" no cartão da agenda de hoje, com a folha "Dinheiro", "Pix", "Cartão" (T14). O "Concluir atendimento" de um toque não muda.
+- **ADRs:** `CompleteAppointment`, `ReopenAppointment`, `CloseTab` e `ReopenTab` não são editados; o dinheiro entra no caixa pelo `RecordTabPayment` (ADR 0005, itens 1 e 2).
+- **Ordem:** 0012 T6 → T7 → T7b → 0015 T10 → T13 → T14.
+- **Decidido pela rotina (revisável), C1 a C11:** informar o pagamento é opcional; o valor é o que falta pagar na comanda, calculado pela API; comanda já paga ou de preço 0 conclui sem pagamento novo; cartão pede tipo e bandeira; o barbeiro da equipe também usa no próprio atendimento; "Desfazer" reabre e remove o pagamento; sem caixa aberto o dinheiro fica "fora do caixa", sem aviso na agenda; o aviso `cashier.noCashSalesHint` ganha a frase sobre o botão novo. Texto completo para `_registros/decisoes.md` em `08-colar-pedido-3.md`.
+- **Não verificado:** assinatura e permissão do `RecordTabPayment` (nasce na 0012 T7b); MySQL; navegador.
 
 ## Decidido pela revisão (revisável)
 - Remover movimento de um caixa antigo já fechado, com outro aberto, dá 409 `CASH_SESSION_CLOSED` (o AC9 também dizia 404 para "outro caixa"; o 404 fica para inexistente ou de outra unidade). Revisão da T3b, M1.
@@ -69,5 +77,5 @@ Como dona: "Caixa" → "Histórico", abas "Caixas" e "Movimentos", trocar o per�
 Como dona: abrir o caixa, reposição, sangria, despesa (conferir em "Despesas"), vale, remover movimento, fechar, reabrir, histórico com as duas abas, trocar de unidade. Como barbeiro: sem o item "Caixa" e rotas barradas. Sem rolagem horizontal em 375 px (AC35).
 
 ## Próximo passo
-**Rotina:** Fase B (T10 a T12) espera a 0012 T7b. Antes dela: pedido 3 do dono ("Concluir" informando a forma de pagamento) e 0012 T6.
+**Rotina:** pedido 3 do dono projetado (Fase C, T13 e T14): colar os trechos de `08-colar-pedido-3.md`. Fase B (T10 a T12) e Fase C esperam a 0012 T7b; antes delas, 0012 T6.
 **Dono:** smoke da Fase A; regras no painel ("Perguntas para o dono").
