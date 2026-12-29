@@ -89,13 +89,15 @@ final class CloseTabConcurrencyTest extends TestCase
     }
 
     /**
-     * The items and payments are read with a lock too, or MySQL could return them as they were before the lock.
-     * Same limit as above: it proves the lock is asked for, not what a second connection sees.
+     * Every write locks the tab first. Only closing locks the items and payments too ("Concluir" reads them before the
+     * lock, so MySQL could return the old ones); adding an item must not, or two new tabs would deadlock on the gap of
+     * the index. Same limit as above: it proves which locks are asked for, not what a second connection sees.
      *
+     * @param  list<string>  $lockedTables
      * @param  Closure(int, int, int): mixed  $write
      */
     #[DataProvider('tabWrites')]
-    public function test_writes_read_the_tab_items_and_payments_with_a_lock(Closure $write): void
+    public function test_writes_lock_the_tab_first_and_only_closing_locks_the_lines(array $lockedTables, Closure $write): void
     {
         // Arrange
         $owner = $this->barbershop();
@@ -108,27 +110,62 @@ final class CloseTabConcurrencyTest extends TestCase
         $statements = $this->recordStatements(fn () => app(CurrentTenant::class)->run($owner->tenant_id, fn () => $write($tabId, $serviceId, $itemId)));
 
         // Assert
-        foreach (['tabs', 'tab_items', 'tab_payments'] as $index => $table) {
-            $this->assertStringStartsWith("select * from \"{$table}\"", $statements[$index]['sql']);
-            $this->assertStringEndsWith(self::LOCK_MARK, $statements[$index]['sql']);
-            $this->assertSame($outerLevel + 1, $statements[$index]['level'], 'Read inside the transaction of the Action.');
-        }
+        $this->assertStringStartsWith('select * from "tabs"', $statements[0]['sql'], 'Nothing is read before the lock of the tab.');
+        $locks = $this->locks($statements);
+        $salesLocks = array_values(array_filter($locks, static fn (array $lock): bool => str_starts_with($lock['table'], 'tab')));
+        $this->assertSame($lockedTables, array_column($salesLocks, 'table'));
+        $this->assertSame([$outerLevel + 1], array_values(array_unique(array_column($salesLocks, 'level'))), 'Locked inside the transaction of the Action.');
     }
 
-    /** @return array<string, array{0: Closure(int, int, int): mixed}> */
+    /** @return array<string, array{0: list<string>, 1: Closure(int, int, int): mixed}> */
     public static function tabWrites(): array
     {
         return [
-            'close' => [static fn (int $tabId, int $serviceId, int $itemId) => app(CloseTab::class)->handle(new TabIdData(id: $tabId))],
-            'add item' => [static fn (int $tabId, int $serviceId, int $itemId) => app(AddTabItem::class)->handle(
+            'close' => [['tabs', 'tab_items', 'tab_payments'], static fn (int $tabId, int $serviceId, int $itemId) => app(CloseTab::class)->handle(new TabIdData(id: $tabId))],
+            'add item' => [['tabs'], static fn (int $tabId, int $serviceId, int $itemId) => app(AddTabItem::class)->handle(
                 new TabIdData(id: $tabId),
                 new AddTabItemData(kind: TabItemKind::Service, ref_id: $serviceId),
             )],
-            'remove item' => [static fn (int $tabId, int $serviceId, int $itemId) => app(RemoveTabItem::class)->handle(
+            'remove item' => [['tabs'], static fn (int $tabId, int $serviceId, int $itemId) => app(RemoveTabItem::class)->handle(
                 new TabIdData(id: $tabId),
                 $itemId,
             )],
         ];
+    }
+
+    /** "Concluir" and "Reabrir" lock the appointment and then the tab: the routes must follow or they could deadlock. */
+    public function test_close_and_reopen_routes_lock_the_appointment_before_the_tab(): void
+    {
+        // Arrange
+        $owner = $this->barbershop();
+        $tabId = $this->openTab($owner);
+        $outerLevel = DB::transactionLevel();
+
+        // Act
+        $close = $this->locks($this->recordStatements(fn () => $this->postJson("/api/sales/tabs/{$tabId}/close")->assertOk()));
+        $reopen = $this->locks($this->recordStatements(fn () => $this->postJson("/api/sales/tabs/{$tabId}/reopen")->assertOk()));
+
+        // Assert
+        foreach ([$close, $reopen] as $locks) {
+            $this->assertSame(['booking_requests', 'tabs'], array_column(array_slice($locks, 0, 2), 'table'));
+            $this->assertSame([$outerLevel + 1, $outerLevel + 1], array_column(array_slice($locks, 0, 2), 'level'));
+        }
+    }
+
+    /**
+     * @param  list<array{sql: string, level: int}>  $statements
+     * @return list<array{table: string, level: int}> the tables read with a lock, in order
+     */
+    private function locks(array $statements): array
+    {
+        $locks = [];
+        foreach ($statements as ['sql' => $sql, 'level' => $level]) {
+            if (str_ends_with($sql, self::LOCK_MARK) && preg_match('/ from "(\w+)"/', $sql, $match)) {
+                $locks[] = ['table' => $match[1], 'level' => $level];
+            }
+        }
+
+        return $locks;
     }
 
     /**

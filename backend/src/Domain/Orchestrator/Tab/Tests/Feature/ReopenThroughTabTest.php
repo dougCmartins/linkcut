@@ -4,12 +4,14 @@ declare(strict_types=1);
 
 namespace Domain\Orchestrator\Tab\Tests\Feature;
 
+use Carbon\CarbonImmutable;
 use Domain\Finance\Models\CommissionAdjustment;
 use Domain\Finance\Models\CommissionEntry;
 use Domain\Finance\Models\RevenueEntry;
 use Domain\Identity\Models\User;
 use Domain\Orchestrator\Tab\Actions\ReopenTab;
 use Domain\Orchestrator\Tab\Tests\Support\LegacyCompletion;
+use Domain\Orchestrator\Tab\Tests\Support\TabFixtures;
 use Domain\Sales\Data\TabIdData;
 use Domain\Sales\Enums\PaymentMethod;
 use Domain\Sales\Exceptions\TabNotFoundException;
@@ -19,7 +21,6 @@ use Domain\Sales\Models\TabPayment;
 use Domain\Schedule\Data\BookingRequestIdData;
 use Domain\Schedule\Enums\BookingStatus;
 use Domain\Schedule\Models\BookingRequest;
-use Domain\Schedule\Tests\Concerns\ScheduleFixtures;
 use Domain\Settings\Models\Service;
 use Domain\Team\Exceptions\OwnerRequiredException;
 use Domain\Team\Support\SeedStaffSchedule;
@@ -30,7 +31,7 @@ use Tests\TestCase;
 final class ReopenThroughTabTest extends TestCase
 {
     use RefreshDatabase;
-    use ScheduleFixtures;
+    use TabFixtures;
 
     protected function setUp(): void
     {
@@ -230,6 +231,106 @@ final class ReopenThroughTabTest extends TestCase
         $after = $this->snapshot($owner);
         $this->assertSame([[], [], [], []], [$before['tabs'], $after['tabs'], $after['revenue'], $after['commission']]);
         $this->assertSame(['confirmed'], $after['booking_status']);
+    }
+
+    public function test_walk_in_tab_reopens(): void
+    {
+        // Arrange
+        $owner = $this->barbershop();
+        $tabId = $this->openWalkIn($owner);
+        $this->postJson("/api/sales/tabs/{$tabId}/close")->assertOk();
+        $before = $this->snapshot($owner);
+
+        // Act
+        $response = $this->postJson("/api/sales/tabs/{$tabId}/reopen");
+        $after = $this->snapshot($owner);
+        $again = $this->postJson("/api/sales/tabs/{$tabId}/reopen");
+
+        // Assert
+        $this->assertCount(1, $before['revenue']);
+        $response->assertOk()->assertJsonPath('id', $tabId)->assertJsonPath('status', 'open')
+            ->assertJsonPath('closed_at', null)->assertJsonPath('total_in_cents', 3500);
+        $this->assertSame(['open', $before['items'], [], []], [$after['tabs'][0]['status'], $after['items'], $after['revenue'], $after['commission']]);
+        $again->assertConflict()->assertJsonPath('code', 'INVALID_STATUS_TRANSITION');
+    }
+
+    public function test_booking_tab_reopens_by_route(): void
+    {
+        // Arrange
+        $owner = $this->barbershop();
+        $this->completedThroughTab($owner);
+        $tabId = $this->snapshot($owner)['tabs'][0]['id'];
+
+        // Act
+        $response = $this->postJson("/api/sales/tabs/{$tabId}/reopen");
+
+        // Assert
+        $response->assertOk()->assertJsonPath('id', $tabId)->assertJsonPath('status', 'open');
+        $after = $this->snapshot($owner);
+        $this->assertSame([[], [], ['confirmed']], [$after['revenue'], $after['commission'], $after['booking_status']]);
+    }
+
+    public function test_walk_in_in_closed_period_is_refused(): void
+    {
+        // Arrange
+        $owner = $this->barbershop();
+        $tabId = $this->openWalkIn($owner);
+        $this->postJson("/api/sales/tabs/{$tabId}/close")->assertOk();
+        $this->postJson('/api/finance/commission/closings', ['from' => '2026-10-01', 'to' => '2026-10-31'])->assertSuccessful();
+        $before = $this->snapshot($owner);
+
+        // Act
+        $response = $this->postJson("/api/sales/tabs/{$tabId}/reopen");
+
+        // Assert
+        $response->assertConflict()->assertJsonPath('code', 'COMMISSION_PERIOD_CLOSED');
+        $this->assertSame(['closed', 1], [$before['tabs'][0]['status'], count($before['revenue'])]);
+        $this->assertSame($before, $this->snapshot($owner));
+    }
+
+    public function test_period_of_a_walk_in_is_checked_on_the_day_it_was_closed(): void
+    {
+        // Arrange: opened on the 19th, closed on the 20th at 22:30 in São Paulo (already the 21st in UTC).
+        $owner = $this->barbershop();
+        $tabId = $this->openWalkIn($owner);
+        $this->travelTo(CarbonImmutable::parse('2026-10-20 22:30', 'America/Sao_Paulo'));
+        $this->postJson("/api/sales/tabs/{$tabId}/close")->assertOk();
+        $this->travelTo(CarbonImmutable::parse('2026-10-22 09:00', 'America/Sao_Paulo'));
+
+        // Act: the periods of the day before and of the day after do not hold it; the one of the 20th does.
+        $this->closePeriod('2026-10-19');
+        $this->closePeriod('2026-10-21');
+        $reopened = $this->postJson("/api/sales/tabs/{$tabId}/reopen");
+        $this->travelTo(CarbonImmutable::parse('2026-10-20 22:30', 'America/Sao_Paulo'));
+        $this->postJson("/api/sales/tabs/{$tabId}/close")->assertOk();
+        $this->closePeriod('2026-10-20');
+        $refused = $this->postJson("/api/sales/tabs/{$tabId}/reopen");
+
+        // Assert
+        $reopened->assertOk()->assertJsonPath('status', 'open');
+        $refused->assertConflict()->assertJsonPath('code', 'COMMISSION_PERIOD_CLOSED');
+    }
+
+    public function test_team_barber_cannot_reopen_a_tab_by_route(): void
+    {
+        // Arrange
+        $owner = $this->barbershop();
+        [$barber, $staffId] = $this->barberStaff($owner);
+        $this->completedThroughTab($owner, ['staff_id' => $staffId]);
+        $before = $this->snapshot($owner);
+        $this->actingAsOwner($barber);
+
+        // Act
+        $response = $this->postJson("/api/sales/tabs/{$before['tabs'][0]['id']}/reopen");
+
+        // Assert
+        $response->assertForbidden()->assertJsonPath('code', 'OWNER_REQUIRED');
+        $this->assertSame($before, $this->snapshot($owner));
+    }
+
+    private function closePeriod(string $date): void
+    {
+        $this->postJson('/api/finance/commission/closings', ['from' => $date, 'to' => $date])->assertSuccessful();
     }
 
     /** @param array<string, mixed> $attributes */

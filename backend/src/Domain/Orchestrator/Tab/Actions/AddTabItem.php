@@ -6,10 +6,7 @@ namespace Domain\Orchestrator\Tab\Actions;
 
 use Domain\Catalog\Actions\ShowActiveProduct;
 use Domain\Catalog\Data\ProductIdData;
-use Domain\Identity\Enums\UserRole;
-use Domain\Identity\Models\User;
 use Domain\Orchestrator\CreateAppointment\Exceptions\ServiceNotFoundException;
-use Domain\Orchestrator\StaffAgenda\Actions\AssertCanActOnBooking;
 use Domain\Orchestrator\Tab\Data\AddTabItemData;
 use Domain\Sales\Actions\FindTab;
 use Domain\Sales\Actions\StoreTabItem;
@@ -17,16 +14,14 @@ use Domain\Sales\Data\StoreTabItemData;
 use Domain\Sales\Data\TabData;
 use Domain\Sales\Data\TabIdData;
 use Domain\Sales\Enums\TabItemKind;
-use Domain\Schedule\Data\BookingRequestIdData;
+use Domain\Schedule\Models\BookingRequest;
 use Domain\Settings\Actions\ShowBookingOptions;
 use Domain\Settings\Actions\ShowService;
 use Domain\Settings\Data\ServiceIdData;
 use Domain\Team\Actions\FindStaffById;
 use Domain\Team\Data\StaffIdData;
-use Domain\Team\Exceptions\OwnerRequiredException;
 use Domain\Team\Exceptions\StaffServiceUnavailableException;
 use Domain\Team\Support\StaffServiceCoverage;
-use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
 use InvalidArgumentException;
 
@@ -35,7 +30,7 @@ final class AddTabItem
 {
     public function __construct(
         private readonly FindTab $findTab,
-        private readonly AssertCanActOnBooking $assertCanActOnBooking,
+        private readonly AssertCanManageTab $assertCanManage,
         private readonly ShowActiveProduct $showProduct,
         private readonly ShowBookingOptions $showBookingOptions,
         private readonly ShowService $showService,
@@ -46,8 +41,9 @@ final class AddTabItem
     public function handle(TabIdData $id, AddTabItemData $data): TabData
     {
         return DB::transaction(function () use ($id, $data): TabData {
+            // The lock comes first: the checks below must see the tab as it is once any other change is done.
             $tab = $this->findTab->handle(new TabIdData(id: $id->id, lock: true));
-            $this->assertCanManage($tab);
+            $this->assertCanManage->handle($tab);
 
             return $this->storeItem->handle(match ($data->kind) {
                 TabItemKind::Product => $this->productItem($tab, $data),
@@ -55,21 +51,6 @@ final class AddTabItem
                 TabItemKind::Tip => throw new InvalidArgumentException('A tip is not added as a catalog item.'),
             });
         });
-    }
-
-    /** The owner acts on any tab; a barber only on the tab of their own appointment. */
-    private function assertCanManage(TabData $tab): void
-    {
-        if ($tab->booking_request_id !== null) {
-            $this->assertCanActOnBooking->handle(new BookingRequestIdData(id: $tab->booking_request_id));
-
-            return;
-        }
-        /** @var User|null $user */
-        $user = Auth::user();
-        if ($user === null || $user->role !== UserRole::Owner) {
-            throw new OwnerRequiredException;
-        }
     }
 
     private function productItem(TabData $tab, AddTabItemData $data): StoreTabItemData
@@ -94,9 +75,7 @@ final class AddTabItem
         if (! $offered->contains($data->ref_id)) {
             throw new ServiceNotFoundException;
         }
-        if ($tab->booking_request_id === null) {
-            $this->assertBarberDoesIt($tab->staff_id, $data->ref_id);
-        }
+        $this->assertBarberDoesIt($this->barberOf($tab), $data->ref_id);
         $service = $this->showService->handle(new ServiceIdData(service_id: $data->ref_id));
 
         return new StoreTabItemData(
@@ -111,7 +90,17 @@ final class AddTabItem
         );
     }
 
-    /** A service of a walk-in sale pays commission, so it needs an active barber who does it. */
+    /** Who is paid for the services: the current barber of the appointment (it may have changed hands) or the one of the sale. */
+    private function barberOf(TabData $tab): ?int
+    {
+        if ($tab->booking_request_id === null) {
+            return $tab->staff_id;
+        }
+
+        return BookingRequest::query()->find($tab->booking_request_id, ['id', 'staff_id'])?->staff_id;
+    }
+
+    /** A service pays commission, so it needs an active barber who does it. */
     private function assertBarberDoesIt(?int $staffId, int $serviceId): void
     {
         if ($staffId === null) {

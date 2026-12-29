@@ -85,6 +85,13 @@ Padrão provisório para o executor não parar; o dono confirma ou troca (spec, 
 ## 7. Execução
 <!-- Preenchido pelo executor. Uma entrada por execução, a mais nova em cima. -->
 
+### 2026-12-29 (rotina 13:45) — T7 (parte do P7)
+- **Feito:** rotas `sales/tabs` (lista de abertas e fechadas, detalhe, venda avulsa, abrir pela agenda, somar e tirar item, fechar, reabrir), com `auth:api` + `tenant`. Permissão: a dona age em qualquer comanda; o barbeiro da equipe só nas de agendamento cujo barbeiro atual é ele (senão 404 `TAB_NOT_FOUND`); venda avulsa só da dona. Itens e pagamentos travados só no fechamento; fechar e reabrir pela rota travam o agendamento antes da comanda. Commit `476d418`.
+- **Provas:** `vendor/bin/phpunit` com 1185 testes e 0 falhas; gates em `planos/comanda/06-gates-tarefa-7.md`, revisão em `07-revisao-tarefa-7.md` (APROVADA no ciclo 1), consultas em `08-performance-tarefa-7.md` (lista: 5 consultas como dona e 10 como barbeiro, com 1 ou 30 comandas).
+- **Pendente:** T7b (pagamentos, descarte e exportação) fecha o P7.
+- **Perguntas:** reatribuição quando a comanda já tem serviço extra que o novo barbeiro não faz; alcance do teto de 15 consultas (só o passo de fechar ou a rota inteira: a rota dá 18 e 23); barbeiro sem `see_prices` fechando a própria comanda sem ver o total; índice em `closed_at`. Todas no painel, nenhuma bloqueia a T7b.
+- **Riscos ou desvios:** nada rodou em MySQL (roteiro com duas conexões em `planos/comanda/08-roteiro-mysql-travas.md`); `Orchestrator/Tab` lê o model `Tab` direto na lista, no fechar e no reabrir (a arrumar na T7b).
+
 ### 2026-12-29 (rotina 08:45) — T6 (fecha o P6)
 - **Feito:** venda avulsa (`OpenWalkInTab`), itens de produto e de serviço (`AddTabItem`, `RemoveTabItem`, `Catalog\ShowActiveProduct`), fechamento de comanda sem agendamento com receita de todos os itens e comissão só dos serviços; atendimento reatribuído paga o barbeiro atual; relatório de comissão leva `tab_id` (`72ac5f8`).
 - **Evidência:** suíte com 0 falhas (5923 asserções); `CloseTab` de 20 itens: 15 consultas com agendamento (também reatribuído), 12 em venda avulsa; revisão APROVADA no ciclo 1 (`planos/comanda/07-revisao-tarefa-6.md`, gates em `06-gates-tarefa-6.md`).

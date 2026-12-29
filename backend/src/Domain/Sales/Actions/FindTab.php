@@ -12,21 +12,23 @@ use Domain\Sales\Models\TabItem;
 use Domain\Sales\Models\TabPayment;
 
 /**
- * A tab with its items and payments. With a lock, all three reads are locking ones: in MySQL (REPEATABLE READ) a plain
- * read would return the items as they were at the first read of the transaction, not the last committed ones.
+ * A tab with its items and payments. The lock of `$data` is on the tab row only: locking the lines of a tab that has
+ * none takes the gap of the index in MySQL, and two inserts into new tabs would deadlock. `$lockLines` also locks the
+ * items and payments, for closing: when the caller has read something before, a plain read (REPEATABLE READ) would
+ * return them as they were at that first read, not the last committed ones.
  */
 final class FindTab
 {
-    public function handle(TabIdData $data): TabData
+    public function handle(TabIdData $data, bool $lockLines = false): TabData
     {
         $tab = Tab::query()->whereKey($data->id)
             ->when($data->lock, fn ($query) => $query->lockForUpdate())
             ->first() ?? throw new TabNotFoundException;
         $items = TabItem::query()->where('tab_id', $tab->id)->orderBy('id')
-            ->when($data->lock, fn ($query) => $query->lockForUpdate())
+            ->when($lockLines, fn ($query) => $query->lockForUpdate())
             ->get();
         $payments = TabPayment::query()->where('tab_id', $tab->id)->orderBy('id')
-            ->when($data->lock, fn ($query) => $query->lockForUpdate())
+            ->when($lockLines, fn ($query) => $query->lockForUpdate())
             ->get();
 
         return TabData::fromModels($tab, $items, $payments);

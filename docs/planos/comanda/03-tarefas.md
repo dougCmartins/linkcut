@@ -259,10 +259,10 @@ Testes exigidos (AAA): AC18 `WalkInTabTest::test_walk_in_without_client_uses_a_g
 Comandos: `cd backend && php artisan test --filter='WalkInTabTest|CompleteThroughTabTest|CompleteParityTest|QueryBudgetTest'`; pronto: `vendor/bin/pint --test && php artisan test`.
 Gates: G1, G2, G4 (n.a.), G5, G6 (isolamento: produto, serviço e profissional de outro tenant), G7 (o orçamento do AC16 segue ≤ 15 com o ramo novo), G8 (n.a.), G9, G10.
 
-## T7 — API, permissões e lista (backend, ~1 dia)
+## T7 — API, permissões e lista (backend, ~1 dia) · ✅ (29/12, 476d418)
 Da revisão da T6 (29/12, `07-revisao-tarefa-6.md` e `06-gates-tarefa-6.md`), **antes de expor as rotas**: (M6) em MySQL a trava em `tab_items` e `tab_payments` de comanda sem linhas pega o intervalo do índice e dois `AddTabItem` simultâneos em comandas novas podem dar deadlock (1213). Preferir travar itens e pagamentos só no `CloseTab` (o teste `CloseTabConcurrencyTest.php:98` muda junto; para isso esta tarefa pode tocar `Sales/Actions/FindTab.php`) e manter a trava da comanda como primeira leitura em `AddTabItem` e `RemoveTabItem` (`StoreTabItem.php:20` e `DeleteTabItem.php:20` conferem o status sem trava); repetir a transação só reduz o efeito. Sem MySQL na nuvem: deixar o roteiro de teste com duas conexões para o dono (dois `AddTabItem` em comandas novas, "Concluir" com `AddTabItem`, dois "Concluir" na mesma barbearia, `EXPLAIN` do índice). (M3, decidido pela rotina em 29/12, revisável) serviço somado a comanda de agendamento exige que o barbeiro atual do agendamento faça o serviço, com a mesma recusa do ACN5 (409 `STAFF_SERVICE_UNAVAILABLE`), com teste. Venda avulsa aberta num dia e fechada em outro: `tabs.date` fica no dia da abertura e a receita no dia do fechamento; a lista "fechadas da data" e a conferência de período ao reabrir usam a data do fechamento (`closed_at` no fuso do tenant), com teste.
 Da revisão da T4 (24/12, `07-revisao-tarefa-4.md`): `CloseTab` e `ReopenTab` chamadas direto travam a comanda e depois o agendamento, o inverso do "Concluir"; as rotas novas devem travar primeiro o agendamento (M1).
-Status: ⏳
+Status: ✅ 29/12 (`476d418`; gates `06-gates-tarefa-7.md`, revisão `07-revisao-tarefa-7.md`)
 D10, D11 e D12 decididos pelo dono em 2026-12-07: A, A, A. Esta tarefa expõe por HTTP o que T4 e T6 criaram; pagamentos ficam na T7b.
 ACs literais:
 - AC28: A dona age em qualquer comanda da unidade; o barbeiro da equipe só nas comandas ligadas a agendamento próprio (comanda de outro: 404 `TAB_NOT_FOUND`); venda avulsa só pela dona.
@@ -281,6 +281,7 @@ Comandos: `cd backend && php artisan test --filter='TabPermissionTest|TabApiIsol
 Gates: G1, G2, G4 (n.a.), G5, G6 (isolamento AC13; sem rota pública, sem `throttle` novo; a comanda não aparece na página pública, então não há cache público a invalidar: registrar), G7 (`QueryBudgetTest`), G8 (n.a.), G9, G10.
 
 ## T7b — Pagamentos, descarte e exportação (backend, ~1 dia)
+Da revisão da T7 (29/12, `07-revisao-tarefa-7.md`): (M1) `Orchestrator/Tab/Actions/ListTabs.php`, `CloseTab.php` e `ReopenTab.php` leem o model `Tab` direto; mover a leitura para Actions de `Sales` (hoje `Sales/Actions/ListTabs.php` filtra por `tabs.date` e ficou sem uso, como `Sales/Actions/ShowTab.php`): ajustar ou remover. (M4) as rotas novas de pagamento seguem a ordem de travas agendamento → comanda, como `close` e `reopen`. `OpenTabFromAgenda` devolve `OpenedTabData` (`->tab`), não o `TabData`. Barbeiro sem `see_prices` recebe os valores como `null` (middleware `RedactMoneyForStaff`): cobrir também nas rotas de pagamento.
 Status: ⏳
 ACs literais:
 - AC24: Pagamento: `method` ∈ `cash`, `pix`, `card`; `card` exige `card_kind` (`credit`|`debit`) e `card_brand` da lista fixa (`visa`, `mastercard`, `elo`, `amex`, `hipercard`, `other`); os outros métodos recusam bandeira e tipo; valor > 0; senão 422.

@@ -407,3 +407,6 @@ Projetistas fecharam as specs dos módulos 5, 6 e 7 com as respostas do dono ("A
 
 ## 2026-12-29 · rotina 08:45 · 0012 T6
 - `72ac5f8`: venda avulsa e itens da comanda (produto e serviço), fechamento sem agendamento, comissão só dos serviços, reatribuído paga o barbeiro atual. Suíte com 0 falhas (5923 asserções); G1, G2, G4 a G7, G9, G10 ✅; G3 e G8 n.a. Dois ciclos de correção (teto de consultas; itens lidos sob trava).
+
+## 2026-12-29 · rotina 13:45 · 0012 T7
+- `476d418`: rotas `sales/tabs` (lista, detalhe, venda avulsa, abrir pela agenda, itens, fechar, reabrir), permissões da dona e do barbeiro pelo barbeiro atual do agendamento, travas de itens só no fechamento. Suíte com 1185 testes e 0 falhas; G1, G2, G4 a G7, G9, G10 ✅; G3 e G8 n.a. Um ciclo de correção (teste de isolamento do item).

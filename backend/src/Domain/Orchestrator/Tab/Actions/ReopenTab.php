@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Domain\Orchestrator\Tab\Actions;
 
+use Carbon\CarbonImmutable;
 use Domain\Finance\Actions\AssertAppointmentNotInClosedPeriod;
 use Domain\Finance\Actions\RemoveCommissionEntry;
 use Domain\Finance\Actions\RemoveServiceRevenue;
@@ -12,17 +13,23 @@ use Domain\Identity\Enums\UserRole;
 use Domain\Identity\Models\User;
 use Domain\Sales\Actions\FindTab;
 use Domain\Sales\Actions\UnsealTab;
+use Domain\Sales\Data\TabData;
 use Domain\Sales\Data\TabIdData;
+use Domain\Sales\Enums\TabStatus;
+use Domain\Sales\Models\Tab;
 use Domain\Schedule\Actions\ReopenBookingRequest;
 use Domain\Schedule\Data\BookingRequestData;
 use Domain\Schedule\Data\BookingRequestIdData;
+use Domain\Schedule\Exceptions\InvalidStatusTransitionException;
+use Domain\Schedule\Models\BookingRequest;
 use Domain\Team\Exceptions\OwnerRequiredException;
+use Domain\Tenant\Context\TenantClock;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
 
 /**
  * Undo of CloseTab: owner only; blocked while the commission period is closed. The ledger rows go away and the tab
- * is open again with its items and payments.
+ * is open again with its items and payments. Returns the appointment, or null for a walk-in sale.
  */
 final class ReopenTab
 {
@@ -33,6 +40,7 @@ final class ReopenTab
         private readonly RemoveServiceRevenue $removeRevenue,
         private readonly RemoveCommissionEntry $removeCommission,
         private readonly UnsealTab $unsealTab,
+        private readonly TenantClock $clock,
     ) {}
 
     public function handle(TabIdData $id): ?BookingRequestData
@@ -43,12 +51,23 @@ final class ReopenTab
             throw new OwnerRequiredException;
         }
 
-        return DB::transaction(function () use ($id): BookingRequestData {
-            $tab = $this->findTab->handle(new TabIdData(id: $id->id, lock: true));
-            $bookingId = (int) $tab->booking_request_id;
-            $this->assertNotClosed->handle($bookingId, $tab->date, $tab->id);
+        // The appointment of a tab never changes, so it is read before the transaction: the first read inside it is a lock.
+        $bookingId = Tab::query()->whereKey($id->id)->value('booking_request_id');
 
-            $request = $this->reopenBooking->handle(new BookingRequestIdData(id: $bookingId));
+        return DB::transaction(function () use ($id, $bookingId): ?BookingRequestData {
+            // Same lock order as "Concluir" (appointment, then tab), so the two cannot deadlock.
+            if ($bookingId !== null) {
+                BookingRequest::query()->lockForUpdate()->find($bookingId);
+            }
+            $tab = $this->findTab->handle(new TabIdData(id: $id->id, lock: true));
+            if ($tab->status !== TabStatus::Closed) {
+                throw new InvalidStatusTransitionException;
+            }
+            $this->assertNotClosed->handle((int) $bookingId, $this->ledgerDate($tab), $tab->id);
+
+            $request = $bookingId !== null
+                ? $this->reopenBooking->handle(new BookingRequestIdData(id: $bookingId))
+                : null;
             $ledgerKey = new LedgerKeyData(booking_request_id: $bookingId, tab_id: $tab->id);
             $this->removeRevenue->handle($ledgerKey);
             $this->removeCommission->handle($ledgerKey);
@@ -56,5 +75,15 @@ final class ReopenTab
 
             return $request;
         });
+    }
+
+    /** The day of the ledger rows: a walk-in sale is dated when it closes, which may be days after it was opened. */
+    private function ledgerDate(TabData $tab): string
+    {
+        if ($tab->booking_request_id !== null || $tab->closed_at === null) {
+            return $tab->date;
+        }
+
+        return CarbonImmutable::parse($tab->closed_at)->setTimezone($this->clock->now()->getTimezone())->toDateString();
     }
 }

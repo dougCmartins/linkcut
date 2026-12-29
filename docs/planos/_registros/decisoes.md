@@ -224,3 +224,13 @@
 - **Serviço extra em comanda de agendamento (decidido pela rotina, revisável):** passa a exigir que o barbeiro atual do agendamento faça o serviço, com a mesma recusa do ACN5; entra na T7. Por quê: coerência com o serviço exclusivo (0006) e com o ACN5.
 - **Quem:** rotina (orquestrador, com os achados do `linkcut-revisor` e do `linkcut-performance`).
 - **Onde vale:** `docs/planos/comanda/03-tarefas.md` (T6, T7, T8), `06-gates-tarefa-6.md`.
+
+### 2026-12-29 (rotina 13:45) — 0012 T7, decidido pela rotina (revisável)
+- **Barbeiro em venda avulsa:** 403 `OWNER_REQUIRED`, não 404. Por quê: o teste da T6 já exigia; a venda avulsa é só da dona (D10).
+- **Reabrir comanda já aberta:** 409 `INVALID_STATUS_TRANSITION`.
+- **Lista:** `status` (`open` ou `closed`) é obrigatório; `date` só vale para as fechadas, pela data do fechamento no fuso do tenant.
+- **`from-booking`:** 201 ao criar, 200 quando a comanda já existia (achado M5 da revisão).
+- **Fechar pela rota:** `CloseTab::handleForUser` trava o agendamento antes da comanda e confere a permissão; o "Concluir" segue em `handle`.
+- **Teto de 15 consultas:** continua medido só no passo de fechar (`03-tarefas.md:227`); a rota inteira dá 18 e 23. Pergunta ao dono no painel.
+- **Quem:** rotina (orquestrador, com os achados do `linkcut-revisor` e do `linkcut-performance`).
+- **Onde vale:** `docs/planos/comanda/03-tarefas.md` (T7, T7b), `06-gates-tarefa-7.md`.
