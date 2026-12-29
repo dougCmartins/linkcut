@@ -18,20 +18,21 @@ use Illuminate\Support\Facades\Auth;
 
 /**
  * Freezes the totals of a tab and closes it. Takes the tab id or, to save the reads, the tab the caller has just
- * read with a lock in this same transaction (CloseTab).
+ * read with a lock in this same transaction (CloseTab). With a staff id, the tab also changes to that professional,
+ * in the same UPDATE.
  */
 final class SealTab
 {
     public function __construct(private readonly FindTab $findTab) {}
 
-    public function handle(int|TabData $tab): TabClosingData
+    public function handle(int|TabData $tab, ?int $staffId = null): TabClosingData
     {
         $tab = $tab instanceof TabData ? $tab : $this->findTab->handle(new TabIdData(id: $tab));
         if ($tab->items === []) {
             throw new TabEmptyException;
         }
 
-        $sealed = $this->seal($tab);
+        $sealed = $this->seal($tab, $staffId ?? $tab->staff_id);
 
         $serviceLines = [];
         $cost = 0;
@@ -56,14 +57,14 @@ final class SealTab
             tab: $sealed,
             revenue_in_cents: $sealed->subtotal_in_cents - $sealed->discount_in_cents,
             cost_in_cents: $cost,
-            staff_id: $tab->staff_id,
+            staff_id: $sealed->staff_id,
             service_name: mb_substr(implode(', ', $names), 0, 60),
             service_lines: $serviceLines,
         );
     }
 
     /** One UPDATE, filtered by tenant; the sealed tab is built from what was written, without reading it again. */
-    private function seal(TabData $tab): TabData
+    private function seal(TabData $tab, ?int $staffId): TabData
     {
         $totals = TabTotals::compute(array_map(static fn (TabItemData $item): array => [
             'kind' => $item->kind->value,
@@ -76,6 +77,7 @@ final class SealTab
             'status' => TabStatus::Closed,
             'closed_at' => $closedAt,
             'closed_by' => $closedBy,
+            'staff_id' => $staffId,
             ...$totals,
         ]);
         if ($updated === 0) {
@@ -87,7 +89,7 @@ final class SealTab
             status: TabStatus::Closed,
             date: $tab->date,
             client_name: $tab->client_name,
-            staff_id: $tab->staff_id,
+            staff_id: $staffId,
             booking_request_id: $tab->booking_request_id,
             discount_in_cents: $totals['discount_in_cents'],
             subtotal_in_cents: $totals['subtotal_in_cents'],
