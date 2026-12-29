@@ -4,18 +4,24 @@ declare(strict_types=1);
 
 namespace Domain\Orchestrator\Tab\Tests\Feature;
 
+use Domain\Catalog\Models\Product;
 use Domain\Finance\Models\CommissionEntry;
 use Domain\Finance\Models\RevenueEntry;
 use Domain\Identity\Models\User;
+use Domain\Orchestrator\Tab\Actions\AddTabItem;
 use Domain\Orchestrator\Tab\Actions\CloseTab;
 use Domain\Orchestrator\Tab\Actions\OpenTabForBooking;
+use Domain\Orchestrator\Tab\Actions\RemoveTabItem;
+use Domain\Orchestrator\Tab\Data\AddTabItemData;
 use Domain\Sales\Data\TabIdData;
 use Domain\Sales\Enums\TabItemKind;
 use Domain\Sales\Enums\TabStatus;
 use Domain\Sales\Exceptions\TabNotFoundException;
 use Domain\Sales\Models\Tab;
+use Domain\Schedule\Actions\ReassignBookingRequest;
 use Domain\Schedule\Data\BookingRequestIdData;
 use Domain\Schedule\Enums\BookingStatus;
+use Domain\Schedule\Exceptions\BookingForbiddenException;
 use Domain\Schedule\Tests\Concerns\ScheduleFixtures;
 use Domain\Tenant\Context\CurrentTenant;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -150,6 +156,108 @@ final class CompleteThroughTabTest extends TestCase
         }
         $this->expectException(TabNotFoundException::class);
         app(CurrentTenant::class)->run($owners[0]->tenant_id, fn () => app(CloseTab::class)->handle(new TabIdData(id: $tabIds[1])));
+    }
+
+    public function test_completion_reuses_the_open_tab_with_products(): void
+    {
+        // Arrange: "Corte" (R$ 50, 50% of commission) with a R$ 35 product added before concluding.
+        $owner = $this->barbershop();
+        $this->actingAsOwner($owner);
+        $this->postJson('/api/finance/commission/rules', [
+            'service_id' => $this->serviceId($owner, 'Corte'), 'staff_id' => null, 'percent' => 500, 'starts_on' => '2026-01-01',
+        ])->assertSuccessful();
+        $booking = $this->bookingRequest($owner, '2026-10-19', '15:00', BookingStatus::Confirmed);
+        $tabId = $this->openTabWithProduct($owner, $booking->id);
+
+        // Act
+        $response = $this->postJson("/api/schedule/requests/{$booking->id}/complete");
+
+        // Assert
+        $response->assertSuccessful()->assertJsonPath('price_in_cents', 8500)->assertJsonPath('cost_in_cents', 600);
+        $this->assertSame([1, 1, 1], $this->rowCounts($owner));
+        app(CurrentTenant::class)->run($owner->tenant_id, function () use ($tabId, $booking): void {
+            $this->assertSame([$tabId, TabStatus::Closed], [Tab::query()->sole()->id, Tab::query()->sole()->status]);
+            $revenue = RevenueEntry::query()->sole();
+            $this->assertSame([$tabId, $booking->id, 8500], [$revenue->tab_id, $revenue->booking_request_id, $revenue->price_in_cents]);
+            $commission = CommissionEntry::query()->sole();
+            $this->assertSame([$tabId, 5000, 2500], [$commission->tab_id, $commission->base_in_cents, $commission->amount_in_cents]);
+        });
+    }
+
+    public function test_reassigned_booking_pays_the_current_barber(): void
+    {
+        // Arrange: the tab is opened with the owner as the barber, then the appointment changes hands.
+        $owner = $this->barbershop();
+        [, $staffId] = $this->barberStaff($owner);
+        $booking = $this->bookingRequest($owner, '2026-10-19', '15:00', BookingStatus::Confirmed);
+        $this->actingAsOwner($owner);
+        $this->openTabWithProduct($owner, $booking->id);
+        $staffBefore = app(CurrentTenant::class)->run($owner->tenant_id, function () use ($booking, $staffId): ?int {
+            app(ReassignBookingRequest::class)->handle(new BookingRequestIdData(id: $booking->id), $staffId);
+
+            return Tab::query()->sole()->staff_id;
+        });
+
+        // Act
+        $this->postJson("/api/schedule/requests/{$booking->id}/complete")->assertSuccessful();
+
+        // Assert
+        $this->assertSame($this->ownerStaffId($owner), $staffBefore);
+        app(CurrentTenant::class)->run($owner->tenant_id, function () use ($staffId): void {
+            $this->assertSame($staffId, CommissionEntry::query()->sole()->staff_id);
+            $this->assertSame($staffId, Tab::query()->sole()->staff_id);
+        });
+    }
+
+    public function test_team_barber_changes_items_only_on_own_appointment(): void
+    {
+        // Arrange
+        $owner = $this->barbershop();
+        [$barber, $staffId] = $this->barberStaff($owner);
+        $own = $this->bookingRequest($owner, '2026-10-19', '15:00', BookingStatus::Confirmed, attributes: ['staff_id' => $staffId]);
+        $colleague = $this->bookingRequest($owner, '2026-10-19', '10:00', BookingStatus::Confirmed);
+        $this->actingAsOwner($owner);
+        $colleagueTabId = $this->openTabWithProduct($owner, $colleague->id);
+        $this->actingAsOwner($barber);
+
+        // Act
+        $ownTabId = $this->openTabWithProduct($owner, $own->id);
+        $refused = 0;
+        app(CurrentTenant::class)->run($owner->tenant_id, function () use ($colleagueTabId, &$refused): void {
+            $id = new TabIdData(id: $colleagueTabId);
+            $item = Tab::query()->findOrFail($colleagueTabId)->items()->where('kind', TabItemKind::Product)->sole();
+            $calls = [
+                fn () => app(AddTabItem::class)->handle($id, new AddTabItemData(kind: TabItemKind::Product, ref_id: $item->ref_id)),
+                fn () => app(RemoveTabItem::class)->handle($id, $item->id),
+            ];
+            foreach ($calls as $call) {
+                try {
+                    $call();
+                } catch (BookingForbiddenException) {
+                    $refused++;
+                }
+            }
+        });
+
+        // Assert
+        $this->assertSame(2, $refused);
+        app(CurrentTenant::class)->run($owner->tenant_id, function () use ($ownTabId, $colleagueTabId): void {
+            foreach ([$ownTabId, $colleagueTabId] as $tabId) {
+                $this->assertSame(2, Tab::query()->findOrFail($tabId)->items()->count());
+            }
+        });
+    }
+
+    /** The open tab of the appointment with a R$ 35 product added by the signed-in user. */
+    private function openTabWithProduct(User $owner, int $bookingRequestId): int
+    {
+        return app(CurrentTenant::class)->run($owner->tenant_id, function () use ($bookingRequestId): int {
+            $product = Product::query()->create(['name' => 'Pomada', 'price_in_cents' => 3500, 'is_active' => true, 'position' => 1]);
+            $tab = app(OpenTabForBooking::class)->handle(new BookingRequestIdData(id: $bookingRequestId));
+            app(AddTabItem::class)->handle(new TabIdData(id: $tab->id), new AddTabItemData(kind: TabItemKind::Product, ref_id: $product->id));
+
+            return $tab->id;
+        });
     }
 
     /** @return array{0: int, 1: int, 2: int} tabs, revenue rows, commission rows of the owner's unit */

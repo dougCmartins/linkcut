@@ -4,21 +4,29 @@ declare(strict_types=1);
 
 namespace Domain\Orchestrator\Tab\Tests\Feature;
 
+use Closure;
 use Domain\Finance\Models\CommissionEntry;
 use Domain\Finance\Models\RevenueEntry;
 use Domain\Identity\Models\User;
+use Domain\Orchestrator\Tab\Actions\AddTabItem;
 use Domain\Orchestrator\Tab\Actions\CloseTab;
 use Domain\Orchestrator\Tab\Actions\OpenTabForBooking;
+use Domain\Orchestrator\Tab\Actions\RemoveTabItem;
+use Domain\Orchestrator\Tab\Data\AddTabItemData;
 use Domain\Orchestrator\Tab\Data\ClosedTabData;
 use Domain\Sales\Data\TabIdData;
+use Domain\Sales\Enums\TabItemKind;
+use Domain\Sales\Models\TabItem;
 use Domain\Schedule\Data\BookingRequestIdData;
 use Domain\Schedule\Enums\BookingStatus;
 use Domain\Schedule\Tests\Concerns\ScheduleFixtures;
 use Domain\Tenant\Context\CurrentTenant;
+use Illuminate\Database\Events\QueryExecuted;
 use Illuminate\Database\Query\Builder;
 use Illuminate\Database\Query\Grammars\SQLiteGrammar;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
+use PHPUnit\Framework\Attributes\DataProvider;
 use Tests\TestCase;
 
 /** Closing the same tab again never duplicates the ledger, and the tab row is locked while it closes. */
@@ -65,6 +73,71 @@ final class CloseTabConcurrencyTest extends TestCase
         // Arrange
         $owner = $this->barbershop();
         $tabId = $this->openTab($owner);
+
+        // Act
+        $statements = array_column($this->recordStatements(fn () => $this->close($owner, $tabId)), 'sql');
+
+        // Assert
+        $onTabs = array_values(array_filter($statements, static fn (string $sql): bool => (bool) preg_match('/^(select .* from|update) "tabs"/', $sql)));
+        $this->assertSame($onTabs[0], $statements[0], 'The locked read of the tab comes before everything else.');
+        $this->assertStringStartsWith('select', $onTabs[0]);
+        $this->assertStringEndsWith(self::LOCK_MARK, $onTabs[0]);
+        $this->assertStringContainsString('"tabs"."tenant_id" = ?', $onTabs[0]);
+        $this->assertCount(2, $onTabs, 'One locked read and one update.');
+        $this->assertStringStartsWith('update', $onTabs[1]);
+        $this->assertStringContainsString('"tabs"."tenant_id" = ?', $onTabs[1]);
+    }
+
+    /**
+     * The items and payments are read with a lock too, or MySQL could return them as they were before the lock.
+     * Same limit as above: it proves the lock is asked for, not what a second connection sees.
+     *
+     * @param  Closure(int, int, int): mixed  $write
+     */
+    #[DataProvider('tabWrites')]
+    public function test_writes_read_the_tab_items_and_payments_with_a_lock(Closure $write): void
+    {
+        // Arrange
+        $owner = $this->barbershop();
+        $tabId = $this->openTab($owner);
+        $serviceId = $this->serviceId($owner, 'Barba');
+        $itemId = app(CurrentTenant::class)->run($owner->tenant_id, fn (): int => TabItem::query()->sole()->id);
+        $outerLevel = DB::transactionLevel();
+
+        // Act
+        $statements = $this->recordStatements(fn () => app(CurrentTenant::class)->run($owner->tenant_id, fn () => $write($tabId, $serviceId, $itemId)));
+
+        // Assert
+        foreach (['tabs', 'tab_items', 'tab_payments'] as $index => $table) {
+            $this->assertStringStartsWith("select * from \"{$table}\"", $statements[$index]['sql']);
+            $this->assertStringEndsWith(self::LOCK_MARK, $statements[$index]['sql']);
+            $this->assertSame($outerLevel + 1, $statements[$index]['level'], 'Read inside the transaction of the Action.');
+        }
+    }
+
+    /** @return array<string, array{0: Closure(int, int, int): mixed}> */
+    public static function tabWrites(): array
+    {
+        return [
+            'close' => [static fn (int $tabId, int $serviceId, int $itemId) => app(CloseTab::class)->handle(new TabIdData(id: $tabId))],
+            'add item' => [static fn (int $tabId, int $serviceId, int $itemId) => app(AddTabItem::class)->handle(
+                new TabIdData(id: $tabId),
+                new AddTabItemData(kind: TabItemKind::Service, ref_id: $serviceId),
+            )],
+            'remove item' => [static fn (int $tabId, int $serviceId, int $itemId) => app(RemoveTabItem::class)->handle(
+                new TabIdData(id: $tabId),
+                $itemId,
+            )],
+        ];
+    }
+
+    /**
+     * Runs the call with a grammar that writes the lock as a comment.
+     *
+     * @return list<array{sql: string, level: int}> each statement and the transaction level it ran at
+     */
+    private function recordStatements(Closure $call): array
+    {
         $connection = DB::connection();
         $connection->setQueryGrammar(new class($connection, self::LOCK_MARK) extends SQLiteGrammar
         {
@@ -78,22 +151,13 @@ final class CloseTabConcurrencyTest extends TestCase
                 return $value === true ? $this->lockMark : '';
             }
         });
-        $connection->flushQueryLog();
-        $connection->enableQueryLog();
+        $statements = [];
+        DB::listen(function (QueryExecuted $query) use (&$statements): void {
+            $statements[] = ['sql' => $query->sql, 'level' => $query->connection->transactionLevel()];
+        });
+        $call();
 
-        // Act
-        $this->close($owner, $tabId);
-
-        // Assert
-        $statements = array_column($connection->getQueryLog(), 'query');
-        $onTabs = array_values(array_filter($statements, static fn (string $sql): bool => (bool) preg_match('/^(select .* from|update) "tabs"/', $sql)));
-        $this->assertSame($onTabs[0], $statements[0], 'The locked read of the tab comes before everything else.');
-        $this->assertStringStartsWith('select', $onTabs[0]);
-        $this->assertStringEndsWith(self::LOCK_MARK, $onTabs[0]);
-        $this->assertStringContainsString('"tabs"."tenant_id" = ?', $onTabs[0]);
-        $this->assertCount(2, $onTabs, 'One locked read and one update.');
-        $this->assertStringStartsWith('update', $onTabs[1]);
-        $this->assertStringContainsString('"tabs"."tenant_id" = ?', $onTabs[1]);
+        return $statements;
     }
 
     private function openTab(User $owner): int

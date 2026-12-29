@@ -19,7 +19,7 @@ use Domain\Schedule\Models\BookingRequest;
 use Illuminate\Support\Facades\DB;
 
 /**
- * Closes the tab of an appointment: concludes the appointment, seals the totals and writes the ledger, all or
+ * Closes a tab: concludes its appointment (a walk-in sale has none), seals the totals and writes the ledger, all or
  * nothing. Idempotent: a closed tab comes back with the same values and nothing is written.
  * The caller checks who may close it.
  */
@@ -40,8 +40,11 @@ final class CloseTab
                 return $this->alreadyClosed($tab);
             }
 
-            $request = $this->markCompleted->handle(new BookingRequestIdData(id: (int) $tab->booking_request_id));
-            $closing = $this->sealTab->handle($tab);
+            $request = $tab->booking_request_id !== null
+                ? $this->markCompleted->handle(new BookingRequestIdData(id: $tab->booking_request_id))
+                : null;
+            // The appointment may have been passed to another barber after the tab was opened: the tab follows it.
+            $closing = $this->sealTab->handle($tab, $request?->staff_id);
             $this->recordLedger->handle($closing, $request);
 
             return new ClosedTabData(
@@ -56,7 +59,7 @@ final class CloseTab
 
     private function alreadyClosed(TabData $tab): ClosedTabData
     {
-        $booking = BookingRequest::query()->find($tab->booking_request_id);
+        $booking = $tab->booking_request_id !== null ? BookingRequest::query()->find($tab->booking_request_id) : null;
         $serviceItems = array_filter($tab->items, static fn (TabItemData $item): bool => $item->kind === TabItemKind::Service);
 
         return new ClosedTabData(

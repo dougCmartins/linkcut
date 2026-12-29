@@ -11,17 +11,23 @@ use Domain\Sales\Models\Tab;
 use Domain\Sales\Models\TabItem;
 use Domain\Sales\Models\TabPayment;
 
+/**
+ * A tab with its items and payments. With a lock, all three reads are locking ones: in MySQL (REPEATABLE READ) a plain
+ * read would return the items as they were at the first read of the transaction, not the last committed ones.
+ */
 final class FindTab
 {
     public function handle(TabIdData $data): TabData
     {
-        $query = Tab::query()->whereKey($data->id);
-        if ($data->lock) {
-            $query->lockForUpdate();
-        }
-        $tab = $query->first() ?? throw new TabNotFoundException;
-        $items = TabItem::query()->where('tab_id', $tab->id)->orderBy('id')->get();
-        $payments = TabPayment::query()->where('tab_id', $tab->id)->orderBy('id')->get();
+        $tab = Tab::query()->whereKey($data->id)
+            ->when($data->lock, fn ($query) => $query->lockForUpdate())
+            ->first() ?? throw new TabNotFoundException;
+        $items = TabItem::query()->where('tab_id', $tab->id)->orderBy('id')
+            ->when($data->lock, fn ($query) => $query->lockForUpdate())
+            ->get();
+        $payments = TabPayment::query()->where('tab_id', $tab->id)->orderBy('id')
+            ->when($data->lock, fn ($query) => $query->lockForUpdate())
+            ->get();
 
         return TabData::fromModels($tab, $items, $payments);
     }

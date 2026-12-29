@@ -237,8 +237,8 @@ Gates: G1, G2, G4 (n.a.), G5, G6 (isolamento e LGPD: os dois testes de exclusão
 
 ## F2 — Venda avulsa e produtos (fecha o MVP)
 
-## T6 — Venda avulsa e itens, conferência cumprida por ensaio local em 27/12 (backend, ~1 dia)
-Status: ⏳
+## T6 — Venda avulsa e itens, conferência cumprida por ensaio local em 27/12 (backend, ~1 dia) · ✅ (29/12, 72ac5f8)
+Status: ✅ 29/12 (`72ac5f8`; gates `06-gates-tarefa-6.md`, revisão `07-revisao-tarefa-6.md`). Errata da execução: o ACN5 devolve **409** (status da exceção existente de `Team`), não 422; `Sales/Actions/UpdateTabStaff.php` não existe, o `SealTab` recebe o profissional e grava o `staff_id` no UPDATE do fechamento (teto de 15 consultas); a leitura com trava do `FindTab` trava também itens e pagamentos.
 **Pré-condição: conferência em produção do dono registrada em `00-status.md` (ver T5).** Sem rota nesta tarefa: os testes chamam as Actions com usuário autenticado (`actingAsOwner`); as rotas são da T7.
 ACs literais:
 - AC18: Quando a dona abre venda avulsa sem informar cliente, então a comanda `open` nasce com `client_name` vazio e, ao fechar, a receita usa "Avulso".
@@ -260,6 +260,7 @@ Comandos: `cd backend && php artisan test --filter='WalkInTabTest|CompleteThroug
 Gates: G1, G2, G4 (n.a.), G5, G6 (isolamento: produto, serviço e profissional de outro tenant), G7 (o orçamento do AC16 segue ≤ 15 com o ramo novo), G8 (n.a.), G9, G10.
 
 ## T7 — API, permissões e lista (backend, ~1 dia)
+Da revisão da T6 (29/12, `07-revisao-tarefa-6.md` e `06-gates-tarefa-6.md`), **antes de expor as rotas**: (M6) em MySQL a trava em `tab_items` e `tab_payments` de comanda sem linhas pega o intervalo do índice e dois `AddTabItem` simultâneos em comandas novas podem dar deadlock (1213). Preferir travar itens e pagamentos só no `CloseTab` (o teste `CloseTabConcurrencyTest.php:98` muda junto; para isso esta tarefa pode tocar `Sales/Actions/FindTab.php`) e manter a trava da comanda como primeira leitura em `AddTabItem` e `RemoveTabItem` (`StoreTabItem.php:20` e `DeleteTabItem.php:20` conferem o status sem trava); repetir a transação só reduz o efeito. Sem MySQL na nuvem: deixar o roteiro de teste com duas conexões para o dono (dois `AddTabItem` em comandas novas, "Concluir" com `AddTabItem`, dois "Concluir" na mesma barbearia, `EXPLAIN` do índice). (M3, decidido pela rotina em 29/12, revisável) serviço somado a comanda de agendamento exige que o barbeiro atual do agendamento faça o serviço, com a mesma recusa do ACN5 (409 `STAFF_SERVICE_UNAVAILABLE`), com teste. Venda avulsa aberta num dia e fechada em outro: `tabs.date` fica no dia da abertura e a receita no dia do fechamento; a lista "fechadas da data" e a conferência de período ao reabrir usam a data do fechamento (`closed_at` no fuso do tenant), com teste.
 Da revisão da T4 (24/12, `07-revisao-tarefa-4.md`): `CloseTab` e `ReopenTab` chamadas direto travam a comanda e depois o agendamento, o inverso do "Concluir"; as rotas novas devem travar primeiro o agendamento (M1).
 Status: ⏳
 D10, D11 e D12 decididos pelo dono em 2026-12-07: A, A, A. Esta tarefa expõe por HTTP o que T4 e T6 criaram; pagamentos ficam na T7b.
@@ -298,6 +299,7 @@ Comandos: `cd backend && php artisan test --filter='TabPaymentTest|DiscardTabTes
 Gates: G1, G2, G4 (n.a.), G5, G6 (isolamento nas rotas novas e na exportação), G7 (sem lista nova: n.a. com esse motivo), G8 (n.a.), G9, G10.
 
 ## T8 — Front base e lista de comandas (frontend, ~1 dia)
+Da revisão da T6 (29/12, M4): o relatório de comissão do front não prevê linha sem agendamento (`frontend/src/Domain/Finance/Commission/commission.api.ts:59`, `CommissionReportPanel.vue:110`); a comissão de venda avulsa chega com `booking_request_id` nulo e `tab_id`. Ajustar o tipo e a tela nesta tarefa, com teste.
 Status: ⏳
 Atenção: o menu do painel mudou com a 0014 e o frontend estava em edição em 24/12. Releia os arquivos citados antes de editar.
 ACs literais:

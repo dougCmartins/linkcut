@@ -21,6 +21,7 @@ use Domain\Sales\Enums\TabItemKind;
 use Domain\Sales\Models\TabItem;
 use Domain\Schedule\Data\BookingRequestIdData;
 use Domain\Schedule\Enums\BookingStatus;
+use Domain\Schedule\Models\BookingRequest;
 use Domain\Schedule\Tests\Concerns\ScheduleFixtures;
 use Domain\Settings\Actions\CreateDefaultSettings;
 use Domain\Settings\Data\DefaultSettingsData;
@@ -512,6 +513,29 @@ final class QueryBudgetTest extends TestCase
         $this->assertCount(20, $closed->tab->items);
         $this->assertSame(5000 + 19 * 1000, $closed->revenue_in_cents);
         $this->assertLessThanOrEqual(15, $queries, "Closing a 20-item tab took {$queries} queries");
+    }
+
+    public function test_closing_the_tab_of_a_reassigned_appointment_stays_within_budget(): void
+    {
+        // Arrange: 1 service + 19 products; the appointment goes to another barber after the tab was opened.
+        $owner = $this->barbershop();
+        [, $staffId] = $this->barberStaff($owner);
+        $tabId = $this->openTabWithProducts($owner, 19);
+        app(CurrentTenant::class)->run($owner->tenant_id, fn () => BookingRequest::query()->sole()->update(['staff_id' => $staffId]));
+        $this->asOwner($owner);
+
+        // Act: only CloseTab, with nothing cached from the Arrange.
+        $this->app->forgetScopedInstances();
+        $closed = null;
+        $queries = $this->countQueries(function () use ($owner, $tabId, &$closed): void {
+            $closed = app(CurrentTenant::class)->run($owner->tenant_id, fn (): ClosedTabData => app(CloseTab::class)->handle(new TabIdData(id: $tabId)));
+        });
+
+        // Assert
+        $this->assertFalse($closed->already_closed);
+        $this->assertCount(20, $closed->tab->items);
+        $this->assertSame($staffId, $closed->tab->staff_id);
+        $this->assertLessThanOrEqual(15, $queries, "Closing the tab of a reassigned appointment took {$queries} queries");
     }
 
     public function test_history_query_count_is_unchanged(): void

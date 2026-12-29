@@ -80,6 +80,7 @@ final class PresentCommissionReport
                 adjustments: [],
                 amount_in_cents: $entry->amount_in_cents,
                 closing_id: $entry->closing_id,
+                tab_id: $entry->tab_id,
             ), $report->entries),
         );
     }

@@ -216,3 +216,11 @@
 - **C11:** dependências: 0012 T7b e 0015 T10 (T13); a tela não espera a 0012 T9.
 - **Quem:** rotina, `linkcut-projetista` em fable.
 - **Onde vale:** `docs/planos/caixa-diario/03-tarefas.md` (Fase C), decisão 0015 (P13, P14).
+
+## 2026-12-29 · rotina 08:45 · 0012 T6
+- **ACN5 com 409 (decidido pela rotina, revisável):** profissional que não faz o serviço em venda avulsa devolve 409 `STAFF_SERVICE_UNAVAILABLE`, o status da exceção existente de `Team`, e não 422 como o plano escrevia. Por quê: o plano pedia "a mesma exceção" da reatribuição; mudar o status afetaria a reatribuição e o agendamento pelo painel.
+- **Profissional gravado no fechamento:** o `SealTab` recebe o profissional e grava o `staff_id` no UPDATE do fechamento; `UpdateTabStaff` não foi criado. Por quê: o UPDATE separado levava o fechamento de atendimento reatribuído a 16 consultas, acima do teto de 15 do ADR 0004.
+- **Itens e pagamentos lidos sob trava:** a leitura com trava do `FindTab` trava também `tab_items` e `tab_payments`. Por quê: achado I1 da revisão (em MySQL o "Concluir" podia fechar com itens antigos). Risco de deadlock vira exigência da T7.
+- **Serviço extra em comanda de agendamento (decidido pela rotina, revisável):** passa a exigir que o barbeiro atual do agendamento faça o serviço, com a mesma recusa do ACN5; entra na T7. Por quê: coerência com o serviço exclusivo (0006) e com o ACN5.
+- **Quem:** rotina (orquestrador, com os achados do `linkcut-revisor` e do `linkcut-performance`).
+- **Onde vale:** `docs/planos/comanda/03-tarefas.md` (T6, T7, T8), `06-gates-tarefa-6.md`.

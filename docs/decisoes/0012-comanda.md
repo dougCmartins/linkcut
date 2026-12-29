@@ -46,7 +46,7 @@ Passos em ordem; detalhes, arquivos, "não tocar" e comandos em `docs/planos/com
   - **Aceite:** AC6, AC14, AC16; conferência em produção do dono (soma e contagem do histórico de um tenant antes e depois, diferença 0) antes de abrir o P6.
 
 **Fase F2 — Venda avulsa e produtos (fecha o MVP)**
-- [ ] **P6 — Venda avulsa e itens (T6).** `OpenWalkInTab`, `AddTabItem`, `RemoveTabItem`, `Catalog\ShowActiveProduct`; `CloseTab` para comanda sem agendamento.
+- [x] **P6 — Venda avulsa e itens (T6).** `OpenWalkInTab`, `AddTabItem`, `RemoveTabItem`, `Catalog\ShowActiveProduct`; `CloseTab` para comanda sem agendamento.
   - **Aceite:** AC18 a AC23 e AC27 com `WalkInTabTest` e `CompleteThroughTabTest`.
 - [ ] **P7 — Pagamentos, API e permissões (T7 e T7b).** `RecordTabPayment`, `RemoveTabPayment`, `ListTabs`, `ShowTab`, rotas `sales/tabs/*`, regra de quem pode.
   - **Aceite:** AC24 a AC26, AC28 a AC30 e AC13 (por API) com `TabPaymentTest`, `TabPermissionTest`, `TabApiIsolationTest` e o caso novo do `QueryBudgetTest`.
@@ -84,6 +84,14 @@ Padrão provisório para o executor não parar; o dono confirma ou troca (spec, 
 
 ## 7. Execução
 <!-- Preenchido pelo executor. Uma entrada por execução, a mais nova em cima. -->
+
+### 2026-12-29 (rotina 08:45) — T6 (fecha o P6)
+- **Feito:** venda avulsa (`OpenWalkInTab`), itens de produto e de serviço (`AddTabItem`, `RemoveTabItem`, `Catalog\ShowActiveProduct`), fechamento de comanda sem agendamento com receita de todos os itens e comissão só dos serviços; atendimento reatribuído paga o barbeiro atual; relatório de comissão leva `tab_id` (`72ac5f8`).
+- **Evidência:** suíte com 0 falhas (5923 asserções); `CloseTab` de 20 itens: 15 consultas com agendamento (também reatribuído), 12 em venda avulsa; revisão APROVADA no ciclo 1 (`planos/comanda/07-revisao-tarefa-6.md`, gates em `06-gates-tarefa-6.md`).
+- **Pendente:** P7 em diante (T7).
+- **Perguntas:** nenhuma nova que bloqueie.
+- **Riscos ou desvios:** ACN5 devolve 409, não 422; `UpdateTabStaff` não existe (o `SealTab` grava o profissional no fechamento); a leitura com trava passou a travar itens e pagamentos, não testada em MySQL, com risco de deadlock a tratar na T7 antes de expor as rotas.
+- **Branch / PR:** `claude/rotina-linkcut-xxgy5u`, merge na `main`.
 
 ### 2026-12-27 (rotina 08:45) — ensaio local da conferência da F1
 - **Feito:** conferência antes da T6, delegada pelo dono em 26/12: banco SQLite no commit anterior às tabelas de `Sales` (`5667bac6`), dados de demonstração e comissão gerada pelas rotas do app antigo; depois `migrate` com a `main` (`6e3a71e`). Contagem e soma de receita e de comissão, `finance/history`, `finance/month-to-date` e relatório de comissão: diferença 0 em 4 tenants. Evidência: `docs/planos/comanda/08-ensaio-conferencia-f1.md`. Nenhum código alterado.
