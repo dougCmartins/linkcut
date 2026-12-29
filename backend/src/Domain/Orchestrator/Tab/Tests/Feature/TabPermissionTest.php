@@ -77,6 +77,37 @@ final class TabPermissionTest extends TestCase
         });
     }
 
+    public function test_barber_list_never_reads_the_items_and_payments_of_the_others(): void
+    {
+        // Arrange: one own tab among two of a colleague and a walk-in, each with one item and one payment.
+        $owner = $this->barbershop();
+        [$barber, $staffId] = $this->barberStaff($owner);
+        [$ownTab] = $this->openBookingTab($owner, $staffId);
+        $otherTabs = [$this->openBookingTab($owner, startsAt: '10:00')[0], $this->openBookingTab($owner, startsAt: '11:00')[0], $this->openWalkIn($owner)];
+        foreach ([$ownTab, ...$otherTabs] as $tabId) {
+            $this->postJson("/api/sales/tabs/{$tabId}/payments", ['method' => 'pix', 'amount_in_cents' => 1000])->assertSuccessful();
+        }
+        $read = [];
+        foreach ([TabItem::class, TabPayment::class] as $model) {
+            $model::retrieved(function (TabItem|TabPayment $line) use (&$read): void {
+                $read[$line::class][] = $line->tab_id;
+            });
+        }
+
+        // Act
+        $forOwner = $this->getJson('/api/sales/tabs?status=open');
+        [$readForOwner, $read] = [$read, []];
+        $this->actingAsOwner($barber);
+        $forBarber = $this->getJson('/api/sales/tabs?status=open');
+
+        // Assert
+        $forOwner->assertOk()->assertJsonCount(4);
+        $this->assertSame([4, 4], [count($readForOwner[TabItem::class]), count($readForOwner[TabPayment::class])], 'The listener sees every line read.');
+        $this->assertSame([$ownTab], $forBarber->assertOk()->json('*.id'));
+        $forBarber->assertJsonCount(1, '0.items')->assertJsonCount(1, '0.payments');
+        $this->assertSame([TabItem::class => [$ownTab], TabPayment::class => [$ownTab]], $read);
+    }
+
     public function test_item_of_a_colleague_tab_is_not_removed_through_an_own_tab(): void
     {
         // Arrange
@@ -120,6 +151,72 @@ final class TabPermissionTest extends TestCase
         $money = Arr::only(Arr::dot($forBarber->json()), $moneyPaths);
         $this->assertEqualsCanonicalizing($moneyPaths, array_keys($money), 'The keys stay in the answer.');
         $this->assertSame([], array_filter($money, static fn (mixed $value): bool => $value !== null));
+    }
+
+    public function test_team_barber_records_payments_only_on_own_booking_tabs(): void
+    {
+        // Arrange: each tab of the others already has a payment.
+        $owner = $this->barbershop();
+        [$barber, $staffId] = $this->barberStaff($owner, seeUnitAgenda: true);
+        [$ownTab] = $this->openBookingTab($owner, $staffId);
+        [$colleagueTab] = $this->openBookingTab($owner, startsAt: '10:00');
+        $walkIn = $this->openWalkIn($owner);
+        $payment = ['method' => 'pix', 'amount_in_cents' => 1000];
+        $colleaguePayment = $this->postJson("/api/sales/tabs/{$colleagueTab}/payments", $payment)->assertSuccessful()->json('payments.0.id');
+        $walkInPayment = $this->postJson("/api/sales/tabs/{$walkIn}/payments", $payment)->assertSuccessful()->json('payments.0.id');
+        $this->actingAsOwner($barber);
+
+        // Act
+        $recorded = $this->postJson("/api/sales/tabs/{$ownTab}/payments", $payment);
+        $notFound = [
+            $this->postJson("/api/sales/tabs/{$colleagueTab}/payments", $payment),
+            $this->deleteJson("/api/sales/tabs/{$colleagueTab}/payments/{$colleaguePayment}"),
+        ];
+        $forbidden = [
+            $this->postJson("/api/sales/tabs/{$walkIn}/payments", $payment),
+            $this->deleteJson("/api/sales/tabs/{$walkIn}/payments/{$walkInPayment}"),
+        ];
+        $throughOwnTab = $this->deleteJson("/api/sales/tabs/{$ownTab}/payments/{$colleaguePayment}");
+        $tabsWithPayment = $this->inUnit($owner, fn (): array => TabPayment::query()->orderBy('id')->pluck('tab_id')->all());
+        $removed = $this->deleteJson("/api/sales/tabs/{$ownTab}/payments/{$recorded->json('payments.0.id')}");
+
+        // Assert
+        $recorded->assertSuccessful()->assertJsonCount(1, 'payments');
+        foreach ($notFound as $refusal) {
+            $refusal->assertNotFound()->assertJsonPath('code', 'TAB_NOT_FOUND');
+        }
+        foreach ($forbidden as $refusal) {
+            $refusal->assertForbidden()->assertJsonPath('code', 'OWNER_REQUIRED');
+        }
+        $throughOwnTab->assertNotFound()->assertJsonPath('code', 'TAB_PAYMENT_NOT_FOUND');
+        $this->assertSame([$colleagueTab, $walkIn, $ownTab], $tabsWithPayment);
+        $removed->assertOk()->assertJsonCount(0, 'payments');
+    }
+
+    public function test_barber_without_see_prices_gets_no_money_values_from_the_payment_routes(): void
+    {
+        // Arrange: a barber is created without the "see prices" permission.
+        $owner = $this->barbershop();
+        [$barber, $staffId] = $this->barberStaff($owner);
+        [$tabId] = $this->openBookingTab($owner, $staffId);
+        $this->actingAsOwner($barber);
+
+        // Act
+        $first = $this->postJson("/api/sales/tabs/{$tabId}/payments", ['method' => 'cash', 'amount_in_cents' => 2000]);
+        $second = $this->postJson("/api/sales/tabs/{$tabId}/payments", ['method' => 'pix', 'amount_in_cents' => 3000]);
+        $removed = $this->deleteJson("/api/sales/tabs/{$tabId}/payments/{$first->json('payments.0.id')}");
+
+        // Assert: the amount is saved, only the answer hides it.
+        foreach (['cash' => $first, 'pix' => $removed] as $method => $response) {
+            $response->assertSuccessful()->assertJsonCount(1, 'payments')->assertJsonPath('payments.0.method', $method);
+        }
+        foreach ([$first, $second, $removed] as $response) {
+            $money = array_filter(Arr::dot($response->json()), static fn (string $path): bool => str_ends_with($path, '_in_cents'), ARRAY_FILTER_USE_KEY);
+            $this->assertArrayHasKey('payments.0.amount_in_cents', $money);
+            $this->assertArrayHasKey('paid_in_cents', $money);
+            $this->assertSame([], array_filter($money, static fn (mixed $value): bool => $value !== null));
+        }
+        $this->assertSame(3000, $this->inUnit($owner, fn (): int => TabPayment::query()->sole()->amount_in_cents));
     }
 
     public function test_walk_in_is_owner_only(): void

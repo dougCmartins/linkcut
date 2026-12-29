@@ -6,19 +6,24 @@ namespace Domain\Orchestrator\Tab\Controllers;
 
 use Domain\Orchestrator\Tab\Actions\AddTabItem;
 use Domain\Orchestrator\Tab\Actions\CloseTab;
+use Domain\Orchestrator\Tab\Actions\DiscardTab;
 use Domain\Orchestrator\Tab\Actions\ListTabs;
 use Domain\Orchestrator\Tab\Actions\OpenTabFromAgenda;
 use Domain\Orchestrator\Tab\Actions\OpenWalkInTab;
+use Domain\Orchestrator\Tab\Actions\RecordTabPayment;
 use Domain\Orchestrator\Tab\Actions\RemoveTabItem;
+use Domain\Orchestrator\Tab\Actions\RemoveTabPayment;
 use Domain\Orchestrator\Tab\Actions\ReopenTab;
 use Domain\Orchestrator\Tab\Actions\ShowTab;
 use Domain\Orchestrator\Tab\Data\AddTabItemData;
 use Domain\Orchestrator\Tab\Data\ListTabsQueryData;
 use Domain\Orchestrator\Tab\Data\OpenWalkInTabData;
+use Domain\Orchestrator\Tab\Data\RecordTabPaymentData;
 use Domain\Sales\Data\TabData;
 use Domain\Sales\Data\TabIdData;
 use Domain\Schedule\Data\BookingRequestIdData;
 use Illuminate\Http\JsonResponse;
+use Illuminate\Http\Response;
 use Spatie\LaravelData\DataCollection;
 
 final class TabController
@@ -55,6 +60,23 @@ final class TabController
     public function removeItem(int $id, int $itemId, RemoveTabItem $action): TabData
     {
         return $action->handle(new TabIdData(id: $id), $itemId);
+    }
+
+    public function addPayment(int $id, RecordTabPaymentData $data, RecordTabPayment $action): TabData
+    {
+        return $action->handle(new TabIdData(id: $id), $data);
+    }
+
+    public function removePayment(int $id, int $paymentId, RemoveTabPayment $action): TabData
+    {
+        return $action->handle(new TabIdData(id: $id), $paymentId);
+    }
+
+    public function destroy(int $id, DiscardTab $action): Response
+    {
+        $action->handle(new TabIdData(id: $id));
+
+        return response()->noContent();
     }
 
     /** Closing and reopening create nothing: 200, not the 201 a returned Data gives to every POST. */

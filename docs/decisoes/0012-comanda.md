@@ -85,6 +85,13 @@ Padrão provisório para o executor não parar; o dono confirma ou troca (spec, 
 ## 7. Execução
 <!-- Preenchido pelo executor. Uma entrada por execução, a mais nova em cima. -->
 
+### 2026-12-29 (rotina 18:45) — T7b (fecha o P7)
+- **Feito:** pagamentos da comanda (`POST sales/tabs/{id}/payments`, `DELETE sales/tabs/{id}/payments/{paymentId}`: dinheiro, Pix ou cartão com tipo e bandeira; dividido em várias linhas; só com a comanda aberta), descarte de comanda aberta pela dona (`DELETE sales/tabs/{id}`, sem tocar receita nem comissão) e comandas na exportação de dados da barbearia (chave `sales`). `Orchestrator/Tab` deixou de ler o model `Tab` direto (leitura em Actions de `Sales`). Commit `bc37ce7`.
+- **Provas:** `vendor/bin/phpunit` com 1208 testes e 0 falhas; gates em `planos/comanda/06-gates-tarefa-7b.md`, revisão em `07-revisao-tarefa-7b.md` (APROVADA, 0 crítico, 0 importante, 5 menores), consultas em `08-performance-tarefa-7b.md`.
+- **Pendente:** T8 a T10 (telas) fecham a F2 e o MVP; depois a F3.
+- **Perguntas:** nenhuma nova. Decidido pela rotina (revisável): teto de R$ 100.000,00 por pagamento, igual ao do caixa.
+- **Riscos ou desvios:** nada rodou em MySQL; a rota de pagamento é mais uma entrada do B-0028 (ordem de travas com a reatribuição); descarte e remoção de pagamento não deixam log; um ciclo de correção no G7 (a lista do barbeiro carregava itens e pagamentos da unidade inteira; corrigido antes do commit).
+
 ### 2026-12-29 (rotina 13:45) — T7 (parte do P7)
 - **Feito:** rotas `sales/tabs` (lista de abertas e fechadas, detalhe, venda avulsa, abrir pela agenda, somar e tirar item, fechar, reabrir), com `auth:api` + `tenant`. Permissão: a dona age em qualquer comanda; o barbeiro da equipe só nas de agendamento cujo barbeiro atual é ele (senão 404 `TAB_NOT_FOUND`); venda avulsa só da dona. Itens e pagamentos travados só no fechamento; fechar e reabrir pela rota travam o agendamento antes da comanda. Commit `476d418`.
 - **Provas:** `vendor/bin/phpunit` com 1185 testes e 0 falhas; gates em `planos/comanda/06-gates-tarefa-7.md`, revisão em `07-revisao-tarefa-7.md` (APROVADA no ciclo 1), consultas em `08-performance-tarefa-7.md` (lista: 5 consultas como dona e 10 como barbeiro, com 1 ou 30 comandas).

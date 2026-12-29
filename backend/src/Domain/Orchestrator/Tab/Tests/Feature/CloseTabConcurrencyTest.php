@@ -152,6 +152,29 @@ final class CloseTabConcurrencyTest extends TestCase
         }
     }
 
+    public function test_payment_and_discard_routes_lock_the_appointment_before_the_tab(): void
+    {
+        // Arrange
+        $owner = $this->barbershop();
+        $tabId = $this->openTab($owner);
+        $outerLevel = DB::transactionLevel();
+        $url = "/api/sales/tabs/{$tabId}";
+
+        // Act
+        $add = $this->locks($this->recordStatements(fn () => $this->postJson("{$url}/payments", ['method' => 'pix', 'amount_in_cents' => 1000])->assertSuccessful()));
+        $paymentId = $this->getJson($url)->json('payments.0.id');
+        $remove = $this->locks($this->recordStatements(fn () => $this->deleteJson("{$url}/payments/{$paymentId}")->assertOk()));
+        $discard = $this->locks($this->recordStatements(fn () => $this->deleteJson($url)->assertNoContent()));
+
+        // Assert: the lines are not locked, or two new tabs could deadlock on the gap of the index.
+        foreach ([$add, $remove, $discard] as $locks) {
+            $this->assertSame([
+                ['table' => 'booking_requests', 'level' => $outerLevel + 1],
+                ['table' => 'tabs', 'level' => $outerLevel + 1],
+            ], $locks);
+        }
+    }
+
     /**
      * @param  list<array{sql: string, level: int}>  $statements
      * @return list<array{table: string, level: int}> the tables read with a lock, in order

@@ -234,3 +234,13 @@
 - **Teto de 15 consultas:** continua medido só no passo de fechar (`03-tarefas.md:227`); a rota inteira dá 18 e 23. Pergunta ao dono no painel.
 - **Quem:** rotina (orquestrador, com os achados do `linkcut-revisor` e do `linkcut-performance`).
 - **Onde vale:** `docs/planos/comanda/03-tarefas.md` (T7, T7b), `06-gates-tarefa-7.md`.
+
+### 2026-12-29 (rotina 18:45) — 0012 T7b, decidido pela rotina (revisável)
+- **Teto do pagamento:** de 1 a 10.000.000 centavos (R$ 100.000,00), 422 fora disso. Por quê: mesmo limite do caixa (`backend/src/Domain/Cashier` `AddCashMovementData.php:28`) e evita estourar a coluna; a spec só pedia valor > 0.
+- **Respostas:** `POST payments` 201 e `DELETE payments/{paymentId}` 200, com a comanda atualizada (como as rotas de item); `DELETE sales/tabs/{id}` 204 sem corpo.
+- **Barbeiro que tenta descartar:** 403 `OWNER_REQUIRED` antes de qualquer busca, mesmo que a comanda não exista.
+- **Comanda sem itens aceita pagamento:** nenhum AC proíbe; D11 já aceita pagamento maior que o total.
+- **Pagamento sem vínculo com o caixa:** `cash_session_id` nulo; o vínculo é da 0015 T10 (AC36 a AC39).
+- **Lista do barbeiro:** `Sales\ListTabs` recebe uma função do Orchestrator que diz quais agendamentos são do barbeiro e só então carrega itens e pagamentos (o revisor conferiu a fronteira; precedente em `ReassignBookingRequest.php:28`).
+- **Quem:** rotina (orquestrador, com os achados do `linkcut-revisor` e do `linkcut-performance`).
+- **Onde vale:** `docs/planos/comanda/03-tarefas.md` (T7b, T8), `06-gates-tarefa-7b.md`.

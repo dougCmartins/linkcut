@@ -10,6 +10,7 @@ use Domain\Identity\Models\User;
 use Domain\Orchestrator\Tab\Tests\Support\TabFixtures;
 use Domain\Sales\Models\Tab;
 use Domain\Sales\Models\TabItem;
+use Domain\Sales\Models\TabPayment;
 use Domain\Schedule\Enums\BookingStatus;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use PHPUnit\Framework\Attributes\DataProvider;
@@ -21,6 +22,8 @@ final class TabApiIsolationTest extends TestCase
     use RefreshDatabase;
     use TabFixtures;
 
+    private const PAYMENT = ['method' => 'pix', 'amount_in_cents' => 1000];
+
     protected function setUp(): void
     {
         parent::setUp();
@@ -30,22 +33,30 @@ final class TabApiIsolationTest extends TestCase
     #[DataProvider('tabRoutes')]
     public function test_other_tenant_tab_is_not_found_on_every_endpoint(string $method, string $path, bool $closed = false): void
     {
-        // Arrange: tenant B has a walk-in tab and the tab of an appointment; A sends a product of its own.
+        // Arrange: tenant B has a walk-in tab and the tab of an appointment, both with a payment; A sends a product of its own.
         [$owner, $other] = [$this->barbershop(), $this->barbershop('navalha')];
         $productId = $this->productId($owner);
         $tabIds = [$this->openWalkIn($other), $this->openBookingTab($other)[0]];
+        foreach ($tabIds as $tabId) {
+            $this->postJson("/api/sales/tabs/{$tabId}/payments", self::PAYMENT)->assertSuccessful();
+        }
         if ($closed) {
             array_map(fn (int $tabId) => $this->postJson("/api/sales/tabs/{$tabId}/close")->assertOk(), $tabIds);
         }
         $itemIds = $this->inUnit($other, fn (): array => TabItem::query()->pluck('id', 'tab_id')->all());
+        $paymentIds = $this->inUnit($other, fn (): array => TabPayment::query()->pluck('id', 'tab_id')->all());
         $before = $this->rows($other);
         $this->actingAsOwner($owner);
 
         // Act
         $responses = array_map(fn (int $tabId) => $this->json(
             $method,
-            '/api/sales/tabs/'.strtr($path, ['{id}' => (string) $tabId, '{itemId}' => (string) $itemIds[$tabId]]),
-            ['kind' => 'product', 'ref_id' => $productId],
+            '/api/sales/tabs/'.strtr($path, [
+                '{id}' => (string) $tabId,
+                '{itemId}' => (string) $itemIds[$tabId],
+                '{paymentId}' => (string) $paymentIds[$tabId],
+            ]),
+            ['kind' => 'product', 'ref_id' => $productId, ...self::PAYMENT],
         ), $tabIds);
 
         // Assert
@@ -62,6 +73,9 @@ final class TabApiIsolationTest extends TestCase
             'show' => ['GET', '{id}'],
             'add item' => ['POST', '{id}/items'],
             'remove item' => ['DELETE', '{id}/items/{itemId}'],
+            'add payment' => ['POST', '{id}/payments'],
+            'remove payment' => ['DELETE', '{id}/payments/{paymentId}'],
+            'discard' => ['DELETE', '{id}'],
             'close' => ['POST', '{id}/close'],
             'reopen' => ['POST', '{id}/reopen', true],
         ];
@@ -82,6 +96,22 @@ final class TabApiIsolationTest extends TestCase
         $response->assertNotFound()->assertJsonPath('code', 'TAB_ITEM_NOT_FOUND');
         $this->assertSame([$foreignItem], $this->inUnit($other, fn (): array => TabItem::query()->pluck('id')->all()));
         $this->assertSame(1, $this->inUnit($owner, fn (): int => TabItem::query()->count()));
+    }
+
+    public function test_other_tenant_payment_is_not_removed_through_an_own_tab(): void
+    {
+        // Arrange
+        [$owner, $other] = [$this->barbershop(), $this->barbershop('navalha')];
+        $foreignTab = $this->openWalkIn($other);
+        $foreignPayment = $this->postJson("/api/sales/tabs/{$foreignTab}/payments", self::PAYMENT)->assertSuccessful()->json('payments.0.id');
+        $ownTab = $this->openWalkIn($owner);
+
+        // Act
+        $response = $this->deleteJson("/api/sales/tabs/{$ownTab}/payments/{$foreignPayment}");
+
+        // Assert
+        $response->assertNotFound()->assertJsonPath('code', 'TAB_PAYMENT_NOT_FOUND');
+        $this->assertSame([$foreignPayment], $this->inUnit($other, fn (): array => TabPayment::query()->pluck('id')->all()));
     }
 
     public function test_other_tenant_tabs_and_bookings_stay_out_of_the_list_and_of_from_booking(): void
@@ -124,6 +154,9 @@ final class TabApiIsolationTest extends TestCase
             'show' => ['GET', '/1'],
             'add item' => ['POST', '/1/items'],
             'remove item' => ['DELETE', '/1/items/1'],
+            'add payment' => ['POST', '/1/payments'],
+            'remove payment' => ['DELETE', '/1/payments/1'],
+            'discard' => ['DELETE', '/1'],
             'close' => ['POST', '/1/close'],
             'reopen' => ['POST', '/1/reopen'],
         ];
@@ -134,7 +167,7 @@ final class TabApiIsolationTest extends TestCase
     {
         return $this->inUnit($owner, fn (): array => array_map(
             static fn (string $model): array => $model::query()->orderBy('id')->get()->toArray(),
-            [Tab::class, TabItem::class, RevenueEntry::class, CommissionEntry::class],
+            [Tab::class, TabItem::class, TabPayment::class, RevenueEntry::class, CommissionEntry::class],
         ));
     }
 }

@@ -372,3 +372,4 @@ A análise está no [ATAM](arquitetura/contas-e-filiais-atam.md), no [CBAM](arqu
 - **2026-12-29 (08:45):** B-0042 (`0049a69`): Livewire atualizado, `composer audit --no-dev` voltou a sair 0. Smoke do dono: abrir `/pulse` depois do próximo deploy.
 - **2026-12-29 (08:45):** 0012 T6 (`72ac5f8`): venda avulsa e itens da comanda no backend, ainda sem rota. Próximo: 0012 T7 (API, permissões e lista).
 - **2026-12-29 (13:45):** 0012 T7 (`476d418`): rotas `sales/tabs` com permissões e lista, ainda sem tela. Próximo: 0012 T7b (pagamentos, descarte e exportação).
+- **2026-12-29 (18:45):** 0012 T7b (`bc37ce7`): pagamentos, descarte e comandas na exportação; backend da F2 completo, ainda sem tela. Próximo: 0012 T8 (front base e lista de comandas); a 0015 T10 ficou liberada.

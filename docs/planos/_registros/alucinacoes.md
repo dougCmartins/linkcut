@@ -74,3 +74,6 @@ uma linha em "Lições" no SKILL.md do linkcut-orquestrador.
 ### 2026-12-29 (rotina 13:45) — 0012 T7
 - **`linkcut-implementador` (número):** disse que fechar a comanda pela rota nova, como dona, usa 20 consultas. Realidade: a medição independente do `linkcut-performance` deu 18 (`comanda/08-performance-tarefa-7.md`); o barbeiro (23) conferiu. Sem efeito no código. Regra que já vale: número de consulta só entra no registro depois do G7.
 - **`linkcut-implementador` (roteiro):** depois da correção, o roteiro de MySQL ainda lia `->id` do retorno de `OpenTabFromAgenda`, que passou a ser `OpenedTabData`. Achado pelo `linkcut-revisor`; corrigido para `->tab->id`.
+
+### 2026-12-29 (rotina 18:45) — 0012 T7b
+- Nenhuma. As contagens de consulta do `linkcut-implementador` (12/17, 13/18, 9/4) bateram com a medição independente do `linkcut-performance`. Ele avisou por conta própria que a lista do barbeiro carregava mais linhas; o G7 mediu e virou correção.
