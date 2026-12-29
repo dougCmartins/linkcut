@@ -369,3 +369,4 @@ A análise está no [ATAM](arquitetura/contas-e-filiais-atam.md), no [CBAM](arqu
 - **2026-12-28 (18:45):** 0015 T9 (`2943de9`): Fase A do caixa fechada, falta só o smoke do dono. Fase B espera a 0012 T7b.
 - **2026-12-28 (18:45):** B-0040 (`5c8f1e4`): `composer audit --no-dev` voltou a sair 0.
 - **2026-12-28 (18:45):** pedido 3 ("Concluir" com forma de pagamento) projetado: 0015 T13 e T14, depois da 0012 T7b. Próximo: 0012 T6.
+- **2026-12-29 (08:45):** B-0042 (`0049a69`): Livewire atualizado, `composer audit --no-dev` voltou a sair 0. Smoke do dono: abrir `/pulse` depois do próximo deploy.

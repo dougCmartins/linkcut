@@ -401,3 +401,6 @@ Projetistas fecharam as specs dos módulos 5, 6 e 7 com as respostas do dono ("A
 
 ## 2026-12-28 · rotina 18:45 · pedido 3 do dono
 - Pedido 3 projetado: Fase C da 0015, T13 e T14 (só planos, sem código).
+
+## 2026-12-29 · rotina 08:45 · B-0042
+- `0049a69`: `livewire/livewire` v4.4.13 → v4.4.14 (aviso critical GHSA-cj62-77f8-5j8p); `composer audit --no-dev` sai 0, só o `composer.lock`. Suíte com 0 falhas; revisão APROVADA; abre o B-0043 (baixa).
