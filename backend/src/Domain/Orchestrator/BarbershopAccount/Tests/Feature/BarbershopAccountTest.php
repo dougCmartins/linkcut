@@ -17,6 +17,8 @@ use Domain\Identity\Models\User;
 use Domain\Identity\Tests\Concerns\SignsIn;
 use Domain\Orchestrator\Cashier\Tests\Concerns\CashierFixtures;
 use Domain\Sales\Enums\PaymentMethod;
+use Domain\Sales\Enums\TabItemKind;
+use Domain\Sales\Enums\TabStatus;
 use Domain\Sales\Models\Tab;
 use Domain\Sales\Models\TabItem;
 use Domain\Sales\Models\TabPayment;
@@ -33,6 +35,7 @@ use Domain\Tenant\Context\CurrentTenant;
 use Domain\Tenant\Models\Organization;
 use Domain\Tenant\Models\Tenant;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
 use Laravel\Passport\Passport;
 use Tests\TestCase;
@@ -297,6 +300,70 @@ final class BarbershopAccountTest extends TestCase
         $this->assertEmpty(array_intersect($theirs['movements'], array_merge(...array_column($exported, 'movements'))));
         $this->assertStringNotContainsString('theirs', $response->getContent());
         $this->assertStringNotContainsString('94200', $response->getContent());
+    }
+
+    public function test_export_includes_the_tabs_of_this_barbershop_only(): void
+    {
+        // Arrange — the rows of the two barbershops alternate: a closed tab of each, then an open and empty one of mine
+        $this->freezeMondayMorning('18:00');
+        [$owner, $other] = [$this->barbershop(), $this->barbershop('navalha')];
+        $this->closedAndPaidTab($other);
+        $this->closedAndPaidTab($owner);
+        $this->postJson('/api/sales/tabs', ['client_name' => 'Bia'])->assertSuccessful();
+        $this->actingAsOwner($other);
+        $this->postJson('/api/sales/tabs', ['client_name' => 'theirs'])->assertSuccessful();
+        $mine = app(CurrentTenant::class)->run($owner->tenant_id, fn (): array => Tab::query()->orderBy('id')->pluck('id')->all());
+        $this->actingAsOwner($owner);
+
+        // Act
+        $response = $this->get('/api/account/export', ['Accept' => 'application/json']);
+
+        // Assert
+        $response->assertOk()
+            ->assertJsonPath('sales.*.id', $mine)
+            ->assertJsonPath('sales.*.status', ['closed', 'open'])
+            ->assertJsonPath('sales.0.total_in_cents', 5000)
+            ->assertJsonCount(1, 'sales.0.items')
+            ->assertJsonPath('sales.0.items.0.name', 'Corte')
+            ->assertJsonPath('sales.0.items.0.tab_id', $mine[0])
+            ->assertJsonCount(1, 'sales.0.payments')
+            ->assertJsonPath('sales.0.payments.0.method', 'cash')
+            ->assertJsonPath('sales.0.payments.0.amount_in_cents', 5000)
+            ->assertJsonPath('sales.0.payments.0.tab_id', $mine[0])
+            ->assertJsonPath('sales.1.client_name', 'Bia')
+            ->assertJsonPath('sales.1.items', []);
+        $this->assertStringNotContainsString('theirs', $response->getContent());
+    }
+
+    public function test_export_reads_the_tabs_in_batch(): void
+    {
+        // Arrange
+        [$one, $five] = [$this->barbershop(), $this->barbershop('navalha')];
+        foreach ([[$one, 1], [$five, 5]] as [$owner, $count]) {
+            app(CurrentTenant::class)->run($owner->tenant_id, function () use ($count): void {
+                for ($index = 0; $index < $count; $index++) {
+                    $tab = Tab::query()->create(['date' => '2026-10-19', 'status' => TabStatus::Open]);
+                    TabItem::query()->create(['tab_id' => $tab->id, 'kind' => TabItemKind::Product, 'name' => 'Pomada', 'list_price_in_cents' => 3500, 'charged_in_cents' => 3500]);
+                    TabPayment::query()->create(['tab_id' => $tab->id, 'method' => PaymentMethod::Pix, 'amount_in_cents' => 3500]);
+                }
+            });
+        }
+        $queries = 0;
+        DB::listen(function () use (&$queries): void {
+            $queries++;
+        });
+
+        // Act
+        $counts = [];
+        foreach ([[$one, 1], [$five, 5]] as [$owner, $count]) {
+            $this->actingAsOwner($owner);
+            $queries = 0;
+            $this->getJson('/api/account/export')->assertOk()->assertJsonCount($count, 'sales')->assertJsonCount(1, 'sales.0.payments');
+            $counts[] = $queries;
+        }
+
+        // Assert
+        $this->assertSame($counts[0], $counts[1], "1 tab: {$counts[0]} queries; 5 tabs: {$counts[1]}");
     }
 
     public function test_deleting_the_barbershop_removes_its_cashier(): void

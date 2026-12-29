@@ -6,13 +6,13 @@ namespace Domain\Orchestrator\Tab\Actions;
 
 use Domain\Orchestrator\Tab\Data\ClosedTabData;
 use Domain\Sales\Actions\FindTab;
+use Domain\Sales\Actions\FindTabBookingId;
 use Domain\Sales\Actions\SealTab;
 use Domain\Sales\Data\TabData;
 use Domain\Sales\Data\TabIdData;
 use Domain\Sales\Data\TabItemData;
 use Domain\Sales\Enums\TabItemKind;
 use Domain\Sales\Enums\TabStatus;
-use Domain\Sales\Models\Tab;
 use Domain\Schedule\Actions\MarkBookingRequestCompleted;
 use Domain\Schedule\Data\BookingRequestData;
 use Domain\Schedule\Data\BookingRequestIdData;
@@ -28,6 +28,7 @@ use Illuminate\Support\Facades\DB;
 final class CloseTab
 {
     public function __construct(
+        private readonly FindTabBookingId $findBookingId,
         private readonly FindTab $findTab,
         private readonly MarkBookingRequestCompleted $markCompleted,
         private readonly SealTab $sealTab,
@@ -43,7 +44,7 @@ final class CloseTab
     public function handleForUser(TabIdData $id): ClosedTabData
     {
         // The appointment of a tab never changes, so it is read before the transaction: the first read inside it is a lock.
-        $bookingId = Tab::query()->whereKey($id->id)->value('booking_request_id');
+        $bookingId = $this->findBookingId->handle($id);
 
         return DB::transaction(function () use ($id, $bookingId): ClosedTabData {
             // Same lock order as "Concluir" (appointment, then tab), so the two cannot deadlock.

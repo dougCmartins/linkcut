@@ -8,14 +8,13 @@ use Carbon\CarbonImmutable;
 use Domain\Identity\Enums\UserRole;
 use Domain\Identity\Models\User;
 use Domain\Orchestrator\Tab\Data\ListTabsQueryData;
+use Domain\Sales\Actions\ListTabs as ListUnitTabs;
 use Domain\Sales\Data\TabData;
 use Domain\Sales\Enums\TabStatus;
-use Domain\Sales\Models\Tab;
 use Domain\Schedule\Models\BookingRequest;
 use Domain\Team\Actions\FindStaffByUser;
 use Domain\Tenant\Context\CurrentTenant;
 use Domain\Tenant\Context\TenantClock;
-use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Support\Facades\Auth;
 use Spatie\LaravelData\DataCollection;
 
@@ -27,6 +26,7 @@ use Spatie\LaravelData\DataCollection;
 final class ListTabs
 {
     public function __construct(
+        private readonly ListUnitTabs $listTabs,
         private readonly FindStaffByUser $findStaffByUser,
         private readonly CurrentTenant $currentTenant,
         private readonly TenantClock $clock,
@@ -35,50 +35,35 @@ final class ListTabs
     /** @return DataCollection<int, TabData> */
     public function handle(ListTabsQueryData $query): DataCollection
     {
-        $tabs = Tab::query()
-            ->where('status', $query->status)
-            ->when($query->status === TabStatus::Closed, function ($builder) use ($query): void {
-                [$from, $until] = $this->dayBounds($query->date);
-                $builder->where('closed_at', '>=', $from)->where('closed_at', '<', $until);
-            })
-            ->orderByDesc('id')
-            ->get();
+        [$from, $until] = $query->status === TabStatus::Closed ? $this->dayBounds($query->date) : [null, null];
 
         /** @var User|null $user */
         $user = Auth::user();
-        if ($user?->role !== UserRole::Owner) {
-            $tabs = $this->ownTabs($tabs, $user);
-        }
-        $tabs->load([
-            'items' => fn ($items) => $items->orderBy('id'),
-            'payments' => fn ($payments) => $payments->orderBy('id'),
-        ]);
+        $allowedBookingIds = $user?->role === UserRole::Owner
+            ? null
+            : fn (array $bookingIds): array => $this->ownBookingIds($bookingIds, $user);
 
-        return TabData::collect(
-            $tabs->map(fn (Tab $tab): TabData => TabData::fromModels($tab, $tab->items, $tab->payments))->all(),
-            DataCollection::class,
-        );
+        return TabData::collect($this->listTabs->handle($query->status, $from, $until, $allowedBookingIds), DataCollection::class);
     }
 
     /**
-     * The appointments are checked in one query, never one per tab. A walk-in sale has none, so it is left out.
+     * Which of these appointments are of the barber now, in one query, never one per tab.
      *
-     * @param  Collection<int, Tab>  $tabs
-     * @return Collection<int, Tab>
+     * @param  list<int>  $bookingIds
+     * @return list<int>
      */
-    private function ownTabs(Collection $tabs, ?User $user): Collection
+    private function ownBookingIds(array $bookingIds, ?User $user): array
     {
         $own = $user !== null ? $this->findStaffByUser->handle($user->id) : null;
         if ($own === null || $own->tenant_id !== $this->currentTenant->id()) {
-            return new Collection;
+            return [];
         }
-        $ownBookingIds = BookingRequest::query()
-            ->whereKey($tabs->pluck('booking_request_id')->filter()->all())
+
+        return BookingRequest::query()
+            ->whereKey($bookingIds)
             ->where('staff_id', $own->id)
             ->pluck('id')
             ->all();
-
-        return $tabs->whereIn('booking_request_id', $ownBookingIds)->values();
     }
 
     /** @return array{0: CarbonImmutable, 1: CarbonImmutable} the day in the unit timezone, as instants of the database timezone */
