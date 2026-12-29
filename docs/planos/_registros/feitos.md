@@ -404,3 +404,6 @@ Projetistas fecharam as specs dos módulos 5, 6 e 7 com as respostas do dono ("A
 
 ## 2026-12-29 · rotina 08:45 · B-0042
 - `0049a69`: `livewire/livewire` v4.4.13 → v4.4.14 (aviso critical GHSA-cj62-77f8-5j8p); `composer audit --no-dev` sai 0, só o `composer.lock`. Suíte com 0 falhas; revisão APROVADA; abre o B-0043 (baixa).
+
+## 2026-12-29 · rotina 08:45 · 0012 T6
+- `72ac5f8`: venda avulsa e itens da comanda (produto e serviço), fechamento sem agendamento, comissão só dos serviços, reatribuído paga o barbeiro atual. Suíte com 0 falhas (5923 asserções); G1, G2, G4 a G7, G9, G10 ✅; G3 e G8 n.a. Dois ciclos de correção (teto de consultas; itens lidos sob trava).

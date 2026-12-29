@@ -1,10 +1,10 @@
 # Comanda (módulo 7) — status
 
-- **Status:** em execução. Spec aprovada (2026-12-07); ADR 0004 Aceito; D1 a D12 resolvidas pelo dono (D1 a D9 "Aceito todas"; D10, D11, D12 com o padrão A, 2026-12-07). T1 a T5 e T4b feitas (F1 completa, 25/12). **T6 aberta** (27/12): o ensaio local da conferência deu diferença 0 (`08-ensaio-conferencia-f1.md`).
+- **Status:** em execução. Spec aprovada (2026-12-07); ADR 0004 Aceito; D1 a D12 resolvidas pelo dono (D1 a D9 "Aceito todas"; D10, D11, D12 com o padrão A, 2026-12-07). T1 a T6 e T4b feitas (F1 completa em 25/12; **T6 ✅ em 29/12**, `72ac5f8`). Próxima: T7.
 - **Spec:** `02-spec.md` (47 ACs: AC1 a AC17 e AC43 a AC47 na F1, AC18 a AC34 na F2, AC35 a AC42 na F3). Concorrência: `01-concorrencia.md`. Análises: `05-atam.md`, `06-cbam.md`. Mapa do código: `00-mapa-codigo.md` (de 07/12; as referências atuais estão em `03-tarefas.md`).
 - **Decisão no repo:** `docs/decisoes/0012-comanda.md` (Decidido; seção 7 com a execução de T1 a T3 e a revisão de 07/12). ADR 0001 está em `docs/adr/0001-monolito-modular-e-fronteiras.md`.
 - **Executor:** `linkcut-implementador`
-- **Tarefas:** `03-tarefas.md`, 17 tarefas, 14,5 dias; 6 feitas (T1 a T5 e T4b; F1 completa), 11 pendentes, 9,5 dias.
+- **Tarefas:** `03-tarefas.md`, 17 tarefas, 14,5 dias; 7 feitas (T1 a T6 e T4b), 10 pendentes, 8,5 dias.
   - F1 (6 tarefas, 5 dias): T1 ✅ migrations e models; T2 ✅ `Finance` aceita `tab_id`; T3 ✅ domínio `Sales`; T4 `Orchestrator/Tab` + "Concluir/Reabrir" + paridade; T4b paridade dos consumidores do razão; T5 LGPD, concorrência, desempenho, docs.
   - F2 (6 tarefas, 5,5 dias; fecha o MVP): T6 venda avulsa e itens; T7 API, permissões e lista; T7b pagamentos, descarte e exportação; T8 front base e lista; T9 tela da comanda; T10 entrada pela agenda e fechamento.
   - F3 (5 tarefas, 4 dias; depois do MVP): T11 `Sales` cortesia/desconto/valor/gorjeta; T12 `Orchestrator/Tab` conta completa; T13 período fechado (D8); T14 front; T15 fechamento.
@@ -43,10 +43,11 @@ Decididas pela rotina em 24/12 (revisáveis; detalhe e fato de cada uma em `03-t
 
 ## Próximo passo
 **Dono:** conferir em produção a soma e a contagem de receita e de comissão de uma barbearia, antes e depois de publicar a F1 (diferença 0), e registrar a resposta em "CONDIÇÃO ANTES DA T6". Depois de publicar, conferir também se sobrou comanda com nome de cliente que já excluiu a conta (M5 em `06-gates-tarefa-5.md`).
-**Rotina:** T6 aberta em 27/12 (ensaio local, diferença 0). Próxima da 0012: T6, com o `linkcut-implementador` em opus (dinheiro, entre domínios).
+**Rotina:** T7 (API, permissões e lista), com o `linkcut-implementador` em opus (permissões, tenant, dinheiro). Ler antes a nota da revisão da T6 no topo da T7 em `03-tarefas.md` (deadlock das travas, M3 e data da venda avulsa).
 
 ## Execução
 - **T4** ✅ 24/12 18:45 (`4a4c269`; gates `06-gates-tarefa-4.md`, revisão `07-revisao-tarefa-4.md`: ciclo 0 CORRIGIR, ciclo 1 APROVADA). Suíte 949. Decisão nova ACN15: a comanda reaberta mantém preço e custo da 1ª conclusão. M1 anotado na T7, M2 na T5, travas antigas no B-0028.
 - **Antes de publicar esta versão em produção:** anotar a soma e a contagem de receita e comissão de um tenant. Sem o "antes", a conferência da F1 não tem com o que comparar.
 - **T4b** ✅ 25/12 08:45 (`1d442e7`; gates `06-gates-tarefa-4b.md`, revisão `07-revisao-tarefa-4b.md`: APROVADA no ciclo 1). Histórico, mês, CSV, marca e comissão dão os mesmos números com linhas antigas e de comanda.
 - **T5** ✅ 25/12 08:45 (`7baa03c`; gates `06-gates-tarefa-5.md`, revisão `07-revisao-tarefa-5.md`: APROVADA). Fecha a F1 e o B-0029. Suíte 960. Trava e migration não testadas em MySQL.
+- **T6** ✅ 29/12 08:45 (`72ac5f8`; gates `06-gates-tarefa-6.md`, revisão `07-revisao-tarefa-6.md`: ciclo 0 CORRIGIR, ciclo 1 APROVADA). Venda avulsa, itens de produto e de serviço, fechamento sem agendamento. Suíte com 0 falhas (5923 asserções). Decisões da rotina (revisáveis): ACN5 com 409; serviço extra em comanda de agendamento passa a exigir barbeiro que o faça (entra na T7). Sem rota nem tela: G8 n.a., sem smoke. Travas não testadas em MySQL; risco de deadlock anotado como exigência da T7.
