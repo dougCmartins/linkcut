@@ -410,3 +410,6 @@ Projetistas fecharam as specs dos módulos 5, 6 e 7 com as respostas do dono ("A
 
 ## 2026-12-29 · rotina 13:45 · 0012 T7
 - `476d418`: rotas `sales/tabs` (lista, detalhe, venda avulsa, abrir pela agenda, itens, fechar, reabrir), permissões da dona e do barbeiro pelo barbeiro atual do agendamento, travas de itens só no fechamento. Suíte com 1185 testes e 0 falhas; G1, G2, G4 a G7, G9, G10 ✅; G3 e G8 n.a. Um ciclo de correção (teste de isolamento do item).
+
+## 2026-12-29 · rotina 18:45 · 0012 T7b
+- `bc37ce7`: pagamentos da comanda (registrar e remover), descarte de comanda aberta pela dona, comandas na exportação da barbearia; `Orchestrator/Tab` sem leitura direta do model `Tab`. Suíte com 1208 testes e 0 falhas; G1, G2, G4 a G7, G9, G10 ✅; G3 e G8 n.a. Um ciclo de correção no G7 (lista do barbeiro).

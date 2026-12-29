@@ -280,9 +280,9 @@ Testes exigidos (AAA): AC28 `TabPermissionTest::test_team_barber_sees_only_own_b
 Comandos: `cd backend && php artisan test --filter='TabPermissionTest|TabApiIsolationTest|ReopenThroughTabTest|QueryBudgetTest|CompleteParityTest'`; pronto: `vendor/bin/pint --test && php artisan test`.
 Gates: G1, G2, G4 (n.a.), G5, G6 (isolamento AC13; sem rota pública, sem `throttle` novo; a comanda não aparece na página pública, então não há cache público a invalidar: registrar), G7 (`QueryBudgetTest`), G8 (n.a.), G9, G10.
 
-## T7b — Pagamentos, descarte e exportação (backend, ~1 dia)
+## T7b — Pagamentos, descarte e exportação (backend, ~1 dia) · ✅ (29/12, bc37ce7)
 Da revisão da T7 (29/12, `07-revisao-tarefa-7.md`): (M1) `Orchestrator/Tab/Actions/ListTabs.php`, `CloseTab.php` e `ReopenTab.php` leem o model `Tab` direto; mover a leitura para Actions de `Sales` (hoje `Sales/Actions/ListTabs.php` filtra por `tabs.date` e ficou sem uso, como `Sales/Actions/ShowTab.php`): ajustar ou remover. (M4) as rotas novas de pagamento seguem a ordem de travas agendamento → comanda, como `close` e `reopen`. `OpenTabFromAgenda` devolve `OpenedTabData` (`->tab`), não o `TabData`. Barbeiro sem `see_prices` recebe os valores como `null` (middleware `RedactMoneyForStaff`): cobrir também nas rotas de pagamento.
-Status: ⏳
+Status: ✅ (29/12 18:45, `bc37ce7`; gates `06-gates-tarefa-7b.md`, revisão `07-revisao-tarefa-7b.md`)
 ACs literais:
 - AC24: Pagamento: `method` ∈ `cash`, `pix`, `card`; `card` exige `card_kind` (`credit`|`debit`) e `card_brand` da lista fixa (`visa`, `mastercard`, `elo`, `amex`, `hipercard`, `other`); os outros métodos recusam bandeira e tipo; valor > 0; senão 422.
 - AC25: Pagamento dividido: 2 linhas somam e a comanda mostra o restante; fechar sem nenhum pagamento é permitido.
@@ -300,6 +300,7 @@ Comandos: `cd backend && php artisan test --filter='TabPaymentTest|DiscardTabTes
 Gates: G1, G2, G4 (n.a.), G5, G6 (isolamento nas rotas novas e na exportação), G7 (sem lista nova: n.a. com esse motivo), G8 (n.a.), G9, G10.
 
 ## T8 — Front base e lista de comandas (frontend, ~1 dia)
+Da T7b (29/12): `POST sales/tabs/{id}/payments` responde 201 e `DELETE sales/tabs/{id}/payments/{paymentId}` 200, os dois com a comanda atualizada; `DELETE sales/tabs/{id}` responde 204 sem corpo. O valor do pagamento vai de 1 a 10.000.000 centavos (422 fora disso). Barbeiro sem `see_prices` recebe os valores como `null` também nessas rotas.
 Da revisão da T6 (29/12, M4): o relatório de comissão do front não prevê linha sem agendamento (`frontend/src/Domain/Finance/Commission/commission.api.ts:59`, `CommissionReportPanel.vue:110`); a comissão de venda avulsa chega com `booking_request_id` nulo e `tab_id`. Ajustar o tipo e a tela nesta tarefa, com teste.
 Status: ⏳
 Atenção: o menu do painel mudou com a 0014 e o frontend estava em edição em 24/12. Releia os arquivos citados antes de editar.
