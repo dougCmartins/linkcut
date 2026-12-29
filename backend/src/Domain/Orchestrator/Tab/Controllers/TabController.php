@@ -1,0 +1,73 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Domain\Orchestrator\Tab\Controllers;
+
+use Domain\Orchestrator\Tab\Actions\AddTabItem;
+use Domain\Orchestrator\Tab\Actions\CloseTab;
+use Domain\Orchestrator\Tab\Actions\ListTabs;
+use Domain\Orchestrator\Tab\Actions\OpenTabFromAgenda;
+use Domain\Orchestrator\Tab\Actions\OpenWalkInTab;
+use Domain\Orchestrator\Tab\Actions\RemoveTabItem;
+use Domain\Orchestrator\Tab\Actions\ReopenTab;
+use Domain\Orchestrator\Tab\Actions\ShowTab;
+use Domain\Orchestrator\Tab\Data\AddTabItemData;
+use Domain\Orchestrator\Tab\Data\ListTabsQueryData;
+use Domain\Orchestrator\Tab\Data\OpenWalkInTabData;
+use Domain\Sales\Data\TabData;
+use Domain\Sales\Data\TabIdData;
+use Domain\Schedule\Data\BookingRequestIdData;
+use Illuminate\Http\JsonResponse;
+use Spatie\LaravelData\DataCollection;
+
+final class TabController
+{
+    /** @return DataCollection<int, TabData> */
+    public function index(ListTabsQueryData $query, ListTabs $action): DataCollection
+    {
+        return $action->handle($query);
+    }
+
+    public function show(int $id, ShowTab $action): TabData
+    {
+        return $action->handle(new TabIdData(id: $id));
+    }
+
+    public function store(OpenWalkInTabData $data, OpenWalkInTab $action): TabData
+    {
+        return $action->handle($data);
+    }
+
+    /** 201 when the tab is created, 200 when the appointment already had it. */
+    public function fromBooking(int $bookingRequestId, OpenTabFromAgenda $action): JsonResponse
+    {
+        $opened = $action->handle(new BookingRequestIdData(id: $bookingRequestId));
+
+        return new JsonResponse($opened->tab, $opened->already_existed ? JsonResponse::HTTP_OK : JsonResponse::HTTP_CREATED);
+    }
+
+    public function addItem(int $id, AddTabItemData $data, AddTabItem $action): TabData
+    {
+        return $action->handle(new TabIdData(id: $id), $data);
+    }
+
+    public function removeItem(int $id, int $itemId, RemoveTabItem $action): TabData
+    {
+        return $action->handle(new TabIdData(id: $id), $itemId);
+    }
+
+    /** Closing and reopening create nothing: 200, not the 201 a returned Data gives to every POST. */
+    public function close(int $id, CloseTab $action): JsonResponse
+    {
+        return new JsonResponse($action->handleForUser(new TabIdData(id: $id))->tab);
+    }
+
+    public function reopen(int $id, ReopenTab $action, ShowTab $showTab): JsonResponse
+    {
+        $tabId = new TabIdData(id: $id);
+        $action->handle($tabId);
+
+        return new JsonResponse($showTab->handle($tabId));
+    }
+}

@@ -18,11 +18,12 @@ use Domain\Sales\Enums\TabItemKind;
 use Domain\Sales\Enums\TabStatus;
 use Domain\Sales\Exceptions\TabNotFoundException;
 use Domain\Sales\Models\Tab;
+use Domain\Sales\Models\TabItem;
 use Domain\Schedule\Actions\ReassignBookingRequest;
 use Domain\Schedule\Data\BookingRequestIdData;
 use Domain\Schedule\Enums\BookingStatus;
-use Domain\Schedule\Exceptions\BookingForbiddenException;
 use Domain\Schedule\Tests\Concerns\ScheduleFixtures;
+use Domain\Team\Models\StaffService;
 use Domain\Tenant\Context\CurrentTenant;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
@@ -209,6 +210,33 @@ final class CompleteThroughTabTest extends TestCase
         });
     }
 
+    public function test_added_service_needs_the_current_barber_of_the_appointment_to_do_it(): void
+    {
+        // Arrange: opened with the owner, who does everything; now it is of a barber who only does "Corte".
+        $owner = $this->barbershop();
+        [, $staffId] = $this->barberStaff($owner);
+        [$corte, $barba] = [$this->serviceId($owner, 'Corte'), $this->serviceId($owner, 'Barba')];
+        $booking = $this->bookingRequest($owner, '2026-10-19', '15:00', BookingStatus::Confirmed);
+        $this->actingAsOwner($owner);
+        $tabId = (int) $this->postJson("/api/sales/tabs/from-booking/{$booking->id}")->assertSuccessful()->json('id');
+        $byOwner = $this->postJson("/api/sales/tabs/{$tabId}/items", ['kind' => 'service', 'ref_id' => $barba]);
+        app(CurrentTenant::class)->run($owner->tenant_id, function () use ($booking, $staffId, $corte): void {
+            StaffService::query()->create(['staff_id' => $staffId, 'service_id' => $corte]);
+            app(ReassignBookingRequest::class)->handle(new BookingRequestIdData(id: $booking->id), $staffId);
+        });
+
+        // Act
+        $refused = $this->postJson("/api/sales/tabs/{$tabId}/items", ['kind' => 'service', 'ref_id' => $barba]);
+        $itemsAfterRefusal = app(CurrentTenant::class)->run($owner->tenant_id, fn (): int => TabItem::query()->count());
+        $accepted = $this->postJson("/api/sales/tabs/{$tabId}/items", ['kind' => 'service', 'ref_id' => $corte]);
+
+        // Assert
+        $byOwner->assertSuccessful()->assertJsonCount(2, 'items');
+        $refused->assertConflict()->assertJsonPath('code', 'STAFF_SERVICE_UNAVAILABLE');
+        $this->assertSame(2, $itemsAfterRefusal);
+        $accepted->assertSuccessful()->assertJsonCount(3, 'items');
+    }
+
     public function test_team_barber_changes_items_only_on_own_appointment(): void
     {
         // Arrange
@@ -233,7 +261,7 @@ final class CompleteThroughTabTest extends TestCase
             foreach ($calls as $call) {
                 try {
                     $call();
-                } catch (BookingForbiddenException) {
+                } catch (TabNotFoundException) {
                     $refused++;
                 }
             }
