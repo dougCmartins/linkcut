@@ -101,7 +101,7 @@ export const routes: RouteRecordRaw[] = [
   {
     path: '/painel/comandas/:id(\\d+)',
     name: 'tab',
-    component: () => import('@/Domain/Sales/TabPlaceholderView.vue'),
+    component: () => import('@/Domain/Sales/TabView.vue'),
     meta: { requiresAuth: true },
   },
   {

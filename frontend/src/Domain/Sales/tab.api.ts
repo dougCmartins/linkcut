@@ -1,7 +1,24 @@
-import type { CardBrand, CardKind, PaymentMethod, Tab, TabItem, TabItemKind, TabPayment, TabStatus } from './tab.model'
+import {
+  TabItemKind,
+  type CardBrand,
+  type CardKind,
+  type PaymentMethod,
+  type Tab,
+  type TabItem,
+  type TabPayment,
+  type TabStatus,
+} from './tab.model'
 import { http } from '@/http/client'
 
 /** Tab API (snake_case on the wire, camelCase in the SPA). */
+
+/** A payment to record. Kind and brand only come with a card. */
+export interface NewTabPayment {
+  method: PaymentMethod
+  amountInCents: number
+  cardKind?: CardKind
+  cardBrand?: CardBrand
+}
 
 export interface TabItemBody {
   id: number
@@ -99,4 +116,33 @@ export async function fetchTabs(status: TabStatus): Promise<Tab[]> {
 export async function openWalkInTab(): Promise<Tab> {
   const { data } = await http<TabBody>('/sales/tabs', { method: 'POST' })
   return toTab(data)
+}
+
+async function requestTab(path: string, method: 'GET' | 'POST' | 'DELETE' = 'GET', body?: object): Promise<Tab> {
+  const { data } = await http<TabBody>(`/sales/tabs/${path}`, { method, body })
+  return toTab(data)
+}
+
+export const fetchTab = (tabId: number) => requestTab(`${tabId}`)
+
+export const addProductItem = (tabId: number, productId: number) =>
+  requestTab(`${tabId}/items`, 'POST', { kind: TabItemKind.Product, ref_id: productId, quantity: 1 })
+
+export const removeTabItem = (tabId: number, itemId: number) => requestTab(`${tabId}/items/${itemId}`, 'DELETE')
+
+/** The API refuses card fields on any other method, so they are only sent for a card. */
+export const addTabPayment = (tabId: number, payment: NewTabPayment) =>
+  requestTab(`${tabId}/payments`, 'POST', {
+    method: payment.method,
+    amount_in_cents: payment.amountInCents,
+    ...(payment.cardKind && { card_kind: payment.cardKind }),
+    ...(payment.cardBrand && { card_brand: payment.cardBrand }),
+  })
+
+export const closeTab = (tabId: number) => requestTab(`${tabId}/close`, 'POST')
+
+export const reopenTab = (tabId: number) => requestTab(`${tabId}/reopen`, 'POST')
+
+export async function discardTab(tabId: number): Promise<void> {
+  await http(`/sales/tabs/${tabId}`, { method: 'DELETE' })
 }
