@@ -299,10 +299,10 @@ Testes exigidos (AAA): AC24 `TabPaymentTest::test_card_requires_kind_and_brand`,
 Comandos: `cd backend && php artisan test --filter='TabPaymentTest|DiscardTabTest|TabApiIsolationTest|TabPermissionTest|BarbershopAccountTest'`; pronto: `vendor/bin/pint --test && php artisan test`.
 Gates: G1, G2, G4 (n.a.), G5, G6 (isolamento nas rotas novas e na exportação), G7 (sem lista nova: n.a. com esse motivo), G8 (n.a.), G9, G10.
 
-## T8 — Front base e lista de comandas (frontend, ~1 dia)
+## T8 — Front base e lista de comandas (frontend, ~1 dia) · ✅ (30/12, 6c4b671)
 Da T7b (29/12): `POST sales/tabs/{id}/payments` responde 201 e `DELETE sales/tabs/{id}/payments/{paymentId}` 200, os dois com a comanda atualizada; `DELETE sales/tabs/{id}` responde 204 sem corpo. O valor do pagamento vai de 1 a 10.000.000 centavos (422 fora disso). Barbeiro sem `see_prices` recebe os valores como `null` também nessas rotas.
 Da revisão da T6 (29/12, M4): o relatório de comissão do front não prevê linha sem agendamento (`frontend/src/Domain/Finance/Commission/commission.api.ts:59`, `CommissionReportPanel.vue:110`); a comissão de venda avulsa chega com `booking_request_id` nulo e `tab_id`. Ajustar o tipo e a tela nesta tarefa, com teste.
-Status: ⏳
+Status: ✅ (30/12, `6c4b671`; gates `06-gates-tarefa-8.md`, revisão `07-revisao-tarefa-8.md`)
 Atenção: o menu do painel mudou com a 0014 e o frontend estava em edição em 24/12. Releia os arquivos citados antes de editar.
 ACs literais:
 - AC31: Lista de comandas: abas "Abertas" e "Fechadas hoje", estados carregando, vazio, erro, e ação "Nova venda".
@@ -317,6 +317,7 @@ Comandos: `cd frontend && npx vitest run src/Domain/Sales src/Dashboard`; pronto
 Gates: G1 e G2 (n.a., sem PHP), G3, G4 (n.a.), G5, G6 (i18n), G7 (n.a., sem rota pública), G8 (smoke: dona em 375 px e desktop; barbeiro da equipe não vê o item), G9, G10.
 
 ## T9 — Tela da comanda (frontend, ~1 dia)
+Da T8 (30/12): a rota `/painel/comandas/:id` hoje aponta para `F/Domain/Sales/TabPlaceholderView.vue` (`F/router.ts:104`); troque pela `TabView.vue` e apague o provisório e os textos dele. A store (`tab.store.ts`) já tem `clear()`, chamado na troca de unidade e no logout: se a T9 guardar a comanda aberta na store, inclua-a no `clear()`. Menores da revisão da T8 a fechar aqui: M5, teste da limpeza da store ao sair da conta (modelo `F/Domain/Cashier/__tests__/cashier.store.test.ts:56`); M4, a tela precisa permitir usar e descartar a comanda criada por "Nova venda". Toda ação com resposta atrasada segue o contador de envio de `TabListView.vue:27,56-78`.
 Status: ⏳
 ACs literais:
 - AC32: Tela da comanda: adicionar produto do catálogo, remover item, registrar pagamento (dinheiro, Pix, cartão com bandeira e tipo), ver total e restante, fechar; erros da API traduzidos.

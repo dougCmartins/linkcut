@@ -77,3 +77,6 @@ uma linha em "Lições" no SKILL.md do linkcut-orquestrador.
 
 ### 2026-12-29 (rotina 18:45) — 0012 T7b
 - Nenhuma. As contagens de consulta do `linkcut-implementador` (12/17, 13/18, 9/4) bateram com a medição independente do `linkcut-performance`. Ele avisou por conta própria que a lista do barbeiro carregava mais linhas; o G7 mediu e virou correção.
+
+### 2026-12-30 (rotina 08:45) — 0012 T8
+- Nenhuma. As contagens de teste do `linkcut-implementador` (1176 e 1184) bateram com as do `linkcut-verificador`. Ele mesmo avisou que a largura em 375 px não foi verificada em navegador; a revisão achou o estouro por leitura do CSS e virou correção.

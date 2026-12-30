@@ -244,3 +244,12 @@
 - **Lista do barbeiro:** `Sales\ListTabs` recebe uma função do Orchestrator que diz quais agendamentos são do barbeiro e só então carrega itens e pagamentos (o revisor conferiu a fronteira; precedente em `ReassignBookingRequest.php:28`).
 - **Quem:** rotina (orquestrador, com os achados do `linkcut-revisor` e do `linkcut-performance`).
 - **Onde vale:** `docs/planos/comanda/03-tarefas.md` (T7b, T8), `06-gates-tarefa-7b.md`.
+
+### 2026-12-30 (rotina 08:45) — 0012 T8, decidido pela rotina (revisável)
+- **Tela provisória da comanda:** `/painel/comandas/:id` abre `TabPlaceholderView.vue` até a T9; "Nova venda" já cria a comanda. Por isso a T8 não deve ser publicada sem a T9.
+- **Menu:** "Comandas" entra em "Mais", depois de "Caixa", só para a dona (ACN12); "Mais" fica marcado nas rotas de comanda (`PanelNav.vue`, fora da lista literal da T8).
+- **Lista:** mostra o total da aba ("Total em aberto" / "Total fechado hoje"); sem nome de cliente, o título é "Venda avulsa" ou "Atendimento"; valor que o barbeiro não pode ver aparece como "—".
+- **Comissão de venda avulsa no relatório:** "Venda avulsa #número em data".
+- **Limpeza da store:** `clear()` na troca de unidade e no logout, como no Caixa (`App.vue`, `organization.store.ts`, fora da lista literal da T8; achado M1 da revisão).
+- **Quem:** rotina (orquestrador, com os achados do `linkcut-revisor`).
+- **Onde vale:** `docs/planos/comanda/03-tarefas.md` (T8, T9), `06-gates-tarefa-8.md`.

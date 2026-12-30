@@ -413,3 +413,6 @@ Projetistas fecharam as specs dos módulos 5, 6 e 7 com as respostas do dono ("A
 
 ## 2026-12-29 · rotina 18:45 · 0012 T7b
 - `bc37ce7`: pagamentos da comanda (registrar e remover), descarte de comanda aberta pela dona, comandas na exportação da barbearia; `Orchestrator/Tab` sem leitura direta do model `Tab`. Suíte com 1208 testes e 0 falhas; G1, G2, G4 a G7, G9, G10 ✅; G3 e G8 n.a. Um ciclo de correção no G7 (lista do barbeiro).
+
+## 2026-12-30 · rotina 08:45 · 0012 T8
+- `6c4b671`: lista de comandas (abas, total, "Nova venda"), item "Comandas" no menu só da dona, tela provisória da comanda, comissão de venda avulsa no relatório. Front com 1184 testes e 0 falhas; G3 a G6, G9, G10 ✅; G1, G2, G7 e G8 n.a. Um ciclo de correção (largura em 375 px, "Nova venda" na troca de unidade, testes de troca de unidade).
