@@ -5,10 +5,12 @@ declare(strict_types=1);
 namespace Domain\Orchestrator\Tab\Tests\Feature;
 
 use Carbon\CarbonImmutable;
+use Domain\Cashier\Models\CashSession;
 use Domain\Finance\Models\CommissionAdjustment;
 use Domain\Finance\Models\CommissionEntry;
 use Domain\Finance\Models\RevenueEntry;
 use Domain\Identity\Models\User;
+use Domain\Orchestrator\Cashier\Tests\Concerns\CashierFixtures;
 use Domain\Orchestrator\Tab\Actions\ReopenTab;
 use Domain\Orchestrator\Tab\Tests\Support\LegacyCompletion;
 use Domain\Orchestrator\Tab\Tests\Support\TabFixtures;
@@ -30,6 +32,7 @@ use Tests\TestCase;
 
 final class ReopenThroughTabTest extends TestCase
 {
+    use CashierFixtures;
     use RefreshDatabase;
     use TabFixtures;
 
@@ -326,6 +329,44 @@ final class ReopenThroughTabTest extends TestCase
         // Assert
         $response->assertForbidden()->assertJsonPath('code', 'OWNER_REQUIRED');
         $this->assertSame($before, $this->snapshot($owner));
+    }
+
+    /**
+     * AC40: the cash of a closed register stays on the tab when the tab or the appointment is reopened, and the values
+     * the register recorded on closing do not move (D8).
+     */
+    public function test_reopening_a_tab_keeps_the_closed_session_untouched(): void
+    {
+        // Arrange: R$ 35 in cash on the tab of an appointment, concluded, with the register closed afterwards.
+        $owner = $this->barbershop();
+        [$tabId, $booking] = $this->openBookingTab($owner);
+        $this->actingAsOwner($owner);
+        $sessionId = (int) $this->inUnit($owner, fn (): int => $this->cashSession('2026-10-19', ['opening_in_cents' => 10_000])->id);
+        $this->postJson("/api/sales/tabs/{$tabId}/payments", ['method' => 'cash', 'amount_in_cents' => 3_500])
+            ->assertSuccessful()->assertJsonPath('payments.0.cash_session_id', $sessionId);
+        $this->postJson("/api/schedule/requests/{$booking->id}/complete")->assertSuccessful();
+        $this->postJson('/api/cashier/current/close', ['counted_in_cents' => 13_500])->assertSuccessful();
+        $closedSession = $this->sessionRow($owner);
+        $payments = $this->inUnit($owner, fn (): array => TabPayment::query()->orderBy('id')->get()->toArray());
+
+        // Act
+        $reopenedAppointment = $this->postJson("/api/schedule/requests/{$booking->id}/reopen");
+        $afterAppointment = $this->sessionRow($owner);
+        $this->postJson("/api/sales/tabs/{$tabId}/close")->assertOk();
+        $reopenedTab = $this->postJson("/api/sales/tabs/{$tabId}/reopen");
+
+        // Assert
+        $reopenedAppointment->assertSuccessful()->assertJsonPath('status', 'confirmed');
+        $reopenedTab->assertOk()->assertJsonPath('status', 'open')->assertJsonPath('payments.0.cash_session_id', $sessionId);
+        $this->assertSame([3_500, 13_500], [$closedSession['cash_sales_in_cents'], $closedSession['expected_in_cents']]);
+        $this->assertSame([$closedSession, $closedSession], [$afterAppointment, $this->sessionRow($owner)]);
+        $this->assertSame($payments, $this->inUnit($owner, fn (): array => TabPayment::query()->orderBy('id')->get()->toArray()));
+    }
+
+    /** @return array<string, mixed> the only cash session of the unit as it is recorded */
+    private function sessionRow(User $owner): array
+    {
+        return $this->inUnit($owner, fn (): array => CashSession::query()->sole()->toArray());
     }
 
     private function closePeriod(string $date): void

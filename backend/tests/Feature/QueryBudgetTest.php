@@ -15,7 +15,9 @@ use Domain\Notification\Jobs\SendPushToClient;
 use Domain\Orchestrator\Cashier\Tests\Concerns\CashierFixtures;
 use Domain\Orchestrator\Tab\Actions\CloseTab;
 use Domain\Orchestrator\Tab\Actions\OpenTabForBooking;
+use Domain\Orchestrator\Tab\Actions\RecordTabPayment;
 use Domain\Orchestrator\Tab\Data\ClosedTabData;
+use Domain\Orchestrator\Tab\Data\RecordTabPaymentData;
 use Domain\Sales\Data\TabIdData;
 use Domain\Sales\Enums\PaymentMethod;
 use Domain\Sales\Enums\TabItemKind;
@@ -538,6 +540,68 @@ final class QueryBudgetTest extends TestCase
         $this->assertCount(20, $closed->tab->items);
         $this->assertSame($staffId, $closed->tab->staff_id);
         $this->assertLessThanOrEqual(15, $queries, "Closing the tab of a reassigned appointment took {$queries} queries");
+    }
+
+    /** AC42: the cash register costs nothing when the tab closes, because the cash joined it when it was received. */
+    public function test_closing_a_tab_costs_the_same_with_an_open_cash_session(): void
+    {
+        // Arrange: the same 20-item tab paid in cash in two units; only one has the register open, with the payment
+        // already linked to it.
+        [$withCashier, $withoutCashier] = [$this->barbershop('rafael'), $this->barbershop('navalha')];
+        $tabIds = [$this->openTabWithProducts($withCashier, 19), $this->openTabWithProducts($withoutCashier, 19)];
+        $sessionId = app(CurrentTenant::class)->run($withCashier->tenant_id, fn (): int => (int) $this->cashSession('2026-10-19')->id);
+        foreach ([[$withCashier, $tabIds[0], $sessionId], [$withoutCashier, $tabIds[1], null]] as [$owner, $tabId, $cashSessionId]) {
+            app(CurrentTenant::class)->run($owner->tenant_id, fn () => TabPayment::query()->create([
+                'tab_id' => $tabId, 'method' => PaymentMethod::Cash, 'amount_in_cents' => 3500, 'cash_session_id' => $cashSessionId,
+            ]));
+        }
+
+        // Act: only CloseTab, with nothing cached from the Arrange.
+        $counts = [];
+        $closings = [];
+        foreach ([[$withCashier, $tabIds[0]], [$withoutCashier, $tabIds[1]]] as $index => [$owner, $tabId]) {
+            $this->asOwner($owner);
+            $this->app->forgetScopedInstances();
+            $counts[$index] = $this->countQueries(function () use ($owner, $tabId, $index, &$closings): void {
+                $closings[$index] = app(CurrentTenant::class)->run($owner->tenant_id, fn (): ClosedTabData => app(CloseTab::class)->handle(new TabIdData(id: $tabId)));
+            });
+        }
+
+        // Assert
+        $this->assertSame([$sessionId, null], array_map(static fn (ClosedTabData $closed): ?int => $closed->tab->payments[0]->cash_session_id, $closings));
+        $this->assertSame($counts[1], $counts[0], "With an open cash session: {$counts[0]} queries; without: {$counts[1]}");
+        $this->assertLessThanOrEqual(15, $counts[0], "Closing a 20-item tab with an open cash session took {$counts[0]} queries");
+    }
+
+    /** AC42: the cash register is read once, with a lock, and only for cash. */
+    public function test_cash_payment_costs_one_query_more_than_pix(): void
+    {
+        // Arrange: two units with the same open tab and the register open; one is paid by pix, the other in cash.
+        [$byPix, $byCash] = [$this->barbershop('rafael'), $this->barbershop('navalha')];
+        $tabIds = [];
+        foreach ([$byPix, $byCash] as $owner) {
+            $tabIds[] = $this->openTabWithProducts($owner, 0);
+            app(CurrentTenant::class)->run($owner->tenant_id, fn () => $this->cashSession('2026-10-19'));
+        }
+
+        // Act: only RecordTabPayment, with nothing cached from the Arrange.
+        $counts = [];
+        $paid = [];
+        foreach ([[$byPix, $tabIds[0], PaymentMethod::Pix], [$byCash, $tabIds[1], PaymentMethod::Cash]] as $index => [$owner, $tabId, $method]) {
+            $this->asOwner($owner);
+            $this->app->forgetScopedInstances();
+            $counts[$index] = $this->countQueries(function () use ($owner, $tabId, $method, $index, &$paid): void {
+                $paid[$index] = app(CurrentTenant::class)->run($owner->tenant_id, fn () => app(RecordTabPayment::class)->handle(
+                    new TabIdData(id: $tabId),
+                    new RecordTabPaymentData(method: $method, amount_in_cents: 3500, card_kind: null, card_brand: null),
+                )->payments[0]->cash_session_id);
+            });
+        }
+
+        // Assert
+        $this->assertNull($paid[0]);
+        $this->assertNotNull($paid[1]);
+        $this->assertSame($counts[0] + 1, $counts[1], "Pix: {$counts[0]} queries; cash: {$counts[1]}");
     }
 
     public function test_open_tabs_list_takes_the_same_queries_whatever_the_count(): void
