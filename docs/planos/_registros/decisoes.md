@@ -253,3 +253,13 @@
 - **Limpeza da store:** `clear()` na troca de unidade e no logout, como no Caixa (`App.vue`, `organization.store.ts`, fora da lista literal da T8; achado M1 da revisão).
 - **Quem:** rotina (orquestrador, com os achados do `linkcut-revisor`).
 - **Onde vale:** `docs/planos/comanda/03-tarefas.md` (T8, T9), `06-gates-tarefa-8.md`.
+
+### 2026-12-30 (rotina 13:45) — 0012 T9, decidido pela rotina (revisável)
+- **Quantidade do item:** o seletor de produtos sempre lança quantidade 1; não há campo de quantidade. Para dois do mesmo produto, a dona adiciona duas vezes.
+- **Remover pagamento:** a tela não oferece, embora a rota exista desde a T7b, porque o AC32 só pede registrar. Pagamento errado em comanda aberta se desfaz descartando a comanda.
+- **Descartar:** a confirmação usa o `confirm` do navegador, não um diálogo próprio.
+- **Voltar e troca de unidade:** a dona vai para a lista de comandas e o barbeiro para `/painel`, porque a lista é só da dona (ACN12).
+- **Preço oculto:** produto com preço escondido pela redação de valores aparece como "—" (`sales.hiddenValue`), não como R$ 0,00 (achado M1 da revisão).
+- **Textos novos:** bloco `sales.tab.*` em `frontend/src/i18n/pt-BR.ts`; os textos da tela provisória (`sales.placeholder.*`) foram apagados.
+- **Quem:** rotina (orquestrador, com os achados do `linkcut-revisor`).
+- **Onde vale:** `docs/planos/comanda/03-tarefas.md` (T9, T10), `06-gates-tarefa-9.md`, `07-revisao-tarefa-9.md`.

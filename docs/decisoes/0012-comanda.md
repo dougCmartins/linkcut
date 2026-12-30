@@ -85,6 +85,13 @@ Padrão provisório para o executor não parar; o dono confirma ou troca (spec, 
 ## 7. Execução
 <!-- Preenchido pelo executor. Uma entrada por execução, a mais nova em cima. -->
 
+### 2026-12-30 (rotina 13:45) — T9 (fecha o P9)
+- **Feito:** tela da comanda em `/painel/comandas/:id`, no lugar da provisória. Adicionar produto do catálogo (só os ativos, por `GET /api/products`), remover item, registrar pagamento (dinheiro, Pix ou cartão com tipo e bandeira), ver total e restante, fechar, reabrir (só a dona) e descartar com confirmação (só a dona). Comanda fechada vira resumo, sem edição; o item de serviço de um agendamento não tem botão de remover; restante negativo não bloqueia (D11); preço escondido pela redação de valores aparece oculto, não como R$ 0,00. Commit `5c96d0d`.
+- **Provas:** `npx vitest run` com 1203 testes e 0 falhas, typecheck e build verdes; gates em `planos/comanda/06-gates-tarefa-9.md`, revisão em `07-revisao-tarefa-9.md` (ciclo 0 APROVADA com 4 menores; ciclos 1 e 2 fecharam os 4 e mais um achado de teste).
+- **Pendente:** T10 fecha a F2 e o MVP; depois a F3.
+- **Perguntas:** nenhuma que bloqueie. Textos novos da tela (`sales.tab.*`) são rascunho da rotina (painel).
+- **Riscos ou desvios:** a tela não oferece remover pagamento (a rota existe desde a T7b; o AC32 só pede registrar), então pagamento errado em comanda aberta só se desfaz descartando a comanda; `Domain/Catalog/catalog.model.ts:7` tipa o preço do produto como `number`, mas a API devolve nulo para quem não pode ver valores (a T9 não podia tocar `Domain/Catalog`); 375 px e o fluxo completo não foram vistos em navegador (smoke do dono).
+
 ### 2026-12-30 (rotina 08:45) — T8 (fecha o P8)
 - **Feito:** primeira tela da comanda. Lista em `/painel/comandas` (só a dona) com as abas "Abertas" e "Fechadas hoje", total da aba, estados carregando, vazio e erro, e "Nova venda"; item "Comandas" no menu "Mais"; rota `/painel/comandas/:id` com tela provisória até a T9; o relatório de comissão passou a mostrar a comissão de venda avulsa (linha sem agendamento). Commit `6c4b671`.
 - **Provas:** `npx vitest run` com 1184 testes e 0 falhas, typecheck e build verdes; gates em `planos/comanda/06-gates-tarefa-8.md`, revisão em `07-revisao-tarefa-8.md` (ciclo 0 CORRIGIR com 3 importantes, ciclo 1 APROVADA, 2 menores).
