@@ -107,7 +107,13 @@ onMounted(() => void load())
         <li v-for="entry in commission.report.entries" :key="entry.id" class="rounded-card bg-surface p-3 ring-1 ring-line">
           <div class="flex items-start justify-between gap-3">
             <div class="min-w-0">
-              <p class="font-semibold">{{ t('commission.report.entry', { id: entry.bookingRequestId, date: entry.date }) }}</p>
+              <p class="font-semibold">
+                {{
+                  entry.bookingRequestId === null
+                    ? t('commission.report.saleEntry', { id: entry.tabId, date: entry.date })
+                    : t('commission.report.entry', { id: entry.bookingRequestId, date: entry.date })
+                }}
+              </p>
               <p v-if="isOwner" class="text-xs text-muted">{{ staffNames.get(entry.staffId) ?? '—' }}</p>
               <p class="text-xs text-muted">
                 {{ t('commission.report.base', { base: formatBRL(entry.baseInCents) }) }} ·

@@ -61,6 +61,29 @@ describe('commission api', () => {
     expect(result.adjustments[0]).toMatchObject({ name: 'Taxa', amountInCents: 400 })
   })
 
+  it('maps a walk-in sale entry, without an appointment', async () => {
+    // Arrange
+    installFakeApi({
+      'GET /finance/commission/report': () => ({
+        status: 200,
+        body: {
+          from: '2026-11-01',
+          to: '2026-11-30',
+          total_amount_in_cents: 500,
+          entries: [
+            { id: 1, booking_request_id: null, tab_id: 8, staff_id: 2, date: '2026-11-10', base_in_cents: 1000, percent: 500, adjustments: [], amount_in_cents: 500, closing_id: null },
+          ],
+        },
+      }),
+    })
+
+    // Act
+    const report = await fetchReport({ from: '2026-11-01', to: '2026-11-30' })
+
+    // Assert
+    expect(report.entries[0]).toMatchObject({ bookingRequestId: null, tabId: 8 })
+  })
+
   it('asks the report with the barber filter only when given', async () => {
     // Arrange
     const { calls } = installFakeApi({

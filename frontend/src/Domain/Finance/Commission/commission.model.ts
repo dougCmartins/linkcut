@@ -63,7 +63,9 @@ export interface SimulationInput {
 
 export interface CommissionEntry {
   id: number
-  bookingRequestId: number
+  /** Null on the commission of a walk-in sale, which only has the tab. */
+  bookingRequestId: number | null
+  tabId: number | null
   staffId: number
   date: string
   baseInCents: number

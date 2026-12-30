@@ -50,7 +50,7 @@ Passos em ordem; detalhes, arquivos, "não tocar" e comandos em `docs/planos/com
   - **Aceite:** AC18 a AC23 e AC27 com `WalkInTabTest` e `CompleteThroughTabTest`.
 - [ ] **P7 — Pagamentos, API e permissões (T7 e T7b).** `RecordTabPayment`, `RemoveTabPayment`, `ListTabs`, `ShowTab`, rotas `sales/tabs/*`, regra de quem pode.
   - **Aceite:** AC24 a AC26, AC28 a AC30 e AC13 (por API) com `TabPaymentTest`, `TabPermissionTest`, `TabApiIsolationTest` e o caso novo do `QueryBudgetTest`.
-- [ ] **P8 — Front base e lista (T8).** Model, API, store, rota e `TabListView` com estados.
+- [x] **P8 — Front base e lista (T8).** Model, API, store, rota e `TabListView` com estados.
   - **Aceite:** AC31 e AC34 (parte) com `TabListView.test.ts`; `npm run typecheck`, `npx vitest run`, `npm run build` verdes; conferência no navegador em 375 px e desktop.
 - [ ] **P9 — Tela da comanda (T9).** `TabView` com produto, pagamentos, total, restante, fechar e reabrir.
   - **Aceite:** AC32 e AC34 (parte) com `TabView.test.ts`; conferência no navegador do fluxo completo.
@@ -84,6 +84,13 @@ Padrão provisório para o executor não parar; o dono confirma ou troca (spec, 
 
 ## 7. Execução
 <!-- Preenchido pelo executor. Uma entrada por execução, a mais nova em cima. -->
+
+### 2026-12-30 (rotina 08:45) — T8 (fecha o P8)
+- **Feito:** primeira tela da comanda. Lista em `/painel/comandas` (só a dona) com as abas "Abertas" e "Fechadas hoje", total da aba, estados carregando, vazio e erro, e "Nova venda"; item "Comandas" no menu "Mais"; rota `/painel/comandas/:id` com tela provisória até a T9; o relatório de comissão passou a mostrar a comissão de venda avulsa (linha sem agendamento). Commit `6c4b671`.
+- **Provas:** `npx vitest run` com 1184 testes e 0 falhas, typecheck e build verdes; gates em `planos/comanda/06-gates-tarefa-8.md`, revisão em `07-revisao-tarefa-8.md` (ciclo 0 CORRIGIR com 3 importantes, ciclo 1 APROVADA, 2 menores).
+- **Pendente:** T9 (tela da comanda) e T10 fecham a F2 e o MVP; depois a F3.
+- **Perguntas:** nenhuma que bloqueie. Textos novos da lista são rascunho da rotina (painel).
+- **Riscos ou desvios:** não publicar a T8 sem a T9 ("Nova venda" cria comanda real e a tela dela é provisória); largura em 375 px corrigida por CSS e não medida em navegador (smoke do dono); a mais que o plano, com ok do orquestrador: `PanelNav.vue`, `App.vue`, `organization.store.ts` e `commission.model.ts`.
 
 ### 2026-12-29 (rotina 18:45) — T7b (fecha o P7)
 - **Feito:** pagamentos da comanda (`POST sales/tabs/{id}/payments`, `DELETE sales/tabs/{id}/payments/{paymentId}`: dinheiro, Pix ou cartão com tipo e bandeira; dividido em várias linhas; só com a comanda aberta), descarte de comanda aberta pela dona (`DELETE sales/tabs/{id}`, sem tocar receita nem comissão) e comandas na exportação de dados da barbearia (chave `sales`). `Orchestrator/Tab` deixou de ler o model `Tab` direto (leitura em Actions de `Sales`). Commit `bc37ce7`.

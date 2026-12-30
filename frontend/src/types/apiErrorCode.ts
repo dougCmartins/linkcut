@@ -72,6 +72,11 @@ export const ApiErrorCode = {
   CashSessionNotOpen: 'CASH_SESSION_NOT_OPEN',
   CashSessionClosed: 'CASH_SESSION_CLOSED',
   CashMovementNotFound: 'CASH_MOVEMENT_NOT_FOUND',
+  TabNotFound: 'TAB_NOT_FOUND',
+  TabClosed: 'TAB_CLOSED',
+  TabEmpty: 'TAB_EMPTY',
+  TabItemNotFound: 'TAB_ITEM_NOT_FOUND',
+  TabPaymentNotFound: 'TAB_PAYMENT_NOT_FOUND',
 } as const
 
 export type ApiErrorCode = (typeof ApiErrorCode)[keyof typeof ApiErrorCode]
