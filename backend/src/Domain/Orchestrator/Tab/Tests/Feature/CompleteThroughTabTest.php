@@ -4,10 +4,13 @@ declare(strict_types=1);
 
 namespace Domain\Orchestrator\Tab\Tests\Feature;
 
+use Domain\Cashier\Enums\CashSessionStatus;
+use Domain\Cashier\Models\CashSession;
 use Domain\Catalog\Models\Product;
 use Domain\Finance\Models\CommissionEntry;
 use Domain\Finance\Models\RevenueEntry;
 use Domain\Identity\Models\User;
+use Domain\Orchestrator\Cashier\Tests\Concerns\CashierFixtures;
 use Domain\Orchestrator\Tab\Actions\AddTabItem;
 use Domain\Orchestrator\Tab\Actions\CloseTab;
 use Domain\Orchestrator\Tab\Actions\OpenTabForBooking;
@@ -25,11 +28,14 @@ use Domain\Schedule\Enums\BookingStatus;
 use Domain\Schedule\Tests\Concerns\ScheduleFixtures;
 use Domain\Team\Models\StaffService;
 use Domain\Tenant\Context\CurrentTenant;
+use Illuminate\Database\Events\QueryExecuted;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\DB;
 use Tests\TestCase;
 
 final class CompleteThroughTabTest extends TestCase
 {
+    use CashierFixtures;
     use RefreshDatabase;
     use ScheduleFixtures;
 
@@ -274,6 +280,80 @@ final class CompleteThroughTabTest extends TestCase
                 $this->assertSame(2, Tab::query()->findOrFail($tabId)->items()->count());
             }
         });
+    }
+
+    /**
+     * AC41: "Concluir" of one touch answers the same with the cash register open, closed or missing, and never reads
+     * nor writes `cash_sessions` (ADR 0005, item 2). Each state runs on the same data and is rolled back, so even the
+     * ids of the answer match.
+     */
+    public function test_completion_ignores_the_cashier(): void
+    {
+        // Arrange
+        $owner = $this->barbershop();
+        $booking = $this->bookingRequest($owner, '2026-10-19', '15:00', BookingStatus::Confirmed);
+        $this->actingAsOwner($owner);
+
+        // Act
+        $outcomes = [];
+        foreach (['no session', 'open session', 'closed session'] as $state) {
+            $outcomes[$state] = $this->completeWithCashier($owner, $booking->id, $state);
+        }
+
+        // Assert
+        foreach ($outcomes as $state => $outcome) {
+            $this->assertSame([], $outcome['cashier_statements'], "The completion touched cash_sessions with an {$state}.");
+            $this->assertSame($outcome['sessions_before'], $outcome['sessions_after'], "The completion changed cash_sessions with an {$state}.");
+            $this->assertSame($outcomes['no session']['response'], $outcome['response'], "The completion answered differently with an {$state}.");
+        }
+        $this->assertSame(5000, $outcomes['no session']['response']['price_in_cents']);
+    }
+
+    /**
+     * Completes the appointment with the unit's cash register in one state and undoes everything, so the next state
+     * starts from the same rows.
+     *
+     * @return array{response: array<string, mixed>, cashier_statements: list<string>, sessions_before: list<mixed>, sessions_after: list<mixed>}
+     */
+    private function completeWithCashier(User $owner, int $bookingId, string $state): array
+    {
+        DB::beginTransaction();
+        try {
+            app(CurrentTenant::class)->run($owner->tenant_id, function () use ($state): void {
+                if ($state === 'open session') {
+                    $this->cashSession('2026-10-19');
+                }
+                if ($state === 'closed session') {
+                    $this->cashSession('2026-10-19', [
+                        'status' => CashSessionStatus::Closed, 'open_guard' => null, 'closed_at' => now(), 'closed_by' => 1,
+                        'expected_in_cents' => 0, 'counted_in_cents' => 0, 'difference_in_cents' => 0, 'carry_over_in_cents' => 0,
+                    ]);
+                }
+            });
+            $before = $this->sessionRows($owner);
+            $statements = [];
+            DB::listen(function (QueryExecuted $query) use (&$statements): void {
+                $statements[] = $query->sql;
+            });
+            $response = $this->postJson("/api/schedule/requests/{$bookingId}/complete");
+            DB::getEventDispatcher()?->forget(QueryExecuted::class);
+
+            return [
+                'response' => $response->assertSuccessful()->json(),
+                // The table name whatever the quoting of the driver: "cash_sessions" on SQLite, `cash_sessions` on MySQL.
+                'cashier_statements' => array_values(array_filter($statements, static fn (string $sql): bool => preg_match('/\\bcash_sessions\\b/', $sql) === 1)),
+                'sessions_before' => $before,
+                'sessions_after' => $this->sessionRows($owner),
+            ];
+        } finally {
+            DB::rollBack();
+        }
+    }
+
+    /** @return list<mixed> the cash sessions of the unit as they are recorded */
+    private function sessionRows(User $owner): array
+    {
+        return app(CurrentTenant::class)->run($owner->tenant_id, fn (): array => CashSession::query()->orderBy('id')->get()->toArray());
     }
 
     /** The open tab of the appointment with a R$ 35 product added by the signed-in user. */

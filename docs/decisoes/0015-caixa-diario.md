@@ -63,7 +63,7 @@ Passos em ordem; detalhes, arquivos, "não tocar" e comandos em [03-tarefas.md](
   - **Aceite:** AC35 e AC21; `06-gates-tarefa-9.md` com G1 a G10 e smoke em 375 px e desktop.
 
 **Fase B — ligação com a comanda (bloqueada pela pergunta P1 do dono, seção 6, e pelas T7b e T9 da 0012)**
-- [ ] **P10 — Dinheiro da comanda no caixa (T10).** Depende da 0012 T7b. A P1 do dono foi respondida (A, 26/12): ADR 0005.
+- [x] **P10 — Dinheiro da comanda no caixa (T10).** ✅ 30/12 (`267050e`). A 0012 T7b fechou em 29/12 e a P1 do dono foi respondida (A, 26/12): ADR 0005.
   - **Aceite:** AC36 a AC43 com `TabPaymentCashierTest`, paridade e `QueryBudgetTest`; `CloseTab` sem consulta a mais.
 - [ ] **P11 — Fora do caixa e vendas no detalhe (T11).**
   - **Aceite:** AC44 e AC45 com `CashierUnassignedTest` e `QueryBudgetTest`.
@@ -96,10 +96,19 @@ Passos em ordem; detalhes, arquivos, "não tocar" e comandos em [03-tarefas.md](
 ## 7. Execução
 <!-- Preenchido pelo executor. Uma entrada por execução, a mais nova em cima. -->
 
+### 2026-12-30 (rotina 18:45) — T10 (fecha o P10, abre a Fase B)
+- **Feito:** um pagamento **em dinheiro** registrado numa comanda passa a guardar o `cash_session_id` do caixa aberto da unidade; Pix e cartão ficam NULL (AC36). Sem caixa aberto o pagamento é gravado assim mesmo, com NULL, e a resposta é a de hoje (AC37/D4); caixa reaberto de outra data não recebe venda nova (AC38/R6). Remover esse pagamento, ou descartar a comanda, passa a ser recusado com 409 `CASH_SESSION_CLOSED` enquanto o caixa estiver fechado, e volta a funcionar depois de reabrir (AC39). Reabrir comanda ou atendimento não mexe nos valores do caixa (AC40/D8) e o "Concluir" de um toque **não lê nem grava** `cash_sessions` (AC41). Ordem de travas agendamento → comanda → caixa (AC43). Action nova `Cashier/Actions/AssertCashSessionsOpen.php`. Commit `267050e`.
+- **Provas:** suíte completa de backend com **1222 testes e 0 falhas (6601 asserções)**, de uma base de 1208, com `ArchitectureTest` e `QueryBudgetTest` verdes; `pint --test`, `composer audit` e `npm audit` limpos; frontend intocado e verde (1211). Gates em `planos/caixa-diario/06-gates-tarefa-10.md`, performance em `08-performance-tarefa-10.md`, revisão em `07-revisao-tarefa-10.md` (**APROVADA** no ciclo 0, 0 achado bloqueante, 6 menores; 3 fechados antes do commit).
+- **Orçamento (AC42), medido:** fechar a comanda de 20 itens custa **15 consultas com caixa aberto e 15 sem** — iguais e dentro do teto de 15 do ADR 0004, mas **sem folga**; registrar pagamento custa **Pix 10, dinheiro 11**, exatamente 1 a mais. Nenhuma das 57 contagens anteriores do `QueryBudgetTest` piorou.
+- **Desvio consciente, conferido pela revisão:** no **remover**, a trava confere só o caixa do pagamento que está sendo removido, não o de todos os pagamentos da comanda (no descarte confere todos, porque a comanda some). A revisão confirmou que isso é o que o ADR 0005 manda ("a trava fica no pagamento, não na comanda", item 3) e que o dinheiro do caixa fechado não sofre nada; o **texto do passo** em `03-tarefas.md:437` é que estava ambíguo e foi corrigido.
+- **Pendente:** T11 (fora do caixa e vendas no detalhe) e T12 (front da Fase B, que liga a tradução do 409 na tela, AC46) fecham a Fase B; depois a Fase C (T13 e T14).
+- **Perguntas:** nenhuma que bloqueie. **Mas o teto de 15 consultas está sem folga** e a T13 ainda soma até 2 ao fechamento: isso precisa de resposta do dono **antes da T13** (já está em "Perguntas para o dono").
+- **Riscos ou desvios:** nada rodou em MySQL — os testes de trava provam **quais** leituras travadas são pedidas e em que ordem, não a espera entre conexões nem o InnoDB (risco aceito no ADR 0005). Dois menores ficaram abertos: a ligação comanda → caixa não tem teste de isolamento próprio (garantido por construção pelo `TenantScope`) e `AssertCashSessionsOpen` **falha aberta** para um id que a consulta não enxerga (teórico hoje: não há `delete` de `cash_sessions`).
+
 ### 2026-12-28 (rotina 18:45) — T9 (P9), Fase A fechada
 - **Feito:** cursor com data fora do período ou `id` menor que 1 responde 422; o detalhe do caixa volta para `/painel/caixa` quando a API recusa a unidade; textos da tela registrados na spec; teste de orçamento da exportação (`2943de9`).
 - **Evidência:** backend 0 falhas; Vitest 1165, 0 falhas; typecheck e build ok; revisão APROVADA (`planos/caixa-diario/07-revisao-tarefa-9.md`; gates em `06-gates-tarefa-9.md`).
-- **Pendente:** Fase B (P10 a P12), que espera a 0012 T7b. Smoke da Fase A com o dono.
+- **Pendente:** Fase B (P11 e P12; o P10 fechou em 30/12). Smoke da Fase A com o dono.
 - **Perguntas:** nenhuma nova.
 - **Riscos ou desvios:** nada rodou em MySQL nem em navegador (AC35, 375 px, só no smoke). 2 MENOR anotados nos gates.
 
