@@ -15,13 +15,15 @@ const props = withDefaults(
     request: BookingRequest
     priceInCents: number | undefined
     isBusy: boolean
+    /** A tab is being opened: blocks a second tap on "Comanda". */
+    isOpeningTab?: boolean
     /** For the "Lembrar no WhatsApp" message. */
     barbershopName?: string
     barbershopAddress?: string
   }>(),
-  { barbershopName: '', barbershopAddress: '' },
+  { isOpeningTab: false, barbershopName: '', barbershopAddress: '' },
 )
-const emit = defineEmits<{ complete: [requestId: number] }>()
+const emit = defineEmits<{ complete: [requestId: number]; openTab: [requestId: number] }>()
 const { t } = useI18n()
 
 const isCompleted = computed(() => props.request.status === AppointmentStatus.Completed)
@@ -94,6 +96,18 @@ const price = computed(() => formatBRL(props.request.completedPriceInCents ?? pr
         <path d="m5 12.5 4.5 4.5L19 7.5" />
       </svg>
       {{ t('dashboard.agenda.complete') }}
+    </BaseButton>
+    <BaseButton
+      v-if="request.status === AppointmentStatus.Confirmed"
+      class="mt-2"
+      variant="secondary"
+      size="lg"
+      block
+      :disabled="isBusy || isOpeningTab"
+      :aria-label="t('dashboard.agenda.tabFor', { client: request.clientName, time: request.time })"
+      @click="emit('openTab', request.id)"
+    >
+      {{ t('dashboard.agenda.tab') }}
     </BaseButton>
     <a
       v-if="!isDone"

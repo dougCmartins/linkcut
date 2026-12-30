@@ -11,6 +11,8 @@
 - **2026-11-23:** P5 frontend (tela `/painel/comissao`: regras, ajustes, simulador, relatório, fechar/reabrir) na mesma branch — **não revisado**; pendentes: LGPD de comissões, P4 frontend e P6.
 - **2026-11-23:** P6 (relatórios da marca: Action do Orchestrator só para a dona, `/painel/marca`, opção "Todas as unidades" no seletor) no branch `cursor/cloud-agent-1795474739908-iadbz` — **não revisado**; pendentes: LGPD de comissões e P4 frontend.
 - **2026-11-25:** decisão [0002](decisoes/0002-filiais-e-equipe-telas.md): fecha o P4 frontend (cliente escolhe barbeiro, horários/serviços/bloqueios, passar atendimento) e cria a tela "Nova filial". Antes das telas, P0 trava a criação de filial só para a dona (hoje um barbeiro consegue pela API).
+- **2026-12-30 (18:45):** decisão [0012](decisoes/0012-comanda.md) em execução: **T10 (`8d58f2a`) fecha a Fase 2 e o MVP do módulo** — o cartão de atendimento confirmado de hoje ganhou o botão "Comanda", que abre a comanda daquele atendimento; o "Concluir" de um toque não mudou. Backend e frontend com suíte completa verde (1208 e 1211 testes, 0 falhas). Smoke de 6 passos com o dono (`planos/comanda/00-status.md`). Próximo: 0015 T10 (caixa, Fase B) e, depois, a F3 da comanda.
+- **2026-12-30 (13:45):** decisão [0012](decisoes/0012-comanda.md) em execução: T9 (tela da comanda: produtos, pagamentos, fechar, reabrir e descartar, `5c96d0d`) na `main`; a tela provisória saiu. Smoke com o dono (`planos/comanda/00-status.md`). Próximo: T10 (entrada pela agenda), que fecha a F2 e o MVP.
 - **2026-12-22 (18:45):** decisão [0007](decisoes/0007-agenda-em-grade.md) em execução: T6 / P6 (`AgendaGrid`, estrutura, `2714625`) na `main`. Próximo: T7 (eventos, cores e acessibilidade).
 - **2026-12-22 (13:45):** decisão [0007](decisoes/0007-agenda-em-grade.md) em execução: T5 / P5 (front base da grade, `c629929`) na `main`. A rota `/painel/agenda` existe, sem tela até a T8. Próximo: T6 (`AgendaGrid`, estrutura).
 - **2026-12-26 (chat):** B-0022 corrigido: duas abas abertas com a sessão vencida não deslogam mais a pessoa.
@@ -369,3 +371,10 @@ A análise está no [ATAM](arquitetura/contas-e-filiais-atam.md), no [CBAM](arqu
 - **2026-12-28 (18:45):** 0015 T9 (`2943de9`): Fase A do caixa fechada, falta só o smoke do dono. Fase B espera a 0012 T7b.
 - **2026-12-28 (18:45):** B-0040 (`5c8f1e4`): `composer audit --no-dev` voltou a sair 0.
 - **2026-12-28 (18:45):** pedido 3 ("Concluir" com forma de pagamento) projetado: 0015 T13 e T14, depois da 0012 T7b. Próximo: 0012 T6.
+- **2026-12-29 (08:45):** B-0042 (`0049a69`): Livewire atualizado, `composer audit --no-dev` voltou a sair 0. Smoke do dono: abrir `/pulse` depois do próximo deploy.
+- **2026-12-29 (08:45):** 0012 T6 (`72ac5f8`): venda avulsa e itens da comanda no backend, ainda sem rota. Próximo: 0012 T7 (API, permissões e lista).
+- **2026-12-29 (13:45):** 0012 T7 (`476d418`): rotas `sales/tabs` com permissões e lista, ainda sem tela. Próximo: 0012 T7b (pagamentos, descarte e exportação).
+- **2026-12-29 (18:45):** 0012 T7b (`bc37ce7`): pagamentos, descarte e comandas na exportação; backend da F2 completo, ainda sem tela. Próximo: 0012 T8 (front base e lista de comandas); a 0015 T10 ficou liberada.
+- **2026-12-30 (08:45):** 0012 T8 (`6c4b671`): lista de comandas e item "Comandas" no menu da dona; a tela da comanda ainda é provisória (não publicar sem a T9). Próximo: 0012 T9 (tela da comanda).
+- **2026-12-30 (13:45):** 0012 T9 (`5c96d0d`): tela da comanda no lugar da provisória; o impedimento de publicar caiu. Próximo: 0012 T10 (entrada pela agenda).
+- **2026-12-30 (18:45):** 0012 T10 (`8d58f2a`): botão "Comanda" no cartão de atendimento confirmado de hoje; **F2 e MVP do módulo fechados** (11 de 17 tarefas; resta a F3). G1 e G2 voltaram a rodar nesta execução (backend com 1208 testes, 0 falhas). Próximo: 0015 T10 (caixa, Fase B).

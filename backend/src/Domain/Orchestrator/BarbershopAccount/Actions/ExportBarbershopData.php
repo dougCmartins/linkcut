@@ -15,6 +15,7 @@ use Domain\Identity\Actions\ShowAuthenticatedUser;
 use Domain\Identity\Enums\UserRole;
 use Domain\Identity\Models\User;
 use Domain\Review\Actions\ListBarberReviews;
+use Domain\Sales\Actions\ListAllTabs;
 use Domain\Schedule\Actions\ListAllBookings;
 use Domain\Settings\Actions\ShowSettings;
 use Domain\Team\Actions\ListStaff;
@@ -30,8 +31,8 @@ use Illuminate\Support\Facades\Log;
 /**
  * "Baixar meus dados" (LGPD portability): everything of the barbershop in one JSON file: account, settings,
  * every booking and every finance record, the team (barbers, permissions and invites), commissions (rules,
- * adjustments, entries and closings), the cash sessions with their movements, the barbers' moves between units and the
- * brand with its units. Images are listed by their address.
+ * adjustments, entries and closings), the tabs with their items and payments, the cash sessions with their movements,
+ * the barbers' moves between units and the brand with its units. Images are listed by their address.
  * Owner only: the file carries every client's data and every barber's earnings.
  */
 final class ExportBarbershopData
@@ -50,6 +51,7 @@ final class ExportBarbershopData
         private readonly ListCommissionAdjustments $listCommissionAdjustments,
         private readonly ListAllCommissionEntries $listCommissionEntries,
         private readonly ListCommissionClosings $listCommissionClosings,
+        private readonly ListAllTabs $listTabs,
         private readonly ListAllCashSessions $listCashSessions,
         private readonly ShowTenantOrganization $showOrganization,
         private readonly ListUnitStaffMoves $listMoves,
@@ -85,6 +87,8 @@ final class ExportBarbershopData
                 'entries' => array_map(fn ($e) => $e->toArray(), $this->listCommissionEntries->handle()),
                 'closings' => array_map(fn ($c) => $c->toArray(), $this->listCommissionClosings->handle()),
             ],
+            // Every tab with its items and payments (docs/decisoes/0012).
+            'sales' => array_map(fn ($tab) => $tab->toArray(), $this->listTabs->handle()),
             // Every cash session with its movements (docs/decisoes/0015).
             'cashier' => array_map(fn ($session) => $session->toArray(), $this->listCashSessions->handle()),
             // Transfers and loans in or out of this unit (docs/decisoes/0003).

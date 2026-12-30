@@ -216,3 +216,50 @@
 - **C11:** dependências: 0012 T7b e 0015 T10 (T13); a tela não espera a 0012 T9.
 - **Quem:** rotina, `linkcut-projetista` em fable.
 - **Onde vale:** `docs/planos/caixa-diario/03-tarefas.md` (Fase C), decisão 0015 (P13, P14).
+
+## 2026-12-29 · rotina 08:45 · 0012 T6
+- **ACN5 com 409 (decidido pela rotina, revisável):** profissional que não faz o serviço em venda avulsa devolve 409 `STAFF_SERVICE_UNAVAILABLE`, o status da exceção existente de `Team`, e não 422 como o plano escrevia. Por quê: o plano pedia "a mesma exceção" da reatribuição; mudar o status afetaria a reatribuição e o agendamento pelo painel.
+- **Profissional gravado no fechamento:** o `SealTab` recebe o profissional e grava o `staff_id` no UPDATE do fechamento; `UpdateTabStaff` não foi criado. Por quê: o UPDATE separado levava o fechamento de atendimento reatribuído a 16 consultas, acima do teto de 15 do ADR 0004.
+- **Itens e pagamentos lidos sob trava:** a leitura com trava do `FindTab` trava também `tab_items` e `tab_payments`. Por quê: achado I1 da revisão (em MySQL o "Concluir" podia fechar com itens antigos). Risco de deadlock vira exigência da T7.
+- **Serviço extra em comanda de agendamento (decidido pela rotina, revisável):** passa a exigir que o barbeiro atual do agendamento faça o serviço, com a mesma recusa do ACN5; entra na T7. Por quê: coerência com o serviço exclusivo (0006) e com o ACN5.
+- **Quem:** rotina (orquestrador, com os achados do `linkcut-revisor` e do `linkcut-performance`).
+- **Onde vale:** `docs/planos/comanda/03-tarefas.md` (T6, T7, T8), `06-gates-tarefa-6.md`.
+
+### 2026-12-29 (rotina 13:45) — 0012 T7, decidido pela rotina (revisável)
+- **Barbeiro em venda avulsa:** 403 `OWNER_REQUIRED`, não 404. Por quê: o teste da T6 já exigia; a venda avulsa é só da dona (D10).
+- **Reabrir comanda já aberta:** 409 `INVALID_STATUS_TRANSITION`.
+- **Lista:** `status` (`open` ou `closed`) é obrigatório; `date` só vale para as fechadas, pela data do fechamento no fuso do tenant.
+- **`from-booking`:** 201 ao criar, 200 quando a comanda já existia (achado M5 da revisão).
+- **Fechar pela rota:** `CloseTab::handleForUser` trava o agendamento antes da comanda e confere a permissão; o "Concluir" segue em `handle`.
+- **Teto de 15 consultas:** continua medido só no passo de fechar (`03-tarefas.md:227`); a rota inteira dá 18 e 23. Pergunta ao dono no painel.
+- **Quem:** rotina (orquestrador, com os achados do `linkcut-revisor` e do `linkcut-performance`).
+- **Onde vale:** `docs/planos/comanda/03-tarefas.md` (T7, T7b), `06-gates-tarefa-7.md`.
+
+### 2026-12-29 (rotina 18:45) — 0012 T7b, decidido pela rotina (revisável)
+- **Teto do pagamento:** de 1 a 10.000.000 centavos (R$ 100.000,00), 422 fora disso. Por quê: mesmo limite do caixa (`backend/src/Domain/Cashier` `AddCashMovementData.php:28`) e evita estourar a coluna; a spec só pedia valor > 0.
+- **Respostas:** `POST payments` 201 e `DELETE payments/{paymentId}` 200, com a comanda atualizada (como as rotas de item); `DELETE sales/tabs/{id}` 204 sem corpo.
+- **Barbeiro que tenta descartar:** 403 `OWNER_REQUIRED` antes de qualquer busca, mesmo que a comanda não exista.
+- **Comanda sem itens aceita pagamento:** nenhum AC proíbe; D11 já aceita pagamento maior que o total.
+- **Pagamento sem vínculo com o caixa:** `cash_session_id` nulo; o vínculo é da 0015 T10 (AC36 a AC39).
+- **Lista do barbeiro:** `Sales\ListTabs` recebe uma função do Orchestrator que diz quais agendamentos são do barbeiro e só então carrega itens e pagamentos (o revisor conferiu a fronteira; precedente em `ReassignBookingRequest.php:28`).
+- **Quem:** rotina (orquestrador, com os achados do `linkcut-revisor` e do `linkcut-performance`).
+- **Onde vale:** `docs/planos/comanda/03-tarefas.md` (T7b, T8), `06-gates-tarefa-7b.md`.
+
+### 2026-12-30 (rotina 08:45) — 0012 T8, decidido pela rotina (revisável)
+- **Tela provisória da comanda:** `/painel/comandas/:id` abre `TabPlaceholderView.vue` até a T9; "Nova venda" já cria a comanda. Por isso a T8 não deve ser publicada sem a T9.
+- **Menu:** "Comandas" entra em "Mais", depois de "Caixa", só para a dona (ACN12); "Mais" fica marcado nas rotas de comanda (`PanelNav.vue`, fora da lista literal da T8).
+- **Lista:** mostra o total da aba ("Total em aberto" / "Total fechado hoje"); sem nome de cliente, o título é "Venda avulsa" ou "Atendimento"; valor que o barbeiro não pode ver aparece como "—".
+- **Comissão de venda avulsa no relatório:** "Venda avulsa #número em data".
+- **Limpeza da store:** `clear()` na troca de unidade e no logout, como no Caixa (`App.vue`, `organization.store.ts`, fora da lista literal da T8; achado M1 da revisão).
+- **Quem:** rotina (orquestrador, com os achados do `linkcut-revisor`).
+- **Onde vale:** `docs/planos/comanda/03-tarefas.md` (T8, T9), `06-gates-tarefa-8.md`.
+
+### 2026-12-30 (rotina 13:45) — 0012 T9, decidido pela rotina (revisável)
+- **Quantidade do item:** o seletor de produtos sempre lança quantidade 1; não há campo de quantidade. Para dois do mesmo produto, a dona adiciona duas vezes.
+- **Remover pagamento:** a tela não oferece, embora a rota exista desde a T7b, porque o AC32 só pede registrar. Pagamento errado em comanda aberta se desfaz descartando a comanda.
+- **Descartar:** a confirmação usa o `confirm` do navegador, não um diálogo próprio.
+- **Voltar e troca de unidade:** a dona vai para a lista de comandas e o barbeiro para `/painel`, porque a lista é só da dona (ACN12).
+- **Preço oculto:** produto com preço escondido pela redação de valores aparece como "—" (`sales.hiddenValue`), não como R$ 0,00 (achado M1 da revisão).
+- **Textos novos:** bloco `sales.tab.*` em `frontend/src/i18n/pt-BR.ts`; os textos da tela provisória (`sales.placeholder.*`) foram apagados.
+- **Quem:** rotina (orquestrador, com os achados do `linkcut-revisor`).
+- **Onde vale:** `docs/planos/comanda/03-tarefas.md` (T9, T10), `06-gates-tarefa-9.md`, `07-revisao-tarefa-9.md`.

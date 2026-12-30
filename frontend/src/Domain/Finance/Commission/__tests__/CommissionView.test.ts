@@ -177,6 +177,23 @@ describe('CommissionView', () => {
     expect(calls.some((call) => call.path.startsWith('/finance/commission/report'))).toBe(true)
   })
 
+  it('names a walk-in sale entry by its tab in the report', async () => {
+    // Arrange
+    install(true, {
+      'GET /finance/commission/report': () => ({
+        status: 200,
+        body: { ...emptyReport, entries: [{ ...emptyReport.entries[0], booking_request_id: null, tab_id: 8 }] },
+      }),
+    })
+
+    // Act
+    renderWithPlugins(CommissionView, {}, () => startSession('barber', 8))
+
+    // Assert
+    expect(await screen.findByText('Venda avulsa #8 em 2026-11-10')).toBeTruthy()
+    expect(screen.queryByText(/Atendimento #/)).toBeNull()
+  })
+
   it('shows a barber who moved what they earned at the old unit, read only', async () => {
     // Arrange
     install(true, {

@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, onMounted, ref } from 'vue'
+import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
 import { capitalize, formatLongDate, toIsoDate } from '@/utils/date'
 import { useI18n } from 'vue-i18n'
 import AvatarImage from '@/components/ui/AvatarImage.vue'
@@ -18,6 +18,7 @@ import { useApiErrors } from '@/composables/useApiErrors'
 import { AppointmentStatus } from '@/types/appointmentStatus'
 import { useMonthToDateStore } from '@/Domain/Finance/monthToDate.store'
 import { useAgendaStore } from '@/Domain/Schedule/agenda.store'
+import { openTabFromBooking } from '@/Domain/Sales/tab.api'
 import { useLiveRefresh } from '@/composables/useLiveRefresh'
 import type { BookingRequest } from '@/Domain/Schedule/booking.model'
 import { useSettingsStore } from '@/Domain/Settings/settings.store'
@@ -140,6 +141,23 @@ async function complete(requestId: number): Promise<void> {
   busyRequestId.value = null
 }
 
+// "Comanda": optional, never the way to conclude. The API opens the appointment's tab or answers the existing one.
+const openingTabRequestId = ref<number | null>(null)
+/** Left the dashboard while the tab was opening: the answer no longer takes the screen. */
+let isLeft = false
+onBeforeUnmount(() => (isLeft = true))
+
+async function openTab(requestId: number): Promise<void> {
+  if (openingTabRequestId.value === requestId) return
+  openingTabRequestId.value = requestId
+  await attempt(async () => {
+    const tab = await openTabFromBooking(requestId)
+    if (!isLeft) await router.push({ name: 'tab', params: { id: tab.id } })
+  })
+  // Another card may have been tapped meanwhile: its button stays blocked.
+  if (openingTabRequestId.value === requestId) openingTabRequestId.value = null
+}
+
 async function undo(): Promise<void> {
   const completed = lastCompleted.take()
   if (!completed) return
@@ -240,9 +258,11 @@ async function undo(): Promise<void> {
             :request="request"
             :price-in-cents="priceOf(request)"
             :is-busy="busyRequestId === request.id"
+            :is-opening-tab="openingTabRequestId === request.id"
             :barbershop-name="profile.name"
             :barbershop-address="shopAddress"
             @complete="complete"
+            @open-tab="openTab"
           >
             <template v-if="agendaTeam.showsTeam.value" #staff>
               <AppointmentStaffLine

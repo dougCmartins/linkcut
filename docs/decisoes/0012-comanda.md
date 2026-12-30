@@ -46,15 +46,15 @@ Passos em ordem; detalhes, arquivos, "não tocar" e comandos em `docs/planos/com
   - **Aceite:** AC6, AC14, AC16; conferência em produção do dono (soma e contagem do histórico de um tenant antes e depois, diferença 0) antes de abrir o P6.
 
 **Fase F2 — Venda avulsa e produtos (fecha o MVP)**
-- [ ] **P6 — Venda avulsa e itens (T6).** `OpenWalkInTab`, `AddTabItem`, `RemoveTabItem`, `Catalog\ShowActiveProduct`; `CloseTab` para comanda sem agendamento.
+- [x] **P6 — Venda avulsa e itens (T6).** `OpenWalkInTab`, `AddTabItem`, `RemoveTabItem`, `Catalog\ShowActiveProduct`; `CloseTab` para comanda sem agendamento.
   - **Aceite:** AC18 a AC23 e AC27 com `WalkInTabTest` e `CompleteThroughTabTest`.
 - [ ] **P7 — Pagamentos, API e permissões (T7 e T7b).** `RecordTabPayment`, `RemoveTabPayment`, `ListTabs`, `ShowTab`, rotas `sales/tabs/*`, regra de quem pode.
   - **Aceite:** AC24 a AC26, AC28 a AC30 e AC13 (por API) com `TabPaymentTest`, `TabPermissionTest`, `TabApiIsolationTest` e o caso novo do `QueryBudgetTest`.
-- [ ] **P8 — Front base e lista (T8).** Model, API, store, rota e `TabListView` com estados.
+- [x] **P8 — Front base e lista (T8).** Model, API, store, rota e `TabListView` com estados.
   - **Aceite:** AC31 e AC34 (parte) com `TabListView.test.ts`; `npm run typecheck`, `npx vitest run`, `npm run build` verdes; conferência no navegador em 375 px e desktop.
-- [ ] **P9 — Tela da comanda (T9).** `TabView` com produto, pagamentos, total, restante, fechar e reabrir.
+- [x] **P9 — Tela da comanda (T9).** `TabView` com produto, pagamentos, total, restante, fechar e reabrir.
   - **Aceite:** AC32 e AC34 (parte) com `TabView.test.ts`; conferência no navegador do fluxo completo.
-- [ ] **P10 — Entrada pela agenda e fechamento da F2 (T10).** Botão "Comanda" no atendimento de hoje; suítes completas; smoke.
+- [x] **P10 — Entrada pela agenda e fechamento da F2 (T10).** Botão "Comanda" no atendimento de hoje; suítes completas; smoke.
   - **Aceite:** AC33 e AC34; `06-gates-tarefa-10.md` com G1 a G10; o barbeiro individual conclui em um toque e vê o mesmo valor.
 
 **Fase F3 — Conta completa (depois do MVP)**
@@ -84,6 +84,50 @@ Padrão provisório para o executor não parar; o dono confirma ou troca (spec, 
 
 ## 7. Execução
 <!-- Preenchido pelo executor. Uma entrada por execução, a mais nova em cima. -->
+
+### 2026-12-30 (rotina 18:45) — T10 (fecha o P10, a Fase 2 e o MVP)
+- **Feito:** o cartão de atendimento **confirmado de hoje** da "Agenda de hoje" do painel ganhou um botão secundário "Comanda", que abre (ou reaproveita) a comanda daquele atendimento e navega para `/painel/comandas/:id`. O "Concluir" de um toque ficou intocado (AC33) e a agenda em grade não ganhou botão nesta fase (ACN13). O barbeiro da equipe também chega à comanda do próprio atendimento por este botão (ACN12), com a permissão conferida no backend (`OpenTabFromAgenda.php:31-47` = confirmado e de hoje, senão 409; `AssertCanActOnBooking.php:39-41` = 403 em atendimento alheio). Commit `8d58f2a`. **Com isso a Fase 2 e o MVP do módulo fecham: 11 das 17 tarefas ✅; resta a F3 (T11 a T15).**
+- **Provas:** suíte **completa dos dois lados**, não só do escopo — backend `php artisan test` com **1208 testes e 0 falhas (6463 asserções)**, incluindo `ArchitectureTest` (AC15) e `QueryBudgetTest` (AC16 e AC29); frontend `npx vitest run` com **1211 testes e 0 falhas**, typecheck e build verdes; `pint --test`, `composer audit` e `npm audit` limpos. Gates em `planos/comanda/06-gates-tarefa-10.md`, revisão em `07-revisao-tarefa-10.md` (**APROVADA** no ciclo 0, 0 achado bloqueante, 5 menores; 4 fechados antes do commit).
+- **Ambiente, para o próximo disparo:** o G1 e o G2 estavam `n.a.` na T8 e na T9 por falta de backend na nuvem, e voltaram a rodar aqui. Faltavam `apt-get update` antes do `php8.3-gmp` (sem ele o pacote "não existe") e, sobretudo, `cp .env.example .env && php artisan key:generate`: sem o `.env` a suíte dá 996 falhas de chave e, com uma chave só no processo, mais 50 falhas de texto (e-mail, anonimização, "Avulso") que **não são regressão** — o backend não foi tocado nesta tarefa.
+- **Pendente:** F3 (T11 a T15, conta completa: cortesia, desconto, valor, gorjeta e período fechado). O MVP não depende dela.
+- **Perguntas:** nenhuma que bloqueie. Os dois textos novos (`dashboard.agenda.tab` = "Comanda" e `dashboard.agenda.tabFor` = "Comanda de {client} às {time}", rótulo acessível) são rascunho da rotina (painel).
+- **Riscos ou desvios:** 375 px e o fluxo de ponta a ponta não foram vistos em navegador (não há navegador na nuvem): smoke de 6 passos com o dono. Com o bloqueio de toque duplo por atendimento, dá para tocar "Comanda" em dois cartões antes da primeira resposta: a primeira resposta navega e a outra é ignorada, mas a segunda comanda é criada no servidor mesmo assim (comanda vazia, que a dona descarta pela lista). Nada rodou em MySQL.
+
+### 2026-12-30 (rotina 13:45) — T9 (fecha o P9)
+- **Feito:** tela da comanda em `/painel/comandas/:id`, no lugar da provisória. Adicionar produto do catálogo (só os ativos, por `GET /api/products`), remover item, registrar pagamento (dinheiro, Pix ou cartão com tipo e bandeira), ver total e restante, fechar, reabrir (só a dona) e descartar com confirmação (só a dona). Comanda fechada vira resumo, sem edição; o item de serviço de um agendamento não tem botão de remover; restante negativo não bloqueia (D11); preço escondido pela redação de valores aparece oculto, não como R$ 0,00. Commit `5c96d0d`.
+- **Provas:** `npx vitest run` com 1203 testes e 0 falhas, typecheck e build verdes; gates em `planos/comanda/06-gates-tarefa-9.md`, revisão em `07-revisao-tarefa-9.md` (ciclo 0 APROVADA com 4 menores; ciclos 1 e 2 fecharam os 4 e mais um achado de teste).
+- **Pendente:** T10 fecha a F2 e o MVP; depois a F3.
+- **Perguntas:** nenhuma que bloqueie. Textos novos da tela (`sales.tab.*`) são rascunho da rotina (painel).
+- **Riscos ou desvios:** a tela não oferece remover pagamento (a rota existe desde a T7b; o AC32 só pede registrar), então pagamento errado em comanda aberta só se desfaz descartando a comanda; `Domain/Catalog/catalog.model.ts:7` tipa o preço do produto como `number`, mas a API devolve nulo para quem não pode ver valores (a T9 não podia tocar `Domain/Catalog`); 375 px e o fluxo completo não foram vistos em navegador (smoke do dono).
+
+### 2026-12-30 (rotina 08:45) — T8 (fecha o P8)
+- **Feito:** primeira tela da comanda. Lista em `/painel/comandas` (só a dona) com as abas "Abertas" e "Fechadas hoje", total da aba, estados carregando, vazio e erro, e "Nova venda"; item "Comandas" no menu "Mais"; rota `/painel/comandas/:id` com tela provisória até a T9; o relatório de comissão passou a mostrar a comissão de venda avulsa (linha sem agendamento). Commit `6c4b671`.
+- **Provas:** `npx vitest run` com 1184 testes e 0 falhas, typecheck e build verdes; gates em `planos/comanda/06-gates-tarefa-8.md`, revisão em `07-revisao-tarefa-8.md` (ciclo 0 CORRIGIR com 3 importantes, ciclo 1 APROVADA, 2 menores).
+- **Pendente:** T9 (tela da comanda) e T10 fecham a F2 e o MVP; depois a F3.
+- **Perguntas:** nenhuma que bloqueie. Textos novos da lista são rascunho da rotina (painel).
+- **Riscos ou desvios:** não publicar a T8 sem a T9 ("Nova venda" cria comanda real e a tela dela é provisória); largura em 375 px corrigida por CSS e não medida em navegador (smoke do dono); a mais que o plano, com ok do orquestrador: `PanelNav.vue`, `App.vue`, `organization.store.ts` e `commission.model.ts`.
+
+### 2026-12-29 (rotina 18:45) — T7b (fecha o P7)
+- **Feito:** pagamentos da comanda (`POST sales/tabs/{id}/payments`, `DELETE sales/tabs/{id}/payments/{paymentId}`: dinheiro, Pix ou cartão com tipo e bandeira; dividido em várias linhas; só com a comanda aberta), descarte de comanda aberta pela dona (`DELETE sales/tabs/{id}`, sem tocar receita nem comissão) e comandas na exportação de dados da barbearia (chave `sales`). `Orchestrator/Tab` deixou de ler o model `Tab` direto (leitura em Actions de `Sales`). Commit `bc37ce7`.
+- **Provas:** `vendor/bin/phpunit` com 1208 testes e 0 falhas; gates em `planos/comanda/06-gates-tarefa-7b.md`, revisão em `07-revisao-tarefa-7b.md` (APROVADA, 0 crítico, 0 importante, 5 menores), consultas em `08-performance-tarefa-7b.md`.
+- **Pendente:** T8 a T10 (telas) fecham a F2 e o MVP; depois a F3.
+- **Perguntas:** nenhuma nova. Decidido pela rotina (revisável): teto de R$ 100.000,00 por pagamento, igual ao do caixa.
+- **Riscos ou desvios:** nada rodou em MySQL; a rota de pagamento é mais uma entrada do B-0028 (ordem de travas com a reatribuição); descarte e remoção de pagamento não deixam log; um ciclo de correção no G7 (a lista do barbeiro carregava itens e pagamentos da unidade inteira; corrigido antes do commit).
+
+### 2026-12-29 (rotina 13:45) — T7 (parte do P7)
+- **Feito:** rotas `sales/tabs` (lista de abertas e fechadas, detalhe, venda avulsa, abrir pela agenda, somar e tirar item, fechar, reabrir), com `auth:api` + `tenant`. Permissão: a dona age em qualquer comanda; o barbeiro da equipe só nas de agendamento cujo barbeiro atual é ele (senão 404 `TAB_NOT_FOUND`); venda avulsa só da dona. Itens e pagamentos travados só no fechamento; fechar e reabrir pela rota travam o agendamento antes da comanda. Commit `476d418`.
+- **Provas:** `vendor/bin/phpunit` com 1185 testes e 0 falhas; gates em `planos/comanda/06-gates-tarefa-7.md`, revisão em `07-revisao-tarefa-7.md` (APROVADA no ciclo 1), consultas em `08-performance-tarefa-7.md` (lista: 5 consultas como dona e 10 como barbeiro, com 1 ou 30 comandas).
+- **Pendente:** T7b (pagamentos, descarte e exportação) fecha o P7.
+- **Perguntas:** reatribuição quando a comanda já tem serviço extra que o novo barbeiro não faz; alcance do teto de 15 consultas (só o passo de fechar ou a rota inteira: a rota dá 18 e 23); barbeiro sem `see_prices` fechando a própria comanda sem ver o total; índice em `closed_at`. Todas no painel, nenhuma bloqueia a T7b.
+- **Riscos ou desvios:** nada rodou em MySQL (roteiro com duas conexões em `planos/comanda/08-roteiro-mysql-travas.md`); `Orchestrator/Tab` lê o model `Tab` direto na lista, no fechar e no reabrir (a arrumar na T7b).
+
+### 2026-12-29 (rotina 08:45) — T6 (fecha o P6)
+- **Feito:** venda avulsa (`OpenWalkInTab`), itens de produto e de serviço (`AddTabItem`, `RemoveTabItem`, `Catalog\ShowActiveProduct`), fechamento de comanda sem agendamento com receita de todos os itens e comissão só dos serviços; atendimento reatribuído paga o barbeiro atual; relatório de comissão leva `tab_id` (`72ac5f8`).
+- **Evidência:** suíte com 0 falhas (5923 asserções); `CloseTab` de 20 itens: 15 consultas com agendamento (também reatribuído), 12 em venda avulsa; revisão APROVADA no ciclo 1 (`planos/comanda/07-revisao-tarefa-6.md`, gates em `06-gates-tarefa-6.md`).
+- **Pendente:** P7 em diante (T7).
+- **Perguntas:** nenhuma nova que bloqueie.
+- **Riscos ou desvios:** ACN5 devolve 409, não 422; `UpdateTabStaff` não existe (o `SealTab` grava o profissional no fechamento); a leitura com trava passou a travar itens e pagamentos, não testada em MySQL, com risco de deadlock a tratar na T7 antes de expor as rotas.
+- **Branch / PR:** `claude/rotina-linkcut-xxgy5u`, merge na `main`.
 
 ### 2026-12-27 (rotina 08:45) — ensaio local da conferência da F1
 - **Feito:** conferência antes da T6, delegada pelo dono em 26/12: banco SQLite no commit anterior às tabelas de `Sales` (`5667bac6`), dados de demonstração e comissão gerada pelas rotas do app antigo; depois `migrate` com a `main` (`6e3a71e`). Contagem e soma de receita e de comissão, `finance/history`, `finance/month-to-date` e relatório de comissão: diferença 0 em 4 tenants. Evidência: `docs/planos/comanda/08-ensaio-conferencia-f1.md`. Nenhum código alterado.

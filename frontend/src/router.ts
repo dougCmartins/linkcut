@@ -92,6 +92,19 @@ export const routes: RouteRecordRaw[] = [
     meta: { requiresAuth: true, requiresOwner: true },
   },
   {
+    path: '/painel/comandas',
+    name: 'tabs',
+    component: () => import('@/Domain/Sales/TabListView.vue'),
+    meta: { requiresAuth: true, requiresOwner: true },
+  },
+  // Open to the team too: the barber reaches the tab of their own appointment (the API checks who may see it).
+  {
+    path: '/painel/comandas/:id(\\d+)',
+    name: 'tab',
+    component: () => import('@/Domain/Sales/TabView.vue'),
+    meta: { requiresAuth: true },
+  },
+  {
     path: '/painel/configuracoes',
     name: 'settings',
     component: () => import('@/Domain/Settings/SettingsView.vue'),

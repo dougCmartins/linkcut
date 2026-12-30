@@ -17,10 +17,13 @@ use Domain\Orchestrator\Tab\Actions\CloseTab;
 use Domain\Orchestrator\Tab\Actions\OpenTabForBooking;
 use Domain\Orchestrator\Tab\Data\ClosedTabData;
 use Domain\Sales\Data\TabIdData;
+use Domain\Sales\Enums\PaymentMethod;
 use Domain\Sales\Enums\TabItemKind;
 use Domain\Sales\Models\TabItem;
+use Domain\Sales\Models\TabPayment;
 use Domain\Schedule\Data\BookingRequestIdData;
 use Domain\Schedule\Enums\BookingStatus;
+use Domain\Schedule\Models\BookingRequest;
 use Domain\Schedule\Tests\Concerns\ScheduleFixtures;
 use Domain\Settings\Actions\CreateDefaultSettings;
 use Domain\Settings\Data\DefaultSettingsData;
@@ -514,6 +517,53 @@ final class QueryBudgetTest extends TestCase
         $this->assertLessThanOrEqual(15, $queries, "Closing a 20-item tab took {$queries} queries");
     }
 
+    public function test_closing_the_tab_of_a_reassigned_appointment_stays_within_budget(): void
+    {
+        // Arrange: 1 service + 19 products; the appointment goes to another barber after the tab was opened.
+        $owner = $this->barbershop();
+        [, $staffId] = $this->barberStaff($owner);
+        $tabId = $this->openTabWithProducts($owner, 19);
+        app(CurrentTenant::class)->run($owner->tenant_id, fn () => BookingRequest::query()->sole()->update(['staff_id' => $staffId]));
+        $this->asOwner($owner);
+
+        // Act: only CloseTab, with nothing cached from the Arrange.
+        $this->app->forgetScopedInstances();
+        $closed = null;
+        $queries = $this->countQueries(function () use ($owner, $tabId, &$closed): void {
+            $closed = app(CurrentTenant::class)->run($owner->tenant_id, fn (): ClosedTabData => app(CloseTab::class)->handle(new TabIdData(id: $tabId)));
+        });
+
+        // Assert
+        $this->assertFalse($closed->already_closed);
+        $this->assertCount(20, $closed->tab->items);
+        $this->assertSame($staffId, $closed->tab->staff_id);
+        $this->assertLessThanOrEqual(15, $queries, "Closing the tab of a reassigned appointment took {$queries} queries");
+    }
+
+    public function test_open_tabs_list_takes_the_same_queries_whatever_the_count(): void
+    {
+        // Arrange: each unit has a barber with 1 or 30 open tabs of their own appointments.
+        [$one, $thirty] = [$this->barbershop(), $this->barbershop('navalha')];
+        [$oneBarber, $thirtyBarber] = [$this->barberWithOpenTabs($one, 1), $this->barberWithOpenTabs($thirty, 30)];
+        $url = '/api/sales/tabs?status=open';
+
+        // Act
+        $queries = [];
+        foreach (['owner' => [$one, $thirty], 'barber' => [$oneBarber, $thirtyBarber]] as $role => $users) {
+            foreach ([1, 30] as $index => $count) {
+                $this->asOwner($users[$index]);
+                $this->app->forgetScopedInstances();
+                $queries[$role][$count] = $this->countQueries(fn () => $this->getJson($url)->assertOk()
+                    ->assertJsonCount($count)->assertJsonCount(1, '0.items')->assertJsonCount(1, '0.payments'));
+            }
+        }
+
+        // Assert
+        foreach ($queries as $role => $byCount) {
+            $this->assertSame($byCount[1], $byCount[30], "{$role}: 1 tab, {$byCount[1]} queries; 30 tabs, {$byCount[30]}");
+        }
+    }
+
     public function test_history_query_count_is_unchanged(): void
     {
         // Arrange: one barbershop with a row from before the tabs, another with 20 rows written by closed tabs.
@@ -654,6 +704,22 @@ final class QueryBudgetTest extends TestCase
 
             return $tabId;
         });
+    }
+
+    /** A barber of the unit with `$count` open tabs, each with its service and one payment. */
+    private function barberWithOpenTabs(User $owner, int $count): User
+    {
+        [$barber, $staffId] = $this->barberStaff($owner);
+        for ($index = 0; $index < $count; $index++) {
+            $startsAt = sprintf('%02d:%02d', 9 + intdiv($index, 4), ($index % 4) * 15);
+            $booking = $this->bookingRequest($owner, '2026-10-19', $startsAt, BookingStatus::Confirmed, attributes: ['staff_id' => $staffId]);
+            app(CurrentTenant::class)->run($owner->tenant_id, fn () => TabPayment::query()->create([
+                'tab_id' => app(OpenTabForBooking::class)->handle(new BookingRequestIdData(id: $booking->id))->id,
+                'method' => PaymentMethod::Pix, 'amount_in_cents' => 5000,
+            ]));
+        }
+
+        return $barber;
     }
 
     private function brandWithUnits(int $unitCount, string $orgSlug): void

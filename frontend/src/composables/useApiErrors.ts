@@ -69,6 +69,11 @@ const MESSAGE_KEYS: Partial<Record<string, string>> = {
   [ApiErrorCode.CashSessionNotOpen]: 'cashSessionNotOpen',
   [ApiErrorCode.CashSessionClosed]: 'cashSessionClosed',
   [ApiErrorCode.CashMovementNotFound]: 'cashMovementNotFound',
+  [ApiErrorCode.TabNotFound]: 'tabNotFound',
+  [ApiErrorCode.TabClosed]: 'tabClosed',
+  [ApiErrorCode.TabEmpty]: 'tabEmpty',
+  [ApiErrorCode.TabItemNotFound]: 'tabItemNotFound',
+  [ApiErrorCode.TabPaymentNotFound]: 'tabPaymentNotFound',
 }
 
 export const UNEXPECTED_ERROR_KEY = 'unexpected'

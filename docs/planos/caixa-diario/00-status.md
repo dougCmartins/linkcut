@@ -77,5 +77,6 @@ Como dona: "Caixa" → "Histórico", abas "Caixas" e "Movimentos", trocar o per�
 Como dona: abrir o caixa, reposição, sangria, despesa (conferir em "Despesas"), vale, remover movimento, fechar, reabrir, histórico com as duas abas, trocar de unidade. Como barbeiro: sem o item "Caixa" e rotas barradas. Sem rolagem horizontal em 375 px (AC35).
 
 ## Próximo passo
-**Rotina:** pedido 3 do dono projetado (Fase C, T13 e T14): colar os trechos de `08-colar-pedido-3.md`. Fase B (T10 a T12) e Fase C esperam a 0012 T7b; antes delas, 0012 T6.
+**Rotina:** **T10 (Dinheiro da comanda entra no caixa), com o `linkcut-implementador` em `opus`** — é backend de dinheiro, tamanho G, complexidade alta e cruza `Sales` e `Cashier`. Nada mais do módulo Comanda a espera: a 0012 T7b fechou em 29/12 (`bc37ce7`) e a T9 em 30/12 (`5c96d0d`), e o MVP da comanda fechou com a T10 em 30/12 (`8d58f2a`). Depois: T11 → T12 (fecha a Fase B) → T13 → T14 (Fase C, pedido 3 do dono, projetado; trechos em `08-colar-pedido-3.md`).
+**Correção de registro (30/12, 18:45):** as T10 a T14 estavam marcadas `⛔` em `03-tarefas.md` desde antes de 29/12, embora o painel já as registrasse como liberadas nos dias 29 e 30. Por causa disso o `quadro.md` apontava a próxima tarefa errada (ia para a F3 da comanda, pulando o caixa inteiro). As cinco voltaram a `⏳` e o quadro passou a apontar 0015 T10. Só a dependência interna da fase continua (T10 → T11 → T12; T13 → T14).
 **Dono:** smoke da Fase A; regras no painel ("Perguntas para o dono").

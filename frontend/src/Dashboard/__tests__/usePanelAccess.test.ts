@@ -63,6 +63,34 @@ describe('usePanelAccess', () => {
     expect(cashierRoutes.every((route) => route.meta?.requiresOwner)).toBe(true)
   })
 
+  it('shows the tabs entry only to the owner', () => {
+    // Arrange
+    installPanelTeam({ seePrices: true, seeOwnCommission: true, manageOwnBlocks: true })
+    const namesFor = (role: 'owner' | 'barber') => {
+      let names: string[] = []
+      const Probe = defineComponent(() => {
+        const items = usePanelMoreItems()
+        return () => {
+          names = items.value.map((item) => item.name)
+          return h('div')
+        }
+      })
+      renderWithPlugins(Probe, {}, () => signInAs(role))
+      return names
+    }
+
+    // Act
+    const owner = namesFor('owner')
+    const barber = namesFor('barber')
+    const route = (name: string) => routes.find((item) => item.name === name)
+
+    // Assert
+    expect(owner).toContain('tabs')
+    expect(barber).not.toContain('tabs')
+    expect(route('tabs')?.meta?.requiresOwner).toBe(true)
+    expect(route('tab')?.meta).toEqual({ requiresAuth: true })
+  })
+
   it('gives a barber without keys nothing', async () => {
     // Arrange / Act
     const access = await accessOf('barber')

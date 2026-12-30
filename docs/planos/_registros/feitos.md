@@ -401,3 +401,27 @@ Projetistas fecharam as specs dos módulos 5, 6 e 7 com as respostas do dono ("A
 
 ## 2026-12-28 · rotina 18:45 · pedido 3 do dono
 - Pedido 3 projetado: Fase C da 0015, T13 e T14 (só planos, sem código).
+
+## 2026-12-29 · rotina 08:45 · B-0042
+- `0049a69`: `livewire/livewire` v4.4.13 → v4.4.14 (aviso critical GHSA-cj62-77f8-5j8p); `composer audit --no-dev` sai 0, só o `composer.lock`. Suíte com 0 falhas; revisão APROVADA; abre o B-0043 (baixa).
+
+## 2026-12-29 · rotina 08:45 · 0012 T6
+- `72ac5f8`: venda avulsa e itens da comanda (produto e serviço), fechamento sem agendamento, comissão só dos serviços, reatribuído paga o barbeiro atual. Suíte com 0 falhas (5923 asserções); G1, G2, G4 a G7, G9, G10 ✅; G3 e G8 n.a. Dois ciclos de correção (teto de consultas; itens lidos sob trava).
+
+## 2026-12-29 · rotina 13:45 · 0012 T7
+- `476d418`: rotas `sales/tabs` (lista, detalhe, venda avulsa, abrir pela agenda, itens, fechar, reabrir), permissões da dona e do barbeiro pelo barbeiro atual do agendamento, travas de itens só no fechamento. Suíte com 1185 testes e 0 falhas; G1, G2, G4 a G7, G9, G10 ✅; G3 e G8 n.a. Um ciclo de correção (teste de isolamento do item).
+
+## 2026-12-29 · rotina 18:45 · 0012 T7b
+- `bc37ce7`: pagamentos da comanda (registrar e remover), descarte de comanda aberta pela dona, comandas na exportação da barbearia; `Orchestrator/Tab` sem leitura direta do model `Tab`. Suíte com 1208 testes e 0 falhas; G1, G2, G4 a G7, G9, G10 ✅; G3 e G8 n.a. Um ciclo de correção no G7 (lista do barbeiro).
+
+## 2026-12-30 · rotina 08:45 · 0012 T8
+- `6c4b671`: lista de comandas (abas, total, "Nova venda"), item "Comandas" no menu só da dona, tela provisória da comanda, comissão de venda avulsa no relatório. Front com 1184 testes e 0 falhas; G3 a G6, G9, G10 ✅; G1, G2, G7 e G8 n.a. Um ciclo de correção (largura em 375 px, "Nova venda" na troca de unidade, testes de troca de unidade).
+
+## 2026-12-30 · rotina 13:45 · 0012 T9
+- `5c96d0d`: tela da comanda em `/painel/comandas/:id` (produtos do catálogo, remover item, pagamento em dinheiro, Pix ou cartão, total e restante, fechar, reabrir e descartar), no lugar da provisória. Front com 1203 testes e 0 falhas; G3 a G6, G9, G10 ✅; G1, G2, G7 e G8 n.a. Dois ciclos de correção: os 4 menores da revisão (preço nulo aparecia como R$ 0,00, barbeiro mandado para a lista da dona na troca de unidade, `discard` não limpava a store, seletor sem estado de carregando) e um teste que passava mesmo sem a correção.
+
+## 2026-12-30 · rotina 18:45 · 0012 T10 (fecha a F2 e o MVP)
+- `8d58f2a`: botão secundário "Comanda" no cartão de atendimento **confirmado de hoje** da "Agenda de hoje", que abre (ou reaproveita) a comanda daquele atendimento e vai para `/painel/comandas/:id`. O "Concluir" de um toque ficou intocado (AC33) e a agenda em grade não ganhou botão (ACN13). O barbeiro da equipe também abre a comanda do próprio atendimento por aqui (ACN12).
+- **Fase 2 e MVP do módulo fechados:** 11 das 17 tarefas ✅; resta só a F3 (T11 a T15, conta completa).
+- Gates: G1 ✅, G2 ✅ (**1208 testes, 0 falhas**), G3 ✅ (1211 testes, 0 falhas), G4 ✅, G5, G6, G9, G10 ✅; G7 e G8 n.a. **G1 e G2 voltaram a rodar** depois de dois disparos como `n.a.`: faltava `apt-get update` antes do `php8.3-gmp` e, sobretudo, `cp .env.example .env && php artisan key:generate` (sem isso a suíte dá 996 falhas de chave e 50 de texto, que não são regressão).
+- Um ciclo de correção: 4 menores da revisão (botão desabilitando todos os cartões; teste de rede sem conferir o texto; toque duplo e resposta atrasada sem teste), cada um provado contra regressão.

@@ -70,3 +70,22 @@ uma linha em "Lições" no SKILL.md do linkcut-orquestrador.
 
 ### 2026-12-26 (chat) — B-0022
 - **Orquestrador (desenho):** supus que o `localStorage` gravado sob a trava já estaria visível para a próxima aba. Realidade: no Firefox ele chega alguns ms depois, e a correção passava nos testes com trava falsa mas falhava no navegador. Corrigido com 200 ms de folga. Regra: corrida entre abas se prova em navegador real.
+
+### 2026-12-29 (rotina 13:45) — 0012 T7
+- **`linkcut-implementador` (número):** disse que fechar a comanda pela rota nova, como dona, usa 20 consultas. Realidade: a medição independente do `linkcut-performance` deu 18 (`comanda/08-performance-tarefa-7.md`); o barbeiro (23) conferiu. Sem efeito no código. Regra que já vale: número de consulta só entra no registro depois do G7.
+- **`linkcut-implementador` (roteiro):** depois da correção, o roteiro de MySQL ainda lia `->id` do retorno de `OpenTabFromAgenda`, que passou a ser `OpenedTabData`. Achado pelo `linkcut-revisor`; corrigido para `->tab->id`.
+
+### 2026-12-29 (rotina 18:45) — 0012 T7b
+- Nenhuma. As contagens de consulta do `linkcut-implementador` (12/17, 13/18, 9/4) bateram com a medição independente do `linkcut-performance`. Ele avisou por conta própria que a lista do barbeiro carregava mais linhas; o G7 mediu e virou correção.
+
+### 2026-12-30 (rotina 08:45) — 0012 T8
+- Nenhuma. As contagens de teste do `linkcut-implementador` (1176 e 1184) bateram com as do `linkcut-verificador`. Ele mesmo avisou que a largura em 375 px não foi verificada em navegador; a revisão achou o estouro por leitura do CSS e virou correção.
+
+### 2026-12-30 (rotina 13:45) — 0012 T9
+- Nenhuma afirmação falsa. As contagens de teste do `linkcut-implementador` (1199 e depois 1203) bateram com as do `linkcut-verificador`, e ele avisou por conta própria que não tinha conferido se `GET /api/products` esconde o preço do barbeiro — a revisão confirmou que esconde (`backend/app/Http/Middleware/RedactMoneyForStaff.php:118-127`) e isso virou o achado M1.
+- **Achado de processo (não é alucinação):** um teste entregue na correção passava mesmo com a correção desfeita, porque o destino errado e o certo davam o mesmo caminho final. A revisão pegou; o teste passou a espiar `router.replace` e a exigir o argumento. Lição: teste de navegação confere o argumento da chamada, não só o caminho final.
+
+### 2026-12-30 (rotina 18:45) — 0012 T10
+- Nenhuma afirmação falsa. As contagens do `linkcut-implementador` (1208 e depois 1211) bateram com as do `linkcut-verificador`, e o implementador avisou por conta própria o que não tinha verificado (375 px, suíte de backend).
+- **Quase-erro evitado, vale como lição:** o `linkcut-verificador` devolveu **G2 ❌ com 50 falhas de backend** e, corretamente, marcou a causa como "não verificado", dizendo que pareciam de ambiente. Tomar aquilo como regressão teria parado a tarefa à toa; tomar como "pode ignorar" teria escondido um erro real. O que resolveu foi montar o ambiente que faltava (`cp .env.example .env && php artisan key:generate`): a suíte passou a 1208 testes e 0 falhas. **Lição: falha de suíte em arquivo que o diff não tocou (`git status --short -- backend` vazio) é primeiro suspeita de ambiente; conferir o ambiente antes de tratar como ❌ de gate.**
+- **Lição da T9 aplicada:** cada teste do ciclo de correção foi provado desfazendo a correção, uma de cada vez (4 de 4 pegaram a regressão). O implementador apontou sozinho que, com `fireEvent` em vez de `click()` nativo, o teste de toque duplo passaria sem a guarda.

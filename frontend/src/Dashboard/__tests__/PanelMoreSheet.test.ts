@@ -42,9 +42,9 @@ describe('PanelMoreSheet', () => {
     const { sheet } = await openMenu('/painel')
 
     // Assert
-    await vi.waitFor(() => expect(linksOf(sheet)).toEqual(['Minha equipe', 'Comissão', 'Histórico', 'Despesas', 'Caixa']))
+    await vi.waitFor(() => expect(linksOf(sheet)).toEqual(['Minha equipe', 'Comissão', 'Histórico', 'Despesas', 'Caixa', 'Comandas']))
     const icons = within(sheet).getAllByRole('link').map((link) => link.querySelector('svg path')?.getAttribute('d'))
-    expect(new Set(icons.filter(Boolean)).size).toBe(5)
+    expect(new Set(icons.filter(Boolean)).size).toBe(6)
   })
 
   it('invites the owner without a team to add the first barber', async () => {
@@ -75,7 +75,7 @@ describe('PanelMoreSheet', () => {
   })
 
   it.each<['owner' | 'barber', Keys, string[]]>([
-    ['owner', {}, ['/painel/equipe', '/painel/comissao', '/painel/historico', '/painel/despesas', '/painel/caixa']],
+    ['owner', {}, ['/painel/equipe', '/painel/comissao', '/painel/historico', '/painel/despesas', '/painel/caixa', '/painel/comandas']],
     [
       'barber',
       { seeOwnCommission: true, seePrices: true, manageOwnBlocks: true },

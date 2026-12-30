@@ -100,6 +100,25 @@ describe('PanelNav', () => {
     expect(names).toEqual(['cashier', 'cashier-history', 'cashier-session'])
   })
 
+  it('marks more as active on the tab routes', async () => {
+    // Arrange
+    installPanelTeam()
+    const { router } = await openAt('/painel')
+    const names: unknown[] = []
+
+    for (const path of ['/painel/comandas', '/painel/comandas/1']) {
+      // Act
+      await router.push(path)
+      names.push(router.currentRoute.value.name)
+
+      // Assert
+      const current = menu().querySelectorAll('[aria-current="page"]')
+      expect(current).toHaveLength(1)
+      expect(current[0]!.textContent?.trim()).toBe('Mais')
+    }
+    expect(names).toEqual(['tabs', 'tab'])
+  })
+
   it('hides "Mais" from a barber without any key', async () => {
     // Arrange
     const { calls } = installPanelTeam()

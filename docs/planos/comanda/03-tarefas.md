@@ -28,7 +28,7 @@ Em todas: G9 (`git status --short`, `git diff --stat`: só arquivos da tarefa) e
 | F2 | T7b | Pagamentos, descarte e exportação | 1 | T7 | ⏳ |
 | F2 | T8 | Front base e lista de comandas | 1 | T7b | ⏳ |
 | F2 | T9 | Tela da comanda | 1 | T8 | ⏳ |
-| F2 | T10 | Entrada pela agenda e fechamento da F2 | 0,5 | T9 | ⏳ |
+| F2 | T10 | Entrada pela agenda e fechamento da F2 · ✅ (30/12, `8d58f2a`) | 0,5 | T9 | ✅ |
 | F3 | T11 | `Sales`: cortesia, desconto, valor e gorjeta | 1 | T10 | ⏳ |
 | F3 | T12 | `Orchestrator/Tab`: conta completa | 1 | T11 | ⏳ |
 | F3 | T13 | Período fechado ao fechar a comanda (D8) | 0,5 | T12 | ⏳ |
@@ -237,8 +237,8 @@ Gates: G1, G2, G4 (n.a.), G5, G6 (isolamento e LGPD: os dois testes de exclusão
 
 ## F2 — Venda avulsa e produtos (fecha o MVP)
 
-## T6 — Venda avulsa e itens, conferência cumprida por ensaio local em 27/12 (backend, ~1 dia)
-Status: ⏳
+## T6 — Venda avulsa e itens, conferência cumprida por ensaio local em 27/12 (backend, ~1 dia) · ✅ (29/12, 72ac5f8)
+Status: ✅ 29/12 (`72ac5f8`; gates `06-gates-tarefa-6.md`, revisão `07-revisao-tarefa-6.md`). Errata da execução: o ACN5 devolve **409** (status da exceção existente de `Team`), não 422; `Sales/Actions/UpdateTabStaff.php` não existe, o `SealTab` recebe o profissional e grava o `staff_id` no UPDATE do fechamento (teto de 15 consultas); a leitura com trava do `FindTab` trava também itens e pagamentos.
 **Pré-condição: conferência em produção do dono registrada em `00-status.md` (ver T5).** Sem rota nesta tarefa: os testes chamam as Actions com usuário autenticado (`actingAsOwner`); as rotas são da T7.
 ACs literais:
 - AC18: Quando a dona abre venda avulsa sem informar cliente, então a comanda `open` nasce com `client_name` vazio e, ao fechar, a receita usa "Avulso".
@@ -259,9 +259,10 @@ Testes exigidos (AAA): AC18 `WalkInTabTest::test_walk_in_without_client_uses_a_g
 Comandos: `cd backend && php artisan test --filter='WalkInTabTest|CompleteThroughTabTest|CompleteParityTest|QueryBudgetTest'`; pronto: `vendor/bin/pint --test && php artisan test`.
 Gates: G1, G2, G4 (n.a.), G5, G6 (isolamento: produto, serviço e profissional de outro tenant), G7 (o orçamento do AC16 segue ≤ 15 com o ramo novo), G8 (n.a.), G9, G10.
 
-## T7 — API, permissões e lista (backend, ~1 dia)
+## T7 — API, permissões e lista (backend, ~1 dia) · ✅ (29/12, 476d418)
+Da revisão da T6 (29/12, `07-revisao-tarefa-6.md` e `06-gates-tarefa-6.md`), **antes de expor as rotas**: (M6) em MySQL a trava em `tab_items` e `tab_payments` de comanda sem linhas pega o intervalo do índice e dois `AddTabItem` simultâneos em comandas novas podem dar deadlock (1213). Preferir travar itens e pagamentos só no `CloseTab` (o teste `CloseTabConcurrencyTest.php:98` muda junto; para isso esta tarefa pode tocar `Sales/Actions/FindTab.php`) e manter a trava da comanda como primeira leitura em `AddTabItem` e `RemoveTabItem` (`StoreTabItem.php:20` e `DeleteTabItem.php:20` conferem o status sem trava); repetir a transação só reduz o efeito. Sem MySQL na nuvem: deixar o roteiro de teste com duas conexões para o dono (dois `AddTabItem` em comandas novas, "Concluir" com `AddTabItem`, dois "Concluir" na mesma barbearia, `EXPLAIN` do índice). (M3, decidido pela rotina em 29/12, revisável) serviço somado a comanda de agendamento exige que o barbeiro atual do agendamento faça o serviço, com a mesma recusa do ACN5 (409 `STAFF_SERVICE_UNAVAILABLE`), com teste. Venda avulsa aberta num dia e fechada em outro: `tabs.date` fica no dia da abertura e a receita no dia do fechamento; a lista "fechadas da data" e a conferência de período ao reabrir usam a data do fechamento (`closed_at` no fuso do tenant), com teste.
 Da revisão da T4 (24/12, `07-revisao-tarefa-4.md`): `CloseTab` e `ReopenTab` chamadas direto travam a comanda e depois o agendamento, o inverso do "Concluir"; as rotas novas devem travar primeiro o agendamento (M1).
-Status: ⏳
+Status: ✅ 29/12 (`476d418`; gates `06-gates-tarefa-7.md`, revisão `07-revisao-tarefa-7.md`)
 D10, D11 e D12 decididos pelo dono em 2026-12-07: A, A, A. Esta tarefa expõe por HTTP o que T4 e T6 criaram; pagamentos ficam na T7b.
 ACs literais:
 - AC28: A dona age em qualquer comanda da unidade; o barbeiro da equipe só nas comandas ligadas a agendamento próprio (comanda de outro: 404 `TAB_NOT_FOUND`); venda avulsa só pela dona.
@@ -279,8 +280,9 @@ Testes exigidos (AAA): AC28 `TabPermissionTest::test_team_barber_sees_only_own_b
 Comandos: `cd backend && php artisan test --filter='TabPermissionTest|TabApiIsolationTest|ReopenThroughTabTest|QueryBudgetTest|CompleteParityTest'`; pronto: `vendor/bin/pint --test && php artisan test`.
 Gates: G1, G2, G4 (n.a.), G5, G6 (isolamento AC13; sem rota pública, sem `throttle` novo; a comanda não aparece na página pública, então não há cache público a invalidar: registrar), G7 (`QueryBudgetTest`), G8 (n.a.), G9, G10.
 
-## T7b — Pagamentos, descarte e exportação (backend, ~1 dia)
-Status: ⏳
+## T7b — Pagamentos, descarte e exportação (backend, ~1 dia) · ✅ (29/12, bc37ce7)
+Da revisão da T7 (29/12, `07-revisao-tarefa-7.md`): (M1) `Orchestrator/Tab/Actions/ListTabs.php`, `CloseTab.php` e `ReopenTab.php` leem o model `Tab` direto; mover a leitura para Actions de `Sales` (hoje `Sales/Actions/ListTabs.php` filtra por `tabs.date` e ficou sem uso, como `Sales/Actions/ShowTab.php`): ajustar ou remover. (M4) as rotas novas de pagamento seguem a ordem de travas agendamento → comanda, como `close` e `reopen`. `OpenTabFromAgenda` devolve `OpenedTabData` (`->tab`), não o `TabData`. Barbeiro sem `see_prices` recebe os valores como `null` (middleware `RedactMoneyForStaff`): cobrir também nas rotas de pagamento.
+Status: ✅ (29/12 18:45, `bc37ce7`; gates `06-gates-tarefa-7b.md`, revisão `07-revisao-tarefa-7b.md`)
 ACs literais:
 - AC24: Pagamento: `method` ∈ `cash`, `pix`, `card`; `card` exige `card_kind` (`credit`|`debit`) e `card_brand` da lista fixa (`visa`, `mastercard`, `elo`, `amex`, `hipercard`, `other`); os outros métodos recusam bandeira e tipo; valor > 0; senão 422.
 - AC25: Pagamento dividido: 2 linhas somam e a comanda mostra o restante; fechar sem nenhum pagamento é permitido.
@@ -297,8 +299,10 @@ Testes exigidos (AAA): AC24 `TabPaymentTest::test_card_requires_kind_and_brand`,
 Comandos: `cd backend && php artisan test --filter='TabPaymentTest|DiscardTabTest|TabApiIsolationTest|TabPermissionTest|BarbershopAccountTest'`; pronto: `vendor/bin/pint --test && php artisan test`.
 Gates: G1, G2, G4 (n.a.), G5, G6 (isolamento nas rotas novas e na exportação), G7 (sem lista nova: n.a. com esse motivo), G8 (n.a.), G9, G10.
 
-## T8 — Front base e lista de comandas (frontend, ~1 dia)
-Status: ⏳
+## T8 — Front base e lista de comandas (frontend, ~1 dia) · ✅ (30/12, 6c4b671)
+Da T7b (29/12): `POST sales/tabs/{id}/payments` responde 201 e `DELETE sales/tabs/{id}/payments/{paymentId}` 200, os dois com a comanda atualizada; `DELETE sales/tabs/{id}` responde 204 sem corpo. O valor do pagamento vai de 1 a 10.000.000 centavos (422 fora disso). Barbeiro sem `see_prices` recebe os valores como `null` também nessas rotas.
+Da revisão da T6 (29/12, M4): o relatório de comissão do front não prevê linha sem agendamento (`frontend/src/Domain/Finance/Commission/commission.api.ts:59`, `CommissionReportPanel.vue:110`); a comissão de venda avulsa chega com `booking_request_id` nulo e `tab_id`. Ajustar o tipo e a tela nesta tarefa, com teste.
+Status: ✅ (30/12, `6c4b671`; gates `06-gates-tarefa-8.md`, revisão `07-revisao-tarefa-8.md`)
 Atenção: o menu do painel mudou com a 0014 e o frontend estava em edição em 24/12. Releia os arquivos citados antes de editar.
 ACs literais:
 - AC31: Lista de comandas: abas "Abertas" e "Fechadas hoje", estados carregando, vazio, erro, e ação "Nova venda".
@@ -312,8 +316,9 @@ Testes exigidos (AAA): AC31 `TabListView.test.ts` › `shows loading, empty, err
 Comandos: `cd frontend && npx vitest run src/Domain/Sales src/Dashboard`; pronto: `npm run typecheck && npx vitest run && VITE_API_URL=/api npm run build`.
 Gates: G1 e G2 (n.a., sem PHP), G3, G4 (n.a.), G5, G6 (i18n), G7 (n.a., sem rota pública), G8 (smoke: dona em 375 px e desktop; barbeiro da equipe não vê o item), G9, G10.
 
-## T9 — Tela da comanda (frontend, ~1 dia)
-Status: ⏳
+## T9 — Tela da comanda (frontend, ~1 dia) · ✅ (30/12, 5c96d0d)
+Da T8 (30/12): a rota `/painel/comandas/:id` hoje aponta para `F/Domain/Sales/TabPlaceholderView.vue` (`F/router.ts:104`); troque pela `TabView.vue` e apague o provisório e os textos dele. A store (`tab.store.ts`) já tem `clear()`, chamado na troca de unidade e no logout: se a T9 guardar a comanda aberta na store, inclua-a no `clear()`. Menores da revisão da T8 a fechar aqui: M5, teste da limpeza da store ao sair da conta (modelo `F/Domain/Cashier/__tests__/cashier.store.test.ts:56`); M4, a tela precisa permitir usar e descartar a comanda criada por "Nova venda". Toda ação com resposta atrasada segue o contador de envio de `TabListView.vue:27,56-78`.
+Status: ✅ (30/12, `5c96d0d`; gates `06-gates-tarefa-9.md`, revisão `07-revisao-tarefa-9.md`: APROVADA, 2 ciclos de correção)
 ACs literais:
 - AC32: Tela da comanda: adicionar produto do catálogo, remover item, registrar pagamento (dinheiro, Pix, cartão com bandeira e tipo), ver total e restante, fechar; erros da API traduzidos.
 - AC34 (parte): Todo texto novo vem de `i18n/pt-BR.ts`; a tela funciona em 375 px.
@@ -328,8 +333,8 @@ Testes exigidos (AAA, `TabView.test.ts`): AC32 `adds a product and shows the tot
 Comandos: `cd frontend && npx vitest run src/Domain/Sales`; pronto: `npm run typecheck && npx vitest run && VITE_API_URL=/api npm run build`.
 Gates: G3, G5, G6, G7 (n.a.), G8 (fluxo completo: Nova venda, 2 produtos, pagamento dividido, fechar, ver no histórico; descartar uma venda vazia; 375 px e desktop), G9, G10.
 
-## T10 — Entrada pela agenda e fechamento da F2 (frontend + orquestrador, ~0,5 dia)
-Status: ⏳
+## T10 — Entrada pela agenda e fechamento da F2 (frontend + orquestrador, ~0,5 dia) · ✅ (30/12, `8d58f2a`)
+Status: ✅
 ACs literais:
 - AC33: O "Concluir" da agenda segue em um toque: `DashboardView` não ganha passo nem tela; o novo botão "Comanda" é opcional e não é o caminho de concluir.
 - AC34: Todo texto novo vem de `i18n/pt-BR.ts`; telas sem rolagem horizontal em 375 px.
