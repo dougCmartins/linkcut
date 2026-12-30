@@ -32,7 +32,7 @@ Os `arquivo:linha` foram conferidos em 2026-12-25 (revisão das 18:45). Se a 001
 | A | T7 | Front: `BaseSheet`, movimento, fechamento | 1 | G | alta | T3b, T4, T6 | AC29-AC31, AC47 |
 | A | T8 | Front: histórico, detalhe, reabrir | 1 | G | média | T4, T7 | AC32, AC34, AC48, AC49 |
 | A | T9 | Fechamento da Fase A | 0,5 | P | baixa | T5, T8 | AC21, AC35 |
-| B | T10 | Dinheiro da comanda no caixa | 1 | G | alta | 0012 T7b | AC36-AC43 |
+| B | T10 | Dinheiro da comanda no caixa · ✅ (30/12, `267050e`) | 1 | G | alta | 0012 T7b | AC36-AC43 |
 | B | T11 | Fora do caixa e vendas no detalhe (API) | 0,5 | M | média | T10 | AC44, AC45 |
 | B | T12 | Front da Fase B e fechamento | 0,5 | M | média | T11; 0012 T9 | AC46 |
 | C | T13 | "Concluir" com pagamento: rota e Action | 1 | G | alta | 0012 T7b, T10 | AC50-AC62 |
@@ -421,7 +421,7 @@ Comandos: os dois de pronto; `composer audit --no-dev`; `npm audit --omit=dev --
 ## Fase B
 A pergunta **P1** da spec (seção 9) foi respondida pelo dono em 26/12/2026: **A**, o dinheiro entra no caixa no registro do pagamento, não no fechamento da comanda (D16 da spec; `docs/planos/_registros/decisoes.md:175`; ADR 0005, texto em `docs/planos/caixa-diario/07-adr-rascunho.md`). Os AC36 a AC43 valem como estão na spec, sem reescrita. A fase espera só a 0012: **T7b** (`docs/planos/comanda/03-tarefas.md:282,293`, cria `RecordTabPayment`, `RemoveTabPayment`, `DiscardTab`) e **T9** (`:315,321`, cria `TabView.vue`). Esses arquivos ainda não existem (em 27/12, `B/Orchestrator/Tab/Actions/` só tem `CloseTab`, `OpenTabForBooking`, `RecordTabLedger`, `ReopenTab`): caminhos e linhas não verificados. Não confundir com o passo P1 da decisão 0015, que é a T1. As três tarefas abaixo são relidas contra o código quando o bloqueio cair.
 
-## T10 — Dinheiro da comanda entra no caixa e trava o caixa fechado · ⏳ (backend, ~1 dia)
+## T10 — Dinheiro da comanda entra no caixa e trava o caixa fechado · ✅ (30/12, `267050e`) (backend, ~1 dia)
 Tamanho G · complexidade alta · depende de: 0012 T7b, **liberada** (T7b ✅ 29/12, `bc37ce7`). A P1 do dono já foi respondida (A, 26/12/2026): vale o ADR 0005 (`07-adr-rascunho.md`, itens 1 a 5 da decisão).
 ACs (texto da spec):
 - AC36: Dado caixa aberto e nunca reaberto, quando um pagamento em dinheiro é registrado em uma comanda (pela dona ou pelo barbeiro na comanda própria), então o pagamento guarda `cash_session_id` do caixa; Pix e cartão ficam com NULL.
@@ -434,7 +434,7 @@ ACs (texto da spec):
 - AC43: Registrar e remover pagamento leem a comanda com trava antes do caixa com trava (ordem conferida na lista de consultas); se o caixa fecha antes da leitura, o pagamento fica com NULL.
 
 Arquivos: novos `B/Cashier/Actions/AssertCashSessionsOpen.php`, `B/Orchestrator/Tab/Tests/Feature/TabPaymentCashierTest.php`; editar (criados pela T7b, não verificado) `B/Orchestrator/Tab/Actions/RecordTabPayment.php`, `RemoveTabPayment.php`, `DiscardTab.php`; editar `B/Orchestrator/Tab/Tests/Feature/ReopenThroughTabTest.php`, `CompleteThroughTabTest.php`, `BT/Feature/QueryBudgetTest.php`.
-Passos: `RecordTabPayment` lê o caixa com trava depois da comanda (ordem de travas agendamento → comanda → caixa, R11 e ADR 0005, item 4), aplica a R6 em memória e passa o id a `StoreTabPayment`; remover e descartar chamam `AssertCashSessionsOpen` só se algum pagamento tem caixa.
+Passos: `RecordTabPayment` lê o caixa com trava depois da comanda (ordem de travas agendamento → comanda → caixa, R11 e ADR 0005, item 4), aplica a R6 em memória e passa o id a `StoreTabPayment`; remover e descartar chamam `AssertCashSessionsOpen` só quando há caixa a conferir, e **cada um confere o seu**: remover confere o caixa **do pagamento que está sendo removido**; descartar confere os caixas de **todos** os pagamentos da comanda, porque a comanda inteira some. (Texto corrigido em 30/12 pela rotina, depois da revisão da T10: a redação anterior — "só se algum pagamento tem caixa" — dizia quando ir ao banco, mas lida ao pé da letra punha a trava **na comanda**, e o ADR 0005, item 3, diz que ela fica **no pagamento**. Pela leitura literal, remover um pix de uma comanda cujo dinheiro está em caixa fechado seria recusado, o que o AC39 não pede e o ADR descarta.)
 Não tocar: `CloseTab`, `ReopenTab`, `CompleteAppointment`, `ReopenAppointment` (ADR 0005, item 2: não conhecem o caixa), `Finance/*`, `frontend/`, asserts existentes.
 Testes exigidos: AC36 `TabPaymentCashierTest::test_cash_payment_joins_the_open_session`, `::test_pix_and_card_stay_out`; AC37 `::test_cash_payment_without_open_session_is_recorded_anyway`; AC38 `::test_reopened_session_of_another_day_does_not_take_new_sales`; AC39 `::test_cash_payment_of_a_closed_session_cannot_be_removed`, `::test_tab_with_cash_in_a_closed_session_cannot_be_discarded`, `::test_after_reopening_the_session_it_can`; AC43 `::test_tab_is_locked_before_the_cash_session`, `::test_session_closed_meanwhile_leaves_the_payment_out`; AC40 `ReopenThroughTabTest::test_reopening_a_tab_keeps_the_closed_session_untouched`; AC41 `CompleteThroughTabTest::test_completion_ignores_the_cashier` + `CompleteParityTest` sem alterar asserts; AC42 `QueryBudgetTest::test_closing_a_tab_costs_the_same_with_an_open_cash_session`, `::test_cash_payment_costs_one_query_more_than_pix`.
 Gates: G1, G2, G4 (n.a.), G5, G6, G7 (`QueryBudgetTest`), G8 (n.a.), G9, G10.
