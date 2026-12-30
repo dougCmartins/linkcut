@@ -56,7 +56,8 @@ interface SimulationBody {
 
 interface EntryBody {
   id: number
-  booking_request_id: number
+  booking_request_id: number | null
+  tab_id: number | null
   staff_id: number
   date: string
   base_in_cents: number
@@ -125,6 +126,7 @@ const toLine = (body: LineBody): CommissionLine => ({
 const toEntry = (body: EntryBody): CommissionEntry => ({
   id: body.id,
   bookingRequestId: body.booking_request_id,
+  tabId: body.tab_id,
   staffId: body.staff_id,
   date: body.date,
   baseInCents: body.base_in_cents,
