@@ -80,3 +80,7 @@ uma linha em "Lições" no SKILL.md do linkcut-orquestrador.
 
 ### 2026-12-30 (rotina 08:45) — 0012 T8
 - Nenhuma. As contagens de teste do `linkcut-implementador` (1176 e 1184) bateram com as do `linkcut-verificador`. Ele mesmo avisou que a largura em 375 px não foi verificada em navegador; a revisão achou o estouro por leitura do CSS e virou correção.
+
+### 2026-12-30 (rotina 13:45) — 0012 T9
+- Nenhuma afirmação falsa. As contagens de teste do `linkcut-implementador` (1199 e depois 1203) bateram com as do `linkcut-verificador`, e ele avisou por conta própria que não tinha conferido se `GET /api/products` esconde o preço do barbeiro — a revisão confirmou que esconde (`backend/app/Http/Middleware/RedactMoneyForStaff.php:118-127`) e isso virou o achado M1.
+- **Achado de processo (não é alucinação):** um teste entregue na correção passava mesmo com a correção desfeita, porque o destino errado e o certo davam o mesmo caminho final. A revisão pegou; o teste passou a espiar `router.replace` e a exigir o argumento. Lição: teste de navegação confere o argumento da chamada, não só o caminho final.

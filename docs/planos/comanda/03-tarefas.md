@@ -316,9 +316,9 @@ Testes exigidos (AAA): AC31 `TabListView.test.ts` › `shows loading, empty, err
 Comandos: `cd frontend && npx vitest run src/Domain/Sales src/Dashboard`; pronto: `npm run typecheck && npx vitest run && VITE_API_URL=/api npm run build`.
 Gates: G1 e G2 (n.a., sem PHP), G3, G4 (n.a.), G5, G6 (i18n), G7 (n.a., sem rota pública), G8 (smoke: dona em 375 px e desktop; barbeiro da equipe não vê o item), G9, G10.
 
-## T9 — Tela da comanda (frontend, ~1 dia)
+## T9 — Tela da comanda (frontend, ~1 dia) · ✅ (30/12, 5c96d0d)
 Da T8 (30/12): a rota `/painel/comandas/:id` hoje aponta para `F/Domain/Sales/TabPlaceholderView.vue` (`F/router.ts:104`); troque pela `TabView.vue` e apague o provisório e os textos dele. A store (`tab.store.ts`) já tem `clear()`, chamado na troca de unidade e no logout: se a T9 guardar a comanda aberta na store, inclua-a no `clear()`. Menores da revisão da T8 a fechar aqui: M5, teste da limpeza da store ao sair da conta (modelo `F/Domain/Cashier/__tests__/cashier.store.test.ts:56`); M4, a tela precisa permitir usar e descartar a comanda criada por "Nova venda". Toda ação com resposta atrasada segue o contador de envio de `TabListView.vue:27,56-78`.
-Status: ⏳
+Status: ✅ (30/12, `5c96d0d`; gates `06-gates-tarefa-9.md`, revisão `07-revisao-tarefa-9.md`: APROVADA, 2 ciclos de correção)
 ACs literais:
 - AC32: Tela da comanda: adicionar produto do catálogo, remover item, registrar pagamento (dinheiro, Pix, cartão com bandeira e tipo), ver total e restante, fechar; erros da API traduzidos.
 - AC34 (parte): Todo texto novo vem de `i18n/pt-BR.ts`; a tela funciona em 375 px.

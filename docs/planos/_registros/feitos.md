@@ -416,3 +416,6 @@ Projetistas fecharam as specs dos módulos 5, 6 e 7 com as respostas do dono ("A
 
 ## 2026-12-30 · rotina 08:45 · 0012 T8
 - `6c4b671`: lista de comandas (abas, total, "Nova venda"), item "Comandas" no menu só da dona, tela provisória da comanda, comissão de venda avulsa no relatório. Front com 1184 testes e 0 falhas; G3 a G6, G9, G10 ✅; G1, G2, G7 e G8 n.a. Um ciclo de correção (largura em 375 px, "Nova venda" na troca de unidade, testes de troca de unidade).
+
+## 2026-12-30 · rotina 13:45 · 0012 T9
+- `5c96d0d`: tela da comanda em `/painel/comandas/:id` (produtos do catálogo, remover item, pagamento em dinheiro, Pix ou cartão, total e restante, fechar, reabrir e descartar), no lugar da provisória. Front com 1203 testes e 0 falhas; G3 a G6, G9, G10 ✅; G1, G2, G7 e G8 n.a. Dois ciclos de correção: os 4 menores da revisão (preço nulo aparecia como R$ 0,00, barbeiro mandado para a lista da dona na troca de unidade, `discard` não limpava a store, seletor sem estado de carregando) e um teste que passava mesmo sem a correção.
