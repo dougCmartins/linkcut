@@ -365,6 +365,8 @@ export default {
       empty: 'Nenhum atendimento para hoje. Os aceitos para outros dias aparecem em "Próximos atendimentos".',
       complete: 'Concluir atendimento',
       completeFor: 'Concluir atendimento de {client} às {time}',
+      tab: 'Comanda',
+      tabFor: 'Comanda de {client} às {time}',
       completed: 'Concluído',
       fitIn: 'Encaixe',
       completedToast: 'Atendimento concluído · {value} no faturamento',

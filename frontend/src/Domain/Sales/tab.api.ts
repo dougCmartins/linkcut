@@ -125,6 +125,9 @@ async function requestTab(path: string, method: 'GET' | 'POST' | 'DELETE' = 'GET
 
 export const fetchTab = (tabId: number) => requestTab(`${tabId}`)
 
+/** The tab of one of today's confirmed appointments: created on the first call, the same one afterwards. */
+export const openTabFromBooking = (bookingRequestId: number) => requestTab(`from-booking/${bookingRequestId}`, 'POST')
+
 export const addProductItem = (tabId: number, productId: number) =>
   requestTab(`${tabId}/items`, 'POST', { kind: TabItemKind.Product, ref_id: productId, quantity: 1 })
 
