@@ -52,9 +52,9 @@ Passos em ordem; detalhes, arquivos, "não tocar" e comandos em `docs/planos/com
   - **Aceite:** AC24 a AC26, AC28 a AC30 e AC13 (por API) com `TabPaymentTest`, `TabPermissionTest`, `TabApiIsolationTest` e o caso novo do `QueryBudgetTest`.
 - [x] **P8 — Front base e lista (T8).** Model, API, store, rota e `TabListView` com estados.
   - **Aceite:** AC31 e AC34 (parte) com `TabListView.test.ts`; `npm run typecheck`, `npx vitest run`, `npm run build` verdes; conferência no navegador em 375 px e desktop.
-- [ ] **P9 — Tela da comanda (T9).** `TabView` com produto, pagamentos, total, restante, fechar e reabrir.
+- [x] **P9 — Tela da comanda (T9).** `TabView` com produto, pagamentos, total, restante, fechar e reabrir.
   - **Aceite:** AC32 e AC34 (parte) com `TabView.test.ts`; conferência no navegador do fluxo completo.
-- [ ] **P10 — Entrada pela agenda e fechamento da F2 (T10).** Botão "Comanda" no atendimento de hoje; suítes completas; smoke.
+- [x] **P10 — Entrada pela agenda e fechamento da F2 (T10).** Botão "Comanda" no atendimento de hoje; suítes completas; smoke.
   - **Aceite:** AC33 e AC34; `06-gates-tarefa-10.md` com G1 a G10; o barbeiro individual conclui em um toque e vê o mesmo valor.
 
 **Fase F3 — Conta completa (depois do MVP)**
@@ -84,6 +84,14 @@ Padrão provisório para o executor não parar; o dono confirma ou troca (spec, 
 
 ## 7. Execução
 <!-- Preenchido pelo executor. Uma entrada por execução, a mais nova em cima. -->
+
+### 2026-12-30 (rotina 18:45) — T10 (fecha o P10, a Fase 2 e o MVP)
+- **Feito:** o cartão de atendimento **confirmado de hoje** da "Agenda de hoje" do painel ganhou um botão secundário "Comanda", que abre (ou reaproveita) a comanda daquele atendimento e navega para `/painel/comandas/:id`. O "Concluir" de um toque ficou intocado (AC33) e a agenda em grade não ganhou botão nesta fase (ACN13). O barbeiro da equipe também chega à comanda do próprio atendimento por este botão (ACN12), com a permissão conferida no backend (`OpenTabFromAgenda.php:31-47` = confirmado e de hoje, senão 409; `AssertCanActOnBooking.php:39-41` = 403 em atendimento alheio). Commit `8d58f2a`. **Com isso a Fase 2 e o MVP do módulo fecham: 11 das 17 tarefas ✅; resta a F3 (T11 a T15).**
+- **Provas:** suíte **completa dos dois lados**, não só do escopo — backend `php artisan test` com **1208 testes e 0 falhas (6463 asserções)**, incluindo `ArchitectureTest` (AC15) e `QueryBudgetTest` (AC16 e AC29); frontend `npx vitest run` com **1211 testes e 0 falhas**, typecheck e build verdes; `pint --test`, `composer audit` e `npm audit` limpos. Gates em `planos/comanda/06-gates-tarefa-10.md`, revisão em `07-revisao-tarefa-10.md` (**APROVADA** no ciclo 0, 0 achado bloqueante, 5 menores; 4 fechados antes do commit).
+- **Ambiente, para o próximo disparo:** o G1 e o G2 estavam `n.a.` na T8 e na T9 por falta de backend na nuvem, e voltaram a rodar aqui. Faltavam `apt-get update` antes do `php8.3-gmp` (sem ele o pacote "não existe") e, sobretudo, `cp .env.example .env && php artisan key:generate`: sem o `.env` a suíte dá 996 falhas de chave e, com uma chave só no processo, mais 50 falhas de texto (e-mail, anonimização, "Avulso") que **não são regressão** — o backend não foi tocado nesta tarefa.
+- **Pendente:** F3 (T11 a T15, conta completa: cortesia, desconto, valor, gorjeta e período fechado). O MVP não depende dela.
+- **Perguntas:** nenhuma que bloqueie. Os dois textos novos (`dashboard.agenda.tab` = "Comanda" e `dashboard.agenda.tabFor` = "Comanda de {client} às {time}", rótulo acessível) são rascunho da rotina (painel).
+- **Riscos ou desvios:** 375 px e o fluxo de ponta a ponta não foram vistos em navegador (não há navegador na nuvem): smoke de 6 passos com o dono. Com o bloqueio de toque duplo por atendimento, dá para tocar "Comanda" em dois cartões antes da primeira resposta: a primeira resposta navega e a outra é ignorada, mas a segunda comanda é criada no servidor mesmo assim (comanda vazia, que a dona descarta pela lista). Nada rodou em MySQL.
 
 ### 2026-12-30 (rotina 13:45) — T9 (fecha o P9)
 - **Feito:** tela da comanda em `/painel/comandas/:id`, no lugar da provisória. Adicionar produto do catálogo (só os ativos, por `GET /api/products`), remover item, registrar pagamento (dinheiro, Pix ou cartão com tipo e bandeira), ver total e restante, fechar, reabrir (só a dona) e descartar com confirmação (só a dona). Comanda fechada vira resumo, sem edição; o item de serviço de um agendamento não tem botão de remover; restante negativo não bloqueia (D11); preço escondido pela redação de valores aparece oculto, não como R$ 0,00. Commit `5c96d0d`.

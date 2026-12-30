@@ -28,7 +28,7 @@ Em todas: G9 (`git status --short`, `git diff --stat`: só arquivos da tarefa) e
 | F2 | T7b | Pagamentos, descarte e exportação | 1 | T7 | ⏳ |
 | F2 | T8 | Front base e lista de comandas | 1 | T7b | ⏳ |
 | F2 | T9 | Tela da comanda | 1 | T8 | ⏳ |
-| F2 | T10 | Entrada pela agenda e fechamento da F2 | 0,5 | T9 | ⏳ |
+| F2 | T10 | Entrada pela agenda e fechamento da F2 · ✅ (30/12, `8d58f2a`) | 0,5 | T9 | ✅ |
 | F3 | T11 | `Sales`: cortesia, desconto, valor e gorjeta | 1 | T10 | ⏳ |
 | F3 | T12 | `Orchestrator/Tab`: conta completa | 1 | T11 | ⏳ |
 | F3 | T13 | Período fechado ao fechar a comanda (D8) | 0,5 | T12 | ⏳ |
@@ -333,8 +333,8 @@ Testes exigidos (AAA, `TabView.test.ts`): AC32 `adds a product and shows the tot
 Comandos: `cd frontend && npx vitest run src/Domain/Sales`; pronto: `npm run typecheck && npx vitest run && VITE_API_URL=/api npm run build`.
 Gates: G3, G5, G6, G7 (n.a.), G8 (fluxo completo: Nova venda, 2 produtos, pagamento dividido, fechar, ver no histórico; descartar uma venda vazia; 375 px e desktop), G9, G10.
 
-## T10 — Entrada pela agenda e fechamento da F2 (frontend + orquestrador, ~0,5 dia)
-Status: ⏳
+## T10 — Entrada pela agenda e fechamento da F2 (frontend + orquestrador, ~0,5 dia) · ✅ (30/12, `8d58f2a`)
+Status: ✅
 ACs literais:
 - AC33: O "Concluir" da agenda segue em um toque: `DashboardView` não ganha passo nem tela; o novo botão "Comanda" é opcional e não é o caminho de concluir.
 - AC34: Todo texto novo vem de `i18n/pt-BR.ts`; telas sem rolagem horizontal em 375 px.

@@ -419,3 +419,9 @@ Projetistas fecharam as specs dos módulos 5, 6 e 7 com as respostas do dono ("A
 
 ## 2026-12-30 · rotina 13:45 · 0012 T9
 - `5c96d0d`: tela da comanda em `/painel/comandas/:id` (produtos do catálogo, remover item, pagamento em dinheiro, Pix ou cartão, total e restante, fechar, reabrir e descartar), no lugar da provisória. Front com 1203 testes e 0 falhas; G3 a G6, G9, G10 ✅; G1, G2, G7 e G8 n.a. Dois ciclos de correção: os 4 menores da revisão (preço nulo aparecia como R$ 0,00, barbeiro mandado para a lista da dona na troca de unidade, `discard` não limpava a store, seletor sem estado de carregando) e um teste que passava mesmo sem a correção.
+
+## 2026-12-30 · rotina 18:45 · 0012 T10 (fecha a F2 e o MVP)
+- `8d58f2a`: botão secundário "Comanda" no cartão de atendimento **confirmado de hoje** da "Agenda de hoje", que abre (ou reaproveita) a comanda daquele atendimento e vai para `/painel/comandas/:id`. O "Concluir" de um toque ficou intocado (AC33) e a agenda em grade não ganhou botão (ACN13). O barbeiro da equipe também abre a comanda do próprio atendimento por aqui (ACN12).
+- **Fase 2 e MVP do módulo fechados:** 11 das 17 tarefas ✅; resta só a F3 (T11 a T15, conta completa).
+- Gates: G1 ✅, G2 ✅ (**1208 testes, 0 falhas**), G3 ✅ (1211 testes, 0 falhas), G4 ✅, G5, G6, G9, G10 ✅; G7 e G8 n.a. **G1 e G2 voltaram a rodar** depois de dois disparos como `n.a.`: faltava `apt-get update` antes do `php8.3-gmp` e, sobretudo, `cp .env.example .env && php artisan key:generate` (sem isso a suíte dá 996 falhas de chave e 50 de texto, que não são regressão).
+- Um ciclo de correção: 4 menores da revisão (botão desabilitando todos os cartões; teste de rede sem conferir o texto; toque duplo e resposta atrasada sem teste), cada um provado contra regressão.

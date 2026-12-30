@@ -421,8 +421,8 @@ Comandos: os dois de pronto; `composer audit --no-dev`; `npm audit --omit=dev --
 ## Fase B
 A pergunta **P1** da spec (seção 9) foi respondida pelo dono em 26/12/2026: **A**, o dinheiro entra no caixa no registro do pagamento, não no fechamento da comanda (D16 da spec; `docs/planos/_registros/decisoes.md:175`; ADR 0005, texto em `docs/planos/caixa-diario/07-adr-rascunho.md`). Os AC36 a AC43 valem como estão na spec, sem reescrita. A fase espera só a 0012: **T7b** (`docs/planos/comanda/03-tarefas.md:282,293`, cria `RecordTabPayment`, `RemoveTabPayment`, `DiscardTab`) e **T9** (`:315,321`, cria `TabView.vue`). Esses arquivos ainda não existem (em 27/12, `B/Orchestrator/Tab/Actions/` só tem `CloseTab`, `OpenTabForBooking`, `RecordTabLedger`, `ReopenTab`): caminhos e linhas não verificados. Não confundir com o passo P1 da decisão 0015, que é a T1. As três tarefas abaixo são relidas contra o código quando o bloqueio cair.
 
-## T10 — Dinheiro da comanda entra no caixa e trava o caixa fechado · ⛔ (backend, ~1 dia)
-Tamanho G · complexidade alta · depende de: 0012 T7b. A P1 do dono já foi respondida (A, 26/12/2026): vale o ADR 0005 (`07-adr-rascunho.md`, itens 1 a 5 da decisão).
+## T10 — Dinheiro da comanda entra no caixa e trava o caixa fechado · ⏳ (backend, ~1 dia)
+Tamanho G · complexidade alta · depende de: 0012 T7b, **liberada** (T7b ✅ 29/12, `bc37ce7`). A P1 do dono já foi respondida (A, 26/12/2026): vale o ADR 0005 (`07-adr-rascunho.md`, itens 1 a 5 da decisão).
 ACs (texto da spec):
 - AC36: Dado caixa aberto e nunca reaberto, quando um pagamento em dinheiro é registrado em uma comanda (pela dona ou pelo barbeiro na comanda própria), então o pagamento guarda `cash_session_id` do caixa; Pix e cartão ficam com NULL.
 - AC37: Sem caixa aberto, o pagamento em dinheiro é gravado com `cash_session_id` NULL e a resposta é a mesma de hoje (D4).
@@ -440,8 +440,8 @@ Testes exigidos: AC36 `TabPaymentCashierTest::test_cash_payment_joins_the_open_s
 Gates: G1, G2, G4 (n.a.), G5, G6, G7 (`QueryBudgetTest`), G8 (n.a.), G9, G10.
 Comandos: `cd backend && php artisan test --filter='TabPaymentCashierTest|ReopenThroughTabTest|CompleteThroughTabTest|CompleteParityTest|QueryBudgetTest'`; pronto: comando de backend.
 
-## T11 — Fora do caixa e vendas em dinheiro no detalhe · ⛔ (backend, ~0,5 dia)
-Tamanho M · complexidade média · depende de: T10 (que espera a 0012 T7b). Não depende mais da P1 (respondida: A; ADR 0005).
+## T11 — Fora do caixa e vendas em dinheiro no detalhe · ⏳ (backend, ~0,5 dia)
+Tamanho M · complexidade média · depende de: T10 (só desta fase; a 0012 T7b já fechou). Não depende mais da P1 (respondida: A; ADR 0005).
 ACs (texto da spec):
 - AC44: `cashier/current` traz `unassigned` (total e quantidade) dos pagamentos em dinheiro sem caixa de comandas com data ≥ `business_date`; `POST cashier/current/include-unassigned` liga esses pagamentos ao caixa aberto e devolve o resumo; repetir não muda nada; não pega Pix, cartão, data anterior nem outro tenant.
 - AC45: O detalhe do caixa lista as vendas em dinheiro (comanda, cliente, valor, hora) com o mesmo número de consultas para 1 ou 30 vendas.
@@ -454,8 +454,8 @@ LGPD: o nome do cliente na lista de vendas vem de `tabs.client_name`, que a excl
 Gates: G1, G2, G4 (n.a.), G5, G6, G7, G8 (n.a.), G9, G10.
 Comandos: `cd backend && php artisan test --filter='CashierUnassignedTest|CashierHistoryTest|CashierPermissionTest|CashierIsolationTest|QueryBudgetTest'`; pronto: comando de backend.
 
-## T12 — Front da Fase B e fechamento · ⛔ (frontend, ~0,5 dia)
-Tamanho M · complexidade média · depende de: T11, 0012 T9. Não depende mais da P1 (respondida: A; ADR 0005).
+## T12 — Front da Fase B e fechamento · ⏳ (frontend, ~0,5 dia)
+Tamanho M · complexidade média · depende de: T11; a 0012 T9 já fechou (✅ 30/12, `5c96d0d`). Não depende mais da P1 (respondida: A; ADR 0005).
 ACs (texto da spec):
 - AC46: (frontend) Com `unassigned.count` > 0, a tela do caixa mostra o aviso "fora do caixa" com o total e "Incluir no caixa"; na tela da comanda, `CASH_SESSION_CLOSED` aparece traduzido com a data do caixa.
 - Parte de tela do AC44 e do AC45: inclusão e lista de vendas no detalhe (spec, seções 3 item 13 e 7).
@@ -549,8 +549,8 @@ Projetada em 28/12/2026 pelo `linkcut-projetista` (fable), depois da Fase A fech
 
 ACs novos (AC50 a AC66): não estão na spec; **decididos pela rotina (revisáveis)**. O orquestrador leva à spec como errata (texto em `08-colar-pedido-3.md`).
 
-## T13 — "Concluir" com pagamento: rota e Action · ⛔ (backend, ~1 dia)
-Tamanho G · complexidade alta (dinheiro, cruza `Schedule`, `Sales` e, por dentro do `RecordTabPayment`, o caixa) · depende de: 0012 T7b, T10.
+## T13 — "Concluir" com pagamento: rota e Action · ⏳ (backend, ~1 dia)
+Tamanho G · complexidade alta (dinheiro, cruza `Schedule`, `Sales` e, por dentro do `RecordTabPayment`, o caixa) · depende de: T10 (a 0012 T7b já fechou, ✅ 29/12).
 Objetivo: `POST schedule/requests/{id}/complete-with-payment` conclui o atendimento e registra, na mesma transação, um pagamento do que falta pagar na comanda. A rota `complete` não muda.
 
 ACs:
@@ -610,7 +610,7 @@ Gates: G1, G2, G4 (n.a., sem dependência nova), G5, G6 (AC60; sem rota pública
 Comandos: `cd backend && php artisan test --filter='PaidCompletionTest|CompleteParityTest|CompleteAppointmentTest|CompleteThroughTabTest|TabPaymentCashierTest|QueryBudgetTest|ArchitectureTest'`; pronto: comando de backend.
 Pare e avise se: algum teste existente pedir assert diferente; o AC51 divergir em qualquer coluna; for preciso editar um dos 4 arquivos do AC61.
 
-## T14 — Front: "Concluir com pagamento" na agenda de hoje e fechamento da Fase C · ⛔ (frontend, ~1 dia)
+## T14 — Front: "Concluir com pagamento" na agenda de hoje e fechamento da Fase C · ⏳ (frontend, ~1 dia)
 Tamanho G · complexidade média · depende de: T13.
 Objetivo: no cartão do atendimento de hoje, um botão opcional abre a folha de forma de pagamento; "Dinheiro" e "Pix" concluem com um toque na folha, "Cartão" pede tipo e bandeira. O "Concluir atendimento" de um toque fica como está.
 
