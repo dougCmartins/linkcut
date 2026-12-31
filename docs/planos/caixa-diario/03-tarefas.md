@@ -440,7 +440,7 @@ Testes exigidos: AC36 `TabPaymentCashierTest::test_cash_payment_joins_the_open_s
 Gates: G1, G2, G4 (n.a.), G5, G6, G7 (`QueryBudgetTest`), G8 (n.a.), G9, G10.
 Comandos: `cd backend && php artisan test --filter='TabPaymentCashierTest|ReopenThroughTabTest|CompleteThroughTabTest|CompleteParityTest|QueryBudgetTest'`; pronto: comando de backend.
 
-## T11 — Fora do caixa e vendas em dinheiro no detalhe · ⏳ (backend, ~0,5 dia)
+## T11 — Fora do caixa e vendas em dinheiro no detalhe · ✅ (31/12, `101f3b4`) (backend, ~0,5 dia)
 Tamanho M · complexidade média · depende de: T10 (só desta fase; a 0012 T7b já fechou). Não depende mais da P1 (respondida: A; ADR 0005).
 ACs (texto da spec):
 - AC44: `cashier/current` traz `unassigned` (total e quantidade) dos pagamentos em dinheiro sem caixa de comandas com data ≥ `business_date`; `POST cashier/current/include-unassigned` liga esses pagamentos ao caixa aberto e devolve o resumo; repetir não muda nada; não pega Pix, cartão, data anterior nem outro tenant.
