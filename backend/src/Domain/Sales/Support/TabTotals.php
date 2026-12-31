@@ -40,4 +40,37 @@ final class TabTotals
             'total_in_cents' => $subtotal - $discount + $tip,
         ];
     }
+
+    /**
+     * The tab discount split across the service and product lines, by what each one is charged, with an exact sum.
+     * The tip is out of the subtotal, so it takes no share.
+     *
+     * @param  list<array{kind: string, charged_in_cents: int}>  $items
+     * @return list<int> one share per item, in the order given
+     */
+    public static function discountShares(array $items, int $discountInCents): array
+    {
+        $discount = self::compute($items, $discountInCents)['discount_in_cents'];
+
+        $weights = [];
+        $positions = [];
+        $shares = array_fill(0, count($items), 0);
+        foreach ($items as $position => $item) {
+            if ($item['kind'] === TabItemKind::Tip->value) {
+                continue;
+            }
+            $weights[] = max(0, (int) $item['charged_in_cents']);
+            $positions[] = $position;
+        }
+
+        if ($discount === 0 || $weights === []) {
+            return $shares;
+        }
+
+        foreach (AllocateCents::proportional($discount, $weights) as $index => $share) {
+            $shares[$positions[$index]] = $share;
+        }
+
+        return $shares;
+    }
 }
