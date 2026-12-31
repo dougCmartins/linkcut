@@ -1,6 +1,6 @@
 # Caixa diário (módulo 8) — status
 
-- **Status:** em andamento, 10/15 tarefas, **Fase A fechada** (T9 ✅ em 28/12, `2943de9`; T8 ✅ em 28/12, `9ec1747`; T7 ✅ em 28/12, `6bd6ff5`; T6 ✅ em 27/12, `2a5045a`; T5 ✅ em 27/12, `f4eacef`; T1 ✅ em 25/12, `1a26899`; T2 ✅ em 26/12, `e001ccc`; T3 ✅ em 26/12, `2ddf4d6`; T3b ✅ em 26/12, `18f5a8e`; T4 ✅ em 26/12, `43dbde8`; nenhuma parada no meio). Projetado e aprovado pela rotina em 2026-12-25 (13:45), revisável pelo dono. Fase A pronta para executar; Fase B bloqueada; Fase C (pedido 3 do dono) projetada em 28/12 e bloqueada pela 0012 T7b.
+- **Status:** em andamento, **12/15 tarefas**, Fase A fechada e **Fase B quase fechada** (T11 ✅ em 31/12, `101f3b4`; T10 ✅ em 30/12, `267050e`; T9 ✅ em 28/12, `2943de9`; T8 ✅ em 28/12, `9ec1747`; T7 ✅ em 28/12, `6bd6ff5`; T6 ✅ em 27/12, `2a5045a`; T5 ✅ em 27/12, `f4eacef`; T1 ✅ em 25/12, `1a26899`; T2 ✅ em 26/12, `e001ccc`; T3 ✅ em 26/12, `2ddf4d6`; T3b ✅ em 26/12, `18f5a8e`; T4 ✅ em 26/12, `43dbde8`; nenhuma parada no meio). Projetado e aprovado pela rotina em 2026-12-25 (13:45), revisável pelo dono. **Resta a T12 (front) para fechar a Fase B**; a Fase C (T13 e T14) está liberada, mas a T13 espera a resposta do dono sobre o teto de consultas do ADR 0004.
 - **Spec:** `02-spec.md` (49 ACs: AC1 a AC35 e AC47 a AC49 na Fase A; AC36 a AC46 na Fase B). Design system: `02b-design-system.md` (nenhum componente novo). Mapa: `00-mapa-codigo.md`. Concorrência: `01-concorrencia.md`. Rascunho de ADR: `07-adr-rascunho.md`. A Fase C tem AC50 a AC66, ainda só nas tarefas (errata da spec pendente).
 - **Decisão no repo:** `docs/decisoes/0015-caixa-diario.md`. O passo P3 da decisão cobre T3 + T3b. Passos P13 e P14 (Fase C) a colar: texto em `08-colar-pedido-3.md`.
 - **Tarefas:** `03-tarefas.md`. Fase A: T1 a T9 mais a T3b, 8 dias. Fase B: T10 a T12, 2 dias. Fase C: T13 e T14, 2 dias, escritas em `03-tarefas.md` (anexar ao `03-tarefas.md`; ver `08-colar-pedido-3.md`).
@@ -76,7 +76,29 @@ Como dona: "Caixa" → "Histórico", abas "Caixas" e "Movimentos", trocar o per�
 ## Smoke da Fase A para o dono (T9, G8 n.a. na nuvem; 375 px e desktop)
 Como dona: abrir o caixa, reposição, sangria, despesa (conferir em "Despesas"), vale, remover movimento, fechar, reabrir, histórico com as duas abas, trocar de unidade. Como barbeiro: sem o item "Caixa" e rotas barradas. Sem rolagem horizontal em 375 px (AC35).
 
+## Decidido pela rotina na T11 (31/12, revisável)
+- `cash_payments` aparece **só no detalhe** (`GET cashier/sessions/{id}`); em `cashier/current` e nas listas vem `null`, como já acontece com `movements` (o AC45 e a seção 7 da spec só pedem no detalhe).
+- Sem caixa aberto, `unassigned` vem `{total_in_cents: 0, count: 0}` e **não custa nenhuma consulta** (medido: `cashier/current` sem caixa segue em 4 consultas).
+- `POST cashier/current/include-unassigned` sem caixa aberto responde **409 `CASH_SESSION_NOT_OPEN`**, o mesmo código de `POST current/movements` (a spec não definia).
+- A lista de vendas em dinheiro vem da mais nova para a mais antiga, como os movimentos.
+- Arquivo fora da lista do plano: `B/Sales/Support/UnassignedCashPayments.php`, para o resumo e a ligação usarem **a mesma consulta** e não divergirem entre o que é mostrado e o que é ligado. A revisão conferiu que não é acoplamento novo (a pasta já tinha `AllocateCents` e `TabTotals`).
+- `CashierCurrentTest` entrou na tarefa (não estava na lista): dois `assertExactJson` de `cashier/current` ganharam a chave `unassigned`.
+- Em `CashierHistoryTest::test_detail_of_a_closed_session_uses_the_recorded_values`, o `assertExactJson` virou `assertSame` do JSON sem a chave `cash_payments`, mais dois asserts da lista. Motivo: a lista de vendas é lida ao vivo da comanda, então ligar um pagamento a um caixa já fechado muda a lista sem mudar os valores gravados. A revisão conferiu linha a linha que **nenhuma asserção foi afrouxada** e que a intenção do teste ficou inteira.
+- Log `cashier_unassigned_cash_included` (sem nome de cliente), no prefixo `cashier_*` dos demais.
+
+## Custo de consultas da T11 (G7 medido, 31/12)
+- Detalhe do caixa: **6 consultas com 0, 1 e 30 vendas** — o AC45 está provado com `assertSame` entre as duas contagens, não com um teto frouxo.
+- `GET cashier/current` **subiu de 8 para 9 consultas** com caixa aberto, por causa do `unassigned`. Sem caixa aberto segue em 4. A revisão considerou aceitável e **não recomenda mexer**: a consulta é agregada, usa o índice de `cash_session_id`, não cresce com os movimentos (AC24 segue verde) e a tabela de custos da spec (`02-spec.md:184`) já orçava "fora do caixa" nessa rota. Evitá-la exigiria forçar um join com `tabs` numa consulta que hoje nem toca `tabs`.
+- `POST include-unassigned`: 11 consultas com 1 e com 30 pagamentos soltos (não cresce).
+- Fechar comanda de 20 itens segue em **15** (o teto do ADR 0004), Pix 10 e dinheiro 11 — nada piorou. Detalhe em `08-performance-tarefa-11.md`.
+
+## Achado da T11 que precisa do dono (R6 × R7 no caixa reaberto)
+O "fora do caixa" usa `tabs.date >= business_date` **mesmo em caixa reaberto de outro dia** (`B/Sales/Support/UnassignedCashPayments.php:28`). Efeito: num caixa reaberto de 20/12, "Incluir no caixa" puxaria o dinheiro de 21/12 até hoje. Isso contraria a **R6**, que o `RecordTabPayment.php:68` já aplica (caixa reaberto de outra data **não** recebe venda nova, AC38), e o texto `reopenedWarning` da spec (`02-spec.md:252`, "As vendas de hoje não entram nele"). O código segue o **texto literal da R7** (`02-spec.md:75`) e do AC44, por isso a revisão não reprovou. **A T12 não deve prometer na tela o que o backend não faz:** ou o resumo passa a respeitar a R6 em caixa reaberto, ou o aviso da tela diz claramente o que vai ser incluído. Decisão do dono (ver "Perguntas para o dono" no painel).
+
+## Menores da T11 que ficaram abertos
+Nenhum: os 4 achados da revisão (guarda `cash_session_id IS NULL` no UPDATE, teste da ordem de travas, nome do log e docblock) foram fechados antes do commit, cada um provado desfazendo a correção.
+
 ## Próximo passo
-**Rotina (30/12 18:45: a T10 fechou, `267050e`):** próxima é a **T11** (fora do caixa e vendas em dinheiro no detalhe, backend, ~0,5 dia), depois a **T12**, que fecha a Fase B e liga a tradução do 409 `CASH_SESSION_CLOSED` na tela da comanda (AC46). Texto antigo deste campo, mantido como histórico: T10 (Dinheiro da comanda entra no caixa), com o `linkcut-implementador` em `opus` — é backend de dinheiro, tamanho G, complexidade alta e cruza `Sales` e `Cashier`. Nada mais do módulo Comanda a espera: a 0012 T7b fechou em 29/12 (`bc37ce7`) e a T9 em 30/12 (`5c96d0d`), e o MVP da comanda fechou com a T10 em 30/12 (`8d58f2a`). Depois: T11 → T12 (fecha a Fase B) → T13 → T14 (Fase C, pedido 3 do dono, projetado; trechos em `08-colar-pedido-3.md`).
-**Correção de registro (30/12, 18:45):** as T10 a T14 estavam marcadas `⛔` em `03-tarefas.md` desde antes de 29/12, embora o painel já as registrasse como liberadas nos dias 29 e 30. Por causa disso o `quadro.md` apontava a próxima tarefa errada (ia para a F3 da comanda, pulando o caixa inteiro). As cinco voltaram a `⏳` e o quadro passou a apontar 0015 T10. Só a dependência interna da fase continua (T10 → T11 → T12; T13 → T14).
-**Dono:** smoke da Fase A; regras no painel ("Perguntas para o dono").
+**Rotina (31/12 13:45: a T11 fechou, `101f3b4`):** próxima é a **T12** (front da Fase B, ~0,5 dia, complexidade média): aviso "fora do caixa" com total e botão "Incluir no caixa" no `CashierView.vue`, lista de vendas em dinheiro no `CashSessionView.vue`, e a tradução do 409 `CASH_SESSION_CLOSED` com a data do caixa na tela da comanda (`TabView.vue`, AC46). **A T12 fecha a Fase B.** Antes de escrever o aviso, resolva o achado R6 × R7 acima: a tela não pode prometer o que o backend não faz.
+Depois da T12: **T13 → T14 (Fase C)**, mas a **T13 espera a resposta do dono sobre o teto de 15 consultas do ADR 0004** (o fechamento da comanda já está exatamente em 15 e a T13 soma até 2).
+**Dono:** smoke da Fase A; o achado R6 × R7; as regras no painel ("Perguntas para o dono").

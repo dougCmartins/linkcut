@@ -8,6 +8,7 @@ use Closure;
 use Domain\Cashier\Enums\CashMovementKind;
 use Domain\Cashier\Enums\CashSessionStatus;
 use Domain\Cashier\Models\CashMovement;
+use Domain\Cashier\Models\CashSession;
 use Domain\Client\Models\Client;
 use Domain\Finance\Models\RevenueEntry;
 use Domain\Identity\Models\User;
@@ -21,6 +22,8 @@ use Domain\Orchestrator\Tab\Data\RecordTabPaymentData;
 use Domain\Sales\Data\TabIdData;
 use Domain\Sales\Enums\PaymentMethod;
 use Domain\Sales\Enums\TabItemKind;
+use Domain\Sales\Enums\TabStatus;
+use Domain\Sales\Models\Tab;
 use Domain\Sales\Models\TabItem;
 use Domain\Sales\Models\TabPayment;
 use Domain\Schedule\Data\BookingRequestIdData;
@@ -687,6 +690,22 @@ final class QueryBudgetTest extends TestCase
         $this->assertSame($forOne, $forThirty, "1 session: {$forOne} queries; 30 sessions: {$forThirty}");
     }
 
+    public function test_cashier_detail_takes_the_same_queries_whatever_the_sales(): void
+    {
+        // Arrange: the open session of each unit, with 1 or 30 cash sales, each one on a tab of its own.
+        [$one, $thirty] = [$this->cashierOwner('rafael', movements: 4, cashSales: 1), $this->cashierOwner('navalha', movements: 4, cashSales: 30)];
+        [$oneUrl, $thirtyUrl] = [$this->openSessionUrl($one), $this->openSessionUrl($thirty)];
+
+        // Act
+        $this->asOwner($one);
+        $forOne = $this->countQueries(fn () => $this->getJson($oneUrl)->assertOk()->assertJsonCount(1, 'cash_payments'));
+        $this->asOwner($thirty);
+        $forThirty = $this->countQueries(fn () => $this->getJson($thirtyUrl)->assertOk()->assertJsonCount(30, 'cash_payments'));
+
+        // Assert
+        $this->assertSame($forOne, $forThirty, "1 sale: {$forOne} queries; 30 sales: {$forThirty}");
+    }
+
     public function test_cashier_movements_take_the_same_queries_whatever_the_count(): void
     {
         // Arrange
@@ -724,11 +743,11 @@ final class QueryBudgetTest extends TestCase
      * The kinds take turns starting with an advance, so even a single movement reads the names of the barbers (one
      * query, skipped when no movement has a barber); the advances alternate between two barbers.
      */
-    private function cashierOwner(string $slug, int $movements, int $closedSessions = 0): User
+    private function cashierOwner(string $slug, int $movements, int $closedSessions = 0, int $cashSales = 0): User
     {
         $owner = $this->barbershop($slug);
         $staffIds = [$this->barberStaff($owner)[1], $this->barberStaff($owner)[1]];
-        app(CurrentTenant::class)->run($owner->tenant_id, function () use ($staffIds, $movements, $closedSessions): void {
+        app(CurrentTenant::class)->run($owner->tenant_id, function () use ($staffIds, $movements, $closedSessions, $cashSales): void {
             $sessions = [$this->cashSession('2026-10-19')];
             for ($index = 0; $index < $closedSessions; $index++) {
                 $sessions[] = $this->cashSession('2026-10-18', [
@@ -747,9 +766,29 @@ final class QueryBudgetTest extends TestCase
                     ]);
                 }
             }
+            for ($index = 0; $index < $cashSales; $index++) {
+                $tab = Tab::query()->create([
+                    'client_name' => "Client {$index}", 'status' => TabStatus::Open, 'date' => '2026-10-19',
+                ]);
+                TabPayment::query()->create([
+                    'tab_id' => $tab->id, 'method' => PaymentMethod::Cash, 'amount_in_cents' => 1000,
+                    'cash_session_id' => $sessions[0]->id,
+                ]);
+            }
         });
 
         return $owner;
+    }
+
+    /** The detail route of the open cash session of the unit. */
+    private function openSessionUrl(User $owner): string
+    {
+        $id = app(CurrentTenant::class)->run(
+            $owner->tenant_id,
+            static fn (): int => (int) CashSession::query()->open()->value('id'),
+        );
+
+        return "/api/cashier/sessions/{$id}";
     }
 
     /** The open tab of a confirmed appointment of today: its service plus `$productCount` products of R$ 10. */

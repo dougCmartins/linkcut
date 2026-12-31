@@ -6,6 +6,7 @@ namespace Domain\Orchestrator\Cashier\Controllers;
 
 use Domain\Orchestrator\Cashier\Actions\AddCashMovement;
 use Domain\Orchestrator\Cashier\Actions\CloseCashier;
+use Domain\Orchestrator\Cashier\Actions\IncludeUnassignedCashPayments;
 use Domain\Orchestrator\Cashier\Actions\ListCashierHistory;
 use Domain\Orchestrator\Cashier\Actions\ListCashierMovements;
 use Domain\Orchestrator\Cashier\Actions\OpenCashier;
@@ -43,6 +44,11 @@ final class CashierController
     public function removeMovement(int $movementId, RemoveCashMovement $action): CashierData
     {
         return $action->handle($movementId);
+    }
+
+    public function includeUnassigned(IncludeUnassignedCashPayments $action): CashierData
+    {
+        return $action->handle();
     }
 
     public function close(CloseCashierData $data, CloseCashier $action): CashierSessionData

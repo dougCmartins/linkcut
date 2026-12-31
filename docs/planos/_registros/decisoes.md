@@ -263,3 +263,14 @@
 - **Textos novos:** bloco `sales.tab.*` em `frontend/src/i18n/pt-BR.ts`; os textos da tela provisória (`sales.placeholder.*`) foram apagados.
 - **Quem:** rotina (orquestrador, com os achados do `linkcut-revisor`).
 - **Onde vale:** `docs/planos/comanda/03-tarefas.md` (T9, T10), `06-gates-tarefa-9.md`, `07-revisao-tarefa-9.md`.
+
+## 2026-12-31 · 0015 T11 (caixa diário, Fase B) · decidido pela rotina (revisável)
+- **Onde aparece:** `cash_payments` (a lista de vendas em dinheiro) só no detalhe `GET cashier/sessions/{id}`; em `cashier/current` e nas listas vem `null`, como já acontece com `movements`. O AC45 e a seção 7 da spec só pedem no detalhe.
+- **Sem caixa aberto:** `unassigned` vem `{total_in_cents: 0, count: 0}` e **não custa nenhuma consulta** (medido: 4 consultas, igual a antes).
+- **`include-unassigned` sem caixa aberto:** 409 `CASH_SESSION_NOT_OPEN`, o mesmo código de `POST current/movements`. A spec não definia.
+- **Ordem da lista:** da venda mais nova para a mais antiga, como os movimentos.
+- **Arquivo fora da lista do plano:** `B/Sales/Support/UnassignedCashPayments.php`, para o resumo e a ligação usarem a mesma consulta e nunca divergirem entre o que é mostrado e o que é ligado. A revisão conferiu que não é acoplamento novo.
+- **Log:** `cashier_unassigned_cash_included`, sem nome de cliente.
+- **Quem:** rotina (orquestrador, com os achados do `linkcut-revisor` em opus).
+- **Onde vale:** `docs/planos/caixa-diario/03-tarefas.md` (T11), `06-gates-tarefa-11.md`, `07-revisao-tarefa-11.md`, `08-performance-tarefa-11.md`, `00-status.md`.
+- **Não decidido pela rotina, foi para o dono:** o "fora do caixa" em **caixa reaberto de outro dia** (R6 × R7). O código segue o texto literal da R7 e do AC44; a R6, que o `RecordTabPayment` já aplica, diz o contrário. Recomendação registrada no painel: opção **A** (respeitar a R6), que a rotina segue na T12 se não houver resposta.
