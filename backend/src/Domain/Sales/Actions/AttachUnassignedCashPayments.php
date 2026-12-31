@@ -17,9 +17,9 @@ use Domain\Sales\Support\UnassignedCashPayments;
 final class AttachUnassignedCashPayments
 {
     /** @return int how many payments joined the session */
-    public function handle(int $cashSessionId, string $fromDate): int
+    public function handle(int $cashSessionId, string $fromDate, bool $onlyThatDate): int
     {
-        $ids = UnassignedCashPayments::query($fromDate)
+        $ids = UnassignedCashPayments::query($fromDate, $onlyThatDate)
             ->orderBy('tab_payments.id')
             ->toBase()
             ->pluck('tab_payments.id')

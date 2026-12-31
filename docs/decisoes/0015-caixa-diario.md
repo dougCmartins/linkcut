@@ -67,7 +67,9 @@ Passos em ordem; detalhes, arquivos, "não tocar" e comandos em [03-tarefas.md](
   - **Aceite:** AC36 a AC43 com `TabPaymentCashierTest`, paridade e `QueryBudgetTest`; `CloseTab` sem consulta a mais.
 - [x] **P11 — Fora do caixa e vendas no detalhe (T11).** ✅ 31/12, `101f3b4`
   - **Aceite:** AC44 e AC45 com `CashierUnassignedTest` e `QueryBudgetTest`.
-- [ ] **P12 — Front da Fase B (T12).** Depende da 0012 T9.
+- [x] **P11b — "Fora do caixa" respeita a R6 no caixa reaberto (T11b).** ✅ 31/12, `6d546e6`
+  - **Aceite:** R7 e AC44 com a errata de 31/12 (D25); 4 testes em `CashierUnassignedTest`, provados caindo com a condição desfeita.
+- [ ] **P12 — Front da Fase B (T12).** Depende da T11b.
   - **Aceite:** AC46; `06-gates-tarefa-12.md` com G1 a G10.
 
 **Fase C — "Concluir" informando a forma de pagamento (pedido do dono de 26/12; espera a 0012 T7b e o P10)**
@@ -95,6 +97,18 @@ Passos em ordem; detalhes, arquivos, "não tocar" e comandos em [03-tarefas.md](
 
 ## 7. Execução
 <!-- Preenchido pelo executor. Uma entrada por execução, a mais nova em cima. -->
+
+### 2026-12-31 (rotina 13:45, 2ª tarefa) — T11b (fecha o P11b)
+- **Feito:** o "fora do caixa" passou a respeitar a regra **R6**. Caixa **nunca reaberto** alcança comandas com data ≥ `business_date` (como antes); caixa **reaberto** só alcança comandas da **própria** data de referência. Commit `6d546e6`.
+- **Por que existiu esta tarefa:** foi o achado 2 da revisão da T11, no mesmo disparo. Como estava, reabrir o caixa de 20/12 fazia "Incluir no caixa" oferecer o dinheiro de 21/12 em diante para dentro dele — **desfazendo com um toque a R6**, que o `RecordTabPayment.php:68` já aplica no registro do pagamento (AC38). O efeito seria inflar o saldo previsto de um dia em que o dinheiro não esteve na gaveta (R2) e fazer o fechamento acusar uma falta que não existe (R3), além de desmentir o aviso de tela já aprovado ("As vendas de hoje não entram nele.").
+- **Decisão:** opção **A**, tomada pelo `linkcut-projetista` em `fable` (decisão do dono de 2026-12-18 autoriza a rotina a decidir regra de negócio); **revisável pelo dono**. Registrada como **D25** da spec, com errata na R7 (`02-spec.md:75`) e no AC44 (`:135`). R6, AC38, `reopenedWarning`, a tabela de custos e o contrato da API **não mudaram**.
+- **Forma:** a condição ficou num **lugar só** (`Sales/Support/UnassignedCashPayments.php:29`), com os dois chamadores repassando um booleano, para o resumo e a ligação nunca divergirem. `Sales` recebe um **primitivo** e segue sem importar `Cashier` (conferido por `grep`, além do `ArchitectureTest`). O predicado é o mesmo do `RecordTabPayment.php:68` (`reopened_at !== null`), **não um relógio**, para a regra não ganhar uma segunda definição.
+- **Provas:** suíte completa com **1236 testes e 0 falhas (6679 asserções)**, de 1232 antes da tarefa; `pint --test` limpo; `ArchitectureTest` e `QueryBudgetTest` verdes e **sem diff**. Gates em `planos/caixa-diario/06-gates-tarefa-11b.md`, revisão em `07-revisao-tarefa-11b.md` (**APROVADA COM MENORES**, 0 bloqueante), decisão em `09-decisao-r6-r7-t11b.md`.
+- **4 testes, cada um provado caindo com a correção desfeita** (6 quebras no total, uma linha de produção por vez): os dois da regra (`::test_reopened_session_reports_only_the_cash_of_its_own_date`, `::test_reopened_session_includes_only_the_cash_of_its_own_date`) e os dois de borda pedidos pela revisão (`::test_reopened_session_of_today_still_reports_and_takes_the_cash_of_today`, `::test_reopened_session_of_today_leaves_the_cash_dated_ahead_outside`). **Nenhum assert existente mudou.**
+- **Orçamento:** inalterado. A tarefa troca só o **operador** da mesma consulta, e o `QueryBudgetTest` não tem diff.
+- **Pendente:** só a **T12** (front) fecha a Fase B.
+- **Perguntas:** uma nova, que **não bloqueia**: dinheiro recebido num dia **sem caixa**, anterior à data do caixa de hoje, não é oferecido por caixa nenhum. Antes da T11b, reabrir um caixa velho "varria" esse dinheiro para o dia errado; agora ele fica parado. Dar um destino a ele é regra nova. Segue pendente também o **teto de 15 consultas** do ADR 0004, antes da T13.
+- **Riscos ou desvios:** nada rodou em MySQL (`phpunit.xml:26` força SQLite): a igualdade de data é comparada em PHP no `RecordTabPayment` e em SQL aqui, com o mesmo predicado de reabertura, mas a comparação de data em si não foi conferida em MySQL. A revisão **não executou testes** (somente leitura, por limite de ferramentas); quem executou foi o `linkcut-verificador`.
 
 ### 2026-12-31 (rotina 13:45) — T11 (fecha o P11)
 - **Feito:** o dinheiro recebido **sem caixa aberto** deixou de sumir do controle. `GET cashier/current` passou a trazer `unassigned` (total e quantidade dos pagamentos em dinheiro sem caixa, de comandas com data ≥ `business_date`) e a rota nova `POST cashier/current/include-unassigned` liga esses pagamentos ao caixa aberto da unidade, devolvendo o resumo atualizado; repetir não muda nada (AC44). O detalhe do caixa passou a listar as vendas em dinheiro (comanda, cliente, valor, hora) em **1 consulta, para 1 ou 30 vendas** (AC45). Pix, cartão, data anterior e outro tenant nunca entram. Commit `101f3b4`.

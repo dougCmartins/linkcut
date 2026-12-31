@@ -274,3 +274,13 @@
 - **Quem:** rotina (orquestrador, com os achados do `linkcut-revisor` em opus).
 - **Onde vale:** `docs/planos/caixa-diario/03-tarefas.md` (T11), `06-gates-tarefa-11.md`, `07-revisao-tarefa-11.md`, `08-performance-tarefa-11.md`, `00-status.md`.
 - **Não decidido pela rotina, foi para o dono:** o "fora do caixa" em **caixa reaberto de outro dia** (R6 × R7). O código segue o texto literal da R7 e do AC44; a R6, que o `RecordTabPayment` já aplica, diz o contrário. Recomendação registrada no painel: opção **A** (respeitar a R6), que a rotina segue na T12 se não houver resposta.
+
+## 2026-12-31 · 0015 T11b (caixa diário) · decidido pela rotina (revisável) · **D25 da spec**
+- **A pergunta:** o "fora do caixa" devia alcançar as vendas de data **≥** a do caixa aberto mesmo quando o caixa foi **reaberto de outro dia**? A R7 dizia que sim ao pé da letra; a R6, já aplicada no registro do pagamento (`RecordTabPayment.php:68`, AC38), dizia que não.
+- **Decisão: A.** O "fora do caixa" segue a R6. Caixa **nunca reaberto**: comandas com data ≥ `business_date`. Caixa **reaberto**: só comandas da **própria** data de referência. Predicado `reopened_at !== null`, o mesmo que o código já usava, sem relógio, para a regra não ter duas definições.
+- **Fundamento:** sem isso, "Incluir no caixa" desfazia a R6 com um toque — o mesmo dinheiro que a R6 recusa no registro entrava no caixa logo depois. Efeito: saldo previsto de um dia antigo inflado com dinheiro que não esteve na gaveta (R2), fechamento acusando falta inexistente (R3), e o aviso de tela já aprovado ("As vendas de hoje não entram nele.", `02-spec.md:252`) virando mentira. A própria D9 dá o motivo da R6.
+- **Não contraria o ADR 0005** (o dinheiro continua entrando no registro do pagamento, `CloseTab` e vizinhos intocados, ordem de travas inalterada) e não envolve preço nem cobrança.
+- **Errata aplicada:** R7 (`02-spec.md:75`), AC44 (`:135`) e a linha D25 na tabela de decisões. R6, AC38, `reopenedWarning`, tabela de custos e contrato da API inalterados.
+- **Quem:** rotina — `linkcut-projetista` em `fable` decidiu e escreveu a errata e a tarefa; o orquestrador colou e executou pelo `linkcut-implementador`.
+- **Onde vale:** `docs/planos/caixa-diario/09-decisao-r6-r7-t11b.md`, `02-spec.md` (R7, AC44, D25), `03-tarefas.md` (T11b e a dependência da T12), `06-gates-tarefa-11b.md`, `07-revisao-tarefa-11b.md`, `00-status.md`.
+- **Aberto para o dono (regra nova, não decidida):** dinheiro recebido num dia **sem caixa nenhum**, anterior à data do caixa de hoje, não é oferecido por caixa nenhum. Quer um destino para ele?

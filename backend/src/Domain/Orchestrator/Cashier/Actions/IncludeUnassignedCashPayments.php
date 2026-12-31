@@ -32,11 +32,13 @@ final class IncludeUnassignedCashPayments
 
         DB::transaction(function (): void {
             $open = $this->findOpen->handle(lock: true) ?? throw new CashSessionNotOpenException;
-            $attached = $this->attach->handle($open->id, $open->business_date);
+            $reopened = $open->reopened_at !== null;
+            $attached = $this->attach->handle($open->id, $open->business_date, $reopened);
 
             Log::info('cashier_unassigned_cash_included', [
                 'cash_session_id' => $open->id,
                 'business_date' => $open->business_date,
+                'reopened' => $reopened,
                 'user_id' => (int) Auth::id(),
                 'payments' => $attached,
             ]);
