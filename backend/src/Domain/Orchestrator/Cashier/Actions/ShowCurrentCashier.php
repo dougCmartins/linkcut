@@ -41,8 +41,9 @@ final class ShowCurrentCashier
     }
 
     /**
-     * The cash received outside the register, from tabs dated on or after the business date of the open session (R7).
-     * Without an open session there is no date to count from, and nothing could take the money: zero, without a query.
+     * The cash received outside the register that the open session would take (R6, R7): from tabs dated on or after
+     * its business date, or exactly on it when the session was reopened. Without an open session there is no date to
+     * count from, and nothing could take the money: zero, without a query.
      */
     private function unassignedOf(?CashSessionData $open): UnassignedCashData
     {
@@ -50,7 +51,7 @@ final class ShowCurrentCashier
             return new UnassignedCashData(total_in_cents: 0, count: 0);
         }
 
-        $unassigned = $this->summarizeUnassigned->handle($open->business_date);
+        $unassigned = $this->summarizeUnassigned->handle($open->business_date, $open->reopened_at !== null);
 
         return new UnassignedCashData(total_in_cents: $unassigned->total_in_cents, count: $unassigned->count);
     }

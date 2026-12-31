@@ -10,14 +10,15 @@ use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Query\JoinClause;
 
 /**
- * Cash received on tabs of the current tenant that belongs to no cash session yet, from tabs dated on or after the
- * business date of the session that would take it (R7). One place, so the summary and the attachment never drift
- * apart. The join carries the tenant too: the scope of TabPayment alone would not bound the tabs side.
+ * Cash received on tabs of the current tenant that belongs to no cash session yet and that the session which would
+ * take it accepts (R6, R7): from tabs dated on or after its business date, or, when `$onlyThatDate` (a reopened
+ * session), dated exactly on it. One place, so the summary and the attachment never drift apart. The join carries
+ * the tenant too: the scope of TabPayment alone would not bound the tabs side.
  */
 final class UnassignedCashPayments
 {
     /** @return Builder<TabPayment> */
-    public static function query(string $fromDate): Builder
+    public static function query(string $fromDate, bool $onlyThatDate): Builder
     {
         return TabPayment::query()
             ->join('tabs', static function (JoinClause $join): void {
@@ -25,6 +26,6 @@ final class UnassignedCashPayments
             })
             ->whereNull('tab_payments.cash_session_id')
             ->where('tab_payments.method', PaymentMethod::Cash)
-            ->where('tabs.date', '>=', $fromDate);
+            ->where('tabs.date', $onlyThatDate ? '=' : '>=', $fromDate);
     }
 }

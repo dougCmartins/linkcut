@@ -24,7 +24,8 @@ use Tests\TestCase;
 
 /**
  * Cash received outside the cash register (R7): what the open session reports as `unassigned` and what
- * "Incluir no caixa" takes. Only cash, only tabs dated on or after the business date, only this unit.
+ * "Incluir no caixa" takes. Only cash, only this unit, and only tabs dated on or after the business date (exactly on
+ * it when the session was reopened, R6).
  */
 final class CashierUnassignedTest extends TestCase
 {
@@ -156,6 +157,91 @@ final class CashierUnassignedTest extends TestCase
         $this->assertSame($before, $this->paymentsOf($owner));
     }
 
+    public function test_reopened_session_reports_only_the_cash_of_its_own_date(): void
+    {
+        // Arrange — the session of 20/12 was reopened; cash waits on tabs before, on and after its date
+        $owner = $this->barbershop();
+        $this->reopenedSessionWithCashAround($owner);
+        $this->actingAsOwner($owner);
+
+        // Act
+        $response = $this->getJson('/api/cashier/current');
+
+        // Assert — only the cash of 20/12 is offered
+        $response->assertSuccessful()
+            ->assertJsonPath('unassigned', ['total_in_cents' => 3_000, 'count' => 1]);
+    }
+
+    public function test_reopened_session_includes_only_the_cash_of_its_own_date(): void
+    {
+        // Arrange
+        $owner = $this->barbershop();
+        $sessionId = $this->reopenedSessionWithCashAround($owner);
+        $this->actingAsOwner($owner);
+
+        // Act
+        $response = $this->postJson(self::INCLUDE_ROUTE);
+
+        // Assert — the cash of the later days stays outside the reopened session
+        $response->assertSuccessful()
+            ->assertJsonPath('session.cash_sales_in_cents', 3_000)
+            ->assertJsonPath('unassigned', ['total_in_cents' => 0, 'count' => 0]);
+        $this->assertSame(
+            [[900, null], [3_000, $sessionId], [1_500, null], [2_500, null]],
+            array_map(
+                static fn (array $payment): array => [$payment['amount_in_cents'], $payment['cash_session_id']],
+                $this->paymentsOf($owner),
+            ),
+        );
+    }
+
+    public function test_reopened_session_of_today_still_reports_and_takes_the_cash_of_today(): void
+    {
+        // Arrange — the session of today was closed and reopened
+        $owner = $this->barbershop();
+        $sessionId = app(CurrentTenant::class)->run($owner->tenant_id, function (): int {
+            $session = $this->cashSession('2026-12-26', ['reopened_at' => now()]);
+            $this->payment(3_000, '2026-12-26');
+
+            return (int) $session->id;
+        });
+        $this->actingAsOwner($owner);
+
+        // Act
+        $summary = $this->getJson('/api/cashier/current');
+        $included = $this->postJson(self::INCLUDE_ROUTE);
+
+        // Assert — reopening the session of today does not shut the cash of today out
+        $summary->assertSuccessful()
+            ->assertJsonPath('unassigned', ['total_in_cents' => 3_000, 'count' => 1]);
+        $included->assertSuccessful()
+            ->assertJsonPath('session.cash_sales_in_cents', 3_000)
+            ->assertJsonPath('unassigned', ['total_in_cents' => 0, 'count' => 0]);
+        $this->assertSame([$sessionId], array_column($this->paymentsOf($owner), 'cash_session_id'));
+    }
+
+    public function test_reopened_session_of_today_leaves_the_cash_dated_ahead_outside(): void
+    {
+        // Arrange — the only cash outside is on a tab dated tomorrow
+        $owner = $this->barbershop();
+        app(CurrentTenant::class)->run($owner->tenant_id, function (): void {
+            $this->cashSession('2026-12-26', ['reopened_at' => now()]);
+            $this->payment(1_500, '2026-12-27');
+        });
+        $this->actingAsOwner($owner);
+
+        // Act
+        $summary = $this->getJson('/api/cashier/current');
+        $included = $this->postJson(self::INCLUDE_ROUTE);
+
+        // Assert — it is neither offered nor taken (R6)
+        $summary->assertSuccessful()
+            ->assertJsonPath('unassigned', ['total_in_cents' => 0, 'count' => 0]);
+        $included->assertSuccessful()
+            ->assertJsonPath('session.cash_sales_in_cents', 0);
+        $this->assertSame([null], array_column($this->paymentsOf($owner), 'cash_session_id'));
+    }
+
     /**
      * The lock order of R11 and of the ADR 0005 (item 4): the cash register locks its own row and never a tab, so the
      * UPDATE goes by key, with no subquery on `tabs`. SQLite drops "for update", so the grammar writes it as a comment
@@ -216,6 +302,20 @@ final class CashierUnassignedTest extends TestCase
         $this->assertMatchesRegularExpression('/\bid\b. in \(/', $updates[0]['sql']);
         $this->assertMatchesRegularExpression('/\bcash_session_id\b.? is null/', $updates[0]['sql']);
         $this->assertGreaterThan($levelBefore, $updates[0]['level']);
+    }
+
+    /** @return int the id of the open session of 20/12, already reopened */
+    private function reopenedSessionWithCashAround(User $owner): int
+    {
+        return app(CurrentTenant::class)->run($owner->tenant_id, function (): int {
+            $session = $this->cashSession('2026-12-20', ['reopened_at' => now()]);
+            $this->payment(900, '2026-12-19');
+            $this->payment(3_000, '2026-12-20');
+            $this->payment(1_500, '2026-12-21');
+            $this->payment(2_500, '2026-12-26');
+
+            return (int) $session->id;
+        });
     }
 
     /** One payment on a tab of its own, so each one carries its own date. */
