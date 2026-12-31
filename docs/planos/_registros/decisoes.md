@@ -284,3 +284,17 @@
 - **Quem:** rotina — `linkcut-projetista` em `fable` decidiu e escreveu a errata e a tarefa; o orquestrador colou e executou pelo `linkcut-implementador`.
 - **Onde vale:** `docs/planos/caixa-diario/09-decisao-r6-r7-t11b.md`, `02-spec.md` (R7, AC44, D25), `03-tarefas.md` (T11b e a dependência da T12), `06-gates-tarefa-11b.md`, `07-revisao-tarefa-11b.md`, `00-status.md`.
 - **Aberto para o dono (regra nova, não decidida):** dinheiro recebido num dia **sem caixa nenhum**, anterior à data do caixa de hoje, não é oferecido por caixa nenhum. Quer um destino para ele?
+
+## 2026-12-31 · rotina 18:46 · 0012 T11 (comanda, Fase 3) · decidido pela rotina (revisável)
+A tarefa deixava estes pontos em aberto; a rotina decidiu com base no código existente e no texto da spec. Tudo revisável pelo dono.
+
+| # | Decisão | Fundamento |
+|---|---|---|
+| 1 | **Uma mudança por chamada** em `ChangeTabItem`: cortesia, desconto do item e valor editado não vêm juntos; mais de um é `InvalidArgumentException` | São três formas de dizer quanto a linha vale e se sobrescreveriam. Precedente do próprio repo: `Orchestrator/Tab/Actions/AddTabItem.php:51`. O mesmo vale para "em centavos ou em porcentagem" no desconto da comanda |
+| 2 | **Porcentagem fora de 1 a 100** e **valor de item negativo** são recusados com 422 `INVALID_DISCOUNT` | São faixas informadas pelo usuário; a validação HTTP nasce na T12. Sem a faixa, `percent: 0` viraria desconto 0 em silêncio e `percent: -5` gravaria desconto negativo, que não cai na recusa por "maior que o subtotal" |
+| 3 | **Desconto ou valor editado desmarcam a cortesia** (`is_courtesy => false`); já `is_courtesy: false` numa linha que não é cortesia não mexe em nada | Com cobrado > 0 a linha não é cortesia. A assimetria evita apagar o desconto do item sem ninguém ter pedido |
+| 4 | O rateio é gravado em **uma instrução em lote** (`upsert` por `id`), não com SQL cru nem com um `UPDATE` por item | O `UPDATE ... CASE` pelo query builder **não é portável**: a ordem dos parâmetros do `SET` muda entre a gramática do SQLite (onde os testes rodam) e a do MySQL (produção), e acertar uma quebraria a outra. A alternativa seria SQL à mão com `tenant_id` repetido na unha, contra a regra do kernel (`Domain/Tenant/Context/CurrentTenant.php:12-13`). Mesmo formato já usado em `Settings/Actions/UpdateScheduleSettings.php:45-55` |
+
+- **Nada aqui é preço ou cobrança** (são regras de faixa e de forma de gravação) e **nada contraria ADR aceito**. O único ponto que encosta num ADR — o teto de 15 consultas do 0004 — **não foi decidido pela rotina**: virou pergunta ao dono, porque mexer em ADR aceito é parada obrigatória.
+- **Quem:** rotina — `linkcut-implementador` em `opus` propôs, com o fato de cada uma; o orquestrador aceitou e a revisão independente conferiu.
+- **Onde vale:** `backend/src/Domain/Sales/Actions/{ChangeTabItem,ApplyTabDiscount,SealTab}.php`, `docs/planos/comanda/{06-gates-tarefa-11.md,07-revisao-tarefa-11.md,00-status.md}`, `docs/decisoes/0012-comanda.md` (seção 7).

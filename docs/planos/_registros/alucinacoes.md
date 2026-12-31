@@ -124,3 +124,30 @@ uma linha em "Lições" no SKILL.md do linkcut-orquestrador.
   `unassigned.notice` (`02-spec.md:277`) e o código usou `unassigned.warning`. A primeira revisão comparou o **texto** e
   disse que batia; o nome da chave só apareceu quando a segunda revisão conferiu por string fixa (`grep -c -F`). Não houve
   afirmação falsa, mas a lição é de método: comparar o texto não é comparar a chave. A spec recebeu errata.
+
+## 2026-12-31 · rotina 18:46 · 0012 T11 (comanda, Fase 3)
+**Nenhuma afirmação falsa.** As três afirmações de peso do implementador foram conferidas por medição independente e
+**todas se sustentaram**: que sem desconto o fechamento não gasta consulta nova (15, confirmado), que o rateio fica numa
+instrução só (confirmado, 16 constante), e que a `Opção 1` — pegar carona na instrução que sela os itens — é impossível
+(confirmado: `SealTab::seal()` escreve só a linha de `tabs`, `SealTab.php:160-166`, e no fechamento os itens são apenas
+lidos com lock, `FindTab.php:25-30`). Três lições, duas delas sobre o mesmo buraco:
+
+1. **"Agrupado" não é "constante".** O implementador descreveu a primeira versão do rateio como "junta as linhas de mesma
+   cota num `UPDATE` só" — verdade literal, e mesmo assim o pior caso era **1 `UPDATE` por item**, porque cotas iguais só
+   acontecem com preços iguais, que é o caso raro. A descrição estava certa e a conclusão que ela sugeria, errada. **Regra:
+   quando a afirmação for sobre custo, peça o número no caso ruim, não a forma do código.** Foi o que virou o G7 ❌ e o
+   achado mais caro do disparo (35 consultas contra o teto de 15).
+2. **A lição 1 de 31/12 (manhã) cobrou de novo, e noutro lugar: a escrita fora do `TenantScope`.** O `upsert` do rateio é
+   a única escrita do módulo que não passa pelo escopo de tenant (escopo vira `WHERE`, e `INSERT` não tem `WHERE`) nem
+   pelo guarda `updating` do `BelongsToTenant`, e escolhe a linha **só pelo `id`**. Estava **certo** — os ids vinham de
+   leitura escopada — e **completamente desprotegido**: a mutação `'id' => $item->id + 1` grava mesmo na linha do outro
+   tenant, e as cotas em memória continuam certas, porque o cálculo é puro. Nada na suíte acusava. **Regra: escrita que
+   sai do escopo automático precisa de teste de isolamento próprio, com sentinela de valor próprio na linha do vizinho —
+   comparar com o padrão da coluna (0) passa por acidente.**
+3. **Teste de isolamento entre tenants não prova o filtro que ele parece provar.** O caso cruzado (`tab_id` de A com
+   `item_id` de B) é pego pelo `TenantScope` sozinho: removendo o filtro `where('tab_id', …)` de `ChangeTabItem.php:33`,
+   o teste **continuava passando**. Quem olhasse a bateria concluiria que o filtro estava coberto. O que ele guarda é o
+   cruzamento **dentro do mesmo tenant** — duas comandas da mesma barbearia —, e isso exigiu um teste separado (sem o
+   filtro, dava para reprecificar item de comanda **fechada** passando o `tab_id` de uma **aberta**, desatualizando
+   totais já congelados). Achado da revisão, confirmado por mutação pelo implementador. **Regra: ao cobrir um filtro
+   composto, mute cada condição em separado; o `TenantScope` mascara a outra.**
