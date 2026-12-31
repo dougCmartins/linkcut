@@ -42,12 +42,14 @@ export function sessionBody(overrides: Partial<CashSessionBody> = {}): CashSessi
     carry_over_in_cents: null,
     closing_note: null,
     movements: [],
+    cash_payments: null,
     ...overrides,
   }
 }
 
 export function cashierBody(overrides: Partial<CashierBody> = {}): CashierBody {
-  return { today: TODAY, session: null, suggested_opening_in_cents: 0, ...overrides }
+  const unassigned = { total_in_cents: 0, count: 0 }
+  return { today: TODAY, session: null, suggested_opening_in_cents: 0, unassigned, ...overrides }
 }
 
 const permissions = { see_prices: true, see_own_commission: true, see_unit_agenda: true, manage_own_blocks: true }
@@ -184,6 +186,17 @@ export function installFakeCashierApi(
       cashier = { ...cashier, session: { ...session, movements: session.movements!.filter((other) => other !== movement) } }
       return { status: 200, body: cashier }
     },
+    'POST /cashier/current/include-unassigned': () => {
+      if (!cashier.session) return envelope('CASH_SESSION_NOT_OPEN', 409)
+      const { total_in_cents: total } = cashier.unassigned
+      const session = {
+        ...cashier.session,
+        cash_sales_in_cents: cashier.session.cash_sales_in_cents + total,
+        expected_in_cents: cashier.session.expected_in_cents + total,
+      }
+      cashier = { ...cashier, session, unassigned: { total_in_cents: 0, count: 0 } }
+      return { status: 200, body: cashier }
+    },
     'POST /cashier/current/close': ({ body }) => {
       const field = invalidClosingField(body)
       if (field) return invalid(field)
@@ -196,7 +209,7 @@ export function installFakeCashierApi(
     },
     'GET /cashier/sessions': ({ query }) => {
       const { items, next_cursor } = slice(pastSessions, (session) => session.business_date, query, pageSize)
-      const body = { today: cashier.today, items: items.map((session) => ({ ...session, movements: null })), next_cursor }
+      const body = { today: cashier.today, items: items.map((session) => ({ ...session, movements: null, cash_payments: null })), next_cursor }
       return { status: 200, body }
     },
     'GET /cashier/sessions/:id': ({ params }) => {

@@ -5,6 +5,7 @@ import {
   closeCashier,
   fetchCashSessions,
   fetchCurrentCashier,
+  includeUnassignedCash,
   openCashier,
   removeCashMovement,
   reopenCashSession,
@@ -12,7 +13,7 @@ import {
   type CashSessionPage,
   type CloseCashierInput,
 } from './cashier.api'
-import type { Cashier, CashSession, OpenCashierInput } from './cashier.model'
+import type { Cashier, CashSession, OpenCashierInput, UnassignedCash } from './cashier.model'
 import type { DateRange } from '@/Domain/Finance/History/history.model'
 import { LoadStatus } from '@/types/loadStatus'
 
@@ -23,6 +24,7 @@ export const useCashierStore = defineStore('cashier', () => {
   /** The session just closed here, shown until the next load. */
   const closedSession = ref<CashSession | null>(null)
   const suggestedOpeningInCents = ref(0)
+  const unassigned = ref<UnassignedCash>({ totalInCents: 0, count: 0 })
   const status = ref<LoadStatus>(LoadStatus.Idle)
   /** An answer asked before the latest `clear` belongs to another unit: it never changes this one. */
   let clears = 0
@@ -33,6 +35,7 @@ export const useCashierStore = defineStore('cashier', () => {
     session.value = cashier.session
     closedSession.value = null
     suggestedOpeningInCents.value = cashier.suggestedOpeningInCents
+    unassigned.value = cashier.unassigned
     status.value = LoadStatus.Ready
   }
 
@@ -58,6 +61,7 @@ export const useCashierStore = defineStore('cashier', () => {
   const addMovement = (input: AddCashMovementInput) => applyAnswer(addCashMovement(input))
   const removeMovement = (id: number) => applyAnswer(removeCashMovement(id))
   const reopen = (id: number) => applyAnswer(reopenCashSession(id))
+  const includeUnassigned = () => applyAnswer(includeUnassignedCash())
 
   /** A slice of the history; its `today` replaces the stored one, so the period follows the day. */
   async function listSessions(range: DateRange, cursor: string | null = null): Promise<CashSessionPage> {
@@ -82,6 +86,7 @@ export const useCashierStore = defineStore('cashier', () => {
     session.value = null
     closedSession.value = null
     suggestedOpeningInCents.value = 0
+    unassigned.value = { totalInCents: 0, count: 0 }
     status.value = LoadStatus.Idle
   }
 
@@ -90,6 +95,7 @@ export const useCashierStore = defineStore('cashier', () => {
     session,
     closedSession,
     suggestedOpeningInCents,
+    unassigned,
     status,
     load,
     open,
@@ -97,6 +103,7 @@ export const useCashierStore = defineStore('cashier', () => {
     removeMovement,
     close,
     reopen,
+    includeUnassigned,
     listSessions,
     clear,
   }

@@ -52,7 +52,7 @@ final class CashierIsolationTest extends TestCase
         $ownId = app(CurrentTenant::class)->run($ownerA->tenant_id, fn (): int => (int) $this->cashSession('2026-12-26')->id);
         app(CurrentTenant::class)->run($ownerB->tenant_id, function () use ($ownId, $foreignOpenId): void {
             $tab = Tab::query()->create(['client_name' => 'Bia', 'status' => TabStatus::Open, 'date' => '2026-12-26']);
-            foreach ([$ownId, $foreignOpenId] as $sessionId) {
+            foreach ([$ownId, $foreignOpenId, null] as $sessionId) {
                 TabPayment::query()->create([
                     'tab_id' => $tab->id,
                     'method' => PaymentMethod::Cash,
@@ -64,13 +64,42 @@ final class CashierIsolationTest extends TestCase
         $with = $this->getJson('/api/cashier/current');
 
         // Assert
-        $without->assertSuccessful()->assertExactJson(['today' => '2026-12-26', 'session' => null, 'suggested_opening_in_cents' => 0]);
+        $without->assertSuccessful()->assertExactJson(['today' => '2026-12-26', 'session' => null, 'suggested_opening_in_cents' => 0, 'unassigned' => ['total_in_cents' => 0, 'count' => 0]]);
         $with->assertSuccessful()
             ->assertJsonPath('session.id', $ownId)
             ->assertJsonPath('session.cash_sales_in_cents', 0)
             ->assertJsonPath('session.supplies_in_cents', 0)
             ->assertJsonPath('session.movements', [])
-            ->assertJsonPath('suggested_opening_in_cents', 0);
+            ->assertJsonPath('suggested_opening_in_cents', 0)
+            ->assertJsonPath('unassigned', ['total_in_cents' => 0, 'count' => 0]);
+    }
+
+    public function test_including_unassigned_cash_keeps_the_other_tenant_out(): void
+    {
+        // Arrange — each unit has an open session and one cash sale outside it
+        $this->travelTo(CarbonImmutable::parse('2026-12-26 10:00:00', 'America/Sao_Paulo'));
+        $ownerA = $this->barbershop();
+        $ownerB = $this->barbershop('bruno');
+        foreach ([$ownerA, $ownerB] as $owner) {
+            app(CurrentTenant::class)->run($owner->tenant_id, function (): void {
+                $this->cashSession('2026-12-26');
+                $tab = Tab::query()->create(['client_name' => 'Bia', 'status' => TabStatus::Open, 'date' => '2026-12-26']);
+                TabPayment::query()->create(['tab_id' => $tab->id, 'method' => PaymentMethod::Cash, 'amount_in_cents' => 9_000]);
+            });
+        }
+        $this->actingAsOwner($ownerB);
+        $beforeForB = $this->getJson('/api/cashier/current');
+
+        // Act
+        $this->actingAsOwner($ownerA);
+        $included = $this->postJson('/api/cashier/current/include-unassigned');
+        $this->actingAsOwner($ownerB);
+        $afterForB = $this->getJson('/api/cashier/current');
+
+        // Assert — B still has its own cash outside its own session
+        $included->assertSuccessful()->assertJsonPath('session.cash_sales_in_cents', 9_000);
+        $beforeForB->assertSuccessful()->assertJsonPath('unassigned', ['total_in_cents' => 9_000, 'count' => 1]);
+        $afterForB->assertSuccessful()->assertExactJson($beforeForB->json());
     }
 
     public function test_other_tenant_session_and_movement_are_not_found(): void

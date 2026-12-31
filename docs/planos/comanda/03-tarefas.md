@@ -351,8 +351,8 @@ Gates: G1 a G10 sobre a F2; G4 (`composer audit --no-dev`, `npm audit --omit=dev
 
 ## F3 — Conta completa (depois do MVP)
 
-## T11 — `Sales`: cortesia, desconto, valor e gorjeta (backend, ~1 dia)
-Status: ⏳
+## T11 — `Sales`: cortesia, desconto, valor e gorjeta (backend, ~1 dia) · ✅ (31/12, `2b6d168`)
+Status: ✅ (gates em `06-gates-tarefa-11.md`, revisão em `07-revisao-tarefa-11.md`)
 ACs literais:
 - AC35 (parte `Sales`): Cortesia: item `is_courtesy` vale 0 cobrado e o preço de catálogo (`list_price_in_cents`) permanece.
 - AC36: Desconto do item em valor (≤ valor do item) reduz o cobrado e a base da comissão.

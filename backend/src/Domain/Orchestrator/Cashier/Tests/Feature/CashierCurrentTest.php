@@ -48,8 +48,8 @@ final class CashierCurrentTest extends TestCase
         $afterTwo = $this->getJson('/api/cashier/current');
 
         // Assert
-        $never->assertSuccessful()->assertExactJson(['today' => '2026-12-26', 'session' => null, 'suggested_opening_in_cents' => 0]);
-        $afterTwo->assertSuccessful()->assertExactJson(['today' => '2026-12-26', 'session' => null, 'suggested_opening_in_cents' => 1_200]);
+        $never->assertSuccessful()->assertExactJson(['today' => '2026-12-26', 'session' => null, 'suggested_opening_in_cents' => 0, 'unassigned' => ['total_in_cents' => 0, 'count' => 0]]);
+        $afterTwo->assertSuccessful()->assertExactJson(['today' => '2026-12-26', 'session' => null, 'suggested_opening_in_cents' => 1_200, 'unassigned' => ['total_in_cents' => 0, 'count' => 0]]);
     }
 
     public function test_open_session_shows_summary_and_movements(): void

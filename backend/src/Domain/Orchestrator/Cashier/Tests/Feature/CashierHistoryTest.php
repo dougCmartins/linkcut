@@ -244,7 +244,50 @@ final class CashierHistoryTest extends TestCase
             ->assertJsonPath('difference_in_cents', -200)
             ->assertJsonPath('carry_over_in_cents', 800);
         $this->assertSame(array_reverse($movementIds), array_column($before->json('movements'), 'id'));
-        $after->assertSuccessful()->assertExactJson($before->json());
+        // The recorded values stay; only the list of sales, read live from the tabs, sees the payment linked afterwards.
+        $withoutSales = static fn (array $detail): array => array_diff_key($detail, ['cash_payments' => null]);
+        $after->assertSuccessful();
+        $this->assertSame($withoutSales($before->json()), $withoutSales($after->json()));
+        $this->assertSame([2_000], array_column($before->json('cash_payments'), 'amount_in_cents'));
+        $this->assertSame([9_000, 2_000], array_column($after->json('cash_payments'), 'amount_in_cents'));
+    }
+
+    public function test_detail_lists_the_cash_sales(): void
+    {
+        // Arrange — two cash sales of the session; a pix, the cash of another session and cash outside stay out
+        $owner = $this->barbershop();
+        [$id, $expected] = app(CurrentTenant::class)->run($owner->tenant_id, function (): array {
+            $session = $this->cashSession('2026-12-26', ['opening_in_cents' => 1_000]);
+            $other = $this->closedSession('2026-12-25');
+            $first = $this->payment(2_000, $session->id, clientName: 'Ana');
+            $second = $this->payment(500, $session->id, clientName: 'Bia');
+            $this->payment(700, $session->id, method: PaymentMethod::Pix);
+            $this->payment(900, $other->id);
+            $this->payment(1_100, null);
+
+            return [(int) $session->id, [
+                [(int) $second->id, (int) $second->tab_id],
+                [(int) $first->id, (int) $first->tab_id],
+            ]];
+        });
+        $this->actingAsOwner($owner);
+
+        // Act
+        $response = $this->getJson("/api/cashier/sessions/{$id}");
+
+        // Assert — newest first, with the tab, the client, the amount and the time of each sale
+        $response->assertSuccessful()
+            ->assertJsonPath('cash_sales_in_cents', 2_500)
+            ->assertJsonCount(2, 'cash_payments')
+            ->assertJsonPath('cash_payments.0.client_name', 'Bia')
+            ->assertJsonPath('cash_payments.0.amount_in_cents', 500)
+            ->assertJsonPath('cash_payments.1.client_name', 'Ana')
+            ->assertJsonPath('cash_payments.1.amount_in_cents', 2_000)
+            ->assertJsonPath('cash_payments.1.paid_at', '2026-12-26T13:00:00+00:00');
+        $this->assertSame($expected, array_map(
+            static fn (array $line): array => [$line['id'], $line['tab_id']],
+            $response->json('cash_payments'),
+        ));
     }
 
     public function test_unknown_session_is_not_found(): void
@@ -309,13 +352,18 @@ final class CashierHistoryTest extends TestCase
         ])->id;
     }
 
-    private function payment(int $amountInCents, int $sessionId): void
-    {
-        $tab = Tab::query()->create(['client_name' => 'Ana', 'status' => TabStatus::Open, 'date' => '2026-12-26']);
+    /** One payment on a tab of its own, so each sale has a tab and a client name. */
+    private function payment(
+        int $amountInCents,
+        ?int $sessionId,
+        string $clientName = 'Ana',
+        PaymentMethod $method = PaymentMethod::Cash,
+    ): TabPayment {
+        $tab = Tab::query()->create(['client_name' => $clientName, 'status' => TabStatus::Open, 'date' => '2026-12-26']);
 
-        TabPayment::query()->create([
+        return TabPayment::query()->create([
             'tab_id' => $tab->id,
-            'method' => PaymentMethod::Cash,
+            'method' => $method,
             'amount_in_cents' => $amountInCents,
             'cash_session_id' => $sessionId,
         ]);

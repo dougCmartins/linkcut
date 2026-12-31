@@ -215,6 +215,21 @@ describe('TabView', () => {
     expect(button('Fechar comanda').disabled).toBe(false)
   })
 
+  it('shows the closed cash session error with its date', async () => {
+    // Arrange
+    const refusal = () => envelope('CASH_SESSION_CLOSED', 409, { cash_session_id: 3, business_date: '2026-12-26' })
+    installFakeTabApi(emptyTab(), { 'POST /sales/tabs/:id/payments': refusal })
+    await renderTab()
+
+    // Act
+    await pay('Dinheiro', '10,00')
+
+    // Assert
+    expect((await screen.findByRole('alert')).textContent?.trim()).toBe(
+      'Esse dinheiro está no caixa de 26 de dez, que já foi fechado. Reabra esse caixa primeiro.',
+    )
+  })
+
   it('shows the translated error when the tab cannot be loaded, and retries', async () => {
     // Arrange
     installFakeTabApi(tabBody(), { 'GET /sales/tabs/:id': () => envelope('TAB_NOT_FOUND', 404) })
