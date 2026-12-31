@@ -10,7 +10,10 @@ use Domain\Cashier\Enums\CashSessionStatus;
 use Domain\Cashier\Support\CashSessionTotals;
 use Domain\Orchestrator\Cashier\Data\CashierMovementData;
 use Domain\Orchestrator\Cashier\Data\CashierSessionData;
+use Domain\Orchestrator\Cashier\Data\CashPaymentLineData;
+use Domain\Sales\Actions\ListCashPaymentsBySession;
 use Domain\Sales\Actions\SummarizeCashPaymentsBySession;
+use Domain\Sales\Data\CashPaymentData;
 use Domain\Team\Actions\ListStaffNames;
 use Domain\Tenant\Context\TenantClock;
 use InvalidArgumentException;
@@ -26,12 +29,16 @@ final class PresentCashierSession
     public function __construct(
         private readonly AssertCashierOperator $assertOperator,
         private readonly SummarizeCashPaymentsBySession $summarizeCashPayments,
+        private readonly ListCashPaymentsBySession $listCashPayments,
         private readonly ListStaffNames $listStaffNames,
         private readonly TenantClock $clock,
     ) {}
 
-    /** @param array<string, int>|null $sumByKind total per CashMovementKind value, for a session read without its movements */
-    public function handle(CashSessionData $session, ?array $sumByKind = null): CashierSessionData
+    /**
+     * @param  array<string, int>|null  $sumByKind  total per CashMovementKind value, for a session read without its movements
+     * @param  bool  $withCashSales  reads the cash sales of the session (one query): only its detail shows them
+     */
+    public function handle(CashSessionData $session, ?array $sumByKind = null, bool $withCashSales = false): CashierSessionData
     {
         $this->assertOperator->handle();
 
@@ -88,6 +95,26 @@ final class PresentCashierSession
                 ))
                 ->values()
                 ->all()),
+            cash_payments: $withCashSales ? $this->cashPaymentsOf($session->id) : null,
         );
+    }
+
+    /**
+     * The cash sales of the session, read from the tabs: the cash register keeps no client name (LGPD).
+     *
+     * @return DataCollection<int, CashPaymentLineData>
+     */
+    private function cashPaymentsOf(int $sessionId): DataCollection
+    {
+        return new DataCollection(CashPaymentLineData::class, array_map(
+            static fn (CashPaymentData $payment): CashPaymentLineData => new CashPaymentLineData(
+                id: $payment->id,
+                tab_id: $payment->tab_id,
+                client_name: $payment->client_name,
+                amount_in_cents: $payment->amount_in_cents,
+                paid_at: $payment->paid_at,
+            ),
+            $this->listCashPayments->handle($sessionId),
+        ));
     }
 }

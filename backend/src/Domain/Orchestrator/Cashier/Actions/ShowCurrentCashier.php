@@ -7,7 +7,10 @@ namespace Domain\Orchestrator\Cashier\Actions;
 use Domain\Cashier\Actions\FindOpenCashSession;
 use Domain\Cashier\Actions\ShowCashSession;
 use Domain\Cashier\Actions\ShowLastCarryOver;
+use Domain\Cashier\Data\CashSessionData;
 use Domain\Orchestrator\Cashier\Data\CashierData;
+use Domain\Orchestrator\Cashier\Data\UnassignedCashData;
+use Domain\Sales\Actions\SummarizeUnassignedCashPayments;
 use Domain\Tenant\Context\TenantClock;
 
 /** The cash register of the unit now: the open session, if any, and what the last closed one left. */
@@ -18,6 +21,7 @@ final class ShowCurrentCashier
         private readonly FindOpenCashSession $findOpen,
         private readonly ShowCashSession $showSession,
         private readonly ShowLastCarryOver $showLastCarryOver,
+        private readonly SummarizeUnassignedCashPayments $summarizeUnassigned,
         private readonly PresentCashierSession $present,
         private readonly TenantClock $clock,
     ) {}
@@ -32,6 +36,22 @@ final class ShowCurrentCashier
             today: $this->clock->today()->toDateString(),
             session: $open === null ? null : $this->present->handle($this->showSession->handle($open->id)),
             suggested_opening_in_cents: $this->showLastCarryOver->handle(),
+            unassigned: $this->unassignedOf($open),
         );
+    }
+
+    /**
+     * The cash received outside the register, from tabs dated on or after the business date of the open session (R7).
+     * Without an open session there is no date to count from, and nothing could take the money: zero, without a query.
+     */
+    private function unassignedOf(?CashSessionData $open): UnassignedCashData
+    {
+        if ($open === null) {
+            return new UnassignedCashData(total_in_cents: 0, count: 0);
+        }
+
+        $unassigned = $this->summarizeUnassigned->handle($open->business_date);
+
+        return new UnassignedCashData(total_in_cents: $unassigned->total_in_cents, count: $unassigned->count);
     }
 }
