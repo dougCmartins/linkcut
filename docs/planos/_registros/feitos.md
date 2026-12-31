@@ -2,6 +2,25 @@
 
 <!-- uma entrada por rodada fechada; modelo em .claude/skills/linkcut-orquestrador/references/registros.md -->
 
+### 2026-12-31 — caixa diário (0015) — T12, **Fase B fechada** (rotina 18:45, branch `claude/rotina-linkcut-g4g5uc`)
+- **Executor:** `linkcut-implementador` (sonnet, complexidade média; 1 ciclo de correção + 1 complemento). Decisão dos
+  dois achados IMPORTANTES: `linkcut-projetista` em fable. Revisão: `linkcut-revisor` em opus, duas vezes.
+- **Commit:** `59388c0`, só frontend — **nenhum arquivo de `backend/` mudou**, então nenhuma consulta se moveu.
+- **ACs provados:** AC46 nas duas metades (aviso com total e botão na tela do caixa; `CASH_SESSION_CLOSED` traduzido com a
+  data na tela da comanda), mais a parte de tela do AC44 (inclusão) e do AC45 (lista de vendas em dinheiro no detalhe).
+- **O que mudou para a dona:** o dinheiro em espécie recebido **sem caixa aberto** deixou de ser invisível na tela — ela vê
+  o total e puxa para o caixa aberto com um toque. O detalhe do caixa lista as vendas em dinheiro (comanda, cliente, valor,
+  hora). Na comanda, tentar mexer no dinheiro de um caixa já fechado explica **qual** caixa, pela data.
+- **Duas decisões nascidas da revisão (D26 e D27, revisáveis):** o aviso de "nenhuma venda em dinheiro" não convive mais
+  com o de "fora do caixa" (se desmentiam); e no fechamento o aviso **continua** visível, sem o botão, para o caixa não
+  acusar "Sobra" sem explicação. Fundamento: `planos/caixa-diario/09-decisao-aviso-fora-do-caixa-t12.md`.
+- **Gates:** G2 ✅ (suíte inteira: 145 arquivos, **1224 testes**, 0 falhas), G3 ✅, G4 ✅, G5 ✅, G6 ✅, G10 ✅; G1 n.a. (o
+  front não tem lint, provado), G7 n.a. (backend intocado), G8 n.a. (sem navegador na nuvem).
+- **Revisão:** APROVADA COM MENORES (0 bloqueante, 2 IMPORTANTES, 9 menores) e, depois da correção, adendo **CONFIRMADA
+  COM MENORES** (0 bloqueante, 0 importante). **6 testes novos, cada um provado caindo**; duas linhas que não tinham teste
+  nenhum passaram a ter (o reset de `unassigned` no `clear()` do store e a guarda `!isClosing`).
+- **Fecha a Fase B do caixa:** 14 de 16 tarefas. Resta a Fase C (T13, T14), e a T13 espera o dono.
+
 ### 2026-12-18 — agenda pelo painel (0011) — T7a e T7 (rotina 18:45, branch `claude/rotina-linkcut-611uk5`)
 - **Executor:** `linkcut-implementador` (T7a opus; T7 sonnet + 1 ciclo de correção). Antes: `linkcut-projetista` (fable) decidiu P2-P5 e criou a T7a.
 - **ACs provados:** T7a: AC-P2a..d, AC-P3a..b, AC-P4a..d em `PanelFreeTimesTest`, `FitInAppointmentTest`, `SearchBookingClientsTest`. T7: AC77-AC83, AC87 (parte), AC-T7b, AC-T7c em `frontend/src/Domain/Schedule/__tests__/AppointmentNewView.test.ts` e `appointmentMessage.test.ts`.

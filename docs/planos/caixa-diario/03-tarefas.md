@@ -483,7 +483,7 @@ Testes exigidos (em `OCx/CashierUnassignedTest.php`, AAA; "hoje" do arquivo é 2
 Gates: G1, G2, G3 (n.a., sem frontend), G4 (n.a., sem dependência), G5 (os dois testes novos, com a prova de que caem), G6 (o isolamento por tenant já é provado por `test_include_skips_other_methods_dates_and_tenants` e `CashierIsolationTest`; a consulta não perde o `TenantScope`), G7 (`QueryBudgetTest` sem alteração; `cashier/current` segue em 9 e a inclusão em 11), G8 (n.a.), G9, G10.
 Comandos: `cd backend && vendor/bin/pint --test && php artisan test --filter='CashierUnassignedTest|CashierCurrentTest|CashierIsolationTest|CashierPermissionTest|TabPaymentCashierTest|QueryBudgetTest|ArchitectureTest'`; pronto: comando de backend.
 
-## T12 — Front da Fase B e fechamento · ⏳ (frontend, ~0,5 dia)
+## T12 — Front da Fase B e fechamento · ✅ (31/12, `59388c0`) (frontend, ~0,5 dia)
 Tamanho M · complexidade média · depende de: T11b; a 0012 T9 já fechou (✅ 30/12, `5c96d0d`). Não depende mais da P1 (respondida: A; ADR 0005).
 **Da T11b (31/12, decisão A da rotina, revisável):** em caixa reaberto, `unassigned` traz só o dinheiro de comandas da própria data de referência do caixa (R6, R7 com errata). A tela não calcula nem filtra nada: mostra `unassigned.total_in_cents` e esconde o aviso com `unassigned.count` = 0. O `reopenedWarning` ("As vendas de hoje não entram nele.") fica como está na spec e os dois avisos podem aparecer juntos sem se contradizer. Não escrever texto que prometa incluir dinheiro de outros dias. Acrescentar o caso `CashierView.test.ts` › `a reopened session offers only what the API reports as outside` (caixa reaberto de outro dia com `unassigned.count` = 1: os dois avisos aparecem e o total é o da API).
 ACs (texto da spec):
@@ -493,7 +493,7 @@ ACs (texto da spec):
 Arquivos: editar `CashierView.vue`, `CashSessionView.vue`, `cashier.model.ts`, `cashier.api.ts`, `cashier.store.ts`, `fakeCashierApi.ts`, `F/i18n/pt-BR.ts`, `CashierView.test.ts`, `CashSessionView.test.ts`; `F/Domain/Sales/TabView.vue` e `__tests__/TabView.test.ts` (criados pela 0012 T9, não verificado).
 Passos: aviso e botão; lista de vendas; erro com data na comanda; gates da fase em `06-gates-tarefa-12.md`.
 Não tocar: `components/ui/*`, `backend/`.
-Testes exigidos: AC46 `CashierView.test.ts` › `includes the cash received outside the session`, `TabView.test.ts` › `shows the closed cash session error with its date`; `CashSessionView.test.ts` › `lists the cash sales`.
+Testes exigidos: AC46 `CashierView.test.ts` › `includes the cash received outside the session`, `TabView.test.ts` › `shows the closed cash session error with its date`; `CashSessionView.test.ts` › `lists the cash sales`. Da revisão (I1 e I2, decisão em `09-decisao-aviso-fora-do-caixa-t12.md`): `CashierView.test.ts` › `shows only the outside cash warning while cash is outside the session`, `keeps the outside cash warning without the button while closing`, `offers the inclusion again after giving up the closing`. Não tocar `CashierCloseForm.vue`.
 Gates: G1 a G10 sobre a Fase B.
 Comandos: `cd frontend && npx vitest run src/Domain/Cashier src/Domain/Sales`; pronto: os dois comandos de pronto.
 

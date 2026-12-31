@@ -69,7 +69,7 @@ Passos em ordem; detalhes, arquivos, "não tocar" e comandos em [03-tarefas.md](
   - **Aceite:** AC44 e AC45 com `CashierUnassignedTest` e `QueryBudgetTest`.
 - [x] **P11b — "Fora do caixa" respeita a R6 no caixa reaberto (T11b).** ✅ 31/12, `6d546e6`
   - **Aceite:** R7 e AC44 com a errata de 31/12 (D25); 4 testes em `CashierUnassignedTest`, provados caindo com a condição desfeita.
-- [ ] **P12 — Front da Fase B (T12).** Depende da T11b.
+- [x] **P12 — Front da Fase B (T12).** Depende da T11b. ✅ 31/12/2026 (`59388c0`): fecha a Fase B.
   - **Aceite:** AC46; `06-gates-tarefa-12.md` com G1 a G10.
 
 **Fase C — "Concluir" informando a forma de pagamento (pedido do dono de 26/12; espera a 0012 T7b e o P10)**
@@ -96,6 +96,31 @@ Passos em ordem; detalhes, arquivos, "não tocar" e comandos em [03-tarefas.md](
 - As decisões da seção 2 são revisáveis; o dono troca quando quiser.
 
 ## 7. Execução
+
+### 2026-12-31 (rotina 18:45) — T12 (fecha o P12) e **a Fase B inteira**
+- **Feito:** `59388c0`, só frontend (nenhum arquivo de `backend/` mudou). A tela do caixa mostra o dinheiro em espécie
+  recebido **sem caixa aberto** — total e botão "Incluir no caixa", pela contagem que a API informa — e o detalhe do caixa
+  lista as vendas em dinheiro (comanda, cliente, valor, hora). Na tela da comanda, o 409 `CASH_SESSION_CLOSED` passou a
+  aparecer traduzido **com a data** do caixa que guarda o pagamento (AC46, AC44 e AC45 na parte de tela).
+- **Gates:** G1 n.a. (o front não tem lint: provado pelos scripts e pelas devDependencies), **G2 ✅ suíte inteira, 145
+  arquivos e 1224 testes, 0 falhas** (eram 1218 antes), G3 ✅, G4 ✅, G5 ✅, G6 ✅, G7 n.a. (backend intocado; o custo das
+  duas rotas foi medido na T11), G8 n.a. (sem navegador na nuvem; roteiro de smoke no `00-status.md`), G9 ✅, G10 ✅.
+  Detalhe em `planos/caixa-diario/06-gates-tarefa-12.md`.
+- **Revisão APROVADA COM MENORES** (0 bloqueante, 2 IMPORTANTES, 9 menores), e o adendo da rodada de correção voltou
+  **CONFIRMADA COM MENORES** (0 bloqueante, 0 importante): `planos/caixa-diario/07-revisao-tarefa-12.md`.
+- **Os 2 IMPORTANTES viraram decisão da rotina e foram corrigidos no mesmo disparo** (D26 e D27,
+  `planos/caixa-diario/09-decisao-aviso-fora-do-caixa-t12.md`, revisáveis pelo dono):
+  - **D26:** com dinheiro fora do caixa, o aviso "nenhuma venda em dinheiro" sumia de vez? Não: ele e o aviso novo
+    apareciam **juntos** e se desmentiam ("nenhuma venda em dinheiro de comanda" × "dinheiro de comandas"). Agora é um de
+    cada vez, e o texto voltou ao da spec, sem "de comandas".
+  - **D27:** ao tocar "Fechar caixa", o aviso **e** o botão sumiam, e o formulário não falava desse dinheiro. Como ele está
+    na gaveta, entra no contado e não no previsto, o fechamento acusava **"Sobra" sem explicação** e não havia como incluir
+    sem desistir. Agora o aviso fica, com texto próprio e sem o botão, dizendo o que fazer.
+- **Mais 4 menores fechados** e **2 linhas que não tinham teste nenhum** ganharam um: o reset de `unassigned` no `clear()`
+  do store (isolamento por conta/unidade — removê-la deixava os 77 testes do Cashier verdes) e a guarda `!isClosing` do
+  aviso de "nenhuma venda". **6 testes novos nesta rodada, cada um provado caindo** com a linha de produção desfeita.
+- **Pendente:** Fase C (P13 e P14). A **T13 espera a resposta do dono sobre o teto de 15 consultas do ADR 0004**. Smoke da
+  Fase A e da Fase B com o dono (roteiros em `planos/caixa-diario/00-status.md`).
 <!-- Preenchido pelo executor. Uma entrada por execução, a mais nova em cima. -->
 
 ### 2026-12-31 (rotina 13:45, 2ª tarefa) — T11b (fecha o P11b)

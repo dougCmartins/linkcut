@@ -1,6 +1,6 @@
 # Caixa diário (módulo 8) — status
 
-- **Status:** em andamento, **13/16 tarefas** (a T11b entrou em 31/12), Fase A fechada e **Fase B quase fechada** (T11b ✅ em 31/12, `6d546e6`; T11 ✅ em 31/12, `101f3b4`; T10 ✅ em 30/12, `267050e`; T9 ✅ em 28/12, `2943de9`; T8 ✅ em 28/12, `9ec1747`; T7 ✅ em 28/12, `6bd6ff5`; T6 ✅ em 27/12, `2a5045a`; T5 ✅ em 27/12, `f4eacef`; T1 ✅ em 25/12, `1a26899`; T2 ✅ em 26/12, `e001ccc`; T3 ✅ em 26/12, `2ddf4d6`; T3b ✅ em 26/12, `18f5a8e`; T4 ✅ em 26/12, `43dbde8`; nenhuma parada no meio). Projetado e aprovado pela rotina em 2026-12-25 (13:45), revisável pelo dono. **Resta só a T12 (front) para fechar a Fase B**; a Fase C (T13 e T14) está liberada, mas a T13 espera a resposta do dono sobre o teto de consultas do ADR 0004.
+- **Status:** em andamento, **14/16 tarefas**, Fase A fechada e **Fase B FECHADA** (T12 ✅ em 31/12, `59388c0`; T11b ✅ em 31/12, `6d546e6`; T11 ✅ em 31/12, `101f3b4`; T10 ✅ em 30/12, `267050e`; T9 ✅ em 28/12, `2943de9`; T8 ✅ em 28/12, `9ec1747`; T7 ✅ em 28/12, `6bd6ff5`; T6 ✅ em 27/12, `2a5045a`; T5 ✅ em 27/12, `f4eacef`; T1 ✅ em 25/12, `1a26899`; T2 ✅ em 26/12, `e001ccc`; T3 ✅ em 26/12, `2ddf4d6`; T3b ✅ em 26/12, `18f5a8e`; T4 ✅ em 26/12, `43dbde8`; nenhuma parada no meio). Projetado e aprovado pela rotina em 2026-12-25 (13:45), revisável pelo dono. **Resta a Fase C (T13 e T14)**, liberada, mas a T13 espera a resposta do dono sobre o teto de consultas do ADR 0004.
 - **Spec:** `02-spec.md` (49 ACs: AC1 a AC35 e AC47 a AC49 na Fase A; AC36 a AC46 na Fase B). Design system: `02b-design-system.md` (nenhum componente novo). Mapa: `00-mapa-codigo.md`. Concorrência: `01-concorrencia.md`. Rascunho de ADR: `07-adr-rascunho.md`. A Fase C tem AC50 a AC66, ainda só nas tarefas (errata da spec pendente).
 - **Decisão no repo:** `docs/decisoes/0015-caixa-diario.md`. O passo P3 da decisão cobre T3 + T3b. Passos P13 e P14 (Fase C) a colar: texto em `08-colar-pedido-3.md`.
 - **Tarefas:** `03-tarefas.md`. Fase A: T1 a T9 mais a T3b, 8 dias. Fase B: T10 a T12, 2 dias. Fase C: T13 e T14, 2 dias, escritas em `03-tarefas.md` (anexar ao `03-tarefas.md`; ver `08-colar-pedido-3.md`).
@@ -106,7 +106,51 @@ O achado da revisão da T11 virou tarefa e **já está corrigido** (`6d546e6`). 
 - **Consequência para a T12:** a tela **não** filtra nada — mostra `unassigned.total_in_cents` e esconde o aviso com `count` = 0. Em caixa reaberto o total já vem só com o dinheiro da data do caixa, então os dois avisos podem aparecer juntos sem se contradizer. **Não escrever texto que prometa incluir dinheiro de outros dias.**
 - **Limite que ficou visível, para o dono (não decidido):** dinheiro recebido num dia **sem caixa**, anterior à data do caixa de hoje, não é oferecido por caixa nenhum (a R7 já excluía "data anterior"). Antes da T11b, reabrir um caixa velho "varria" esse dinheiro para o dia errado; agora não mais. Dar um destino a ele é **regra nova**, fora desta tarefa — diga se quer.
 
+## Decidido pela rotina na T12 (31/12, revisável)
+- Com dinheiro fora do caixa, o resumo mostra **só** o aviso "fora do caixa" com o botão; o aviso de "nenhuma venda em
+  dinheiro" volta quando não há nada a incluir (D26).
+- O texto do aviso é o da spec: "{amount} em dinheiro recebido fora do caixa." (sem "de comandas"); a chave ficou
+  `cashier.unassigned.warning` (a tabela de textos da spec dizia `unassigned.notice`: corrigida na errata).
+- Ao tocar "Fechar caixa", o aviso **continua** na tela, sem o botão, dizendo que esse dinheiro não está no saldo previsto
+  e que, para incluir, é preciso desistir do fechamento (D27). O formulário de fechamento não foi tocado; não houve T12b.
+- Os textos de `cashier.sales.*` (lista de vendas no detalhe) são rascunho do executor, que a spec nunca escreveu.
+- "Comanda" aparece como `nº {tab_id}`, o id interno, porque o JSON não traz outro número; venda sem cliente mostra
+  "Cliente não informado"; a lista aparece também no detalhe de um caixa aberto.
+- Fundamento completo de D26 e D27: `09-decisao-aviso-fora-do-caixa-t12.md`. Revisão e adendo: `07-revisao-tarefa-12.md`.
+
+## Limites conhecidos da T12 (menores aceitos, não corrigidos)
+- **Hora no fuso do aparelho.** A hora da lista de vendas é formatada dentro do componente com locale fixa
+  (`CashSessionView.vue:37-38`); o resto do projeto recebe "HH:mm" já no fuso da unidade e o front não mapeia `timezone`.
+  Quem abrir o caixa de um aparelho em outro fuso vê a hora deslocada.
+- `cash_payments` nulo é mostrado como "nenhuma venda" (`CashSessionView.vue:203,212-214`); na prática o detalhe sempre
+  manda a lista.
+- `cashier.api.test.ts` não foi estendido para as duas chaves novas.
+- O `closingWarning` tem três frases e fica colado ao `noCashSalesHint` do formulário: ~370 caracteres empilhados acima do
+  campo "Dinheiro contado". Proposital (a repetição explica a "Sobra"), mas **a altura em 375 px não foi medida**. Encurtar
+  a segunda frase é uma linha, se o dono quiser.
+
+## Smoke da T12 e da Fase B para o dono (G8 n.a. na nuvem; 375 px e desktop)
+1. Com o caixa **fechado**, registrar um pagamento em dinheiro numa comanda.
+2. Abrir o caixa: aparece **só** o aviso "fora do caixa" com o valor e "Incluir no caixa" (o aviso de "nenhuma venda em
+   dinheiro" **não** aparece junto).
+3. Tocar "Fechar caixa": o aviso continua, com o texto de fechamento e **sem** o botão; "Desistir": o botão volta.
+4. "Incluir no caixa": o valor entra no saldo previsto e o aviso some; apertar duas vezes não duplica nada.
+5. Fechar o caixa de novo e conferir que **não** há sobra.
+6. No histórico, abrir o caixa e conferir a lista "Vendas em dinheiro" (comanda, cliente, valor, hora); venda sem cliente
+   mostra "Cliente não informado".
+7. Com o caixa já **fechado**, tentar remover o pagamento em dinheiro pela tela da comanda: o erro aparece traduzido **com
+   a data** do caixa.
+8. Em caixa **reaberto de outro dia**: o total oferecido é só o da data do caixa (T11b), e os dois avisos podem aparecer
+   juntos sem se contradizer.
+
 ## Próximo passo
-**Rotina (31/12 13:45: fecharam a T11 `101f3b4` e a T11b `6d546e6`):** próxima é a **T12** (front da Fase B, ~0,5 dia, complexidade média), que **fecha a Fase B**: aviso "fora do caixa" com total e botão "Incluir no caixa" no `CashierView.vue`, lista de vendas em dinheiro no `CashSessionView.vue`, e a tradução do 409 `CASH_SESSION_CLOSED` com a data do caixa na tela da comanda (`TabView.vue`, AC46). O achado R6 × R7 **já está resolvido no backend**: a T12 só precisa não prometer na tela mais do que a API entrega (ver a seção da T11b acima e a nota em `03-tarefas.md`).
-Depois da T12: **T13 → T14 (Fase C)**, mas a **T13 espera a resposta do dono sobre o teto de 15 consultas do ADR 0004** (o fechamento da comanda já está exatamente em 15 e a T13 soma até 2).
-**Dono:** smoke da Fase A; o destino do dinheiro de dias sem caixa (limite da T11b); as regras no painel ("Perguntas para o dono").
+**Rotina (31/12 18:45: fechou a T12, `59388c0`, e com ela a Fase B inteira).** A Fase B do caixa está **completa**: o
+dinheiro da comanda entra no caixa, o recebido sem caixa aberto é mostrado e pode ser puxado, e o caixa fechado trava o
+que tem de travar, com erro traduzido na comanda.
+Próxima: **T13 → T14 (Fase C)**, "Concluir informando a forma de pagamento". **A T13 espera a resposta do dono sobre o
+teto de 15 consultas do ADR 0004** (o fechamento da comanda já está exatamente em 15 e a T13 soma até 2) — é a única
+pendência que bloqueia. Antes da T13, anexar ao `03-tarefas.md` o texto de `08-colar-pedido-3.md` (passos P13 e P14 da
+decisão) e a errata da spec para os AC50 a AC66.
+**Dono:** o smoke da Fase A e o da Fase B (acima); o teto de consultas do ADR 0004 (bloqueia a T13); o destino do dinheiro
+de dias sem caixa; e, revisáveis, a redação do `closingWarning` e se ele quer o botão "Incluir no caixa" também dentro do
+fechamento (seria a opção B da D27, com tarefa própria).

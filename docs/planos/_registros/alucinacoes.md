@@ -104,3 +104,23 @@ uma linha em "Lições" no SKILL.md do linkcut-orquestrador.
 - Nenhuma afirmação falsa. Os números do `linkcut-implementador` (79 testes no filtro) e do `linkcut-verificador` (1236 na suíte inteira) são coerentes entre si.
 - **Erro de processo do orquestrador, pego pela revisão (vale registrar porque é meu):** o passo 5 do plano mandava gravar a prova de queda dos testes em `06-gates-tarefa-11b.md`, e eu não escrevi o arquivo — o implementador anotou no `05`, porque foi o caminho que **eu** dei a ele. A revisão marcou como IMPORTANTE. **Lição (L): quando o plano nomeia o arquivo onde uma prova tem de ficar, o prompt do subagente tem de citar esse arquivo, mesmo que a parte dele seja outra; o gate não é só rodar, é deixar a prova onde o plano combinou.**
 - **Escopo estreitado por um subagente, não é alucinação mas quase virou gate falso:** na confirmação final, o `linkcut-verificador` rodou `php artisan test` **só nos 3 arquivos tocados** e devolveu "G2 ✅ (41 passed)", dizendo que a regra de escopo dele manda filtrar. Para uma tarefa que mexe numa consulta compartilhada por dois domínios e que ia ser mergeada na `main`, isso **não** é o G2. Pedi a suíte inteira com autorização explícita: 1236 passed, 0 falhas. **Lição (L): "G2 verde" só vale com a suíte inteira; se a resposta vier com contagem pequena, confira o comando antes de aceitar — contagem filtrada prova o arquivo, não a ausência de regressão.**
+
+### 2026-12-31 (rotina 18:45) — 0015 T12
+- **Nenhuma afirmação falsa.** Os números do `linkcut-implementador` (1223 e depois 1224 na suíte inteira) bateram com os
+  do `linkcut-verificador` nas duas rodadas (1218 antes da tarefa, 1224 depois), e a revisão refez as mutações do zero,
+  numa cópia fora do repositório, chegando aos mesmos resultados.
+- **Afirmação do implementador que a revisão conferiu e confirmou:** "o `cashier.store.ts` não precisou de edição, o reset
+  já existia; só faltava o teste". Verdadeira — e é justamente o tipo de coisa que a lição 1 de 31/12 (13:45) manda cobrir:
+  a linha estava certa e desprotegida. Removê-la deixava os 77 testes do Cashier verdes.
+- **Armadilha de teste pega pelo próprio implementador, antes da revisão (vale registrar como acerto):** a primeira versão
+  do teste da hora **passou com a linha de produção desfeita**, porque o ISO cru (`2026-10-02T14:30:00`) também contém
+  "14:30". Ele apertou a asserção para a linha inteira (`Comanda nº 12 · 14:30`) e então o teste caiu. É o mesmo gênero de
+  falso verde da lição 1: `toContain` num texto que casa por acidente.
+- **Lição 1 de 31/12 aplicada de propósito nesta tarefa:** os testes de texto nasceram comparando a **frase inteira** com
+  `toBe`, não com regex, porque `/fora do caixa/` casaria com os dois textos (`warning` e `closingWarning`) e deixaria a
+  escolha entre eles passar por acidente. A revisão confirmou mutação por mutação que nenhum dos 6 casos novos passa por
+  acidente.
+- **Divergência entre spec e código que ninguém tinha visto:** a tabela de textos da spec chamava a chave de
+  `unassigned.notice` (`02-spec.md:277`) e o código usou `unassigned.warning`. A primeira revisão comparou o **texto** e
+  disse que batia; o nome da chave só apareceu quando a segunda revisão conferiu por string fixa (`grep -c -F`). Não houve
+  afirmação falsa, mas a lição é de método: comparar o texto não é comparar a chave. A spec recebeu errata.
