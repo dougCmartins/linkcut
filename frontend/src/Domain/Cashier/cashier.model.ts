@@ -26,6 +26,21 @@ export interface CashMovement {
   createdAt: string
 }
 
+/** A cash sale of a session: the tab, the client on it, the amount and the time. */
+export interface CashPayment {
+  id: number
+  tabId: number
+  clientName: string | null
+  amountInCents: number
+  paidAt: string
+}
+
+/** Cash received on tabs that the open session does not hold yet. */
+export interface UnassignedCash {
+  totalInCents: number
+  count: number
+}
+
 export interface CashSession {
   id: number
   status: CashSessionStatus
@@ -49,6 +64,8 @@ export interface CashSession {
   closingNote: string | null
   /** Newest first; null in lists, which do not read them. */
   movements: CashMovement[] | null
+  /** Newest first; only the detail of one session reads them, elsewhere null. */
+  cashPayments: CashPayment[] | null
 }
 
 /** The cash register of the unit now. `today` comes from the API: the front never computes it. */
@@ -56,6 +73,7 @@ export interface Cashier {
   today: string
   session: CashSession | null
   suggestedOpeningInCents: number
+  unassigned: UnassignedCash
 }
 
 export interface OpenCashierInput {
