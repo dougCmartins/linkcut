@@ -34,6 +34,7 @@ Os `arquivo:linha` foram conferidos em 2026-12-25 (revisão das 18:45). Se a 001
 | A | T9 | Fechamento da Fase A | 0,5 | P | baixa | T5, T8 | AC21, AC35 |
 | B | T10 | Dinheiro da comanda no caixa · ✅ (30/12, `267050e`) | 1 | G | alta | 0012 T7b | AC36-AC43 |
 | B | T11 | Fora do caixa e vendas no detalhe (API) | 0,5 | M | média | T10 | AC44, AC45 |
+| B | T11b | "Fora do caixa" respeita a R6 no caixa reaberto | 0,5 | P | baixa | T11 | AC44 (errata), R7 |
 | B | T12 | Front da Fase B e fechamento | 0,5 | M | média | T11; 0012 T9 | AC46 |
 | C | T13 | "Concluir" com pagamento: rota e Action | 1 | G | alta | 0012 T7b, T10 | AC50-AC62 |
 | C | T14 | Front: "Concluir com pagamento" e fechamento da Fase C | 1 | G | média | T13 | AC63-AC66, AC31, AC35 |
@@ -440,7 +441,7 @@ Testes exigidos: AC36 `TabPaymentCashierTest::test_cash_payment_joins_the_open_s
 Gates: G1, G2, G4 (n.a.), G5, G6, G7 (`QueryBudgetTest`), G8 (n.a.), G9, G10.
 Comandos: `cd backend && php artisan test --filter='TabPaymentCashierTest|ReopenThroughTabTest|CompleteThroughTabTest|CompleteParityTest|QueryBudgetTest'`; pronto: comando de backend.
 
-## T11 — Fora do caixa e vendas em dinheiro no detalhe · ⏳ (backend, ~0,5 dia)
+## T11 — Fora do caixa e vendas em dinheiro no detalhe · ✅ (31/12, `101f3b4`) (backend, ~0,5 dia)
 Tamanho M · complexidade média · depende de: T10 (só desta fase; a 0012 T7b já fechou). Não depende mais da P1 (respondida: A; ADR 0005).
 ACs (texto da spec):
 - AC44: `cashier/current` traz `unassigned` (total e quantidade) dos pagamentos em dinheiro sem caixa de comandas com data ≥ `business_date`; `POST cashier/current/include-unassigned` liga esses pagamentos ao caixa aberto e devolve o resumo; repetir não muda nada; não pega Pix, cartão, data anterior nem outro tenant.
@@ -454,8 +455,37 @@ LGPD: o nome do cliente na lista de vendas vem de `tabs.client_name`, que a excl
 Gates: G1, G2, G4 (n.a.), G5, G6, G7, G8 (n.a.), G9, G10.
 Comandos: `cd backend && php artisan test --filter='CashierUnassignedTest|CashierHistoryTest|CashierPermissionTest|CashierIsolationTest|QueryBudgetTest'`; pronto: comando de backend.
 
-## T12 — Front da Fase B e fechamento · ⏳ (frontend, ~0,5 dia)
-Tamanho M · complexidade média · depende de: T11; a 0012 T9 já fechou (✅ 30/12, `5c96d0d`). Não depende mais da P1 (respondida: A; ADR 0005).
+## T11b — "Fora do caixa" respeita a R6 no caixa reaberto · ✅ (31/12, `6d546e6`) (backend, ~0,5 dia)
+Tamanho P · complexidade baixa · depende de: T11 (✅ 31/12, `101f3b4`). Vem **antes da T12**. Não depende do dono: decisão **A** da rotina em 31/12/2026, revisável (`09-decisao-r6-r7-t11b.md`; D25 da spec).
+**Da revisão da T11 (31/12), achado 2:** o "fora do caixa" usa `tabs.date >= business_date` também em caixa reaberto (`B/Sales/Support/UnassignedCashPayments.php:28`, chamado em `B/Orchestrator/Cashier/Actions/ShowCurrentCashier.php:53` e `IncludeUnassignedCashPayments.php:35`); num caixa reaberto de 20/12, "Incluir no caixa" puxa o dinheiro de 21/12 em diante. A R6 já recusa esse dinheiro no registro (`B/Orchestrator/Tab/Actions/RecordTabPayment.php:68`, AC38). O código seguiu o texto antigo da R7; a errata de 31/12 mudou o texto.
+ACs (texto da spec, com a errata de 31/12):
+- R7: "Incluir no caixa" liga ao caixa aberto os pagamentos em dinheiro sem caixa que a R6 deixaria entrar nele: se o caixa nunca foi reaberto, os de comandas com data ≥ data de referência dele; se foi reaberto, só os de comandas com data **igual** à data de referência dele. O resumo `unassigned` mostra exatamente o que a inclusão ligaria. O pagamento de outra data continua sem caixa, sem erro, e só é oferecido a um caixa que a R6 aceitaria.
+- AC44: `cashier/current` traz `unassigned` (total e quantidade) dos pagamentos em dinheiro sem caixa de comandas com data ≥ `business_date` se o caixa aberto nunca foi reaberto, e com data **igual** a `business_date` se foi reaberto (R6, R7); `POST cashier/current/include-unassigned` liga esses mesmos pagamentos ao caixa aberto e devolve o resumo; repetir não muda nada; não pega Pix, cartão, data anterior, data posterior em caixa reaberto, nem outro tenant.
+- AC24 e AC42 seguem verdes sem alterar teste: o número de consultas de `GET cashier/current` (9 com caixa aberto) e de `POST include-unassigned` (11) não muda, porque a condição troca só o operador da mesma consulta.
+
+Arquivos:
+- Editar: `B/Sales/Support/UnassignedCashPayments.php`, `B/Sales/Actions/SummarizeUnassignedCashPayments.php`, `B/Sales/Actions/AttachUnassignedCashPayments.php`, `B/Orchestrator/Cashier/Actions/ShowCurrentCashier.php`, `B/Orchestrator/Cashier/Actions/IncludeUnassignedCashPayments.php`, `OCx/CashierUnassignedTest.php`.
+- Novos: nenhum. Sem migration, sem rota, sem Data nova, sem mudança no contrato da API.
+
+Passos:
+1. `UnassignedCashPayments::query` (`:20`) ganha um segundo parâmetro booleano (sugestão: `bool $onlyThatDate`): verdadeiro → `tabs.date = data`; falso → `tabs.date >= data` (a linha `:28` de hoje). Continua sendo o **único** lugar da condição, para o resumo e a ligação não divergirem (`:13-15`).
+2. `SummarizeUnassignedCashPayments::handle` (`:13`) e `AttachUnassignedCashPayments::handle` (`:20`) recebem e repassam o mesmo booleano. `Sales` recebe um primitivo e **não importa `Cashier`** (`ArchitectureTest`).
+3. `ShowCurrentCashier::unassignedOf` (`:47-56`) e `IncludeUnassignedCashPayments::handle` (`:34-35`) passam `$open->reopened_at !== null` (`B/Cashier/Data/CashSessionData.php:32`). É o mesmo predicado de `RecordTabPayment.php:68`; não usar o `TenantClock` nem `is_from_previous_day` para isto.
+4. Atualizar os docblocks que dizem "on or after the business date" (`UnassignedCashPayments.php:13-14`, `ShowCurrentCashier.php:44`, `CashierUnassignedTest.php:26-27`) e acrescentar `'reopened' => bool` ao log `cashier_unassigned_cash_included` (`IncludeUnassignedCashPayments.php:37-42`).
+5. Escrever os dois testes novos e **provar que caem**: desfazer a passagem do booleano em cada um dos dois chamadores (ou a condição em `UnassignedCashPayments`), rodar, anotar a falha em `06-gates-tarefa-11b.md`, refazer.
+
+Não tocar: `B/Orchestrator/Tab/*` (o `RecordTabPayment` já aplica a R6; ADR 0005, itens 1 e 2), `B/Cashier/*`, `CloseTab`, `ReopenTab`, `CompleteAppointment`, `ReopenAppointment`, controller, rotas e Data de `Orchestrator/Cashier`, `Finance/*`, migrations, `frontend/`, e **nenhum assert existente** (os 5 testes atuais de `CashierUnassignedTest` usam caixa nunca reaberto e continuam verdes como estão; `test_unassigned_cash_is_reported`, `:45-70`, é o que guarda o `>=` do caixa nunca reaberto com a comanda de 27/12).
+Testes exigidos (em `OCx/CashierUnassignedTest.php`, AAA; "hoje" do arquivo é 26/12, `:42`):
+- `CashierUnassignedTest::test_reopened_session_reports_only_the_cash_of_its_own_date` — arranjo: caixa aberto com `business_date` 2026-12-20 e `reopened_at` preenchido; dinheiro sem caixa em comandas de 19/12 (900), 20/12 (3.000), 21/12 (1.500) e 26/12 (2.500). `GET cashier/current` → `unassigned` = `{total_in_cents: 3000, count: 1}`. **Tem de cair se a condição for removida** (com `>=` daria 7.000 e 3).
+- `CashierUnassignedTest::test_reopened_session_includes_only_the_cash_of_its_own_date` — mesmo arranjo. `POST cashier/current/include-unassigned` → `session.cash_sales_in_cents` = 3.000, `unassigned` = `{0, 0}`, e as linhas ficam `[[900, null], [3000, id do caixa], [1500, null], [2500, null]]`. **Tem de cair se a condição for removida** (as de 21/12 e 26/12 ganhariam o id do caixa). São dois testes porque os dois chamadores passam o booleano separadamente: um só não pegaria o esquecimento no outro.
+- Regressão: os 5 testes existentes do arquivo, `CashierCurrentTest`, `CashierIsolationTest`, `CashierPermissionTest`, `TabPaymentCashierTest` (AC38), `QueryBudgetTest` e `ArchitectureTest` verdes sem alteração.
+- Não verificado: se o `cashSession()` de `OCx/../Concerns/CashierFixtures.php:14` aceita `reopened_at` em `$attributes` (depende do `fillable` de `CashSession`); se não aceitar, reabrir pela rota `POST cashier/sessions/{id}/reopen`, sem mudar o fixture dos outros testes.
+Gates: G1, G2, G3 (n.a., sem frontend), G4 (n.a., sem dependência), G5 (os dois testes novos, com a prova de que caem), G6 (o isolamento por tenant já é provado por `test_include_skips_other_methods_dates_and_tenants` e `CashierIsolationTest`; a consulta não perde o `TenantScope`), G7 (`QueryBudgetTest` sem alteração; `cashier/current` segue em 9 e a inclusão em 11), G8 (n.a.), G9, G10.
+Comandos: `cd backend && vendor/bin/pint --test && php artisan test --filter='CashierUnassignedTest|CashierCurrentTest|CashierIsolationTest|CashierPermissionTest|TabPaymentCashierTest|QueryBudgetTest|ArchitectureTest'`; pronto: comando de backend.
+
+## T12 — Front da Fase B e fechamento · ✅ (31/12, `59388c0`) (frontend, ~0,5 dia)
+Tamanho M · complexidade média · depende de: T11b; a 0012 T9 já fechou (✅ 30/12, `5c96d0d`). Não depende mais da P1 (respondida: A; ADR 0005).
+**Da T11b (31/12, decisão A da rotina, revisável):** em caixa reaberto, `unassigned` traz só o dinheiro de comandas da própria data de referência do caixa (R6, R7 com errata). A tela não calcula nem filtra nada: mostra `unassigned.total_in_cents` e esconde o aviso com `unassigned.count` = 0. O `reopenedWarning` ("As vendas de hoje não entram nele.") fica como está na spec e os dois avisos podem aparecer juntos sem se contradizer. Não escrever texto que prometa incluir dinheiro de outros dias. Acrescentar o caso `CashierView.test.ts` › `a reopened session offers only what the API reports as outside` (caixa reaberto de outro dia com `unassigned.count` = 1: os dois avisos aparecem e o total é o da API).
 ACs (texto da spec):
 - AC46: (frontend) Com `unassigned.count` > 0, a tela do caixa mostra o aviso "fora do caixa" com o total e "Incluir no caixa"; na tela da comanda, `CASH_SESSION_CLOSED` aparece traduzido com a data do caixa.
 - Parte de tela do AC44 e do AC45: inclusão e lista de vendas no detalhe (spec, seções 3 item 13 e 7).
@@ -463,7 +493,7 @@ ACs (texto da spec):
 Arquivos: editar `CashierView.vue`, `CashSessionView.vue`, `cashier.model.ts`, `cashier.api.ts`, `cashier.store.ts`, `fakeCashierApi.ts`, `F/i18n/pt-BR.ts`, `CashierView.test.ts`, `CashSessionView.test.ts`; `F/Domain/Sales/TabView.vue` e `__tests__/TabView.test.ts` (criados pela 0012 T9, não verificado).
 Passos: aviso e botão; lista de vendas; erro com data na comanda; gates da fase em `06-gates-tarefa-12.md`.
 Não tocar: `components/ui/*`, `backend/`.
-Testes exigidos: AC46 `CashierView.test.ts` › `includes the cash received outside the session`, `TabView.test.ts` › `shows the closed cash session error with its date`; `CashSessionView.test.ts` › `lists the cash sales`.
+Testes exigidos: AC46 `CashierView.test.ts` › `includes the cash received outside the session`, `TabView.test.ts` › `shows the closed cash session error with its date`; `CashSessionView.test.ts` › `lists the cash sales`. Da revisão (I1 e I2, decisão em `09-decisao-aviso-fora-do-caixa-t12.md`): `CashierView.test.ts` › `shows only the outside cash warning while cash is outside the session`, `keeps the outside cash warning without the button while closing`, `offers the inclusion again after giving up the closing`. Não tocar `CashierCloseForm.vue`.
 Gates: G1 a G10 sobre a Fase B.
 Comandos: `cd frontend && npx vitest run src/Domain/Cashier src/Domain/Sales`; pronto: os dois comandos de pronto.
 
@@ -481,7 +511,7 @@ Comandos: `cd frontend && npx vitest run src/Domain/Cashier src/Domain/Sales`; p
 | AC7 | T3b | AC24 | T5 | AC41 | T10 |
 | AC8 | T3b | AC25 | T2 | AC42 | T10 |
 | AC9 | T3b | AC26 | T3, T4 | AC43 | T10 |
-| AC10 | T4 | AC27 | T6 | AC44 | T11, T12 |
+| AC10 | T4 | AC27 | T6 | AC44 | T11, T11b, T12 |
 | AC11 | T4 | AC28 | T6 | AC45 | T11, T12 |
 | AC12 | T3 | AC29 | T7 | AC46 | T12 |
 | AC13 | T3 | AC30 | T7 | AC47 | T7 |

@@ -450,9 +450,21 @@ export default {
       'Nenhuma venda em dinheiro foi registrada em comanda neste caixa. Se você recebeu dinheiro, a diferença do fechamento vai incluir esse valor.',
     overnightWarning: 'Este caixa está aberto desde {date}. Feche-o e abra o de hoje.',
     reopenedWarning: 'Você reabriu o caixa de {date}. As vendas de hoje não entram nele. Feche-o quando terminar.',
+    unassigned: {
+      warning: '{amount} em dinheiro recebido fora do caixa.',
+      closingWarning:
+        '{amount} em dinheiro recebido fora do caixa não entra no saldo previsto. Se estiver na gaveta, a diferença do fechamento vai incluir esse valor. Para incluir, desista do fechamento e toque em "Incluir no caixa".',
+      include: 'Incluir no caixa',
+    },
     movements: {
       title: 'Movimentos',
       empty: 'Nenhum movimento neste caixa.',
+    },
+    sales: {
+      title: 'Vendas em dinheiro',
+      empty: 'Nenhuma venda em dinheiro neste caixa.',
+      line: 'Comanda nº {number} · {time}',
+      noClient: 'Cliente não informado',
     },
     movement: {
       new: 'Novo movimento',

@@ -1,4 +1,4 @@
-import type { Cashier, CashMovement, CashMovementKind, CashSession, CashSessionStatus, OpenCashierInput } from './cashier.model'
+import type { Cashier, CashMovement, CashMovementKind, CashPayment, CashSession, CashSessionStatus, OpenCashierInput } from './cashier.model'
 import type { DateRange } from '@/Domain/Finance/History/history.model'
 import { http } from '@/http/client'
 
@@ -54,6 +54,14 @@ export interface CashMovementBody {
   created_at: string
 }
 
+export interface CashPaymentBody {
+  id: number
+  tab_id: number
+  client_name: string | null
+  amount_in_cents: number
+  paid_at: string
+}
+
 export interface CashSessionBody {
   id: number
   status: CashSessionStatus
@@ -75,12 +83,19 @@ export interface CashSessionBody {
   carry_over_in_cents: number | null
   closing_note: string | null
   movements: CashMovementBody[] | null
+  cash_payments: CashPaymentBody[] | null
+}
+
+export interface UnassignedCashBody {
+  total_in_cents: number
+  count: number
 }
 
 export interface CashierBody {
   today: string
   session: CashSessionBody | null
   suggested_opening_in_cents: number
+  unassigned: UnassignedCashBody
 }
 
 export interface CashSessionPageBody {
@@ -106,6 +121,14 @@ const toMovement = (body: CashMovementBody): CashMovement => ({
   createdAt: body.created_at,
 })
 
+const toCashPayment = (body: CashPaymentBody): CashPayment => ({
+  id: body.id,
+  tabId: body.tab_id,
+  clientName: body.client_name,
+  amountInCents: body.amount_in_cents,
+  paidAt: body.paid_at,
+})
+
 const toSession = (body: CashSessionBody): CashSession => ({
   id: body.id,
   status: body.status,
@@ -127,12 +150,14 @@ const toSession = (body: CashSessionBody): CashSession => ({
   carryOverInCents: body.carry_over_in_cents,
   closingNote: body.closing_note,
   movements: body.movements?.map(toMovement) ?? null,
+  cashPayments: body.cash_payments?.map(toCashPayment) ?? null,
 })
 
 const toCashier = (body: CashierBody): Cashier => ({
   today: body.today,
   session: body.session ? toSession(body.session) : null,
   suggestedOpeningInCents: body.suggested_opening_in_cents,
+  unassigned: { totalInCents: body.unassigned.total_in_cents, count: body.unassigned.count },
 })
 
 export async function fetchCurrentCashier(): Promise<Cashier> {
@@ -163,6 +188,12 @@ export async function addCashMovement(input: AddCashMovementInput): Promise<Cash
 
 export async function removeCashMovement(id: number): Promise<Cashier> {
   const { data } = await http<CashierBody>(`/cashier/current/movements/${id}`, { method: 'DELETE' })
+  return toCashier(data)
+}
+
+/** Puts the cash the API reports as outside into the open session; repeating it changes nothing. */
+export async function includeUnassignedCash(): Promise<Cashier> {
+  const { data } = await http<CashierBody>('/cashier/current/include-unassigned', { method: 'POST' })
   return toCashier(data)
 }
 

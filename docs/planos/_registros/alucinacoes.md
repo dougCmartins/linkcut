@@ -94,3 +94,33 @@ uma linha em "Lições" no SKILL.md do linkcut-orquestrador.
 - Nenhuma afirmação falsa. As contagens do `linkcut-implementador` (1221 e depois 1222) e os números de orçamento (15/15, 10/11) bateram com os do `linkcut-verificador` e os do `linkcut-performance`, medidos por caminhos diferentes.
 - **Desvio relatado por conta própria, e que estava certo:** o implementador avisou que não tinha seguido ao pé da letra o passo "remover e descartar chamam `AssertCashSessionsOpen` só se algum pagamento tem caixa", e explicou por quê. Foi levado à revisão como ponto a julgar, **sem dizer a ela qual lado eu achava certo**; a revisão confirmou, por conta própria e com `arquivo:linha`, que o código segue o ADR 0005 e que a leitura literal do texto seria pior. **Lição: desvio relatado com justificativa vai para a revisão como pergunta neutra, não como erro nem como fato aceito.**
 - **Achado de teste frouxo, pego pela revisão (não é alucinação):** um assert do `CompleteThroughTabTest` filtrava SQL procurando `"cash_sessions"` **com as aspas do SQLite**; em MySQL o filtro não casaria nada e o teste passaria provando o vazio. Corrigido para casar o nome da tabela com qualquer citação. **Lição: assert que procura texto de SQL não pode depender do caractere de citação do driver, senão vira teste vazio ao trocar de banco.**
+
+### 2026-12-31 (rotina 13:45) — 0015 T11
+- Nenhuma afirmação falsa. As contagens do `linkcut-implementador` (109 testes no filtro) bateram com as do `linkcut-verificador` (suíte inteira, 1232) e com as do `linkcut-performance`, medidas por caminhos diferentes — o performance mediu em cópias fora do repositório, comparando com o HEAD, e achou o mesmo que os outros dois.
+- **Afirmação do implementador que a revisão conferiu e confirmou:** "o `UPDATE` sai sem subconsulta em `tabs`". Verdadeira (`AttachUnassignedCashPayments.php:20-31`, confirmada no log de SQL pelo performance **e** pela revisão, de forma independente). Mas a revisão viu o que faltava em volta: **não havia teste guardando isso**, então a afirmação era verdadeira hoje e frágil amanhã. **Lição (L): "está certo no código" e "está protegido contra regressão" são duas perguntas; cobre as duas quando a propriedade é invisível no resultado** (ordem de travas, ausência de subconsulta, número de consultas).
+- **Lição da T10 aplicada com sucesso:** o teste novo de travas da T11 nasceu casando o nome da tabela sem depender das aspas do SQLite, justamente porque a T10 tinha sido pega nisso. A lição do registro anterior pegou.
+
+### 2026-12-31 (rotina 13:45) — 0015 T11b
+- Nenhuma afirmação falsa. Os números do `linkcut-implementador` (79 testes no filtro) e do `linkcut-verificador` (1236 na suíte inteira) são coerentes entre si.
+- **Erro de processo do orquestrador, pego pela revisão (vale registrar porque é meu):** o passo 5 do plano mandava gravar a prova de queda dos testes em `06-gates-tarefa-11b.md`, e eu não escrevi o arquivo — o implementador anotou no `05`, porque foi o caminho que **eu** dei a ele. A revisão marcou como IMPORTANTE. **Lição (L): quando o plano nomeia o arquivo onde uma prova tem de ficar, o prompt do subagente tem de citar esse arquivo, mesmo que a parte dele seja outra; o gate não é só rodar, é deixar a prova onde o plano combinou.**
+- **Escopo estreitado por um subagente, não é alucinação mas quase virou gate falso:** na confirmação final, o `linkcut-verificador` rodou `php artisan test` **só nos 3 arquivos tocados** e devolveu "G2 ✅ (41 passed)", dizendo que a regra de escopo dele manda filtrar. Para uma tarefa que mexe numa consulta compartilhada por dois domínios e que ia ser mergeada na `main`, isso **não** é o G2. Pedi a suíte inteira com autorização explícita: 1236 passed, 0 falhas. **Lição (L): "G2 verde" só vale com a suíte inteira; se a resposta vier com contagem pequena, confira o comando antes de aceitar — contagem filtrada prova o arquivo, não a ausência de regressão.**
+
+### 2026-12-31 (rotina 18:45) — 0015 T12
+- **Nenhuma afirmação falsa.** Os números do `linkcut-implementador` (1223 e depois 1224 na suíte inteira) bateram com os
+  do `linkcut-verificador` nas duas rodadas (1218 antes da tarefa, 1224 depois), e a revisão refez as mutações do zero,
+  numa cópia fora do repositório, chegando aos mesmos resultados.
+- **Afirmação do implementador que a revisão conferiu e confirmou:** "o `cashier.store.ts` não precisou de edição, o reset
+  já existia; só faltava o teste". Verdadeira — e é justamente o tipo de coisa que a lição 1 de 31/12 (13:45) manda cobrir:
+  a linha estava certa e desprotegida. Removê-la deixava os 77 testes do Cashier verdes.
+- **Armadilha de teste pega pelo próprio implementador, antes da revisão (vale registrar como acerto):** a primeira versão
+  do teste da hora **passou com a linha de produção desfeita**, porque o ISO cru (`2026-10-02T14:30:00`) também contém
+  "14:30". Ele apertou a asserção para a linha inteira (`Comanda nº 12 · 14:30`) e então o teste caiu. É o mesmo gênero de
+  falso verde da lição 1: `toContain` num texto que casa por acidente.
+- **Lição 1 de 31/12 aplicada de propósito nesta tarefa:** os testes de texto nasceram comparando a **frase inteira** com
+  `toBe`, não com regex, porque `/fora do caixa/` casaria com os dois textos (`warning` e `closingWarning`) e deixaria a
+  escolha entre eles passar por acidente. A revisão confirmou mutação por mutação que nenhum dos 6 casos novos passa por
+  acidente.
+- **Divergência entre spec e código que ninguém tinha visto:** a tabela de textos da spec chamava a chave de
+  `unassigned.notice` (`02-spec.md:277`) e o código usou `unassigned.warning`. A primeira revisão comparou o **texto** e
+  disse que batia; o nome da chave só apareceu quando a segunda revisão conferiu por string fixa (`grep -c -F`). Não houve
+  afirmação falsa, mas a lição é de método: comparar o texto não é comparar a chave. A spec recebeu errata.

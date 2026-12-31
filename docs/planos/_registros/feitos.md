@@ -2,6 +2,25 @@
 
 <!-- uma entrada por rodada fechada; modelo em .claude/skills/linkcut-orquestrador/references/registros.md -->
 
+### 2026-12-31 — caixa diário (0015) — T12, **Fase B fechada** (rotina 18:45, branch `claude/rotina-linkcut-g4g5uc`)
+- **Executor:** `linkcut-implementador` (sonnet, complexidade média; 1 ciclo de correção + 1 complemento). Decisão dos
+  dois achados IMPORTANTES: `linkcut-projetista` em fable. Revisão: `linkcut-revisor` em opus, duas vezes.
+- **Commit:** `59388c0`, só frontend — **nenhum arquivo de `backend/` mudou**, então nenhuma consulta se moveu.
+- **ACs provados:** AC46 nas duas metades (aviso com total e botão na tela do caixa; `CASH_SESSION_CLOSED` traduzido com a
+  data na tela da comanda), mais a parte de tela do AC44 (inclusão) e do AC45 (lista de vendas em dinheiro no detalhe).
+- **O que mudou para a dona:** o dinheiro em espécie recebido **sem caixa aberto** deixou de ser invisível na tela — ela vê
+  o total e puxa para o caixa aberto com um toque. O detalhe do caixa lista as vendas em dinheiro (comanda, cliente, valor,
+  hora). Na comanda, tentar mexer no dinheiro de um caixa já fechado explica **qual** caixa, pela data.
+- **Duas decisões nascidas da revisão (D26 e D27, revisáveis):** o aviso de "nenhuma venda em dinheiro" não convive mais
+  com o de "fora do caixa" (se desmentiam); e no fechamento o aviso **continua** visível, sem o botão, para o caixa não
+  acusar "Sobra" sem explicação. Fundamento: `planos/caixa-diario/09-decisao-aviso-fora-do-caixa-t12.md`.
+- **Gates:** G2 ✅ (suíte inteira: 145 arquivos, **1224 testes**, 0 falhas), G3 ✅, G4 ✅, G5 ✅, G6 ✅, G10 ✅; G1 n.a. (o
+  front não tem lint, provado), G7 n.a. (backend intocado), G8 n.a. (sem navegador na nuvem).
+- **Revisão:** APROVADA COM MENORES (0 bloqueante, 2 IMPORTANTES, 9 menores) e, depois da correção, adendo **CONFIRMADA
+  COM MENORES** (0 bloqueante, 0 importante). **6 testes novos, cada um provado caindo**; duas linhas que não tinham teste
+  nenhum passaram a ter (o reset de `unassigned` no `clear()` do store e a guarda `!isClosing`).
+- **Fecha a Fase B do caixa:** 14 de 16 tarefas. Resta a Fase C (T13, T14), e a T13 espera o dono.
+
 ### 2026-12-18 — agenda pelo painel (0011) — T7a e T7 (rotina 18:45, branch `claude/rotina-linkcut-611uk5`)
 - **Executor:** `linkcut-implementador` (T7a opus; T7 sonnet + 1 ciclo de correção). Antes: `linkcut-projetista` (fable) decidiu P2-P5 e criou a T7a.
 - **ACs provados:** T7a: AC-P2a..d, AC-P3a..b, AC-P4a..d em `PanelFreeTimesTest`, `FitInAppointmentTest`, `SearchBookingClientsTest`. T7: AC77-AC83, AC87 (parte), AC-T7b, AC-T7c em `frontend/src/Domain/Schedule/__tests__/AppointmentNewView.test.ts` e `appointmentMessage.test.ts`.
@@ -430,3 +449,15 @@ Projetistas fecharam as specs dos módulos 5, 6 e 7 com as respostas do dono ("A
 - `267050e`: pagamento **em dinheiro** de uma comanda passa a guardar o `cash_session_id` do caixa aberto da unidade (Pix e cartão ficam NULL); sem caixa aberto grava com NULL e responde como hoje; caixa reaberto de outra data não recebe venda nova. Remover esse pagamento ou descartar a comanda é recusado com 409 `CASH_SESSION_CLOSED` enquanto o caixa estiver fechado, e volta a funcionar depois de reabrir. Reabrir comanda ou atendimento não mexe nos valores do caixa, e o "Concluir" de um toque não lê nem grava `cash_sessions`. Action nova `Cashier/Actions/AssertCashSessionsOpen.php`.
 - Gates: G1 ✅, G2 ✅ (**1222 testes, 0 falhas**, de 1208 na base), G3 ✅ (frontend intocado, 1211), G4 ✅, G5, G6, G9, G10 ✅, **G7 ✅ medido**; G8 n.a. Orçamento: fechamento de 20 itens em **15 consultas com e sem caixa** (teto do ADR 0004, sem folga) e dinheiro custando **+1** sobre o Pix (11 × 10).
 - Revisão **APROVADA no ciclo 0**, 0 bloqueante, 6 menores; 3 fechados antes do commit (ordem de travas do descarte sem teste; filtro de SQL preso às aspas do SQLite, que em MySQL viraria assert vazio; gramática da conexão sem restaurar). A revisão **confirmou o desvio** do `RemoveTabPayment` (confere o caixa do pagamento removido, não os da comanda) como fiel ao ADR 0005: o texto do passo é que foi corrigido.
+
+## 2026-12-31 · rotina 13:45 · 0015 T11 (penúltima da Fase B do caixa)
+- `101f3b4`: `GET cashier/current` passou a trazer `unassigned` (total e quantidade dos pagamentos em dinheiro **sem caixa**, de comandas com data ≥ `business_date`), e a rota nova `POST cashier/current/include-unassigned` liga esses pagamentos ao caixa aberto da unidade e devolve o resumo atualizado; repetir não muda nada. O detalhe do caixa passou a listar as vendas em dinheiro (comanda, cliente, valor, hora). Pix, cartão, data anterior e outro tenant nunca entram. Actions novas em `Sales` (`ListCashPaymentsBySession`, `SummarizeUnassignedCashPayments`, `AttachUnassignedCashPayments`, mais o `Support/UnassignedCashPayments`) e `Orchestrator/Cashier/Actions/IncludeUnassignedCashPayments`.
+- Gates: G1 ✅, G2 ✅ (**1232 testes, 6662 asserções, 0 falhas**, de 1208 na base), G3 ✅ (frontend intocado, 1211), G4 ✅, G5, G6, G9, G10 ✅, **G7 ✅ medido**; G8 n.a. Orçamento: detalhe do caixa em **6 consultas com 0, 1 e 30 vendas** (provado com `assertSame`, não com teto frouxo); `include-unassigned` 11 com 1 e com 30; `GET cashier/current` **subiu de 8 para 9** com caixa aberto e segue em 4 sem caixa; comanda de 20 itens segue em 15, Pix 10, dinheiro 11.
+- Revisão **APROVADA**, 0 bloqueante, 2 IMPORTANTE + 3 MENOR; **4 fechados antes do commit**, cada um provado desfazendo a correção: guarda `cash_session_id IS NULL` que faltava no `UPDATE` (a spec pede literalmente), teste que faltava para guardar a ordem de travas e o `UPDATE` sem subconsulta, nome do log fora do prefixo `cashier_*` e um docblock errado. O 5º virou **pergunta ao dono** (R6 × R7 no caixa reaberto).
+- **Teste antigo alterado, conferido linha a linha:** em `CashierHistoryTest` um `assertExactJson` virou `assertSame` do JSON sem a chave `cash_payments`, mais dois asserts da lista, porque a lista é lida ao vivo da comanda. Nenhuma asserção removida ou afrouxada; os outros três arquivos de teste só ganharam asserção.
+
+## 2026-12-31 · rotina 13:45 · 0015 T11b (achado da revisão virando correção no mesmo disparo)
+- `6d546e6`: o "fora do caixa" passou a respeitar a **R6**. Caixa **nunca reaberto** alcança comandas com data ≥ `business_date` (como antes); caixa **reaberto** só alcança comandas da própria data. Sem isso, reabrir o caixa de 20/12 fazia "Incluir no caixa" oferecer o dinheiro de 21/12 em diante para dentro dele, desfazendo com um toque a regra que o registro de pagamento já aplicava, inflando o previsto daquele dia e desmentindo o aviso de tela.
+- **Decisão A**, pelo `linkcut-projetista` em fable, revisável pelo dono; virou a **D25** da spec, com errata na R7 e no AC44. Condição num lugar só; `Sales` recebe um primitivo e segue sem importar `Cashier`; predicado igual ao do `RecordTabPayment.php:68`, sem relógio.
+- Gates: G1 ✅, G2 ✅ (**1236 testes, 6679 asserções, 0 falhas**, de 1232), G5, G6, G7 (sem diff no `QueryBudgetTest`), G9, G10 ✅; G3, G4 e G8 n.a.
+- Revisão **APROVADA COM MENORES**, 0 bloqueante. O achado IMPORTANTE era meu, não do implementador: o `06-gates-tarefa-11b.md` com a prova de queda não existia. Dois menores de código fechados (linha de 186 colunas e dois casos de borda sem assert). **4 testes, 6 quebras de prova**, cada assert conferido caindo com a correção desfeita.
