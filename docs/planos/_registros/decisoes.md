@@ -298,3 +298,20 @@ A tarefa deixava estes pontos em aberto; a rotina decidiu com base no código ex
 - **Nada aqui é preço ou cobrança** (são regras de faixa e de forma de gravação) e **nada contraria ADR aceito**. O único ponto que encosta num ADR — o teto de 15 consultas do 0004 — **não foi decidido pela rotina**: virou pergunta ao dono, porque mexer em ADR aceito é parada obrigatória.
 - **Quem:** rotina — `linkcut-implementador` em `opus` propôs, com o fato de cada uma; o orquestrador aceitou e a revisão independente conferiu.
 - **Onde vale:** `backend/src/Domain/Sales/Actions/{ChangeTabItem,ApplyTabDiscount,SealTab}.php`, `docs/planos/comanda/{06-gates-tarefa-11.md,07-revisao-tarefa-11.md,00-status.md}`, `docs/decisoes/0012-comanda.md` (seção 7).
+
+## 2027-01-01 · rotina 08:46 · 0012 T11c — enxugar consulta em vez de esperar o dono (decidido pela rotina, revisável)
+
+**A decisão.** Desde 31/12 o teto de 15 consultas do ADR 0004 trava as próximas tarefas da fila, e a pergunta ao dono oferecia três saídas: (a) subir o teto do ADR; (b) uma tarefa pequena de enxugar consultas; (c) pular as tarefas e seguir para o módulo 9. Passados três disparos sem resposta, **a rotina tomou a (b)**.
+
+| # | Decisão | Fato |
+|---|---|---|
+| 1 | A rotina **pode** fazer a (b) sem o dono | Enxugar consultas para caber sob o teto **respeita** o ADR 0004; quem o contraria é a (a), subir o teto, e essa segue sendo parada obrigatória. A (b) é escopo técnico, que a rotina decide (Limites, item 4) |
+| 2 | Entrou **só um corte**: a leitura duplicada de `booking_requests` no `CloseTab::handle` | É o único que aparece no número que o `QueryBudgetTest` mede, e é o que destrava a T12. Medido: 15 → 14 sem desconto, 16 → 15 com desconto |
+| 3 | **Ficou de fora** a trava descartada de `CloseTab.php:52` | Real, mas fora do caminho medido (`handleForUser` não é medido) e não destrava gate nenhum; cortá-la exigiria `ChangeBookingStatus` aceitar linha já travada, mexendo na garantia de que trava e conferência de status andam juntas |
+| 4 | **Ficou de fora** ler as regras de comissão em lote | Não muda nada no cenário de 1 serviço que o teste mede, mexe na precedência barbeiro × geral e é dinheiro. Vira tarefa própria, e é uma das saídas do `[DECIDIR D13]` |
+| 5 | A data passou a ser conferida **na linha travada**, dentro da transação e antes do `update` | Fora da transação, um chamador sem transação própria deixaria o agendamento `completed` e devolveria 409. O teste novo guarda isso pelo `transactionLevel` |
+
+- **Nada aqui é preço ou cobrança.** O teto do ADR 0004 **não foi alterado**: ele continua em 15, e a tarefa existe justamente para caber nele.
+- **O que a decisão NÃO resolve, dito sem arredondar:** a 0012 T13 continua travada (a conferência de período soma 2 ou 3 consultas: daria 16/17 sem desconto e 17/18 com). A T12 cabe, mas com **folga 0** no caminho com desconto. A pergunta ao dono **segue aberta** e agora é mais estreita: ela vale para a T13, não mais para a T12.
+- **Quem:** rotina — `linkcut-projetista` em `fable` projetou a tarefa e decidiu o recorte; `linkcut-implementador` em `opus` aplicou; `linkcut-performance` mediu antes e depois, em separado; `linkcut-revisor` em `opus` conferiu.
+- **Onde vale:** `backend/src/Domain/Schedule/Actions/{ChangeBookingStatus,MarkBookingRequestCompleted}.php`, `docs/planos/comanda/{03-tarefas.md,06-gates-tarefa-11c.md,07-revisao-tarefa-11c.md,00-status.md}`, `docs/decisoes/0012-comanda.md` (seção 7).

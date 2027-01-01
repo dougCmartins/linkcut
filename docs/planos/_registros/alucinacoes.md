@@ -151,3 +151,19 @@ lidos com lock, `FindTab.php:25-30`). Três lições, duas delas sobre o mesmo b
    filtro, dava para reprecificar item de comanda **fechada** passando o `tab_id` de uma **aberta**, desatualizando
    totais já congelados). Achado da revisão, confirmado por mutação pelo implementador. **Regra: ao cobrir um filtro
    composto, mute cada condição em separado; o `TenantScope` mascara a outra.**
+
+## 2027-01-01 · rotina 08:46 · 0012 T11c
+
+**Afirmações falsas de subagente: 0.** As duas afirmações de peso do disparo foram conferidas por medição independente e se sustentaram: a base de 15/16 consultas (medida por um agente, batendo com o que a T11 registrara) e o resultado de 14/15 (medido de novo por outro agente, sem ver o relatório do implementador). Os seis cenários deram o mesmo número nas duas medições.
+
+**Três correções de registro, todas em documento meu, nenhuma de subagente:**
+
+1. **O plano da T13 dizia "até 2 consultas" e eram até 3.** `AssertAppointmentNotInClosedPeriod` faz até 3 leituras (`AssertAppointmentNotInClosedPeriod.php:14-37`: a entrada `:22`; o fechamento por id `:24`, só quando há `closing_id`; o `exists` `:30-34`), das quais 2 num fechamento comum. O número errado vinha do `03-tarefas.md` e foi repetido pelo painel por três disparos, sempre como "soma até 2". **Regra: número de custo copiado de um plano antigo vale o que vale um `não verificado` — confira no arquivo antes de repetir, sobretudo quando ele é o que decide se a tarefa cabe no teto.**
+
+2. **O painel afirmava que a 0015 T13 "soma até 2 consultas ao fechamento", e isso não se confirmou.** O projetista foi ao plano do caixa e achou o contrário: `CloseTab.php` fica fora do diff daquela tarefa (`docs/planos/caixa-diario/03-tarefas.md:598,620`), o pagamento é registrado **antes** e fora do `CloseTab::handle` (`:610-611`) e o gate dela é **relativo** (dinheiro = Pix + 1, `:599`). A origem do "até 2" ficou **não verificada**. Efeito prático: por três disparos o painel listou a 0015 T13 como travada pelo teto, e ela pode não estar. **Regra: "a tarefa X soma N consultas" é afirmação sobre código e precisa de `arquivo:linha` do plano ou do código, como qualquer outra; sem isso não entra no painel como bloqueio.**
+
+3. **Ponteiros `arquivo:linha` vencidos por causa desta própria tarefa.** O bug aberto B-0044 e três linhas do `03-tarefas.md` apontavam a recusa por data para `MarkBookingRequestCompleted.php:26`, que depois do corte é parte do `return`. Achado pela revisão e corrigido nos quatro lugares. **Regra: tarefa que move uma regra de arquivo tem de varrer quem a citava por linha — o quadro de bugs inclusive.**
+
+**Uma lição de método (não é alucinação, é limite de ferramenta que eu precisava ter previsto):**
+
+4. **Mandei o revisor refazer as mutações "numa cópia fora do repositório", e ele não tem ferramenta para isso.** O `linkcut-revisor` só alcança `git diff`/`log`/`show`, `ls` e `grep`: não roda `php artisan test`. Ele **disse isso com todas as letras** em "o que eu NÃO verifiquei", o que é o comportamento certo, mas metade do que pedi era impossível de cumprir. As provas de queda executadas vieram do implementador, com saída real do PHPUnit; a revisão as confirmou só por leitura. **Regra: prova de mutação executada se pede a quem roda a suíte (implementador ou verificador); do revisor se pede o julgamento de se o assert prova o que diz — e, quando a prova executada importar, mande o verificador refazê-la em contexto novo.**
