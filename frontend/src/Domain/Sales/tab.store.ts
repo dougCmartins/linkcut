@@ -1,6 +1,22 @@
 import { defineStore } from 'pinia'
 import { ref, shallowRef } from 'vue'
-import { addProductItem, addTabPayment, closeTab, discardTab, fetchTab, fetchTabs, openWalkInTab, removeTabItem, reopenTab, type NewTabPayment } from './tab.api'
+import {
+  addProductItem,
+  addTabPayment,
+  addTipItem,
+  applyTabDiscount,
+  changeTabItem,
+  closeTab,
+  discardTab,
+  fetchTab,
+  fetchTabs,
+  openWalkInTab,
+  removeTabItem,
+  reopenTab,
+  type NewTabPayment,
+  type TabDiscount,
+  type TabItemChange,
+} from './tab.api'
 import { TabStatus, type Tab } from './tab.model'
 import { LoadStatus } from '@/types/loadStatus'
 
@@ -28,6 +44,9 @@ export const useTabStore = defineStore('tab', () => {
   }
 
   const addProduct = (tabId: number, productId: number) => keep(addProductItem(tabId, productId), views)
+  const addTip = (tabId: number, amountInCents: number) => keep(addTipItem(tabId, amountInCents), views)
+  const changeItem = (tabId: number, itemId: number, change: TabItemChange) => keep(changeTabItem(tabId, itemId, change), views)
+  const applyDiscount = (tabId: number, discount: TabDiscount) => keep(applyTabDiscount(tabId, discount), views)
   const removeItem = (tabId: number, itemId: number) => keep(removeTabItem(tabId, itemId), views)
   const addPayment = (tabId: number, payment: NewTabPayment) => keep(addTabPayment(tabId, payment), views)
   const close = (tabId: number) => keep(closeTab(tabId), views)
@@ -77,6 +96,9 @@ export const useTabStore = defineStore('tab', () => {
     current,
     loadTab,
     addProduct,
+    addTip,
+    changeItem,
+    applyDiscount,
     removeItem,
     addPayment,
     close,

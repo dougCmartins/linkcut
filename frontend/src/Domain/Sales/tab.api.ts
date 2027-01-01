@@ -8,7 +8,7 @@ import {
   type TabPayment,
   type TabStatus,
 } from './tab.model'
-import { http } from '@/http/client'
+import { http, type HttpOptions } from '@/http/client'
 
 /** Tab API (snake_case on the wire, camelCase in the SPA). */
 
@@ -19,6 +19,15 @@ export interface NewTabPayment {
   cardKind?: CardKind
   cardBrand?: CardBrand
 }
+
+/** One pricing change of an item: the API takes exactly one per call. */
+export type TabItemChange = { isCourtesy: boolean } | { discountInCents: number } | { chargedInCents: number }
+
+export const DiscountMode = { Amount: 'amount', Percent: 'percent' } as const
+export type DiscountMode = (typeof DiscountMode)[keyof typeof DiscountMode]
+
+/** The discount of the whole tab: money or percent, never both. */
+export type TabDiscount = { discountInCents: number } | { percent: number }
 
 export interface TabItemBody {
   id: number
@@ -118,7 +127,7 @@ export async function openWalkInTab(): Promise<Tab> {
   return toTab(data)
 }
 
-async function requestTab(path: string, method: 'GET' | 'POST' | 'DELETE' = 'GET', body?: object): Promise<Tab> {
+async function requestTab(path: string, method: HttpOptions['method'] = 'GET', body?: object): Promise<Tab> {
   const { data } = await http<TabBody>(`/sales/tabs/${path}`, { method, body })
   return toTab(data)
 }
@@ -130,6 +139,28 @@ export const openTabFromBooking = (bookingRequestId: number) => requestTab(`from
 
 export const addProductItem = (tabId: number, productId: number) =>
   requestTab(`${tabId}/items`, 'POST', { kind: TabItemKind.Product, ref_id: productId, quantity: 1 })
+
+/** A tip points at nothing in the catalog: it brings the amount it is worth. */
+export const addTipItem = (tabId: number, amountInCents: number) =>
+  requestTab(`${tabId}/items`, 'POST', { kind: TabItemKind.Tip, amount_in_cents: amountInCents })
+
+export const changeTabItem = (tabId: number, itemId: number, change: TabItemChange) =>
+  requestTab(
+    `${tabId}/items/${itemId}`,
+    'PATCH',
+    'isCourtesy' in change
+      ? { is_courtesy: change.isCourtesy }
+      : 'discountInCents' in change
+        ? { discount_in_cents: change.discountInCents }
+        : { charged_in_cents: change.chargedInCents },
+  )
+
+export const applyTabDiscount = (tabId: number, discount: TabDiscount) =>
+  requestTab(
+    `${tabId}/discount`,
+    'PUT',
+    'percent' in discount ? { percent: discount.percent } : { discount_in_cents: discount.discountInCents },
+  )
 
 export const removeTabItem = (tabId: number, itemId: number) => requestTab(`${tabId}/items/${itemId}`, 'DELETE')
 

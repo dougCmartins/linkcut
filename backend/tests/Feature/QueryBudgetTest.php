@@ -8,6 +8,7 @@ use Closure;
 use Domain\Cashier\Enums\CashMovementKind;
 use Domain\Cashier\Enums\CashSessionStatus;
 use Domain\Cashier\Models\CashMovement;
+use Domain\Cashier\Models\CashSession;
 use Domain\Client\Models\Client;
 use Domain\Finance\Models\RevenueEntry;
 use Domain\Identity\Models\User;
@@ -18,9 +19,13 @@ use Domain\Orchestrator\Tab\Actions\OpenTabForBooking;
 use Domain\Orchestrator\Tab\Actions\RecordTabPayment;
 use Domain\Orchestrator\Tab\Data\ClosedTabData;
 use Domain\Orchestrator\Tab\Data\RecordTabPaymentData;
+use Domain\Sales\Actions\ApplyTabDiscount;
+use Domain\Sales\Data\ApplyTabDiscountData;
 use Domain\Sales\Data\TabIdData;
 use Domain\Sales\Enums\PaymentMethod;
 use Domain\Sales\Enums\TabItemKind;
+use Domain\Sales\Enums\TabStatus;
+use Domain\Sales\Models\Tab;
 use Domain\Sales\Models\TabItem;
 use Domain\Sales\Models\TabPayment;
 use Domain\Schedule\Data\BookingRequestIdData;
@@ -542,6 +547,72 @@ final class QueryBudgetTest extends TestCase
         $this->assertLessThanOrEqual(15, $queries, "Closing the tab of a reassigned appointment took {$queries} queries");
     }
 
+    /** ACN17: while the tab closes, the appointment is read once (with the lock) and written once. */
+    public function test_closing_a_tab_reads_the_appointment_once(): void
+    {
+        // Arrange
+        $owner = $this->barbershop();
+        $tabId = $this->openTabWithProducts($owner, 19);
+        $this->asOwner($owner);
+
+        // Act: the SQL of CloseTab only, with nothing cached from the Arrange.
+        $this->app->forgetScopedInstances();
+        $statements = [];
+        DB::listen(function (QueryExecuted $query) use (&$statements): void {
+            $statements[] = $query->sql;
+        });
+        $closed = app(CurrentTenant::class)->run($owner->tenant_id, fn (): ClosedTabData => app(CloseTab::class)->handle(new TabIdData(id: $tabId)));
+        DB::getEventDispatcher()?->forget(QueryExecuted::class);
+
+        // Assert
+        $this->assertFalse($closed->already_closed);
+        $reads = array_values(array_filter($statements, static fn (string $sql): bool => str_starts_with($sql, 'select') && str_contains($sql, 'from "booking_requests"')));
+        $writes = array_values(array_filter($statements, static fn (string $sql): bool => str_starts_with($sql, 'update "booking_requests"')));
+        $this->assertSame(1, count($reads), 'Reads of booking_requests: '.implode(' | ', $reads));
+        $this->assertSame(1, count($writes), 'Writes on booking_requests: '.implode(' | ', $writes));
+    }
+
+    /** ACN18: closing does not grow with the items, and the tab discount costs exactly one query more (ADR 0004). */
+    public function test_closing_costs_the_same_for_two_or_twenty_items_and_one_query_more_with_a_tab_discount(): void
+    {
+        // Arrange: four barbershops, a 2-item and a 20-item tab each; two of them with 10% off the whole tab.
+        $cases = [];
+        foreach ([['plain-two', 1, false], ['plain-twenty', 19, false], ['off-two', 1, true], ['off-twenty', 19, true]] as [$slug, $productCount, $discounted]) {
+            $owner = $this->barbershop($slug);
+            $tabId = $this->openTabWithProducts($owner, $productCount);
+            if ($discounted) {
+                app(CurrentTenant::class)->run($owner->tenant_id, fn () => app(ApplyTabDiscount::class)->handle(
+                    new ApplyTabDiscountData(tab_id: $tabId, percent: 10),
+                ));
+            }
+            $cases[$slug] = [$owner, $tabId];
+        }
+
+        // Act: each closing measured on its own, with nothing cached from the Arrange.
+        $queries = [];
+        $revenues = [];
+        foreach ($cases as $slug => [$owner, $tabId]) {
+            $this->asOwner($owner);
+            $this->app->forgetScopedInstances();
+            $closed = null;
+            $queries[$slug] = $this->countQueries(function () use ($owner, $tabId, &$closed): void {
+                $closed = app(CurrentTenant::class)->run($owner->tenant_id, fn (): ClosedTabData => app(CloseTab::class)->handle(new TabIdData(id: $tabId)));
+            });
+            $revenues[$slug] = $closed->revenue_in_cents;
+        }
+
+        // Assert: the discount really entered, and the counts are compared with each other, never with a loose ceiling.
+        $this->assertSame(
+            ['plain-two' => 6000, 'plain-twenty' => 24000, 'off-two' => 5400, 'off-twenty' => 21600],
+            $revenues,
+            'The 10% tab discount did not reach the revenue',
+        );
+        $this->assertSame($queries['plain-two'], $queries['plain-twenty'], "2 items: {$queries['plain-two']} queries; 20 items: {$queries['plain-twenty']}");
+        $this->assertSame($queries['off-two'], $queries['off-twenty'], "2 items with discount: {$queries['off-two']} queries; 20 items with discount: {$queries['off-twenty']}");
+        $this->assertSame($queries['plain-twenty'] + 1, $queries['off-twenty'], "Without discount: {$queries['plain-twenty']} queries; with discount: {$queries['off-twenty']}");
+        $this->assertLessThanOrEqual(15, $queries['off-twenty'], "Closing a 20-item tab with a discount took {$queries['off-twenty']} queries");
+    }
+
     /** AC42: the cash register costs nothing when the tab closes, because the cash joined it when it was received. */
     public function test_closing_a_tab_costs_the_same_with_an_open_cash_session(): void
     {
@@ -687,6 +758,22 @@ final class QueryBudgetTest extends TestCase
         $this->assertSame($forOne, $forThirty, "1 session: {$forOne} queries; 30 sessions: {$forThirty}");
     }
 
+    public function test_cashier_detail_takes_the_same_queries_whatever_the_sales(): void
+    {
+        // Arrange: the open session of each unit, with 1 or 30 cash sales, each one on a tab of its own.
+        [$one, $thirty] = [$this->cashierOwner('rafael', movements: 4, cashSales: 1), $this->cashierOwner('navalha', movements: 4, cashSales: 30)];
+        [$oneUrl, $thirtyUrl] = [$this->openSessionUrl($one), $this->openSessionUrl($thirty)];
+
+        // Act
+        $this->asOwner($one);
+        $forOne = $this->countQueries(fn () => $this->getJson($oneUrl)->assertOk()->assertJsonCount(1, 'cash_payments'));
+        $this->asOwner($thirty);
+        $forThirty = $this->countQueries(fn () => $this->getJson($thirtyUrl)->assertOk()->assertJsonCount(30, 'cash_payments'));
+
+        // Assert
+        $this->assertSame($forOne, $forThirty, "1 sale: {$forOne} queries; 30 sales: {$forThirty}");
+    }
+
     public function test_cashier_movements_take_the_same_queries_whatever_the_count(): void
     {
         // Arrange
@@ -724,11 +811,11 @@ final class QueryBudgetTest extends TestCase
      * The kinds take turns starting with an advance, so even a single movement reads the names of the barbers (one
      * query, skipped when no movement has a barber); the advances alternate between two barbers.
      */
-    private function cashierOwner(string $slug, int $movements, int $closedSessions = 0): User
+    private function cashierOwner(string $slug, int $movements, int $closedSessions = 0, int $cashSales = 0): User
     {
         $owner = $this->barbershop($slug);
         $staffIds = [$this->barberStaff($owner)[1], $this->barberStaff($owner)[1]];
-        app(CurrentTenant::class)->run($owner->tenant_id, function () use ($staffIds, $movements, $closedSessions): void {
+        app(CurrentTenant::class)->run($owner->tenant_id, function () use ($staffIds, $movements, $closedSessions, $cashSales): void {
             $sessions = [$this->cashSession('2026-10-19')];
             for ($index = 0; $index < $closedSessions; $index++) {
                 $sessions[] = $this->cashSession('2026-10-18', [
@@ -747,9 +834,29 @@ final class QueryBudgetTest extends TestCase
                     ]);
                 }
             }
+            for ($index = 0; $index < $cashSales; $index++) {
+                $tab = Tab::query()->create([
+                    'client_name' => "Client {$index}", 'status' => TabStatus::Open, 'date' => '2026-10-19',
+                ]);
+                TabPayment::query()->create([
+                    'tab_id' => $tab->id, 'method' => PaymentMethod::Cash, 'amount_in_cents' => 1000,
+                    'cash_session_id' => $sessions[0]->id,
+                ]);
+            }
         });
 
         return $owner;
+    }
+
+    /** The detail route of the open cash session of the unit. */
+    private function openSessionUrl(User $owner): string
+    {
+        $id = app(CurrentTenant::class)->run(
+            $owner->tenant_id,
+            static fn (): int => (int) CashSession::query()->open()->value('id'),
+        );
+
+        return "/api/cashier/sessions/{$id}";
     }
 
     /** The open tab of a confirmed appointment of today: its service plus `$productCount` products of R$ 10. */

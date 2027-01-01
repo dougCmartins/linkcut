@@ -63,9 +63,12 @@ export function installFakeTabApi(initial: TabBody, extra: Record<string, FakeHa
 
   const save = (changes: Partial<TabBody>) => {
     const next = { ...tab, ...changes }
-    const total = next.items.reduce((sum, item) => sum + (item.charged_in_cents ?? 0), 0)
+    const sumOf = (items: typeof next.items) => items.reduce((sum, item) => sum + (item.charged_in_cents ?? 0), 0)
+    const subtotal = sumOf(next.items.filter((item) => item.kind !== 'tip'))
+    const tip = sumOf(next.items.filter((item) => item.kind === 'tip'))
+    const total = subtotal - (next.discount_in_cents ?? 0) + tip
     const paid = next.payments.reduce((sum, payment) => sum + (payment.amount_in_cents ?? 0), 0)
-    tab = { ...next, subtotal_in_cents: total, total_in_cents: total, paid_in_cents: paid }
+    tab = { ...next, subtotal_in_cents: subtotal, tip_in_cents: tip, total_in_cents: total, paid_in_cents: paid }
     return { status: 200, body: tab }
   }
 
@@ -73,6 +76,11 @@ export function installFakeTabApi(initial: TabBody, extra: Record<string, FakeHa
     'GET /products': () => ({ status: 200, body: products }),
     'GET /sales/tabs/:id': () => ({ status: 200, body: tab }),
     'POST /sales/tabs/:id/items': ({ body }) => {
+      if (body?.kind === 'tip') {
+        const amount = Number(body.amount_in_cents)
+        const tip = { ...tabBody().items[0]!, id: 100 + tab.items.length, kind: 'tip' as const, ref_id: null, name: 'Gorjeta' }
+        return save({ items: [...tab.items, { ...tip, list_price_in_cents: amount, charged_in_cents: amount, cost_in_cents: 0 }] })
+      }
       const product = products.find((candidate) => candidate.id === body?.ref_id)
       if (!product) return envelope('PRODUCT_NOT_FOUND', 404)
       const item = {
@@ -87,6 +95,23 @@ export function installFakeTabApi(initial: TabBody, extra: Record<string, FakeHa
     },
     'DELETE /sales/tabs/:id/items/:itemId': ({ params }) =>
       save({ items: tab.items.filter((item) => item.id !== Number(params.itemId)) }),
+    'PATCH /sales/tabs/:id/items/:itemId': ({ params, body }) =>
+      save({
+        items: tab.items.map((item) => {
+          if (item.id !== Number(params.itemId)) return item
+          const value = (item.charged_in_cents ?? 0) + (item.discount_in_cents ?? 0)
+          const change = body as { is_courtesy?: boolean; discount_in_cents?: number; charged_in_cents?: number }
+          if (change.charged_in_cents !== undefined) {
+            return { ...item, charged_in_cents: change.charged_in_cents, discount_in_cents: 0, is_courtesy: false }
+          }
+          const discount = change.discount_in_cents ?? (change.is_courtesy ? value : 0)
+          return { ...item, charged_in_cents: value - discount, discount_in_cents: discount, is_courtesy: change.is_courtesy === true }
+        }),
+      }),
+    'PUT /sales/tabs/:id/discount': ({ body }) => {
+      const { percent, discount_in_cents: cents } = body as { percent?: number; discount_in_cents?: number }
+      return save({ discount_in_cents: cents ?? Math.round(((tab.subtotal_in_cents ?? 0) * percent!) / 100) })
+    },
     'POST /sales/tabs/:id/payments': ({ body }) => {
       const payment = { id: 200 + tab.payments.length, tab_id: tab.id, card_brand: null, card_kind: null, cash_session_id: null }
       return save({ payments: [...tab.payments, { ...payment, ...(body as { method: 'cash'; amount_in_cents: number }) }] })

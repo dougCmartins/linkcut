@@ -7,7 +7,7 @@ namespace Domain\Orchestrator\Cashier\Actions;
 use Domain\Cashier\Actions\ShowCashSession;
 use Domain\Orchestrator\Cashier\Data\CashierSessionData;
 
-/** Any cash session of the unit, open or closed, with its movements. */
+/** Any cash session of the unit, open or closed, with its movements and its cash sales. */
 final class ShowCashSessionDetail
 {
     public function __construct(
@@ -20,6 +20,6 @@ final class ShowCashSessionDetail
     {
         $this->assertOperator->handle();
 
-        return $this->present->handle($this->showSession->handle($sessionId));
+        return $this->present->handle($this->showSession->handle($sessionId), withCashSales: true);
     }
 }

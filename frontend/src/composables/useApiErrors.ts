@@ -74,6 +74,7 @@ const MESSAGE_KEYS: Partial<Record<string, string>> = {
   [ApiErrorCode.TabEmpty]: 'tabEmpty',
   [ApiErrorCode.TabItemNotFound]: 'tabItemNotFound',
   [ApiErrorCode.TabPaymentNotFound]: 'tabPaymentNotFound',
+  [ApiErrorCode.InvalidDiscount]: 'invalidDiscount',
 }
 
 export const UNEXPECTED_ERROR_KEY = 'unexpected'

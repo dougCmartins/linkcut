@@ -9,6 +9,7 @@ Route::middleware(['auth:api', 'tenant'])->prefix('cashier')->group(function ():
     Route::get('current', [CashierController::class, 'current']);
     Route::post('current/movements', [CashierController::class, 'addMovement']);
     Route::delete('current/movements/{movementId}', [CashierController::class, 'removeMovement'])->whereNumber('movementId');
+    Route::post('current/include-unassigned', [CashierController::class, 'includeUnassigned']);
     Route::post('current/close', [CashierController::class, 'close']);
     Route::get('sessions', [CashierController::class, 'sessions']);
     Route::post('sessions', [CashierController::class, 'open']);

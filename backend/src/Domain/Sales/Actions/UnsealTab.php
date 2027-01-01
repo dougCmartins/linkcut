@@ -23,6 +23,10 @@ final class UnsealTab
         ]);
         $tab->save();
 
+        // The split of the tab discount belongs to the closing: an open tab carries no share.
+        TabItem::query()->where('tab_id', $tab->id)->where('tab_discount_share_in_cents', '!=', 0)
+            ->update(['tab_discount_share_in_cents' => 0]);
+
         $items = TabItem::query()->where('tab_id', $tab->id)->orderBy('id')->get();
         $payments = TabPayment::query()->where('tab_id', $tab->id)->orderBy('id')->get();
 

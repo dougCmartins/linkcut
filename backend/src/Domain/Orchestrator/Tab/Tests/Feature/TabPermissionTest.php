@@ -20,7 +20,7 @@ use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Arr;
 use Tests\TestCase;
 
-/** Who sees and changes which tab through the routes, and what the list brings. */
+/** Who sees and changes which tab through the routes, what the list brings, and what the routes refuse. */
 final class TabPermissionTest extends TestCase
 {
     use RefreshDatabase;
@@ -124,6 +124,46 @@ final class TabPermissionTest extends TestCase
         // Assert
         $response->assertNotFound()->assertJsonPath('code', 'TAB_ITEM_NOT_FOUND');
         $this->assertSame([$ownTab, $colleagueTab], $this->inUnit($owner, fn (): array => TabItem::query()->orderBy('id')->pluck('tab_id')->all()));
+    }
+
+    /** AC37: the barber of the appointment puts items on the tab, but the money of a line is the owner's call (D4). */
+    public function test_team_barber_cannot_discount_courtesy_or_edit_value(): void
+    {
+        // Arrange: the tab of an appointment of the barber, with the service the appointment put on it.
+        $owner = $this->barbershop();
+        [$barber, $staffId] = $this->barberStaff($owner);
+        [$tabId] = $this->openBookingTab($owner, $staffId);
+        $itemId = $this->inUnit($owner, fn (): int => TabItem::query()->where('tab_id', $tabId)->sole()->id);
+        $changes = ['is_courtesy' => true, 'discount_in_cents' => 1000, 'charged_in_cents' => 1];
+
+        // Act
+        $this->actingAsOwner($barber);
+        $refusals = array_map(
+            fn (string $field, int|bool $value) => $this->patchJson("/api/sales/tabs/{$tabId}/items/{$itemId}", [$field => $value]),
+            array_keys($changes),
+            array_values($changes),
+        );
+        $refusals[] = $this->putJson("/api/sales/tabs/{$tabId}/discount", ['percent' => 10]);
+        $lineAfterRefusals = $this->inUnit($owner, fn (): array => [
+            ...TabItem::query()->whereKey($itemId)->sole()->only(['charged_in_cents', 'discount_in_cents', 'is_courtesy']),
+            'tab_discount' => Tab::query()->findOrFail($tabId)->discount_in_cents,
+        ]);
+        $this->actingAsOwner($owner);
+        $allowed = [
+            $this->patchJson("/api/sales/tabs/{$tabId}/items/{$itemId}", ['discount_in_cents' => 1000]),
+            $this->putJson("/api/sales/tabs/{$tabId}/discount", ['percent' => 10]),
+        ];
+
+        // Assert
+        foreach ($refusals as $refusal) {
+            $refusal->assertForbidden()->assertJsonPath('code', 'OWNER_REQUIRED');
+        }
+        $this->assertSame(
+            ['charged_in_cents' => 5000, 'discount_in_cents' => 0, 'is_courtesy' => false, 'tab_discount' => 0],
+            $lineAfterRefusals,
+        );
+        $allowed[0]->assertOk()->assertJsonPath('items.0.charged_in_cents', 4000)->assertJsonPath('items.0.discount_in_cents', 1000);
+        $allowed[1]->assertOk()->assertJsonPath('discount_in_cents', 400)->assertJsonPath('total_in_cents', 3600);
     }
 
     public function test_barber_without_see_prices_gets_no_money_values(): void
@@ -364,6 +404,72 @@ final class TabPermissionTest extends TestCase
         $this->assertSame([$tabId], $today->assertOk()->json('*.id'));
         $this->assertSame(['2026-10-19' => [], '2026-10-20' => [$tabId], '2026-10-21' => []], $byDate);
         $this->assertSame('2026-10-20', $this->inUnit($owner, fn (): string => RevenueEntry::query()->sole()->date));
+    }
+
+    /** AC26 and AC38 through the routes: a closed tab takes no pricing change, and money out of range is refused. */
+    public function test_pricing_routes_refuse_a_closed_tab_and_money_out_of_range(): void
+    {
+        // Arrange: two sales of one R$ 35 product, one of them already closed.
+        $owner = $this->barbershop();
+        $openTab = $this->openWalkIn($owner);
+        $closedTab = $this->openWalkIn($owner);
+        [$openItem, $closedItem] = $this->inUnit($owner, fn (): array => [
+            (int) TabItem::query()->where('tab_id', $openTab)->sole()->id,
+            (int) TabItem::query()->where('tab_id', $closedTab)->sole()->id,
+        ]);
+        $this->postJson("/api/sales/tabs/{$closedTab}/close")->assertOk();
+
+        // Act
+        $closed = [
+            $this->patchJson("/api/sales/tabs/{$closedTab}/items/{$closedItem}", ['is_courtesy' => true]),
+            $this->putJson("/api/sales/tabs/{$closedTab}/discount", ['percent' => 10]),
+        ];
+        $outOfRange = [
+            $this->putJson("/api/sales/tabs/{$openTab}/discount", ['percent' => 0]),
+            $this->putJson("/api/sales/tabs/{$openTab}/discount", ['percent' => 101]),
+            $this->putJson("/api/sales/tabs/{$openTab}/discount", ['discount_in_cents' => 3501]),
+            $this->patchJson("/api/sales/tabs/{$openTab}/items/{$openItem}", ['discount_in_cents' => 3501]),
+            $this->patchJson("/api/sales/tabs/{$openTab}/items/{$openItem}", ['charged_in_cents' => -1]),
+        ];
+
+        // Assert
+        foreach ($closed as $refusal) {
+            $refusal->assertStatus(409)->assertJsonPath('code', 'TAB_CLOSED');
+        }
+        foreach ($outOfRange as $refusal) {
+            $refusal->assertUnprocessable()->assertJsonPath('code', 'INVALID_DISCOUNT');
+        }
+        $this->assertSame([3500, 0, false, 0], $this->inUnit($owner, fn (): array => [
+            ...array_values(TabItem::query()->whereKey($openItem)->sole()->only(['charged_in_cents', 'discount_in_cents', 'is_courtesy'])),
+            Tab::query()->findOrFail($openTab)->discount_in_cents,
+        ]));
+    }
+
+    /** The body of the pricing routes is checked first, and the answer names the rule that failed, for the screen to translate. */
+    public function test_pricing_bodies_are_validated(): void
+    {
+        // Arrange
+        $owner = $this->barbershop();
+        $tabId = $this->openWalkIn($owner);
+        $itemId = $this->inUnit($owner, fn (): int => TabItem::query()->where('tab_id', $tabId)->sole()->id);
+
+        // Act
+        $responses = [
+            'kind.tip_has_no_catalog_item' => $this->postJson("/api/sales/tabs/{$tabId}/items", ['kind' => 'tip', 'ref_id' => 1, 'amount_in_cents' => 500]),
+            'kind.tip_needs_an_amount' => $this->postJson("/api/sales/tabs/{$tabId}/items", ['kind' => 'tip']),
+            'amount_in_cents.min' => $this->postJson("/api/sales/tabs/{$tabId}/items", ['kind' => 'tip', 'amount_in_cents' => 0]),
+            'is_courtesy.required_without_all' => $this->patchJson("/api/sales/tabs/{$tabId}/items/{$itemId}", []),
+            'is_courtesy.prohibits' => $this->patchJson("/api/sales/tabs/{$tabId}/items/{$itemId}", ['is_courtesy' => true, 'charged_in_cents' => 100]),
+            'discount_in_cents.required_without' => $this->putJson("/api/sales/tabs/{$tabId}/discount", []),
+            'discount_in_cents.prohibits' => $this->putJson("/api/sales/tabs/{$tabId}/discount", ['discount_in_cents' => 100, 'percent' => 10]),
+        ];
+
+        // Assert
+        foreach ($responses as $path => $response) {
+            [$field, $reason] = explode('.', $path);
+            $response->assertUnprocessable()->assertJsonPath('code', 'VALIDATION_FAILED')->assertJsonPath("errors.{$field}.0", $reason);
+        }
+        $this->assertSame(1, $this->inUnit($owner, fn (): int => TabItem::query()->where('tab_id', $tabId)->count()));
     }
 
     public function test_list_query_is_validated(): void
