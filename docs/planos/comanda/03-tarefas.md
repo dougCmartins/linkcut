@@ -20,20 +20,20 @@ Em todas: G9 (`git status --short`, `git diff --stat`: só arquivos da tarefa) e
 | F1 | T2 | `Finance` aceita `tab_id` | 0,5 | T1 | ✅ |
 | F1 | T3 | Domínio `Sales`: Support e Actions | 1 | T1 | ✅ |
 | F1 | T4 | `Orchestrator/Tab` e "Concluir/Reabrir" por dentro, com paridade | 1 | T2, T3 | ✅ |
-| F1 | T4b | Paridade dos consumidores do razão | 0,5 | T4 | ⏳ |
-| F1 | T5 | LGPD, concorrência, desempenho e docs | 1 | T4b | ⏳ |
-| — | — | **PARADA DO DONO: conferência em produção antes da T6** | — | T5 em produção | ⏳ |
-| F2 | T6 | Venda avulsa e itens (backend) | 1 | T5 + conferência do dono | ⏳ |
-| F2 | T7 | API, permissões e lista | 1 | T6 | ⏳ |
-| F2 | T7b | Pagamentos, descarte e exportação | 1 | T7 | ⏳ |
-| F2 | T8 | Front base e lista de comandas | 1 | T7b | ⏳ |
-| F2 | T9 | Tela da comanda | 1 | T8 | ⏳ |
+| F1 | T4b | Paridade dos consumidores do razão · ✅ (25/12, `1d442e7`) | 0,5 | T4 | ✅ |
+| F1 | T5 | LGPD, concorrência, desempenho e docs · ✅ (25/12, `7baa03c`) | 1 | T4b | ✅ |
+| — | — | **PARADA DO DONO: conferência em produção antes da T6** | — | T5 em produção | ✅ cumprida em 27/12 por ensaio local (ver `00-status.md`) |
+| F2 | T6 | Venda avulsa e itens (backend) · ✅ (29/12, `72ac5f8`) | 1 | T5 + conferência do dono | ✅ |
+| F2 | T7 | API, permissões e lista · ✅ (29/12, `476d418`) | 1 | T6 | ✅ |
+| F2 | T7b | Pagamentos, descarte e exportação · ✅ (29/12, `bc37ce7`) | 1 | T7 | ✅ |
+| F2 | T8 | Front base e lista de comandas · ✅ (30/12, `6c4b671`) | 1 | T7b | ✅ |
+| F2 | T9 | Tela da comanda · ✅ (30/12, `5c96d0d`) | 1 | T8 | ✅ |
 | F2 | T10 | Entrada pela agenda e fechamento da F2 · ✅ (30/12, `8d58f2a`) | 0,5 | T9 | ✅ |
-| F3 | T11 | `Sales`: cortesia, desconto, valor e gorjeta | 1 | T10 | ⏳ |
+| F3 | T11 | `Sales`: cortesia, desconto, valor e gorjeta · ✅ (31/12, `2b6d168`) | 1 | T10 | ✅ |
 | F3 | T11c | Uma leitura a menos do agendamento no fechamento (folga no teto de 15) · ✅ (01/01, `58ea4aa`) | 0,5 | T11 | ✅ |
-| F3 | T12 | `Orchestrator/Tab`: conta completa | 1 | T11, T11c | ⏳ |
-| F3 | T13 | Período fechado ao fechar a comanda (D8) | 0,5 | T12 | ⏳ |
-| F3 | T14 | Front: controles da conta completa | 1 | T12, T13 | ⏳ |
+| F3 | T12 | `Orchestrator/Tab`: conta completa · ✅ (01/01, `8007757`) | 1 | T11, T11c | ✅ |
+| F3 | T13 | Período fechado ao fechar a comanda (D8) | 0,5 | T12 | ⛔ travada pelo teto de 15 do ADR 0004 (`[DECIDIR D13]`) |
+| F3 | T14 | Front: controles da conta completa · ✅ (01/01, `440c9d8`) | 1 | T12 (a T13 foi pulada: travada) | ✅ |
 | F3 | T15 | Fechamento da F3 | 0,5 | T14 | ⏳ |
 
 Totais: F1 6 tarefas, 5 dias; F2 6 tarefas, 5,5 dias (MVP = 12 tarefas, 10,5 dias); F3 5 tarefas, 4 dias. Total 17 tarefas, 14,5 dias; pendentes (T4 a T15) 14 tarefas, 12 dias. Antes da revisão: 15 tarefas, 12,5 dias; os 2 dias a mais vêm de quebrar T4 e T7 (cada uma passava de 1 dia) e de a T5 receber o ajuste de consultas e a exclusão da barbearia. O CBAM estima 3 + 3,5 + 3,5 = 10 dias (hipóteses). Em 01/01/2027 entrou a T11c (0,5 dia), que não está somada nestes totais.
@@ -442,8 +442,8 @@ Testes exigidos (AAA): AC37 `TabPermissionTest::test_team_barber_cannot_discount
 Comandos: `cd backend && php artisan test --filter='TabCommissionRulesTest|FullTabTest|TabPermissionTest|TabApiIsolationTest|CompleteParityTest|QueryBudgetTest'`; pronto: `vendor/bin/pint --test && php artisan test`.
 Gates: G1, G2, G4 (n.a.), G5, G6, G7 (`QueryBudgetTest` do fechamento de 20 itens segue ≤ 15), G8 (n.a.), G9, G10.
 
-## T13 — Período fechado ao fechar a comanda, D8 (backend, ~0,5 dia)
-Status: ⏳
+## T13 — Período fechado ao fechar a comanda, D8 (backend, ~0,5 dia) · ⛔
+Status: ⛔ bloqueada pelo teto de 15 consultas do ADR 0004 (`[DECIDIR D13]`); só o dono destrava
 Muda comportamento existente do "Concluir" (R5): registrar no relatório.
 ACs literais:
 - AC41: Fechar a comanda (inclusive pelo "Concluir") com período de comissão fechado que cobre a data: 409 `PERIOD_CLOSED`, nada gravado. (Código real: `COMMISSION_PERIOD_CLOSED`.)
@@ -455,8 +455,8 @@ Testes exigidos (AAA): AC41 `ClosedPeriodOnCloseTest::test_closing_in_a_closed_p
 Comandos: `cd backend && php artisan test --filter='ClosedPeriodOnCloseTest|CommissionOnCompleteTest|CompleteParityTest|QueryBudgetTest'`; pronto: `vendor/bin/pint --test && php artisan test`.
 Gates: G1, G2, G4 (n.a.), G5, G6 (n.a.: sem leitura nova por tenant; o isolamento da trava já está em `TabLedgerTest`), G7 (`QueryBudgetTest`), G8 (n.a.), G9, G10.
 
-## T14 — Front: controles da conta completa (frontend, ~1 dia)
-Status: ⏳
+## T14 — Front: controles da conta completa (frontend, ~1 dia) · ✅ (01/01, `440c9d8`)
+Status: ✅
 ACs literais:
 - AC42: Item mostra cortesia, desconto e valor editável só para a dona; erro `PERIOD_CLOSED` aparece traduzido ao fechar e ao reabrir; barbeiro da equipe não vê esses controles.
 - AC34 (parte): Todo texto novo vem de `i18n/pt-BR.ts`; 375 px sem rolagem horizontal.
@@ -470,8 +470,8 @@ Testes exigidos (AAA): AC42 `owner sees courtesy, discount and edit controls`, `
 Comandos: `cd frontend && npx vitest run src/Domain/Sales`; pronto: `npm run typecheck && npx vitest run && VITE_API_URL=/api npm run build`.
 Gates: G3, G5, G6, G7 (n.a.), G8 (conta completa em 375 px e desktop), G9, G10.
 
-## T15 — Fechamento da F3 (orquestrador, ~0,5 dia)
-Status: ⏳
+## T15 — Fechamento da F3 (orquestrador, ~0,5 dia) · ⛔
+Status: ⛔ depende da T13 (travada) ou da decisão do dono de fechar a F3 sem ela; o AC40 ainda pede navegador, que a nuvem não tem
 ACs literais:
 - AC15 e AC16 seguem verdes (`ArchitectureTest`, `QueryBudgetTest`).
 - AC1 a AC3 seguem verdes com as fixtures originais (paridade não regrediu).

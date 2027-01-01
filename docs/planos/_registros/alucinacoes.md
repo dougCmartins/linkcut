@@ -177,3 +177,54 @@ lidos com lock, `FindTab.php:25-30`). Três lições, duas delas sobre o mesmo b
 **Uma correção de registro, em documento meu:**
 
 7. **O painel vinha chamando a 0012 T12 de "bloqueada pelo gate de 15 consultas" e o `00-status.md` dizia que a rotina a pularia.** Depois da T11c isso deixou de valer (o fechamento com desconto voltou a 15), e o próprio relatório de 01/01 08:46 já dizia que ela estava aberta — mas o "Próximo passo" do `00-status.md` continuou com o texto antigo, que manda pular a T12 e ir para a T13. Corrigido neste disparo. **Regra: tarefa que destrava outra tem de editar o "Próximo passo" do `00-status.md`, não só a linha da tarefa e o painel.**
+
+## 2027-01-01 (rotina 18:46, 3º disparo) — 0012 T14
+**Nenhuma afirmação falsa de subagente.** O que apareceu foi **um erro meu de endereçamento**, um **teste que passava
+com o defeito** e uma **tabela de registro desatualizada há seis dias**.
+
+**Erro de método, meu, e é a segunda ocorrência da mesma forma em dois disparos:**
+
+8. **Mandei o `linkcut-verificador` editar um arquivo para refazer uma mutação, e ele não tem ferramenta de escrita.**
+   O agente é "somente validação local" (`Read`, `Grep`, `Glob`, `Bash`): não tem `Write` nem `Edit`. Ele **recusou com
+   a razão certa**, mediu a base antes de parar e devolveu exatamente o que dava para devolver — comportamento correto,
+   pedido impossível. É a **mesma falha do item 4** (pedi ao revisor prova executada, que ele não pode dar), só que
+   espelhada: daquela vez pedi execução a quem só lê, desta vez pedi escrita a quem só roda. A regra do item 4 resolvia
+   metade do problema e eu a apliquei pela metade. **Regra corrigida, e agora por ferramenta, não por papel: antes de
+   montar o prompt, confira o que o agente tem em `.claude/agents/`. Mutação = editar + rodar, e só o
+   `linkcut-implementador` faz as duas coisas; o verificador roda mas não edita; o revisor não faz nenhuma das duas.
+   Para ter mutação executada e independente ao mesmo tempo, use uma instância NOVA de implementador, que é o que
+   funcionou aqui** — ela mutou, mediu, restaurou e conferiu o sha256.
+
+**Teste que passava com o defeito (achado e corrigido dentro da tarefa):**
+
+9. **A primeira versão do teste do modo do desconto passava mesmo com o bug que ela deveria pegar.** O defeito era o
+   formulário voltar sozinho de "Porcentagem" para "Valor" depois de aplicar uma porcentagem, porque o `:key` incluía o
+   valor do desconto e remontava o componente. O teste lia o rádio **antes** da remontagem, ou seja, **um nó que já não
+   estava na tela**, e por isso via o estado antigo e passava. O implementador percebeu sozinho, reescreveu para
+   reconsultar o rádio depois de aplicar, e **relatou a correção em vez de entregar o teste verde em silêncio**.
+   **Regra: teste de estado de componente que é remontado tem de reconsultar o nó depois da ação — ler a referência
+   capturada antes prova o passado. E vale a pergunta de rotina em toda asserção de UI: "este assert cairia se eu
+   desfizesse a correção?", que é o que pegou este.**
+
+**Correção de registro, em documento meu (a mais antiga até agora):**
+
+10. **A tabela "Ordem, esforço e dependências" do `comanda/03-tarefas.md` estava parada em 24/12.** Dez linhas ainda
+    diziam `⏳` para tarefas concluídas havia dias — T4b, T5, T6, T7, T7b, T8, T9, T11 e T12 — e a parada do dono antes
+    da T6 continuava aberta, embora tenha sido cumprida em 27/12. Os disparos anteriores (eu incluído) vinham marcando
+    só o **título** de cada tarefa, que é o que o `task_board.py` lê, e a tabela de cima, que é o que **uma pessoa** lê
+    primeiro ao abrir o arquivo, ficou para trás. Ninguém foi enganado porque o quadro gerado estava certo, mas o
+    documento contradizia o quadro. Corrigido nas dez linhas neste disparo. **Regra: quando um arquivo tem duas
+    representações do mesmo estado — uma para a ferramenta, outra para a pessoa — a tarefa atualiza as duas, ou uma
+    delas vira mentira em silêncio. O alvo do script não é o alvo do leitor.**
+
+11. **Reescrevi a linha "Fila da rotina" do painel e o quadro passou a apontar uma decisão que não tinha nada a ver.**
+    O `task_board.py` lê a ordem da fila por
+    `re.search(r"\*\*Fila da rotina:\*\*\s*([0-9 →]+)", panel)` (`scripts/task_board.py:96`): ele exige **dígitos, espaços
+    ou setas imediatamente depois do rótulo**. Eu escrevi `**Fila da rotina:** **0015 Fase C** → (0012 F3 bloqueada)`,
+    começando por `**`, então a busca não casou, a fila virou lista vazia e o quadro anunciou
+    `next={'decision': '0013', 'id': 'T0'}` — uma decisão que eu nem toquei. **O script não reclamou**: fila vazia é um
+    estado válido para ele, e o "próximo" caiu num padrão qualquer. Só peguei porque li a saída. Corrigido voltando a
+    linha para `0015 → 0012` seguido da explicação em prosa, e o quadro voltou a `next={'decision': '0015', 'id':
+    'T13'}`. **Regra: a linha da fila é entrada de máquina antes de ser texto — os números vêm primeiro, crus, e
+    qualquer ênfase ou parêntese vai depois. E a saída do `task_board.py` se lê: o `next=` é a conferência de que o
+    painel continua legível para ele, não um enfeite do log.**

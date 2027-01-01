@@ -498,3 +498,68 @@ Projetistas fecharam as specs dos módulos 5, 6 e 7 com as respostas do dono ("A
   4. `WalkInTabTest` tinha um caso chamado `'tip is not offered yet'` que **virou mentira** quando a gorjeta passou a ser oferecida. Renomeado, e o assert passou a afirmar o **motivo**, não só a chave do campo.
 - **Ciclo 1 APROVADA COM MENORES:** 8 de 8 ACs provados, 0 bloqueante, 0 importante, 1 menor novo (M8, pré-existente do calculador: o texto do ajuste "Custo do serviço" aparece ao lado de base 0 numa comanda só de cortesia — dinheiro certo, texto descasado).
 - **Não verificado:** nada em **MySQL** (SQLite descarta `FOR UPDATE`, então os casos novos provam **qual trava é pedida**, não que uma conexão espera a outra) e nada em **navegador** (a T12 não tem tela; a da F3 é a T14), então **sem smoke próprio**.
+
+## 2027-01-01 (rotina 18:46) — 0012 T14: os controles da conta completa chegaram à tela (`440c9d8`)
+
+**Tarefa média (~1 dia), fechou o disparo pela regra do teto.** Subagentes: `linkcut-implementador` × 3 (sonnet: a
+implementação, o ciclo 1 com 5 itens, o ciclo 2 com o gêmeo; mais uma instância nova só para a mutação),
+`linkcut-verificador` × 3 (haiku: G1-G4, a reconferência depois dos ciclos, e uma chamada que **não deu certo**, ver
+`alucinacoes.md`), `linkcut-revisor` × 2 (opus: G5/G6/G10 e o adendo).
+
+**O que mudou para quem usa.** A conta completa, que a T11 pôs no domínio e a T12 tornou alcançável por rota, agora
+tem tela. Por item: interruptor de **cortesia**, **desconto do item** e **valor editável**, dentro de um editor que abre
+no botão "Editar". Na comanda: **desconto em valor ou porcentagem** e **"Adicionar gorjeta"**, com um quadro
+**Receita / Desconto / Gorjeta** que mostra a gorjeta **separada da receita**. Os **selos** "Cortesia" e "Desconto de
+R$ x" aparecem para todos; os **controles são só da dona**. Esconder na tela não é autorização, e isso foi conferido:
+a recusa de verdade está no backend (`Orchestrator/Tab/Actions/ChangeTabItem.php:33-37`,
+`ApplyTabDiscount.php:32-36`, 403 `OWNER_REQUIRED`).
+
+**O achado que valeu a tarefa: a cortesia voltava a entrar na comissão com um clique que parecia não fazer nada.**
+O campo "Desconto no item (R$)" chegava **pré-preenchido com o preço inteiro** num item em cortesia, porque a cortesia
+grava `discount_in_cents` igual ao valor da linha (`Sales/Actions/ChangeTabItem.php:75`). O número já estava lá, então
+"Salvar desconto" parecia só confirmar — e mandava `discount_in_cents` cheio, o que faz o backend **desmarcar a
+cortesia** (`ChangeTabItem.php:66-71`). O selo "Cortesia" virava "Desconto de R$ 30,00", **o total não mudava, nada na
+tela denunciava**, e no fechamento a linha voltava ao percentual ponderado da comissão
+(`Orchestrator/Tab/Actions/RecordTabLedger.php:111`), contra a ACN14 — a mesma regra que a T12 existiu para garantir.
+
+**O gêmeo, que a revisão não listou.** "Salvar valor" sem digitar tinha a **mesma consequência**
+(`ChangeTabItem.php:51-57` zera o desconto e desmarca a cortesia); só que o total mudava, o que ajuda a perceber mas
+não desfaz. Como o primeiro foi tratado como importante **pela consequência na comissão, não por ser invisível**, a
+rotina mandou fechar os dois juntos, e a saída foi **uma regra só: campo não alterado não envia nada**, comparada em
+centavos (então "30" sobre "30,00" também não sai). Isso dispensou tratar cortesia como caso especial.
+
+**A prova foi refeita, não aceita.** A mutação central (remover a guarda) foi executada **em contexto novo, por um
+agente que não implementou**: sem a guarda caem exatamente os dois casos, com `[{discount_in_cents:500},…]` e
+`[{charged_in_cents:3000},…]` onde se espera `[]`, e o arquivo foi restaurado com sha256 conferido. É a lição do
+disparo da manhã sendo cumprida.
+
+**Mais quatro propriedades que o código prometia e nenhum teste guardava**, todas fechadas com mutação que derruba o
+caso:
+  1. "Valor do item" era semeado com o **cobrado** em vez de cobrado + desconto, então editar o valor de um item com
+     desconto partia do número errado.
+  2. A **porcentagem** aceitava 0, −5 e 150 embora a API sempre tenha recusado
+     (`Sales/Actions/ApplyTabDiscount.php:60-62`) e a mensagem da tela **já prometesse** a faixa de 1 a 100 — a tela
+     prometia uma regra que não cumpria.
+  3. O modo do desconto **voltava sozinho para "Valor"** depois de aplicar uma porcentagem, porque o `:key` incluía o
+     valor do desconto e remontava o formulário. A primeira versão do teste disso **passava com o defeito**, porque lia
+     o rádio antigo já fora da tela; foi corrigida.
+  4. **Nenhum caso afirmava que o barbeiro vê o selo "Cortesia"** — só havia prova para a dona. A decisão da tarefa é
+     informação para todos e controles só da dona, e metade dela não era guardada.
+
+**Evidência.** Frontend **1235 testes, 0 falhas** (base 1229), `src/Domain/Sales` de 48 para **54** casos; `vue-tsc`
+limpo; build verde; **backend intocado e provado** (diff vazio, e mesmo assim 1279 testes e 7005 asserções, 0 falhas);
+`npm audit` e `composer audit --no-dev` limpos; **nenhuma dependência nova**. Tudo reconferido em contexto novo
+**depois** dos ciclos de correção. Revisão: ciclo 0 **APROVADA COM MENORES** (1 importante) → ciclo 2 **APROVADA COM
+MENORES**, 0 bloqueante e 0 importante, com conferência explícita de **regressão** (nenhum caminho foi perdido pela
+dona por causa da guarda nova).
+
+**A T13 foi pulada, de propósito.** O plano punha a T14 depois dela, mas a T13 está travada pelo teto de 15 consultas
+do ADR 0004, que só o dono muda, e a dependência era só para o erro de período **ao fechar**. Consequência registrada
+em vez de escondida: esse caminho está provado **com recusa simulada**; **ao reabrir** é real hoje.
+
+**Não verificado, e desta vez pesa.** **Ninguém viu esta tela.** Não há navegador na nuvem, então os 375 px do AC34, o
+desktop e o foco do campo depois de salvar seguem sem medição — o jsdom não mede layout nem foco. É a **primeira
+tarefa da F3 com tela**, e o passo 2 do roteiro de smoke ("salvar desconto sem digitar não pode mudar nada") é
+exatamente o que a tarefa consertou. Os totais dos testes vêm do **fake**, que a revisão conferiu linha a linha contra
+o domínio (`fakeSalesApi.ts:66-71` × `Sales/Support/TabTotals.php:36-41`): fiel, mas ainda é o fake, e arredonda
+`Math.round` contra o `intdiv(+50)` do backend.
