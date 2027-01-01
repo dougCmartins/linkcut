@@ -35,6 +35,20 @@ describe('cashier store', () => {
     expect(store.status).toBe(LoadStatus.Idle)
   })
 
+  it('clear drops the cash outside the session of the previous unit', async () => {
+    // Arrange
+    installFakeCashierApi({ session: sessionBody(), unassigned: { total_in_cents: 4_500, count: 2 } })
+    const store = useCashierStore()
+    await store.load()
+    expect(store.unassigned).toEqual({ totalInCents: 4_500, count: 2 })
+
+    // Act
+    store.clear()
+
+    // Assert
+    expect(store.unassigned).toEqual({ totalInCents: 0, count: 0 })
+  })
+
   it('ignores a late response of the previous unit', async () => {
     // Arrange
     installFakeCashierApi({ session: sessionBody() })

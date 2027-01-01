@@ -14,12 +14,23 @@ const field = () => screen.getByLabelText('Valor inicial em dinheiro') as HTMLIn
 /** Lets every answer already on its way reach the screen. */
 const settle = () => new Promise((resolve) => setTimeout(resolve, 20))
 const NO_SALES = /Nenhuma venda em dinheiro foi registrada/
+const outsideWarning = (cents: number) => `${money(cents)} em dinheiro recebido fora do caixa.`
+const closingOutsideWarning = (cents: number) =>
+  `${money(cents)} em dinheiro recebido fora do caixa não entra no saldo previsto. Se estiver na gaveta, ` +
+  'a diferença do fechamento vai incluir esse valor. Para incluir, desista do fechamento e toque em "Incluir no caixa".'
 
 async function renderOpenSession(overrides: Partial<CashSessionBody> = {}) {
   installFakeCashierApi({ session: sessionBody(overrides) })
   const view = renderWithPlugins(CashierView)
   await screen.findByText('Saldo previsto')
   return view
+}
+
+/** No cash sale in the session, and some cash received outside it. */
+async function renderWithCashOutside() {
+  installFakeCashierApi({ session: sessionBody({ cash_sales_in_cents: 0 }), unassigned: { total_in_cents: 4_500, count: 2 } })
+  renderWithPlugins(CashierView)
+  await screen.findByText('Saldo previsto')
 }
 
 describe('CashierView', () => {
@@ -173,6 +184,146 @@ describe('CashierView', () => {
 
     // Assert
     expect(screen.getByText(NO_SALES)).toBeTruthy()
+  })
+
+  it('shows only the outside cash warning while cash is outside the session', async () => {
+    // Arrange / Act
+    await renderWithCashOutside()
+
+    // Assert
+    expect(plain(screen.getByText(/fora do caixa/).textContent).trim()).toBe(outsideWarning(4_500))
+    expect(screen.getByRole('button', { name: 'Incluir no caixa' })).toBeTruthy()
+    expect(screen.queryByText(NO_SALES)).toBeNull()
+  })
+
+  it('keeps the outside cash warning without the button while closing', async () => {
+    // Arrange
+    await renderWithCashOutside()
+
+    // Act
+    await fireEvent.click(screen.getByRole('button', { name: 'Fechar caixa' }))
+
+    // Assert
+    expect(plain(screen.getByText(/fora do caixa/).textContent).trim()).toBe(closingOutsideWarning(4_500))
+    expect(screen.queryByRole('button', { name: 'Incluir no caixa' })).toBeNull()
+    const noSales = screen.getAllByText(NO_SALES)
+    expect(noSales).toHaveLength(1)
+    expect(noSales[0]!.closest('form')).not.toBeNull()
+  })
+
+  it('offers the inclusion again after giving up the closing', async () => {
+    // Arrange
+    await renderWithCashOutside()
+    await fireEvent.click(screen.getByRole('button', { name: 'Fechar caixa' }))
+
+    // Act
+    await fireEvent.click(screen.getByRole('button', { name: 'Desistir' }))
+
+    // Assert
+    expect(screen.getByRole('button', { name: 'Incluir no caixa' })).toBeTruthy()
+    expect(screen.queryByText(/não entra no saldo previsto/)).toBeNull()
+    expect(plain(screen.getByText(/fora do caixa/).textContent).trim()).toBe(outsideWarning(4_500))
+    expect(screen.queryByText(NO_SALES)).toBeNull()
+  })
+
+  it('warns about cash outside the session by its count, not its total', async () => {
+    // Arrange
+    installFakeCashierApi({ session: sessionBody(), unassigned: { total_in_cents: 0, count: 1 } })
+
+    // Act
+    renderWithPlugins(CashierView)
+    await screen.findByText('Saldo previsto')
+
+    // Assert
+    expect(plain(screen.getByText(/fora do caixa/).textContent).trim()).toBe(outsideWarning(0))
+    expect(screen.getByRole('button', { name: 'Incluir no caixa' })).toBeTruthy()
+  })
+
+  it('shows the no-cash hint only once while closing', async () => {
+    // Arrange
+    await renderOpenSession({ cash_sales_in_cents: 0 })
+
+    // Act
+    await fireEvent.click(screen.getByRole('button', { name: 'Fechar caixa' }))
+
+    // Assert
+    const noSales = screen.getAllByText(NO_SALES)
+    expect(noSales).toHaveLength(1)
+    expect(noSales[0]!.closest('form')).not.toBeNull()
+  })
+
+  it('includes the cash received outside the session', async () => {
+    // Arrange
+    const { calls } = installFakeCashierApi({ session: sessionBody(), unassigned: { total_in_cents: 4_500, count: 2 } })
+    renderWithPlugins(CashierView)
+    const include = await screen.findByRole('button', { name: 'Incluir no caixa' })
+    expect(plain(screen.getByText(/fora do caixa/).textContent)).toContain(money(4_500))
+
+    // Act
+    await fireEvent.click(include)
+
+    // Assert
+    await vi.waitFor(() => expect(screen.queryByText(/fora do caixa/)).toBeNull())
+    expect(screen.queryByRole('button', { name: 'Incluir no caixa' })).toBeNull()
+    expect(plain(screen.getByText('Saldo previsto').closest('article')!.textContent)).toContain(money(14_500))
+    expect(plain(screen.getByText('Vendas em dinheiro registradas').closest('div')!.textContent)).toContain(money(4_500))
+    expect(calls.filter((call) => call.path === '/cashier/current/include-unassigned').map((call) => call.method)).toEqual(['POST'])
+    await vi.waitFor(() => expect(document.activeElement).toBe(screen.getByRole('heading', { name: 'Movimentos' })))
+  })
+
+  it('sends the inclusion only once while it is on its way', async () => {
+    // Arrange
+    const { calls } = installFakeCashierApi({ session: sessionBody(), unassigned: { total_in_cents: 4_500, count: 1 } })
+    const held = holdFirstRequest('/cashier/current/include-unassigned')
+    renderWithPlugins(CashierView)
+    const include = (await screen.findByRole('button', { name: 'Incluir no caixa' })) as HTMLButtonElement
+
+    // Act
+    await fireEvent.click(include)
+    await held.started()
+    await fireEvent.click(include)
+
+    // Assert
+    expect(include.disabled).toBe(true)
+
+    // Act
+    held.release()
+
+    // Assert
+    await vi.waitFor(() => expect(screen.queryByText(/fora do caixa/)).toBeNull())
+    await settle()
+    expect(calls.filter((call) => call.path === '/cashier/current/include-unassigned')).toHaveLength(1)
+  })
+
+  it('offers no inclusion when no cash is outside the session', async () => {
+    // Arrange / Act
+    await renderOpenSession()
+
+    // Assert
+    expect(screen.queryByText(/fora do caixa/)).toBeNull()
+    expect(screen.queryByRole('button', { name: 'Incluir no caixa' })).toBeNull()
+  })
+
+  it('a reopened session offers only what the API reports as outside', async () => {
+    // Arrange
+    installFakeCashierApi({
+      session: sessionBody({
+        business_date: '2026-10-16',
+        is_from_previous_day: true,
+        reopened_at: '2026-10-17T11:00:00+00:00',
+        cash_sales_in_cents: 2_000,
+      }),
+      unassigned: { total_in_cents: 1_700, count: 1 },
+    })
+
+    // Act
+    renderWithPlugins(CashierView)
+    await screen.findByText('Saldo previsto')
+
+    // Assert
+    expect(screen.getByText(/Você reabriu o caixa de 16 de out/)).toBeTruthy()
+    expect(plain(screen.getByText(/fora do caixa/).textContent)).toContain(money(1_700))
+    expect(screen.getByRole('button', { name: 'Incluir no caixa' })).toBeTruthy()
   })
 
   it('shows the register already open when the API refuses the opening', async () => {

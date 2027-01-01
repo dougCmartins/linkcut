@@ -13,6 +13,8 @@ Route::middleware(['auth:api', 'tenant'])->prefix('sales/tabs')->group(function 
     Route::delete('{id}', [TabController::class, 'destroy'])->whereNumber('id');
     Route::post('{id}/items', [TabController::class, 'addItem'])->whereNumber('id');
     Route::delete('{id}/items/{itemId}', [TabController::class, 'removeItem'])->whereNumber(['id', 'itemId']);
+    Route::patch('{id}/items/{itemId}', [TabController::class, 'changeItem'])->whereNumber(['id', 'itemId']);
+    Route::put('{id}/discount', [TabController::class, 'discount'])->whereNumber('id');
     Route::post('{id}/payments', [TabController::class, 'addPayment'])->whereNumber('id');
     Route::delete('{id}/payments/{paymentId}', [TabController::class, 'removePayment'])->whereNumber(['id', 'paymentId']);
     Route::post('{id}/close', [TabController::class, 'close'])->whereNumber('id');

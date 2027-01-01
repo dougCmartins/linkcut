@@ -133,6 +133,15 @@ async function removeMovement(id: number): Promise<void> {
   if (document.activeElement === document.body) movementsTitle.value?.focus()
 }
 
+async function includeUnassigned(): Promise<void> {
+  if (isSending.value) return
+  actionError.value = ''
+  await send(() => store.includeUnassigned())
+  await nextTick()
+  // The warning left with its button: keep the focus on the screen.
+  if (document.activeElement === document.body) movementsTitle.value?.focus()
+}
+
 function startClosing(): void {
   actionError.value = ''
   isClosing.value = true
@@ -242,9 +251,18 @@ onMounted(() => void store.load())
       </dl>
 
       <!-- While closing, the form shows it. -->
-      <p v-if="store.session.cashSalesInCents === 0 && !isClosing" class="mt-4 rounded-card bg-raised px-4 py-3 text-sm text-ink ring-1 ring-line" role="status">
+      <p v-if="store.session.cashSalesInCents === 0 && store.unassigned.count === 0 && !isClosing" class="mt-4 rounded-card bg-raised px-4 py-3 text-sm text-ink ring-1 ring-line" role="status">
         {{ t('cashier.noCashSalesHint') }}
       </p>
+
+      <div v-if="store.unassigned.count > 0" class="mt-4 grid gap-3 rounded-card bg-raised px-4 py-3 ring-1 ring-line">
+        <p class="text-sm text-ink" role="status">
+          {{ t(isClosing ? 'cashier.unassigned.closingWarning' : 'cashier.unassigned.warning', { amount: formatBRL(store.unassigned.totalInCents) }) }}
+        </p>
+        <BaseButton v-if="!isClosing" variant="secondary" size="lg" block :disabled="isSending" @click="includeUnassigned">
+          {{ t('cashier.unassigned.include') }}
+        </BaseButton>
+      </div>
 
       <CashierCloseForm v-if="isClosing" class="mt-6" :session="store.session" @cancel="cancelClosing" @refused="showRefusal" />
       <div v-else class="mt-4 grid gap-2">

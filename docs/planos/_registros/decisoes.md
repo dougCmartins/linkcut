@@ -263,3 +263,55 @@
 - **Textos novos:** bloco `sales.tab.*` em `frontend/src/i18n/pt-BR.ts`; os textos da tela provisória (`sales.placeholder.*`) foram apagados.
 - **Quem:** rotina (orquestrador, com os achados do `linkcut-revisor`).
 - **Onde vale:** `docs/planos/comanda/03-tarefas.md` (T9, T10), `06-gates-tarefa-9.md`, `07-revisao-tarefa-9.md`.
+
+## 2026-12-31 · 0015 T11 (caixa diário, Fase B) · decidido pela rotina (revisável)
+- **Onde aparece:** `cash_payments` (a lista de vendas em dinheiro) só no detalhe `GET cashier/sessions/{id}`; em `cashier/current` e nas listas vem `null`, como já acontece com `movements`. O AC45 e a seção 7 da spec só pedem no detalhe.
+- **Sem caixa aberto:** `unassigned` vem `{total_in_cents: 0, count: 0}` e **não custa nenhuma consulta** (medido: 4 consultas, igual a antes).
+- **`include-unassigned` sem caixa aberto:** 409 `CASH_SESSION_NOT_OPEN`, o mesmo código de `POST current/movements`. A spec não definia.
+- **Ordem da lista:** da venda mais nova para a mais antiga, como os movimentos.
+- **Arquivo fora da lista do plano:** `B/Sales/Support/UnassignedCashPayments.php`, para o resumo e a ligação usarem a mesma consulta e nunca divergirem entre o que é mostrado e o que é ligado. A revisão conferiu que não é acoplamento novo.
+- **Log:** `cashier_unassigned_cash_included`, sem nome de cliente.
+- **Quem:** rotina (orquestrador, com os achados do `linkcut-revisor` em opus).
+- **Onde vale:** `docs/planos/caixa-diario/03-tarefas.md` (T11), `06-gates-tarefa-11.md`, `07-revisao-tarefa-11.md`, `08-performance-tarefa-11.md`, `00-status.md`.
+- **Não decidido pela rotina, foi para o dono:** o "fora do caixa" em **caixa reaberto de outro dia** (R6 × R7). O código segue o texto literal da R7 e do AC44; a R6, que o `RecordTabPayment` já aplica, diz o contrário. Recomendação registrada no painel: opção **A** (respeitar a R6), que a rotina segue na T12 se não houver resposta.
+
+## 2026-12-31 · 0015 T11b (caixa diário) · decidido pela rotina (revisável) · **D25 da spec**
+- **A pergunta:** o "fora do caixa" devia alcançar as vendas de data **≥** a do caixa aberto mesmo quando o caixa foi **reaberto de outro dia**? A R7 dizia que sim ao pé da letra; a R6, já aplicada no registro do pagamento (`RecordTabPayment.php:68`, AC38), dizia que não.
+- **Decisão: A.** O "fora do caixa" segue a R6. Caixa **nunca reaberto**: comandas com data ≥ `business_date`. Caixa **reaberto**: só comandas da **própria** data de referência. Predicado `reopened_at !== null`, o mesmo que o código já usava, sem relógio, para a regra não ter duas definições.
+- **Fundamento:** sem isso, "Incluir no caixa" desfazia a R6 com um toque — o mesmo dinheiro que a R6 recusa no registro entrava no caixa logo depois. Efeito: saldo previsto de um dia antigo inflado com dinheiro que não esteve na gaveta (R2), fechamento acusando falta inexistente (R3), e o aviso de tela já aprovado ("As vendas de hoje não entram nele.", `02-spec.md:252`) virando mentira. A própria D9 dá o motivo da R6.
+- **Não contraria o ADR 0005** (o dinheiro continua entrando no registro do pagamento, `CloseTab` e vizinhos intocados, ordem de travas inalterada) e não envolve preço nem cobrança.
+- **Errata aplicada:** R7 (`02-spec.md:75`), AC44 (`:135`) e a linha D25 na tabela de decisões. R6, AC38, `reopenedWarning`, tabela de custos e contrato da API inalterados.
+- **Quem:** rotina — `linkcut-projetista` em `fable` decidiu e escreveu a errata e a tarefa; o orquestrador colou e executou pelo `linkcut-implementador`.
+- **Onde vale:** `docs/planos/caixa-diario/09-decisao-r6-r7-t11b.md`, `02-spec.md` (R7, AC44, D25), `03-tarefas.md` (T11b e a dependência da T12), `06-gates-tarefa-11b.md`, `07-revisao-tarefa-11b.md`, `00-status.md`.
+- **Aberto para o dono (regra nova, não decidida):** dinheiro recebido num dia **sem caixa nenhum**, anterior à data do caixa de hoje, não é oferecido por caixa nenhum. Quer um destino para ele?
+
+## 2026-12-31 · rotina 18:46 · 0012 T11 (comanda, Fase 3) · decidido pela rotina (revisável)
+A tarefa deixava estes pontos em aberto; a rotina decidiu com base no código existente e no texto da spec. Tudo revisável pelo dono.
+
+| # | Decisão | Fundamento |
+|---|---|---|
+| 1 | **Uma mudança por chamada** em `ChangeTabItem`: cortesia, desconto do item e valor editado não vêm juntos; mais de um é `InvalidArgumentException` | São três formas de dizer quanto a linha vale e se sobrescreveriam. Precedente do próprio repo: `Orchestrator/Tab/Actions/AddTabItem.php:51`. O mesmo vale para "em centavos ou em porcentagem" no desconto da comanda |
+| 2 | **Porcentagem fora de 1 a 100** e **valor de item negativo** são recusados com 422 `INVALID_DISCOUNT` | São faixas informadas pelo usuário; a validação HTTP nasce na T12. Sem a faixa, `percent: 0` viraria desconto 0 em silêncio e `percent: -5` gravaria desconto negativo, que não cai na recusa por "maior que o subtotal" |
+| 3 | **Desconto ou valor editado desmarcam a cortesia** (`is_courtesy => false`); já `is_courtesy: false` numa linha que não é cortesia não mexe em nada | Com cobrado > 0 a linha não é cortesia. A assimetria evita apagar o desconto do item sem ninguém ter pedido |
+| 4 | O rateio é gravado em **uma instrução em lote** (`upsert` por `id`), não com SQL cru nem com um `UPDATE` por item | O `UPDATE ... CASE` pelo query builder **não é portável**: a ordem dos parâmetros do `SET` muda entre a gramática do SQLite (onde os testes rodam) e a do MySQL (produção), e acertar uma quebraria a outra. A alternativa seria SQL à mão com `tenant_id` repetido na unha, contra a regra do kernel (`Domain/Tenant/Context/CurrentTenant.php:12-13`). Mesmo formato já usado em `Settings/Actions/UpdateScheduleSettings.php:45-55` |
+
+- **Nada aqui é preço ou cobrança** (são regras de faixa e de forma de gravação) e **nada contraria ADR aceito**. O único ponto que encosta num ADR — o teto de 15 consultas do 0004 — **não foi decidido pela rotina**: virou pergunta ao dono, porque mexer em ADR aceito é parada obrigatória.
+- **Quem:** rotina — `linkcut-implementador` em `opus` propôs, com o fato de cada uma; o orquestrador aceitou e a revisão independente conferiu.
+- **Onde vale:** `backend/src/Domain/Sales/Actions/{ChangeTabItem,ApplyTabDiscount,SealTab}.php`, `docs/planos/comanda/{06-gates-tarefa-11.md,07-revisao-tarefa-11.md,00-status.md}`, `docs/decisoes/0012-comanda.md` (seção 7).
+
+## 2027-01-01 · rotina 08:46 · 0012 T11c — enxugar consulta em vez de esperar o dono (decidido pela rotina, revisável)
+
+**A decisão.** Desde 31/12 o teto de 15 consultas do ADR 0004 trava as próximas tarefas da fila, e a pergunta ao dono oferecia três saídas: (a) subir o teto do ADR; (b) uma tarefa pequena de enxugar consultas; (c) pular as tarefas e seguir para o módulo 9. Passados três disparos sem resposta, **a rotina tomou a (b)**.
+
+| # | Decisão | Fato |
+|---|---|---|
+| 1 | A rotina **pode** fazer a (b) sem o dono | Enxugar consultas para caber sob o teto **respeita** o ADR 0004; quem o contraria é a (a), subir o teto, e essa segue sendo parada obrigatória. A (b) é escopo técnico, que a rotina decide (Limites, item 4) |
+| 2 | Entrou **só um corte**: a leitura duplicada de `booking_requests` no `CloseTab::handle` | É o único que aparece no número que o `QueryBudgetTest` mede, e é o que destrava a T12. Medido: 15 → 14 sem desconto, 16 → 15 com desconto |
+| 3 | **Ficou de fora** a trava descartada de `CloseTab.php:52` | Real, mas fora do caminho medido (`handleForUser` não é medido) e não destrava gate nenhum; cortá-la exigiria `ChangeBookingStatus` aceitar linha já travada, mexendo na garantia de que trava e conferência de status andam juntas |
+| 4 | **Ficou de fora** ler as regras de comissão em lote | Não muda nada no cenário de 1 serviço que o teste mede, mexe na precedência barbeiro × geral e é dinheiro. Vira tarefa própria, e é uma das saídas do `[DECIDIR D13]` |
+| 5 | A data passou a ser conferida **na linha travada**, dentro da transação e antes do `update` | Fora da transação, um chamador sem transação própria deixaria o agendamento `completed` e devolveria 409. O teste novo guarda isso pelo `transactionLevel` |
+
+- **Nada aqui é preço ou cobrança.** O teto do ADR 0004 **não foi alterado**: ele continua em 15, e a tarefa existe justamente para caber nele.
+- **O que a decisão NÃO resolve, dito sem arredondar:** a 0012 T13 continua travada (a conferência de período soma 2 ou 3 consultas: daria 16/17 sem desconto e 17/18 com). A T12 cabe, mas com **folga 0** no caminho com desconto. A pergunta ao dono **segue aberta** e agora é mais estreita: ela vale para a T13, não mais para a T12.
+- **Quem:** rotina — `linkcut-projetista` em `fable` projetou a tarefa e decidiu o recorte; `linkcut-implementador` em `opus` aplicou; `linkcut-performance` mediu antes e depois, em separado; `linkcut-revisor` em `opus` conferiu.
+- **Onde vale:** `backend/src/Domain/Schedule/Actions/{ChangeBookingStatus,MarkBookingRequestCompleted}.php`, `docs/planos/comanda/{03-tarefas.md,06-gates-tarefa-11c.md,07-revisao-tarefa-11c.md,00-status.md}`, `docs/decisoes/0012-comanda.md` (seção 7).

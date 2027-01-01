@@ -34,6 +34,8 @@ const reopenButton = useTemplateRef<InstanceType<typeof BaseButton>>('reopenButt
 let hasLeft = false
 
 const dayOf = (isoDate: string) => formatDayMonth(fromIsoDate(isoDate))
+const timeFormatter = new Intl.DateTimeFormat('pt-BR', { hour: '2-digit', minute: '2-digit' })
+const timeOf = (instant: string) => timeFormatter.format(new Date(instant))
 const isClosed = computed(() => session.value?.status === CashSessionStatus.Closed)
 
 const rows = computed(() => {
@@ -193,6 +195,22 @@ onUnmounted(() => {
         </ul>
         <p v-else class="mt-4 rounded-card bg-surface px-4 py-8 text-center text-sm text-muted ring-1 ring-line">
           {{ t('cashier.movements.empty') }}
+        </p>
+      </section>
+
+      <section class="mt-8" aria-labelledby="cash-session-sales">
+        <h2 id="cash-session-sales" class="text-xl">{{ t('cashier.sales.title') }}</h2>
+        <ul v-if="session.cashPayments?.length" class="mt-4 divide-y divide-line rounded-card bg-surface px-4 ring-1 ring-line shadow-soft">
+          <li v-for="payment in session.cashPayments" :key="payment.id" class="flex items-center justify-between gap-3 py-3 text-sm">
+            <div class="min-w-0">
+              <p class="break-words font-semibold text-ink">{{ payment.clientName ?? t('cashier.sales.noClient') }}</p>
+              <p class="text-muted">{{ t('cashier.sales.line', { number: payment.tabId, time: timeOf(payment.paidAt) }) }}</p>
+            </div>
+            <span class="shrink-0 font-bold text-ink tabular-nums">{{ formatBRL(payment.amountInCents) }}</span>
+          </li>
+        </ul>
+        <p v-else class="mt-4 rounded-card bg-surface px-4 py-8 text-center text-sm text-muted ring-1 ring-line">
+          {{ t('cashier.sales.empty') }}
         </p>
       </section>
     </template>

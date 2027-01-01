@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { fireEvent, screen } from '@testing-library/vue'
+import { fireEvent, screen, within } from '@testing-library/vue'
 import { defineComponent, h, nextTick } from 'vue'
 import { RouterView } from 'vue-router'
 import CashSessionView from '../CashSessionView.vue'
@@ -85,6 +85,33 @@ describe('CashSessionView', () => {
       `DiferençaSobra de ${money(700)}`,
       `Fica para o próximo caixa${money(6_000)}`,
     ])
+  })
+
+  it('lists the cash sales', async () => {
+    // Arrange: local times, so the shown hour does not depend on the zone of the machine
+    const sale = { id: 31, tab_id: 12, client_name: 'Ana', amount_in_cents: 2_000, paid_at: new Date(2026, 9, 2, 14, 30).toISOString() }
+    const unnamed = { id: 30, tab_id: 11, client_name: null, amount_in_cents: 500, paid_at: new Date(2026, 9, 2, 9, 5).toISOString() }
+
+    // Act
+    await renderDetail({}, { ...PAST, cash_payments: [sale, unnamed] })
+
+    // Assert
+    const section = screen.getByRole('region', { name: 'Vendas em dinheiro' })
+    const [first, second] = within(section).getAllByRole('listitem')
+    for (const text of ['Ana', 'Comanda nº 12 · 14:30', money(2_000)]) expect(plain(first!.textContent)).toContain(text)
+    for (const text of ['Cliente não informado', 'Comanda nº 11 · 09:05', money(500)]) {
+      expect(plain(second!.textContent)).toContain(text)
+    }
+  })
+
+  it('says when the session has no cash sale', async () => {
+    // Arrange / Act
+    await renderDetail({}, { ...PAST, cash_payments: [] })
+
+    // Assert
+    const section = screen.getByRole('region', { name: 'Vendas em dinheiro' })
+    expect(within(section).getByText('Nenhuma venda em dinheiro neste caixa.')).toBeTruthy()
+    expect(within(section).queryByRole('listitem')).toBeNull()
   })
 
   it('reopens after confirming', async () => {

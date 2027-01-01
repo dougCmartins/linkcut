@@ -98,6 +98,55 @@ final class TabApiIsolationTest extends TestCase
         $this->assertSame(1, $this->inUnit($owner, fn (): int => TabItem::query()->count()));
     }
 
+    /** AC13 on the pricing routes: they are not in the provider above because each one carries a body of its own. */
+    public function test_other_tenant_tab_is_not_found_on_the_pricing_routes(): void
+    {
+        // Arrange
+        [$owner, $other] = [$this->barbershop(), $this->barbershop('navalha')];
+        $foreignTab = $this->openWalkIn($other);
+        $foreignItem = $this->inUnit($other, fn (): int => TabItem::query()->sole()->id);
+        $before = $this->rows($other);
+        $this->actingAsOwner($owner);
+
+        // Act
+        $responses = [
+            $this->patchJson("/api/sales/tabs/{$foreignTab}/items/{$foreignItem}", ['is_courtesy' => true]),
+            $this->patchJson("/api/sales/tabs/{$foreignTab}/items/{$foreignItem}", ['charged_in_cents' => 1]),
+            $this->putJson("/api/sales/tabs/{$foreignTab}/discount", ['percent' => 10]),
+            $this->putJson("/api/sales/tabs/{$foreignTab}/discount", ['discount_in_cents' => 100]),
+        ];
+
+        // Assert
+        foreach ($responses as $response) {
+            $response->assertNotFound()->assertJsonPath('code', 'TAB_NOT_FOUND');
+        }
+        $this->assertSame($before, $this->rows($other));
+    }
+
+    /**
+     * The tenant scope tells barbershops apart, never two tabs of the same one: the item of the route has to belong
+     * to the tab of the route.
+     */
+    public function test_item_of_another_tab_of_the_unit_is_not_changed(): void
+    {
+        // Arrange: two sales of the same barbershop, each with its own item.
+        $owner = $this->barbershop();
+        $firstTab = $this->openWalkIn($owner);
+        $secondTab = $this->openWalkIn($owner);
+        $firstItem = $this->inUnit($owner, fn (): int => TabItem::query()->where('tab_id', $firstTab)->sole()->id);
+
+        // Act
+        $response = $this->patchJson("/api/sales/tabs/{$secondTab}/items/{$firstItem}", ['is_courtesy' => true]);
+
+        // Assert
+        $response->assertNotFound()->assertJsonPath('code', 'TAB_ITEM_NOT_FOUND');
+        $this->assertSame(
+            [3500, 0, false],
+            $this->inUnit($owner, fn (): array => array_values(TabItem::query()->whereKey($firstItem)->sole()
+                ->only(['charged_in_cents', 'discount_in_cents', 'is_courtesy']))),
+        );
+    }
+
     public function test_other_tenant_payment_is_not_removed_through_an_own_tab(): void
     {
         // Arrange
@@ -154,6 +203,8 @@ final class TabApiIsolationTest extends TestCase
             'show' => ['GET', '/1'],
             'add item' => ['POST', '/1/items'],
             'remove item' => ['DELETE', '/1/items/1'],
+            'change item' => ['PATCH', '/1/items/1'],
+            'discount' => ['PUT', '/1/discount'],
             'add payment' => ['POST', '/1/payments'],
             'remove payment' => ['DELETE', '/1/payments/1'],
             'discard' => ['DELETE', '/1'],

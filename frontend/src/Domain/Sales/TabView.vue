@@ -22,7 +22,7 @@ const router = useRouter()
 const store = useTabStore()
 const organization = useOrganizationStore()
 const { isOwner } = usePanelAccess()
-const { messageKey } = useApiErrors()
+const { messageKey, businessDate } = useApiErrors()
 
 const tabId = computed(() => Number(route.params.id))
 const tab = computed(() => (store.current?.id === tabId.value ? store.current : null))
@@ -52,7 +52,11 @@ const paymentLabel = (payment: TabPayment) =>
     .filter(Boolean)
     .join(' · ')
 
-const errorText = (caught: unknown) => t(`errors.api.${messageKey(caught)}`)
+/** A refusal of a closed cash session tells the day of that session. */
+function errorText(caught: unknown): string {
+  const date = businessDate(caught)
+  return t(`errors.api.${messageKey(caught)}`, date ? { date: formatDayMonth(fromIsoDate(date)) } : {})
+}
 
 function forget(): void {
   sends++

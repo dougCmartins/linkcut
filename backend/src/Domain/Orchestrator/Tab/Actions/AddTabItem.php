@@ -25,7 +25,10 @@ use Domain\Team\Support\StaffServiceCoverage;
 use Illuminate\Support\Facades\DB;
 use InvalidArgumentException;
 
-/** Puts a product or a service on an open tab, with the name and the price of now frozen in the item. */
+/**
+ * Puts a product, a service or a tip on an open tab, with the name and the price of now frozen in the item.
+ * A tip is the only line whose amount comes from the caller (AC39).
+ */
 final class AddTabItem
 {
     public function __construct(
@@ -48,14 +51,14 @@ final class AddTabItem
             return $this->storeItem->handle(match ($data->kind) {
                 TabItemKind::Product => $this->productItem($tab, $data),
                 TabItemKind::Service => $this->serviceItem($tab, $data),
-                TabItemKind::Tip => throw new InvalidArgumentException('A tip is not added as a catalog item.'),
+                TabItemKind::Tip => $this->tipItem($tab, $data),
             });
         });
     }
 
     private function productItem(TabData $tab, AddTabItemData $data): StoreTabItemData
     {
-        $product = $this->showProduct->handle(new ProductIdData(id: $data->ref_id));
+        $product = $this->showProduct->handle(new ProductIdData(id: $this->catalogId($data)));
 
         return new StoreTabItemData(
             tab_id: $tab->id,
@@ -70,13 +73,14 @@ final class AddTabItem
 
     private function serviceItem(TabData $tab, AddTabItemData $data): StoreTabItemData
     {
+        $serviceId = $this->catalogId($data);
         // ShowService also returns removed services (old bookings need them): only what the unit offers now is sold.
         $offered = $this->showBookingOptions->handle()->services->toCollection()->pluck('id');
-        if (! $offered->contains($data->ref_id)) {
+        if (! $offered->contains($serviceId)) {
             throw new ServiceNotFoundException;
         }
-        $this->assertBarberDoesIt($this->barberOf($tab), $data->ref_id);
-        $service = $this->showService->handle(new ServiceIdData(service_id: $data->ref_id));
+        $this->assertBarberDoesIt($this->barberOf($tab), $serviceId);
+        $service = $this->showService->handle(new ServiceIdData(service_id: $serviceId));
 
         return new StoreTabItemData(
             tab_id: $tab->id,
@@ -88,6 +92,34 @@ final class AddTabItem
             charged_in_cents: $service->price_in_cents,
             cost_in_cents: $service->cost_in_cents,
         );
+    }
+
+    /**
+     * A tip is no catalog line: its name comes from the translations, it points at nothing and it is worth what the
+     * caller says. Out of the revenue and of the commission, both of which start from the subtotal (AC39).
+     */
+    private function tipItem(TabData $tab, AddTabItemData $data): StoreTabItemData
+    {
+        $amount = $data->amount_in_cents ?? throw new InvalidArgumentException('A tip brings the amount it is worth.');
+        if ($amount < 1) {
+            throw new InvalidArgumentException('A tip is worth at least one cent.');
+        }
+
+        return new StoreTabItemData(
+            tab_id: $tab->id,
+            kind: TabItemKind::Tip,
+            ref_id: null,
+            name: (string) __('sales.tip_item_name'),
+            quantity: 1,
+            list_price_in_cents: $amount,
+            charged_in_cents: $amount,
+        );
+    }
+
+    /** The catalog item a product or a service line points at. */
+    private function catalogId(AddTabItemData $data): int
+    {
+        return $data->ref_id ?? throw new InvalidArgumentException('A product or a service is a catalog item.');
     }
 
     /** Who is paid for the services: the current barber of the appointment (it may have changed hands) or the one of the sale. */

@@ -94,3 +94,86 @@ uma linha em "Lições" no SKILL.md do linkcut-orquestrador.
 - Nenhuma afirmação falsa. As contagens do `linkcut-implementador` (1221 e depois 1222) e os números de orçamento (15/15, 10/11) bateram com os do `linkcut-verificador` e os do `linkcut-performance`, medidos por caminhos diferentes.
 - **Desvio relatado por conta própria, e que estava certo:** o implementador avisou que não tinha seguido ao pé da letra o passo "remover e descartar chamam `AssertCashSessionsOpen` só se algum pagamento tem caixa", e explicou por quê. Foi levado à revisão como ponto a julgar, **sem dizer a ela qual lado eu achava certo**; a revisão confirmou, por conta própria e com `arquivo:linha`, que o código segue o ADR 0005 e que a leitura literal do texto seria pior. **Lição: desvio relatado com justificativa vai para a revisão como pergunta neutra, não como erro nem como fato aceito.**
 - **Achado de teste frouxo, pego pela revisão (não é alucinação):** um assert do `CompleteThroughTabTest` filtrava SQL procurando `"cash_sessions"` **com as aspas do SQLite**; em MySQL o filtro não casaria nada e o teste passaria provando o vazio. Corrigido para casar o nome da tabela com qualquer citação. **Lição: assert que procura texto de SQL não pode depender do caractere de citação do driver, senão vira teste vazio ao trocar de banco.**
+
+### 2026-12-31 (rotina 13:45) — 0015 T11
+- Nenhuma afirmação falsa. As contagens do `linkcut-implementador` (109 testes no filtro) bateram com as do `linkcut-verificador` (suíte inteira, 1232) e com as do `linkcut-performance`, medidas por caminhos diferentes — o performance mediu em cópias fora do repositório, comparando com o HEAD, e achou o mesmo que os outros dois.
+- **Afirmação do implementador que a revisão conferiu e confirmou:** "o `UPDATE` sai sem subconsulta em `tabs`". Verdadeira (`AttachUnassignedCashPayments.php:20-31`, confirmada no log de SQL pelo performance **e** pela revisão, de forma independente). Mas a revisão viu o que faltava em volta: **não havia teste guardando isso**, então a afirmação era verdadeira hoje e frágil amanhã. **Lição (L): "está certo no código" e "está protegido contra regressão" são duas perguntas; cobre as duas quando a propriedade é invisível no resultado** (ordem de travas, ausência de subconsulta, número de consultas).
+- **Lição da T10 aplicada com sucesso:** o teste novo de travas da T11 nasceu casando o nome da tabela sem depender das aspas do SQLite, justamente porque a T10 tinha sido pega nisso. A lição do registro anterior pegou.
+
+### 2026-12-31 (rotina 13:45) — 0015 T11b
+- Nenhuma afirmação falsa. Os números do `linkcut-implementador` (79 testes no filtro) e do `linkcut-verificador` (1236 na suíte inteira) são coerentes entre si.
+- **Erro de processo do orquestrador, pego pela revisão (vale registrar porque é meu):** o passo 5 do plano mandava gravar a prova de queda dos testes em `06-gates-tarefa-11b.md`, e eu não escrevi o arquivo — o implementador anotou no `05`, porque foi o caminho que **eu** dei a ele. A revisão marcou como IMPORTANTE. **Lição (L): quando o plano nomeia o arquivo onde uma prova tem de ficar, o prompt do subagente tem de citar esse arquivo, mesmo que a parte dele seja outra; o gate não é só rodar, é deixar a prova onde o plano combinou.**
+- **Escopo estreitado por um subagente, não é alucinação mas quase virou gate falso:** na confirmação final, o `linkcut-verificador` rodou `php artisan test` **só nos 3 arquivos tocados** e devolveu "G2 ✅ (41 passed)", dizendo que a regra de escopo dele manda filtrar. Para uma tarefa que mexe numa consulta compartilhada por dois domínios e que ia ser mergeada na `main`, isso **não** é o G2. Pedi a suíte inteira com autorização explícita: 1236 passed, 0 falhas. **Lição (L): "G2 verde" só vale com a suíte inteira; se a resposta vier com contagem pequena, confira o comando antes de aceitar — contagem filtrada prova o arquivo, não a ausência de regressão.**
+
+### 2026-12-31 (rotina 18:45) — 0015 T12
+- **Nenhuma afirmação falsa.** Os números do `linkcut-implementador` (1223 e depois 1224 na suíte inteira) bateram com os
+  do `linkcut-verificador` nas duas rodadas (1218 antes da tarefa, 1224 depois), e a revisão refez as mutações do zero,
+  numa cópia fora do repositório, chegando aos mesmos resultados.
+- **Afirmação do implementador que a revisão conferiu e confirmou:** "o `cashier.store.ts` não precisou de edição, o reset
+  já existia; só faltava o teste". Verdadeira — e é justamente o tipo de coisa que a lição 1 de 31/12 (13:45) manda cobrir:
+  a linha estava certa e desprotegida. Removê-la deixava os 77 testes do Cashier verdes.
+- **Armadilha de teste pega pelo próprio implementador, antes da revisão (vale registrar como acerto):** a primeira versão
+  do teste da hora **passou com a linha de produção desfeita**, porque o ISO cru (`2026-10-02T14:30:00`) também contém
+  "14:30". Ele apertou a asserção para a linha inteira (`Comanda nº 12 · 14:30`) e então o teste caiu. É o mesmo gênero de
+  falso verde da lição 1: `toContain` num texto que casa por acidente.
+- **Lição 1 de 31/12 aplicada de propósito nesta tarefa:** os testes de texto nasceram comparando a **frase inteira** com
+  `toBe`, não com regex, porque `/fora do caixa/` casaria com os dois textos (`warning` e `closingWarning`) e deixaria a
+  escolha entre eles passar por acidente. A revisão confirmou mutação por mutação que nenhum dos 6 casos novos passa por
+  acidente.
+- **Divergência entre spec e código que ninguém tinha visto:** a tabela de textos da spec chamava a chave de
+  `unassigned.notice` (`02-spec.md:277`) e o código usou `unassigned.warning`. A primeira revisão comparou o **texto** e
+  disse que batia; o nome da chave só apareceu quando a segunda revisão conferiu por string fixa (`grep -c -F`). Não houve
+  afirmação falsa, mas a lição é de método: comparar o texto não é comparar a chave. A spec recebeu errata.
+
+## 2026-12-31 · rotina 18:46 · 0012 T11 (comanda, Fase 3)
+**Nenhuma afirmação falsa.** As três afirmações de peso do implementador foram conferidas por medição independente e
+**todas se sustentaram**: que sem desconto o fechamento não gasta consulta nova (15, confirmado), que o rateio fica numa
+instrução só (confirmado, 16 constante), e que a `Opção 1` — pegar carona na instrução que sela os itens — é impossível
+(confirmado: `SealTab::seal()` escreve só a linha de `tabs`, `SealTab.php:160-166`, e no fechamento os itens são apenas
+lidos com lock, `FindTab.php:25-30`). Três lições, duas delas sobre o mesmo buraco:
+
+1. **"Agrupado" não é "constante".** O implementador descreveu a primeira versão do rateio como "junta as linhas de mesma
+   cota num `UPDATE` só" — verdade literal, e mesmo assim o pior caso era **1 `UPDATE` por item**, porque cotas iguais só
+   acontecem com preços iguais, que é o caso raro. A descrição estava certa e a conclusão que ela sugeria, errada. **Regra:
+   quando a afirmação for sobre custo, peça o número no caso ruim, não a forma do código.** Foi o que virou o G7 ❌ e o
+   achado mais caro do disparo (35 consultas contra o teto de 15).
+2. **A lição 1 de 31/12 (manhã) cobrou de novo, e noutro lugar: a escrita fora do `TenantScope`.** O `upsert` do rateio é
+   a única escrita do módulo que não passa pelo escopo de tenant (escopo vira `WHERE`, e `INSERT` não tem `WHERE`) nem
+   pelo guarda `updating` do `BelongsToTenant`, e escolhe a linha **só pelo `id`**. Estava **certo** — os ids vinham de
+   leitura escopada — e **completamente desprotegido**: a mutação `'id' => $item->id + 1` grava mesmo na linha do outro
+   tenant, e as cotas em memória continuam certas, porque o cálculo é puro. Nada na suíte acusava. **Regra: escrita que
+   sai do escopo automático precisa de teste de isolamento próprio, com sentinela de valor próprio na linha do vizinho —
+   comparar com o padrão da coluna (0) passa por acidente.**
+3. **Teste de isolamento entre tenants não prova o filtro que ele parece provar.** O caso cruzado (`tab_id` de A com
+   `item_id` de B) é pego pelo `TenantScope` sozinho: removendo o filtro `where('tab_id', …)` de `ChangeTabItem.php:33`,
+   o teste **continuava passando**. Quem olhasse a bateria concluiria que o filtro estava coberto. O que ele guarda é o
+   cruzamento **dentro do mesmo tenant** — duas comandas da mesma barbearia —, e isso exigiu um teste separado (sem o
+   filtro, dava para reprecificar item de comanda **fechada** passando o `tab_id` de uma **aberta**, desatualizando
+   totais já congelados). Achado da revisão, confirmado por mutação pelo implementador. **Regra: ao cobrir um filtro
+   composto, mute cada condição em separado; o `TenantScope` mascara a outra.**
+
+## 2027-01-01 · rotina 08:46 · 0012 T11c
+
+**Afirmações falsas de subagente: 0.** As duas afirmações de peso do disparo foram conferidas por medição independente e se sustentaram: a base de 15/16 consultas (medida por um agente, batendo com o que a T11 registrara) e o resultado de 14/15 (medido de novo por outro agente, sem ver o relatório do implementador). Os seis cenários deram o mesmo número nas duas medições.
+
+**Três correções de registro, todas em documento meu, nenhuma de subagente:**
+
+1. **O plano da T13 dizia "até 2 consultas" e eram até 3.** `AssertAppointmentNotInClosedPeriod` faz até 3 leituras (`AssertAppointmentNotInClosedPeriod.php:14-37`: a entrada `:22`; o fechamento por id `:24`, só quando há `closing_id`; o `exists` `:30-34`), das quais 2 num fechamento comum. O número errado vinha do `03-tarefas.md` e foi repetido pelo painel por três disparos, sempre como "soma até 2". **Regra: número de custo copiado de um plano antigo vale o que vale um `não verificado` — confira no arquivo antes de repetir, sobretudo quando ele é o que decide se a tarefa cabe no teto.**
+
+2. **O painel afirmava que a 0015 T13 "soma até 2 consultas ao fechamento", e isso não se confirmou.** O projetista foi ao plano do caixa e achou o contrário: `CloseTab.php` fica fora do diff daquela tarefa (`docs/planos/caixa-diario/03-tarefas.md:598,620`), o pagamento é registrado **antes** e fora do `CloseTab::handle` (`:610-611`) e o gate dela é **relativo** (dinheiro = Pix + 1, `:599`). A origem do "até 2" ficou **não verificada**. Efeito prático: por três disparos o painel listou a 0015 T13 como travada pelo teto, e ela pode não estar. **Regra: "a tarefa X soma N consultas" é afirmação sobre código e precisa de `arquivo:linha` do plano ou do código, como qualquer outra; sem isso não entra no painel como bloqueio.**
+
+3. **Ponteiros `arquivo:linha` vencidos por causa desta própria tarefa.** O bug aberto B-0044 e três linhas do `03-tarefas.md` apontavam a recusa por data para `MarkBookingRequestCompleted.php:26`, que depois do corte é parte do `return`. Achado pela revisão e corrigido nos quatro lugares. **Regra: tarefa que move uma regra de arquivo tem de varrer quem a citava por linha — o quadro de bugs inclusive.**
+
+**Uma lição de método (não é alucinação, é limite de ferramenta que eu precisava ter previsto):**
+
+4. **Mandei o revisor refazer as mutações "numa cópia fora do repositório", e ele não tem ferramenta para isso.** O `linkcut-revisor` só alcança `git diff`/`log`/`show`, `ls` e `grep`: não roda `php artisan test`. Ele **disse isso com todas as letras** em "o que eu NÃO verifiquei", o que é o comportamento certo, mas metade do que pedi era impossível de cumprir. As provas de queda executadas vieram do implementador, com saída real do PHPUnit; a revisão as confirmou só por leitura. **Regra: prova de mutação executada se pede a quem roda a suíte (implementador ou verificador); do revisor se pede o julgamento de se o assert prova o que diz — e, quando a prova executada importar, mande o verificador refazê-la em contexto novo.**
+
+## 2027-01-01 (rotina 13:46, 2º disparo) — 0012 T12
+**Nenhuma afirmação falsa de subagente.** Duas coisas valem registro, e as duas são do mesmo tipo: **teste que passava sem provar o que o nome dele diz.**
+
+5. **Um caso de teste cujo nome negava a regra de hoje.** `WalkInTabTest::invalidItems()` tinha `'tip is not offered yet'`, escrito quando a gorjeta não existia. A T12 passou a oferecer a gorjeta e o caso **seguiu verde**, porque a recusa da forma foi pendurada no mesmo campo (`kind`) que ele afirmava. Não era assert vazio — ainda provava que gorjeta com `ref_id` e sem valor é recusada — mas provava **só a chave do campo**, nunca o motivo, sob um nome que nega a regra. Achado pela revisão, renomeado e o motivo passou a ser afirmado. **Regra: tarefa que passa a oferecer o que um teste chama de "não oferecido ainda" tem de varrer os nomes dos casos dos provedores que tocam aquele campo — um nome que virou mentira é pior que um teste faltando, porque parece cobertura.**
+6. **A trava das escritas novas não era guardada por teste nenhum, e isso se repetiu pela segunda vez em dois disparos.** As duas Actions novas pedem `lock: true` e dizem "the lock comes first" em comentário, mas **trocar por `false` deixava a suíte inteira verde**: o provedor de `CloseTabConcurrencyTest` listava só `close`, `add item` e `remove item`, e ninguém o atualizou. É a mesma forma do que a T11c já tinha mostrado (a conferência estar **dentro da transação** não era pega por teste nenhum): **propriedade invisível no resultado**. O que a corrige é sempre o mesmo gesto — acrescentar a entrada no provedor que já existe para isso. **Regra (repetida, e agora com duas ocorrências): escrita nova num domínio que tem provedor de concorrência entra no provedor na mesma tarefa, e a prova é a mutação (`lock: false` tem de derrubar exatamente os casos novos), nunca a leitura do comentário.**
+
+**Uma correção de registro, em documento meu:**
+
+7. **O painel vinha chamando a 0012 T12 de "bloqueada pelo gate de 15 consultas" e o `00-status.md` dizia que a rotina a pularia.** Depois da T11c isso deixou de valer (o fechamento com desconto voltou a 15), e o próprio relatório de 01/01 08:46 já dizia que ela estava aberta — mas o "Próximo passo" do `00-status.md` continuou com o texto antigo, que manda pular a T12 e ir para a T13. Corrigido neste disparo. **Regra: tarefa que destrava outra tem de editar o "Próximo passo" do `00-status.md`, não só a linha da tarefa e o painel.**
