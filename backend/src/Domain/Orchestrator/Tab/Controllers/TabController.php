@@ -5,6 +5,8 @@ declare(strict_types=1);
 namespace Domain\Orchestrator\Tab\Controllers;
 
 use Domain\Orchestrator\Tab\Actions\AddTabItem;
+use Domain\Orchestrator\Tab\Actions\ApplyTabDiscount;
+use Domain\Orchestrator\Tab\Actions\ChangeTabItem;
 use Domain\Orchestrator\Tab\Actions\CloseTab;
 use Domain\Orchestrator\Tab\Actions\DiscardTab;
 use Domain\Orchestrator\Tab\Actions\ListTabs;
@@ -16,6 +18,8 @@ use Domain\Orchestrator\Tab\Actions\RemoveTabPayment;
 use Domain\Orchestrator\Tab\Actions\ReopenTab;
 use Domain\Orchestrator\Tab\Actions\ShowTab;
 use Domain\Orchestrator\Tab\Data\AddTabItemData;
+use Domain\Orchestrator\Tab\Data\ApplyTabDiscountData;
+use Domain\Orchestrator\Tab\Data\ChangeTabItemData;
 use Domain\Orchestrator\Tab\Data\ListTabsQueryData;
 use Domain\Orchestrator\Tab\Data\OpenWalkInTabData;
 use Domain\Orchestrator\Tab\Data\RecordTabPaymentData;
@@ -60,6 +64,16 @@ final class TabController
     public function removeItem(int $id, int $itemId, RemoveTabItem $action): TabData
     {
         return $action->handle(new TabIdData(id: $id), $itemId);
+    }
+
+    public function changeItem(int $id, int $itemId, ChangeTabItemData $data, ChangeTabItem $action): TabData
+    {
+        return $action->handle(new TabIdData(id: $id), $itemId, $data);
+    }
+
+    public function discount(int $id, ApplyTabDiscountData $data, ApplyTabDiscount $action): TabData
+    {
+        return $action->handle(new TabIdData(id: $id), $data);
     }
 
     public function addPayment(int $id, RecordTabPaymentData $data, RecordTabPayment $action): TabData

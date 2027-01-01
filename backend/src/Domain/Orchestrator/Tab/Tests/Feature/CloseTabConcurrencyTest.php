@@ -9,10 +9,14 @@ use Domain\Finance\Models\CommissionEntry;
 use Domain\Finance\Models\RevenueEntry;
 use Domain\Identity\Models\User;
 use Domain\Orchestrator\Tab\Actions\AddTabItem;
+use Domain\Orchestrator\Tab\Actions\ApplyTabDiscount;
+use Domain\Orchestrator\Tab\Actions\ChangeTabItem;
 use Domain\Orchestrator\Tab\Actions\CloseTab;
 use Domain\Orchestrator\Tab\Actions\OpenTabForBooking;
 use Domain\Orchestrator\Tab\Actions\RemoveTabItem;
 use Domain\Orchestrator\Tab\Data\AddTabItemData;
+use Domain\Orchestrator\Tab\Data\ApplyTabDiscountData;
+use Domain\Orchestrator\Tab\Data\ChangeTabItemData;
 use Domain\Orchestrator\Tab\Data\ClosedTabData;
 use Domain\Sales\Data\TabIdData;
 use Domain\Sales\Enums\TabItemKind;
@@ -129,6 +133,15 @@ final class CloseTabConcurrencyTest extends TestCase
             'remove item' => [['tabs'], static fn (int $tabId, int $serviceId, int $itemId) => app(RemoveTabItem::class)->handle(
                 new TabIdData(id: $tabId),
                 $itemId,
+            )],
+            'change item' => [['tabs'], static fn (int $tabId, int $serviceId, int $itemId) => app(ChangeTabItem::class)->handle(
+                new TabIdData(id: $tabId),
+                $itemId,
+                new ChangeTabItemData(is_courtesy: true),
+            )],
+            'tab discount' => [['tabs'], static fn (int $tabId, int $serviceId, int $itemId) => app(ApplyTabDiscount::class)->handle(
+                new TabIdData(id: $tabId),
+                new ApplyTabDiscountData(percent: 10),
             )],
         ];
     }

@@ -355,7 +355,7 @@ final class WalkInTabTest extends TestCase
 
     /** @param array<string, mixed> $input */
     #[DataProvider('invalidItems')]
-    public function test_item_input_is_validated(array $input, string $field): void
+    public function test_item_input_is_validated(array $input, string $field, ?string $reason = null): void
     {
         // Arrange
         $errors = [];
@@ -364,20 +364,23 @@ final class WalkInTabTest extends TestCase
         try {
             AddTabItemData::validate($input);
         } catch (ValidationException $exception) {
-            $errors = array_keys($exception->errors());
+            $errors = $exception->errors();
         }
 
         // Assert
-        $this->assertSame([$field], $errors);
+        $this->assertSame([$field], array_keys($errors));
+        if ($reason !== null) {
+            $this->assertSame($reason, $errors[$field][0]);
+        }
     }
 
-    /** @return array<string, array{0: array<string, mixed>, 1: string}> */
+    /** @return array<string, array{0: array<string, mixed>, 1: string, 2?: string}> */
     public static function invalidItems(): array
     {
         return [
             'quantity below 1' => [['kind' => 'product', 'ref_id' => 1, 'quantity' => 0], 'quantity'],
             'quantity above 99' => [['kind' => 'product', 'ref_id' => 1, 'quantity' => 100], 'quantity'],
-            'tip is not offered yet' => [['kind' => 'tip', 'ref_id' => 1, 'quantity' => 1], 'kind'],
+            'tip brings no catalog item and needs an amount' => [['kind' => 'tip', 'ref_id' => 1, 'quantity' => 1], 'kind', 'tip_has_no_catalog_item'],
             'item without a product' => [['kind' => 'product', 'quantity' => 1], 'ref_id'],
         ];
     }
