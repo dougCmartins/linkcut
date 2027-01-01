@@ -426,8 +426,8 @@ Pare e avise (sem contornar) se: um teste existente pedir assert diferente; a pa
 Riscos a saber antes de codar: (1) a conferência da data tem de ficar **dentro** da transação de `ChangeBookingStatus` e **antes** do `update`; fora dela, um chamador sem transação própria deixaria o agendamento `completed` e devolveria 409. (2) `today()` passa a ser calculado antes da leitura do agendamento: com o fuso fora do contexto, um id inexistente custa 1 consulta (`TenantClock.php:33`) antes do 404; a resposta é a mesma. (3) Em MySQL (REPEATABLE READ) a leitura simples que sai era a primeira leitura sem trava do `handle`; sem ela, as leituras sem trava seguintes (regras e ajustes de comissão) enxergam dado igual ou mais novo, nunca mais velho. Os testes rodam em SQLite e não exercitam isso: registrar no relatório, junto do roteiro `08-roteiro-mysql-travas.md`. (4) Com desconto a conta fica em 15 exatos: qualquer consulta nova no `handle` estoura o teto de novo.
 Gates: G1, G2, G4 (n.a., sem dependência), G5 (cada ACN com o teste acima; para o ACN17, a prova de que o teste cai: devolver a leitura da `:25` e mostrar a falha), G6 (n.a.: nenhuma leitura ou escrita nova por tenant, a leitura que fica é a que já existia com `TenantScope`; o 404 de outro tenant está em `::test_a_missing_or_foreign_appointment_is_not_found`), G7 (`QueryBudgetTest`; anotar em `06-gates-tarefa-11c.md`, abaixo da base, as contagens medidas dos seis cenários da tabela da base: esperado 14, 14, 15, 15, 15, 15), G8 (n.a., sem tela), G9, G10.
 
-## T12 — `Orchestrator/Tab`: conta completa (backend, ~1 dia)
-Status: ⏳
+## T12 — `Orchestrator/Tab`: conta completa (backend, ~1 dia) · ✅ (01/01, `8007757`)
+Status: ✅
 Depende da T11c (01/01): sem ela o gate G7 abaixo não fecha, porque o fechamento com desconto da comanda custa 16. Depois dela a previsão é 15 com desconto, **sem folga**: esta tarefa não pode acrescentar consulta ao `CloseTab::handle`.
 ACs literais:
 - AC37 (permissão): Só a dona altera valor, dá cortesia e desconto; barbeiro da equipe recebe 403 `OWNER_REQUIRED`.
