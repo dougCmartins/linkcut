@@ -5,7 +5,9 @@ import { useRoute, useRouter } from 'vue-router'
 import BaseButton from '@/components/ui/BaseButton.vue'
 import BaseCard from '@/components/ui/BaseCard.vue'
 import MetricCard from '@/components/ui/MetricCard.vue'
+import TextField from '@/components/ui/TextField.vue'
 import ProductPicker from './ProductPicker.vue'
+import TabDiscountForm from './TabDiscountForm.vue'
 import TabItemRow from './TabItemRow.vue'
 import TabPaymentForm from './TabPaymentForm.vue'
 import { TabItemKind, TabStatus, type TabItem, type TabPayment } from './tab.model'
@@ -13,7 +15,7 @@ import { useTabStore } from './tab.store'
 import { useApiErrors } from '@/composables/useApiErrors'
 import { usePanelAccess } from '@/Dashboard/usePanelAccess'
 import { useOrganizationStore } from '@/Domain/Tenant/organization.store'
-import { formatBRL } from '@/utils/currency'
+import { formatBRL, parseMoneyInput } from '@/utils/currency'
 import { formatDayMonth, fromIsoDate } from '@/utils/date'
 
 const { t } = useI18n()
@@ -41,6 +43,41 @@ const remaining = computed(() => {
 })
 const kind = computed(() => t(tab.value?.bookingRequestId === null ? 'sales.list.walkIn' : 'sales.list.appointment'))
 
+/** What the total is made of. The tip is not revenue (AC39), so it is told apart whenever there is a tip or a discount. */
+const breakdown = computed(() => {
+  const { subtotalInCents = null, discountInCents = null, tipInCents = null } = tab.value ?? {}
+  if (subtotalInCents === null || discountInCents === null || tipInCents === null) return []
+  if (!discountInCents && !tipInCents) return []
+  return [
+    { label: t('sales.tab.revenue'), amountInCents: subtotalInCents - discountInCents },
+    ...(discountInCents ? [{ label: t('sales.tab.discountApplied'), amountInCents: discountInCents }] : []),
+    ...(tipInCents ? [{ label: t('sales.tab.tipTotal'), amountInCents: tipInCents }] : []),
+  ]
+})
+
+/** Same ceiling as a payment: R$ 100.000,00. */
+const MAX_TIP_IN_CENTS = 10_000_000
+const tipText = ref('')
+const wasTipSubmitted = ref(false)
+const tipInCents = computed(() => {
+  const cents = parseMoneyInput(tipText.value)
+  return cents !== null && cents > 0 && cents <= MAX_TIP_IN_CENTS ? cents : null
+})
+
+function resetTip(): void {
+  tipText.value = ''
+  wasTipSubmitted.value = false
+}
+
+function addTip(): void {
+  wasTipSubmitted.value = true
+  const cents = tipInCents.value
+  if (cents !== null) void act(() => store.addTip(tabId.value, cents), resetTip)
+}
+
+/** A tip has no price to change. */
+const isEditable = (item: TabItem) => isOwner.value && isOpen.value && item.kind !== TabItemKind.Tip
+
 /** The service of an appointment stays on its tab. */
 const isRemovable = (item: TabItem) => isOpen.value && (item.kind !== TabItemKind.Service || tab.value?.bookingRequestId === null)
 const paymentLabel = (payment: TabPayment) =>
@@ -63,6 +100,7 @@ function forget(): void {
   isBusy.value = false
   loadError.value = ''
   actionError.value = ''
+  resetTip()
 }
 
 async function load(): Promise<void> {
@@ -156,6 +194,13 @@ onMounted(() => void load())
         <MetricCard :label="t('sales.tab.remaining')" :value="money(remaining)" />
       </div>
 
+      <dl v-if="breakdown.length" class="grid gap-1 rounded-card bg-surface px-4 py-3 text-sm text-ink ring-1 ring-line">
+        <div v-for="line in breakdown" :key="line.label" class="flex justify-between gap-3">
+          <dt class="text-muted">{{ line.label }}</dt>
+          <dd class="font-bold tabular-nums">{{ money(line.amountInCents) }}</dd>
+        </div>
+      </dl>
+
       <p v-if="actionError" class="rounded-card bg-danger/10 px-3 py-2 text-sm font-semibold text-danger" role="alert">
         {{ actionError }}
       </p>
@@ -169,11 +214,33 @@ onMounted(() => void load())
             :key="item.id"
             :item="item"
             :removable="isRemovable(item)"
+            :editable="isEditable(item)"
             :disabled="isBusy"
             @remove="act(() => store.removeItem(tabId, item.id))"
+            @change="(change) => act(() => store.changeItem(tabId, item.id, change))"
           />
         </ul>
         <ProductPicker v-if="isOpen" :disabled="isBusy" @add="(productId) => act(() => store.addProduct(tabId, productId))" />
+        <form v-if="isOpen" class="grid grid-cols-1 gap-3" novalidate @submit.prevent="addTip">
+          <TextField
+            v-model="tipText"
+            :label="t('sales.tab.tipAmount')"
+            :placeholder="t('sales.tab.amountPlaceholder')"
+            inputmode="decimal"
+            :error="wasTipSubmitted && tipInCents === null ? t('sales.tab.amountInvalid') : undefined"
+          />
+          <BaseButton type="submit" variant="secondary" size="lg" block :disabled="isBusy">{{ t('sales.tab.addTip') }}</BaseButton>
+        </form>
+      </BaseCard>
+
+      <BaseCard v-if="isOwner && isOpen" class="grid grid-cols-1 gap-3 p-4">
+        <h2 class="text-base">{{ t('sales.tab.discountTitle') }}</h2>
+        <TabDiscountForm
+          :key="tab.id"
+          :discount-in-cents="tab.discountInCents ?? 0"
+          :disabled="isBusy"
+          @submit="(discount) => act(() => store.applyDiscount(tabId, discount))"
+        />
       </BaseCard>
 
       <BaseCard class="grid grid-cols-1 gap-3 p-4">

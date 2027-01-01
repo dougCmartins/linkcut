@@ -13,6 +13,8 @@ const spaced = (text: string | null) => text?.replace(/\s/g, ' ') ?? ''
 /** Lets every answer already on its way reach the screen. */
 const settle = () => new Promise((resolve) => setTimeout(resolve, 20))
 const button = (name: string) => screen.getByRole('button', { name }) as HTMLButtonElement
+/** The screen takes one action at a time: waits until the previous one is over. */
+const idle = (name: string) => waitFor(() => expect(button(name).disabled).toBe(false))
 const emptyTab = () => tabBody({ items: [], payments: [], total_in_cents: 0, paid_in_cents: 0 })
 /** The text of the metric card with this label. */
 const metric = (label: string) => spaced(screen.getByText(label, { selector: 'article p' }).closest('article')!.textContent)
@@ -261,7 +263,9 @@ describe('TabView', () => {
     expect(screen.queryByRole('button', { name: 'Remover Pomada' })).toBeNull()
     expect(screen.queryByRole('combobox')).toBeNull()
     expect(screen.queryByRole('radio')).toBeNull()
-    for (const name of ['Adicionar produto', 'Registrar pagamento', 'Fechar comanda', 'Descartar comanda']) {
+    expect(screen.queryByRole('textbox')).toBeNull()
+    expect(screen.queryByRole('button', { name: 'Editar Pomada' })).toBeNull()
+    for (const name of ['Adicionar gorjeta', 'Aplicar desconto', 'Adicionar produto', 'Registrar pagamento', 'Fechar comanda', 'Descartar comanda']) {
       expect(screen.queryByRole('button', { name })).toBeNull()
     }
   })
@@ -347,6 +351,283 @@ describe('TabView', () => {
 
     // Assert
     await waitFor(() => expect(replace).toHaveBeenCalledWith('/painel'))
+  })
+
+  it('owner sees courtesy, discount and edit controls', async () => {
+    // Arrange
+    const { calls } = installFakeTabApi(tabBody({ payments: [], paid_in_cents: 0 }))
+    await renderTab()
+    const sent = (method: string) => calls.filter((call) => call.method === method).map((call) => call.body)
+
+    // Act
+    await fireEvent.click(button('Editar Pomada'))
+    await fireEvent.click(screen.getByRole('switch', { name: 'Cortesia' }))
+
+    // Assert
+    await waitFor(() => expect(metric('Total')).toContain('R$ 0,00'))
+    expect(screen.getByRole('switch', { name: 'Cortesia' }).getAttribute('aria-checked')).toBe('true')
+
+    // Act
+    await idle('Salvar desconto')
+    await fireEvent.update(screen.getByLabelText('Desconto no item (R$)'), '5,00')
+    await fireEvent.click(button('Salvar desconto'))
+
+    // Assert: a discount takes the courtesy off
+    expect(await screen.findByText(/Desconto de R\$\s5,00/)).toBeTruthy()
+    expect(screen.getByRole('switch', { name: 'Cortesia' }).getAttribute('aria-checked')).toBe('false')
+
+    // Act
+    await idle('Salvar valor')
+    await fireEvent.update(screen.getByLabelText('Valor do item (R$)'), '40,00')
+    await fireEvent.click(button('Salvar valor'))
+    await waitFor(() => expect(metric('Total')).toContain('R$ 40,00'))
+    await idle('Aplicar desconto')
+    await fireEvent.click(screen.getByRole('radio', { name: 'Porcentagem' }))
+    await fireEvent.update(screen.getByLabelText('Desconto (%)'), '10')
+    await fireEvent.click(button('Aplicar desconto'))
+
+    // Assert
+    await waitFor(() => expect(metric('Total')).toContain('R$ 36,00'))
+
+    // Act
+    await idle('Aplicar desconto')
+    await fireEvent.click(screen.getByRole('radio', { name: 'Valor' }))
+    await fireEvent.update(screen.getByLabelText('Desconto (R$)'), '15,00')
+    await fireEvent.click(button('Aplicar desconto'))
+
+    // Assert
+    await waitFor(() => expect(metric('Total')).toContain('R$ 25,00'))
+    expect(sent('PATCH')).toEqual([{ is_courtesy: true }, { discount_in_cents: 500 }, { charged_in_cents: 4000 }])
+    expect(sent('PUT')).toEqual([{ percent: 10 }, { discount_in_cents: 1500 }])
+  })
+
+  it('team barber does not', async () => {
+    // Arrange
+    const courtesy = { ...tabBody().items[0]!, is_courtesy: true, charged_in_cents: 0, discount_in_cents: 3000 }
+    installFakeTabApi(tabBody({ booking_request_id: 5, items: [courtesy] }))
+
+    // Act
+    await renderTab('barber')
+
+    // Assert: the barber reads the courtesy but has no control over it
+    expect(screen.getByText('Pomada')).toBeTruthy()
+    expect(screen.getByText('Cortesia')).toBeTruthy()
+    expect(screen.queryByRole('button', { name: 'Editar Pomada' })).toBeNull()
+    expect(screen.queryByRole('switch')).toBeNull()
+    expect(screen.queryByRole('button', { name: 'Aplicar desconto' })).toBeNull()
+    expect(screen.queryByRole('radio', { name: 'Porcentagem' })).toBeNull()
+    expect(button('Adicionar gorjeta')).toBeTruthy()
+  })
+
+  it('does not offer the price of a courtesy as its discount', async () => {
+    // Arrange
+    const { calls } = installFakeTabApi(tabBody({ payments: [], paid_in_cents: 0 }))
+    await renderTab()
+    await fireEvent.click(button('Editar Pomada'))
+    const courtesy = screen.getByRole('switch', { name: 'Cortesia' })
+    const field = () => screen.getByLabelText('Desconto no item (R$)') as HTMLInputElement
+    const before = field()
+
+    // Act
+    await fireEvent.click(courtesy)
+    await waitFor(() => expect(courtesy.getAttribute('aria-checked')).toBe('true'))
+    await idle('Salvar desconto')
+    await fireEvent.click(button('Salvar desconto'))
+
+    // Assert: nothing to confirm by accident, and the fields were refilled in place
+    expect(field().value).toBe('')
+    expect(field()).toBe(before)
+    expect(calls.filter((call) => call.method === 'PATCH').map((call) => call.body)).toEqual([{ is_courtesy: true }])
+    expect(courtesy.getAttribute('aria-checked')).toBe('true')
+  })
+
+  it('fills the item value with the charge plus the discount', async () => {
+    // Arrange
+    const discounted = { ...tabBody().items[0]!, charged_in_cents: 2500, discount_in_cents: 500 }
+    installFakeTabApi(tabBody({ items: [discounted] }))
+    await renderTab()
+
+    // Act
+    await fireEvent.click(button('Editar Pomada'))
+
+    // Assert
+    expect((screen.getByLabelText('Valor do item (R$)') as HTMLInputElement).value).toBe('30,00')
+    expect((screen.getByLabelText('Desconto no item (R$)') as HTMLInputElement).value).toBe('5,00')
+  })
+
+  it('sends nothing when the discount is saved as it was filled', async () => {
+    // Arrange
+    const discounted = { ...tabBody().items[0]!, charged_in_cents: 2500, discount_in_cents: 500 }
+    const { calls } = installFakeTabApi(tabBody({ items: [discounted] }))
+    await renderTab()
+    await fireEvent.click(button('Editar Pomada'))
+    const patches = () => calls.filter((call) => call.method === 'PATCH').map((call) => call.body)
+    const save = async (text?: string) => {
+      if (text !== undefined) await fireEvent.update(screen.getByLabelText('Desconto no item (R$)'), text)
+      await fireEvent.click(button('Salvar desconto'))
+      await settle()
+    }
+
+    // Act: untouched, then the same amount written another way
+    await save()
+    await save('5')
+
+    // Assert
+    expect(patches()).toEqual([])
+
+    // Act: a value typed and put back does not hold the other field
+    await fireEvent.update(screen.getByLabelText('Valor do item (R$)'), '40,00')
+    await fireEvent.update(screen.getByLabelText('Valor do item (R$)'), '30,00')
+    await save('6,00')
+
+    // Assert
+    expect(patches()).toEqual([{ discount_in_cents: 600 }])
+  })
+
+  it('sends nothing when the value is saved as it was filled', async () => {
+    // Arrange
+    const discounted = { ...tabBody().items[0]!, charged_in_cents: 2500, discount_in_cents: 500 }
+    const { calls } = installFakeTabApi(tabBody({ items: [discounted] }))
+    await renderTab()
+    await fireEvent.click(button('Editar Pomada'))
+    const patches = () => calls.filter((call) => call.method === 'PATCH').map((call) => call.body)
+    const save = async (text?: string) => {
+      if (text !== undefined) await fireEvent.update(screen.getByLabelText('Valor do item (R$)'), text)
+      await fireEvent.click(button('Salvar valor'))
+      await settle()
+    }
+
+    // Act: untouched, then the same amount written another way
+    await save()
+    await save('30')
+
+    // Assert
+    expect(patches()).toEqual([])
+
+    // Act: a discount typed and put back does not hold the other field
+    await fireEvent.update(screen.getByLabelText('Desconto no item (R$)'), '9,00')
+    await fireEvent.update(screen.getByLabelText('Desconto no item (R$)'), '5,00')
+    await save('40,00')
+
+    // Assert
+    expect(patches()).toEqual([{ charged_in_cents: 4000 }])
+  })
+
+  it('refuses a percent out of 1 to 100 before asking the API', async () => {
+    // Arrange
+    const { calls } = installFakeTabApi(tabBody({ payments: [], paid_in_cents: 0 }))
+    await renderTab()
+    await fireEvent.click(screen.getByRole('radio', { name: 'Porcentagem' }))
+    const apply = async (percent: string) => {
+      await idle('Aplicar desconto')
+      await fireEvent.update(screen.getByLabelText('Desconto (%)'), percent)
+      await fireEvent.click(button('Aplicar desconto'))
+    }
+    const puts = () => calls.filter((call) => call.method === 'PUT').map((call) => call.body)
+
+    for (const percent of ['0', '-5', '101', '150', '10,5', '']) {
+      // Act
+      await apply(percent)
+
+      // Assert
+      expect(screen.getByText('Informe uma porcentagem inteira, de 1 a 100.')).toBeTruthy()
+    }
+    expect(puts()).toEqual([])
+
+    // Act
+    await apply('1')
+    await apply('100')
+
+    // Assert
+    await waitFor(() => expect(puts()).toEqual([{ percent: 1 }, { percent: 100 }]))
+    expect(screen.queryByText('Informe uma porcentagem inteira, de 1 a 100.')).toBeNull()
+  })
+
+  it('keeps the percent mode after applying, and follows a discount changed by another path', async () => {
+    // Arrange
+    const clipped = tabBody({ items: [], discount_in_cents: 0, subtotal_in_cents: 0, total_in_cents: 0 })
+    installFakeTabApi(tabBody({ payments: [], paid_in_cents: 0 }), {
+      'DELETE /sales/tabs/:id/items/:itemId': () => ({ status: 200, body: clipped }),
+    })
+    await renderTab()
+    const percent = screen.getByRole('radio', { name: 'Porcentagem' })
+
+    // Act
+    await fireEvent.click(percent)
+    await fireEvent.update(screen.getByLabelText('Desconto (%)'), '10')
+    await fireEvent.click(button('Aplicar desconto'))
+
+    // Assert
+    await waitFor(() => expect(metric('Total')).toContain('R$ 27,00'))
+    // Asked again: a remounted form would leave the first radio detached and still checked.
+    expect(screen.getByRole('radio', { name: 'Porcentagem' }).getAttribute('aria-checked')).toBe('true')
+
+    // Act
+    await idle('Aplicar desconto')
+    await fireEvent.click(screen.getByRole('radio', { name: 'Valor' }))
+    await fireEvent.update(screen.getByLabelText('Desconto (R$)'), '3,00')
+    await fireEvent.click(button('Remover Pomada'))
+
+    // Assert: the API shrank the discount to nothing, and so did the field
+    await waitFor(() => expect((screen.getByLabelText('Desconto (R$)') as HTMLInputElement).value).toBe(''))
+  })
+
+  it('shows the closed period error on close and on reopen', async () => {
+    // Arrange
+    const message = 'Esta data está em um período fechado. Reabra o fechamento para fazer alterações.'
+    const refusal = () => envelope('COMMISSION_PERIOD_CLOSED', 409)
+    installFakeTabApi(tabBody(), { 'POST /sales/tabs/:id/close': refusal })
+    const open = await renderTab()
+
+    // Act
+    await fireEvent.click(button('Fechar comanda'))
+
+    // Assert
+    expect((await screen.findByRole('alert')).textContent?.trim()).toBe(message)
+    open.unmount()
+
+    // Arrange
+    installFakeTabApi(tabBody({ status: 'closed' }), { 'POST /sales/tabs/:id/reopen': refusal })
+    await renderTab()
+
+    // Act
+    await fireEvent.click(button('Reabrir comanda'))
+
+    // Assert
+    expect((await screen.findByRole('alert')).textContent?.trim()).toBe(message)
+  })
+
+  it('shows the translated INVALID_DISCOUNT error', async () => {
+    // Arrange
+    installFakeTabApi(tabBody(), { 'PUT /sales/tabs/:id/discount': () => envelope('INVALID_DISCOUNT', 422) })
+    await renderTab()
+
+    // Act
+    await fireEvent.update(screen.getByLabelText('Desconto (R$)'), '99,00')
+    await fireEvent.click(button('Aplicar desconto'))
+
+    // Assert
+    expect((await screen.findByRole('alert')).textContent).toContain('Desconto ou valor não aceito.')
+  })
+
+  it('adds a tip and shows it apart from the revenue', async () => {
+    // Arrange
+    const { calls } = installFakeTabApi(tabBody({ payments: [], paid_in_cents: 0 }))
+    await renderTab()
+    const line = (label: string) => spaced(screen.getByText(label, { selector: 'dt' }).parentElement!.textContent)
+
+    // Act
+    await fireEvent.update(screen.getByLabelText('Gorjeta (R$)'), '5,00')
+    await fireEvent.click(button('Adicionar gorjeta'))
+
+    // Assert
+    await waitFor(() => expect(metric('Total')).toContain('R$ 35,00'))
+    expect(line('Receita')).toContain('R$ 30,00')
+    expect(line('Gorjeta')).toContain('R$ 5,00')
+    expect(calls.find((call) => call.method === 'POST')?.body).toEqual({ kind: 'tip', amount_in_cents: 500 })
+    await waitFor(() => expect((screen.getByLabelText('Gorjeta (R$)') as HTMLInputElement).value).toBe(''))
+    expect(screen.queryByRole('button', { name: 'Editar Gorjeta' })).toBeNull()
+    expect(button('Remover Gorjeta')).toBeTruthy()
   })
 
   it('forgets the discarded tab in the store', async () => {

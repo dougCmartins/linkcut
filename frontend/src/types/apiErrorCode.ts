@@ -77,6 +77,7 @@ export const ApiErrorCode = {
   TabEmpty: 'TAB_EMPTY',
   TabItemNotFound: 'TAB_ITEM_NOT_FOUND',
   TabPaymentNotFound: 'TAB_PAYMENT_NOT_FOUND',
+  InvalidDiscount: 'INVALID_DISCOUNT',
 } as const
 
 export type ApiErrorCode = (typeof ApiErrorCode)[keyof typeof ApiErrorCode]
