@@ -19,6 +19,8 @@ use Domain\Orchestrator\Tab\Actions\OpenTabForBooking;
 use Domain\Orchestrator\Tab\Actions\RecordTabPayment;
 use Domain\Orchestrator\Tab\Data\ClosedTabData;
 use Domain\Orchestrator\Tab\Data\RecordTabPaymentData;
+use Domain\Sales\Actions\ApplyTabDiscount;
+use Domain\Sales\Data\ApplyTabDiscountData;
 use Domain\Sales\Data\TabIdData;
 use Domain\Sales\Enums\PaymentMethod;
 use Domain\Sales\Enums\TabItemKind;
@@ -543,6 +545,72 @@ final class QueryBudgetTest extends TestCase
         $this->assertCount(20, $closed->tab->items);
         $this->assertSame($staffId, $closed->tab->staff_id);
         $this->assertLessThanOrEqual(15, $queries, "Closing the tab of a reassigned appointment took {$queries} queries");
+    }
+
+    /** ACN17: while the tab closes, the appointment is read once (with the lock) and written once. */
+    public function test_closing_a_tab_reads_the_appointment_once(): void
+    {
+        // Arrange
+        $owner = $this->barbershop();
+        $tabId = $this->openTabWithProducts($owner, 19);
+        $this->asOwner($owner);
+
+        // Act: the SQL of CloseTab only, with nothing cached from the Arrange.
+        $this->app->forgetScopedInstances();
+        $statements = [];
+        DB::listen(function (QueryExecuted $query) use (&$statements): void {
+            $statements[] = $query->sql;
+        });
+        $closed = app(CurrentTenant::class)->run($owner->tenant_id, fn (): ClosedTabData => app(CloseTab::class)->handle(new TabIdData(id: $tabId)));
+        DB::getEventDispatcher()?->forget(QueryExecuted::class);
+
+        // Assert
+        $this->assertFalse($closed->already_closed);
+        $reads = array_values(array_filter($statements, static fn (string $sql): bool => str_starts_with($sql, 'select') && str_contains($sql, 'from "booking_requests"')));
+        $writes = array_values(array_filter($statements, static fn (string $sql): bool => str_starts_with($sql, 'update "booking_requests"')));
+        $this->assertSame(1, count($reads), 'Reads of booking_requests: '.implode(' | ', $reads));
+        $this->assertSame(1, count($writes), 'Writes on booking_requests: '.implode(' | ', $writes));
+    }
+
+    /** ACN18: closing does not grow with the items, and the tab discount costs exactly one query more (ADR 0004). */
+    public function test_closing_costs_the_same_for_two_or_twenty_items_and_one_query_more_with_a_tab_discount(): void
+    {
+        // Arrange: four barbershops, a 2-item and a 20-item tab each; two of them with 10% off the whole tab.
+        $cases = [];
+        foreach ([['plain-two', 1, false], ['plain-twenty', 19, false], ['off-two', 1, true], ['off-twenty', 19, true]] as [$slug, $productCount, $discounted]) {
+            $owner = $this->barbershop($slug);
+            $tabId = $this->openTabWithProducts($owner, $productCount);
+            if ($discounted) {
+                app(CurrentTenant::class)->run($owner->tenant_id, fn () => app(ApplyTabDiscount::class)->handle(
+                    new ApplyTabDiscountData(tab_id: $tabId, percent: 10),
+                ));
+            }
+            $cases[$slug] = [$owner, $tabId];
+        }
+
+        // Act: each closing measured on its own, with nothing cached from the Arrange.
+        $queries = [];
+        $revenues = [];
+        foreach ($cases as $slug => [$owner, $tabId]) {
+            $this->asOwner($owner);
+            $this->app->forgetScopedInstances();
+            $closed = null;
+            $queries[$slug] = $this->countQueries(function () use ($owner, $tabId, &$closed): void {
+                $closed = app(CurrentTenant::class)->run($owner->tenant_id, fn (): ClosedTabData => app(CloseTab::class)->handle(new TabIdData(id: $tabId)));
+            });
+            $revenues[$slug] = $closed->revenue_in_cents;
+        }
+
+        // Assert: the discount really entered, and the counts are compared with each other, never with a loose ceiling.
+        $this->assertSame(
+            ['plain-two' => 6000, 'plain-twenty' => 24000, 'off-two' => 5400, 'off-twenty' => 21600],
+            $revenues,
+            'The 10% tab discount did not reach the revenue',
+        );
+        $this->assertSame($queries['plain-two'], $queries['plain-twenty'], "2 items: {$queries['plain-two']} queries; 20 items: {$queries['plain-twenty']}");
+        $this->assertSame($queries['off-two'], $queries['off-twenty'], "2 items with discount: {$queries['off-two']} queries; 20 items with discount: {$queries['off-twenty']}");
+        $this->assertSame($queries['plain-twenty'] + 1, $queries['off-twenty'], "Without discount: {$queries['plain-twenty']} queries; with discount: {$queries['off-twenty']}");
+        $this->assertLessThanOrEqual(15, $queries['off-twenty'], "Closing a 20-item tab with a discount took {$queries['off-twenty']} queries");
     }
 
     /** AC42: the cash register costs nothing when the tab closes, because the cash joined it when it was received. */
