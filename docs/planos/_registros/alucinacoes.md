@@ -245,3 +245,33 @@ com o defeito** e uma **tabela de registro desatualizada há seis dias**.
     das duas é afirmação falsa sobre o código — são enumerações incompletas do que uma mutação derruba, e as duas foram
     para o lado seguro (mais proteção do que o afirmado). Registro porque é o limite da técnica: **rastrear a guarda por
     leitura diz que o teste cai, não quantos casos caem nem quais.** A execução é que responde isso.
+
+## 2027-01-02 · rotina 13:46 · módulo 9 projetado (0016)
+
+Disparo sem código: os achados abaixo são de **afirmações sobre o código dentro da spec**, pegas pelos dois gates de
+projeto (auditoria de DS e quebra em tarefas) antes de qualquer implementação. É o melhor lugar possível para pegá-las.
+
+14. **O projetista (fable) afirmou três coisas sobre o front que não eram verdade, todas do mesmo tipo: "não existe".**
+    Escreveu que "não há selo/badge" e que o selo seria texto simples; há um **padrão inline de selo** em uso
+    (`CashierHistoryView.vue:224`). Escreveu que o `ChoiceChips` teria uma opção **desabilitada** na Fase C; o componente
+    **não aceita** opção desabilitada (`ChoiceChips.vue:2-5`), e isso virou alteração do componente dentro da T25.
+    Escreveu `pb-28` como o espaço do menu flutuante; quem cobre o menu é um **espaçador** (`PanelNav.vue:63-64`). As três
+    vieram de citação de segunda mão — o mapa e a spec do caixa —, e o próprio projetista avisou disso no "Não
+    verificado", o que é o comportamento certo. **Regra: afirmação da forma "não existe componente X" é afirmação sobre
+    código e precisa do comando de busca e do resultado, não da ausência de menção no mapa; num módulo com tela, a
+    auditoria de DS tem de rodar antes de a spec ser dada por fechada, não depois.**
+
+15. **Duas regras da seção 4 da spec se contradiziam com os próprios ACs dela, e uma delas deixaria um AC impossível.**
+    A ordem de conferências punha `COMMISSION_PAYOUT_STALE` **antes** da recusa de total negativo — e como o total
+    esperado é sempre ≥ 0 naquele desenho, a recusa nunca seria alcançada e o **AC34 falharia**. A ordem das travas punha
+    o caixa e os vales **antes** das comissões, contra a R17, o AC38 e o AC48 da mesma spec. Nenhuma das duas é um
+    `arquivo:linha` errado: são **incoerências internas** de um documento de 51 ACs escrito de uma vez. Quem pegou foi a
+    quebra em tarefas, ao tentar transformar a seção 4 em passos executáveis. **Regra: a spec não é prova de si mesma —
+    quebrar em tarefas é o gate que testa a coerência entre as regras e os ACs, e o que ele corrigir vira errata no
+    `00-status.md` em vez de edição silenciosa da spec.**
+
+16. **O orquestrador (eu) mandou a auditoria de DS conferir se "`ToggleSwitch` existe".** A própria spec já trazia
+    `F/components/ui/ToggleSwitch.vue:18` na lista do que reaproveitar: era pergunta já respondida no arquivo que eu tinha
+    lido. Custo pequeno, mas é trabalho pedido duas vezes. **Regra: antes de pedir a um subagente que confira se algo
+    existe, procure a afirmação na seção "o que já existe e será reaproveitado" da spec — o que estiver lá com
+    `arquivo:linha` se confere de graça.**

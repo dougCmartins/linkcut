@@ -612,3 +612,48 @@ exit 0; **nenhuma dependência nova, nenhuma migration**. Revisão **APROVADA**:
 são pedidas com trava e em que ordem, **não** que uma conexão espera a outra. Também sem medição: consultas reais de
 autenticação (usuário simulado no teste), a rota com 2 ou mais serviços e o tempo de resposta. **Navegador:** não há na
 nuvem, e esta tarefa não tem tela de qualquer forma.
+
+## 2027-01-02 (rotina 13:46) — módulo 9 projetado: decisão 0016, 26 tarefas
+
+**Não é tarefa de código: é a esteira de projeto.** Nenhuma linha de `backend/` ou `frontend/` foi tocada neste disparo;
+nenhum teste rodou. O que entrou no repositório são cinco arquivos de plano e uma decisão.
+
+**Por que projetar em vez de implementar.** O disparo das 08:46 fechou a 0015 T13 e deixou anotado, no painel e no
+relatório, que restava **uma** tarefa executável no projeto inteiro (a 0015 T14) e que o módulo 9 não tinha spec: fechar a
+T14 deixaria a rotina sem trabalho de módulo nenhum. A regra do Modo Rotina (item 2e) libera pegar módulo novo quando a
+fila tem menos de 2 módulos executáveis, e era o caso pela quarta vez. Projetar conta como **1 tarefa média** e fecha o
+disparo; a T14 continua na fila, intacta.
+
+**O que ficou decidido** (`docs/decisoes/0016-pagamento-de-comissao.md`, `Decidido`; spec em
+`docs/planos/pagamento-de-comissao/02-spec.md`, 51 ACs, D1 a D31, **decididas pela rotina e revisáveis**):
+- O recibo mora no `Finance` e o fluxo em `Orchestrator/CommissionPayout`; **`commission_entries.paid_at` é a única
+  coluna nova no razão**, e o vínculo fica nas linhas do recibo. **Nenhum ADR novo:** cabe nos 0001, 0004 e 0005.
+- Pagar **não exige** fechar o período (`closing_id` continua não sendo pagamento); leva todas as comissões não pagas do
+  profissional no período, sem escolher linha a linha; a data é o "hoje" da unidade.
+- Só a dona paga, desfaz e lança avulsos; o barbeiro vê os próprios recibos com `see_own_commission`; **nenhuma
+  permissão nova de equipe**.
+- Comanda ou atendimento com **comissão paga não reabre** até desfazer o pagamento (F79), por dentro do
+  `AssertAppointmentNotInClosedPeriod` que já existe, com +0 consultas.
+- Fase B liga o **vale do caixa ao desconto da comissão** — hoje o texto da própria folha do caixa avisa que "o desconto
+  na comissão ainda é feito à mão" (`F/i18n/pt-BR.ts:480`).
+- **Fora do MVP:** salário fixo (F34), caixinha e gorjeta (F91), comissão de produto (F71, que depende do módulo 10, ainda
+  inexistente), auxiliar (F66) e o "líquido" da taxa da bandeira (F72).
+
+**As tarefas: 26, e 25 delas são P.** Fase A 14 tarefas (backend T1-T8, front T9-T13, fechamento T14), Fase B 7, Fase C 5.
+Só a T18 é M. Isso importa para o ritmo: a rotina só encadeia duas tarefas no mesmo disparo quando a primeira é pequena.
+
+**Os dois gates de projeto acharam erro de verdade, e é por isso que existem.**
+1. A **auditoria de design system** (`02b-design-system.md`, 0 bloqueantes, 7 importantes) derrubou três afirmações da
+   spec: há sim um padrão de selo inline (`CashierHistoryView.vue:224`), o `ChoiceChips` **não** tem opção desabilitada
+   (`ChoiceChips.vue:2-5`) e o menu flutuante é coberto por um espaçador (`PanelNav.vue:63-64`), não por `pb-28`. Também
+   pegou que o `v-else` de `CommissionView.vue:68,75-86` mostraria o **relatório** ao barbeiro dentro da aba "Pagamentos".
+2. A **quebra em tarefas** achou quatro erros na seção 4 da spec (E1 a E4 no `03-tarefas.md`), dois deles de
+   comportamento: a recusa de total negativo vinha **depois** da de "valores mudaram" e nunca seria alcançada, fazendo o
+   **AC34 falhar**; e a ordem das travas punha caixa e vales **antes** das comissões, contra a própria R17, o AC38 e o
+   AC48. A spec não foi editada; o `03-tarefas.md` é a fonte nesses pontos, e a errata está no `00-status.md`.
+
+**Não verificado, e isto pesa.** Nada deste módulo foi executado ou medido: os tetos de consulta são **calculados pelo
+desenho**, e não existe hoje teto nenhum para `finance/commission/report` — por isso a T1 manda **medir o número atual
+antes de editar** e parar se não bater. As mutações "o teste cai se a guarda sair" foram deduzidas, não rodadas. Não se
+sabe se há exclusão física de profissional (uma FK em cascata apagaria comissões pagas) nem quantos vales reais existem
+em produção, que aparecerão todos como pendentes no primeiro pagamento da Fase B.

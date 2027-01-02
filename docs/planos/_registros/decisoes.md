@@ -315,3 +315,34 @@ A tarefa deixava estes pontos em aberto; a rotina decidiu com base no código ex
 - **O que a decisão NÃO resolve, dito sem arredondar:** a 0012 T13 continua travada (a conferência de período soma 2 ou 3 consultas: daria 16/17 sem desconto e 17/18 com). A T12 cabe, mas com **folga 0** no caminho com desconto. A pergunta ao dono **segue aberta** e agora é mais estreita: ela vale para a T13, não mais para a T12.
 - **Quem:** rotina — `linkcut-projetista` em `fable` projetou a tarefa e decidiu o recorte; `linkcut-implementador` em `opus` aplicou; `linkcut-performance` mediu antes e depois, em separado; `linkcut-revisor` em `opus` conferiu.
 - **Onde vale:** `backend/src/Domain/Schedule/Actions/{ChangeBookingStatus,MarkBookingRequestCompleted}.php`, `docs/planos/comanda/{03-tarefas.md,06-gates-tarefa-11c.md,07-revisao-tarefa-11c.md,00-status.md}`, `docs/decisoes/0012-comanda.md` (seção 7).
+
+## 2027-01-02 (rotina 13:46) — módulo 9: 31 decisões da rotina, 1 pergunta ao dono
+
+**Decidido pela rotina (revisável pelo dono), pela delegação de 2026-12-18.** Texto completo na seção 9 de
+`docs/planos/pagamento-de-comissao/02-spec.md` (D1 a D31); decisão no repositório em
+`docs/decisoes/0016-pagamento-de-comissao.md`. Resumo do que muda o produto:
+
+| # | Decisão | Por quê |
+|---|---|---|
+| D1, D2 | O recibo mora no `Finance`; as rotas em `Orchestrator/CommissionPayout`; `commission_entries.paid_at` é a **única coluna nova no razão**, e o vínculo fica nas linhas do recibo | O ADR 0004 item 2 diz que o `Finance` é dono do razão, e `Finance` não pode importar `Cashier` nem `Team` (ADR 0001). **Nenhum ADR novo foi preciso** |
+| D3 | Pagar **não exige** fechar o período; `closing_id` continua não sendo pagamento | Fechar período e pagar são coisas diferentes, e hoje só a primeira existe (`CloseCommissionPeriod.php:17-49`) |
+| D4, D12 | Paga **todas as comissões não pagas** do profissional no período, sem escolher linha a linha; total negativo é recusado, sem saldo devedor | O concorrente também gera o pagamento por profissional e período (`00-catalogo.md:37,280`); seleção linha a linha é escopo que não fecha lacuna |
+| D6, D7 | Só a dona paga, desfaz e lança; o barbeiro vê os próprios recibos com `see_own_commission`; **nenhuma permissão nova** | É o recorte que `PresentCommissionReport.php:39-55` já aplica; chave nova de equipe seria decisão de produto sem lacuna que a peça |
+| D8, D9 | Desfazer mantém o recibo marcado e apaga as linhas; comanda com comissão paga **não reabre** antes disso (F79) | A trava entra por dentro do `AssertAppointmentNotInClosedPeriod` que já existe (`:23-36`), com **+0 consultas**, sem editar `ReopenTab` nem `ReopenAppointment` |
+| D10 | Pagamento de comissão **não é despesa** e não entra no resultado do mês | `ShowMonthToDate.php:28-47` não referencia comissão hoje; mexer nisso mudaria o número que o dono já lê |
+| D11, D14 | O `Finance` guarda o id do vale descontado; o vale entra **inteiro e uma vez só**; vale já descontado não sai do caixa (409) | `cash_movements.staff_id` é anulável e **sem FK** (`2026_12_26_100000:53`): o vínculo tem de ser guardado do lado de quem desconta |
+| D15, D16, D17 | Origem "por fora" ou "do caixa aberto"; saldo insuficiente **não** bloqueia; desfazer pagamento de caixa fechado dá 409 | Pagar pelo caixa cruza `Finance` × `Cashier` e por isso fica no `Orchestrator` (ADR 0001); não bloquear por saldo é o mesmo diferencial já adotado no caixa |
+| D20 a D24 | **Fora do MVP:** salário fixo (F34), caixinha e gorjeta (F91), comissão de produto (F71), auxiliar (F66) e o "líquido" da taxa (F72) | F71 depende do módulo 10, que **não existe**; F66 pede uma segunda comissão por comanda; cada um ficou com o ponto de encaixe escrito |
+| D25, D26 | Aba "Pagamentos" na tela de comissão que já existe, mais a rota do recibo; **nenhum componente novo** de design system | A auditoria confirmou o veredito (0 bloqueantes), com uma exceção: o `ChoiceChips` ganha opção desabilitada na T25 |
+
+- **Nada aqui é preço ou cobrança**, e **nenhuma decisão contraria os ADRs 0001, 0004 ou 0005**.
+- **A única pergunta que ficou para o dono (P1, não bloqueia nenhuma fase):** quando existir a taxa da bandeira do cartão
+  (módulo 11), o linkcut deve oferecer o **repasse dessa taxa ao barbeiro**, e com que regra? A rotina não decidiu de
+  propósito: a taxa é dinheiro de terceiro e a regra diz quanto a barbearia cobra de quem. O catálogo registra só que o
+  "líquido" é o valor "após taxa da bandeira dividida entre as partes", com a **regra do rateio não detalhada**
+  (`concorrencia/00-catalogo.md:85`). Recomendação, sem decidir: **(A) não repassar agora**, que é o que o código já faz
+  (`RecordTabLedger.php:85-88`; ADR 0004 item 5), e rever com a (B) quando o módulo 11 trouxer a taxa por bandeira.
+- **Quem:** rotina — `linkcut-explorador` × 2 (mapa do código, backend e frontend), `linkcut-projetista` em `fable`
+  (spec, as 31 decisões e a aprovação), `linkcut-analista-ds` (auditoria das telas), `linkcut-projetista` em `sonnet`
+  (26 tarefas e o rascunho da decisão). **Nenhum implementador, nenhum verificador: não houve código.**
+- **Onde vale:** `docs/planos/pagamento-de-comissao/{00-mapa-codigo,01-concorrencia,02-spec,02b-design-system,03-tarefas,04-decisao-rascunho,00-status}.md`, `docs/decisoes/0016-pagamento-de-comissao.md`, `docs/decisoes/README.md`, `docs/planos/README.md`.
