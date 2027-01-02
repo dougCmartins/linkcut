@@ -563,3 +563,52 @@ tarefa da F3 com tela**, e o passo 2 do roteiro de smoke ("salvar desconto sem d
 exatamente o que a tarefa consertou. Os totais dos testes vêm do **fake**, que a revisão conferiu linha a linha contra
 o domínio (`fakeSalesApi.ts:66-71` × `Sales/Support/TabTotals.php:36-41`): fiel, mas ainda é o fake, e arredonda
 `Math.round` contra o `intdiv(+50)` do backend.
+
+## 2027-01-02 (rotina 08:45) — 0015 T13: concluir informando a forma de pagamento (`6d57c9b`)
+
+Rota nova `POST schedule/requests/{id}/complete-with-payment`: conclui o atendimento e registra, **na mesma transação**,
+um pagamento do que falta pagar na comanda. O "Concluir" de um toque **não mudou** — mesma rota, mesma resposta, sem passo
+novo: informar o pagamento é opcional. **Ainda não há tela**; a interface é a T14, que esta tarefa liberou.
+
+**O problema que ela resolve:** quem concluía com um toque e recebia em dinheiro via, no fechamento do caixa, uma diferença
+igual a tudo o que vendeu no dia (AC31, `planos/caixa-diario/02-spec.md:15`).
+
+**O valor não vem do cliente.** É `total_in_cents − paid_in_cents` da comanda, calculado pela API; `amount_in_cents` no
+corpo é **ignorado** — a Data nem declara o campo. Comanda com pagamento parcial recebe só o restante; já paga, paga a mais
+ou de preço 0 conclui **sem pagamento novo**. Dez chamadas seguidas deixam 1 pagamento, 1 linha de receita e 1 de comissão.
+
+**Fronteiras, provadas e não supostas.** A Action não tem `use Domain\Cashier`: quem decide onde o dinheiro cai é o
+`RecordTabPayment` (ADR 0005, item 1). `CompleteAppointment.php`, `ReopenAppointment.php`, `CloseTab.php` e `ReopenTab.php`
+ficaram **fora do diff**. As travas saem na ordem agendamento → comanda → caixa (ADR 0005, item 4), e o teste lê a **ordem**
+na gramática das consultas, não só o nível da transação. As recusas mantêm ordem e código da rota `complete` (404 → 403 →
+409), provadas por um teste que dispara **as duas rotas lado a lado** e compara status, code e contagens.
+
+**O bloqueio declarado da tarefa não era real, e foi medição que mostrou isso.** O plano e o `00-status.md` diziam que a T13
+esperava a decisão do dono sobre o teto de 15 consultas do ADR 0004. O teto é do `CloseTab`, que não ganhou passo nem
+consulta: **14** com 20 itens, 14 com e sem caixa aberto, 15 com desconto na comanda. A consulta a mais do dinheiro (a
+leitura do caixa aberto) fica na **rota nova**, fora do teto: pix 40, dinheiro 41, diferença exata de 1 (AC62). A resposta
+do dono continua sendo necessária, mas para a **0012 T13**, que é outra tarefa. Três disparos seguidos anotaram esta tarefa
+como travada; bastou medir.
+
+**Os dois menores que viraram ciclo eram buracos na própria prova.** Um `assertSame` usava o status **observado** da 1ª
+chamada como a própria expectativa — aquela posição **nunca podia falhar**, e a 1ª chamada podia devolver 500 que o teste
+passava; agora fixa 201. As 11 recusas do AC53 conferiam só `422`, sem `code` nem qual campo falhou, então uma regra
+aplicada no campo errado passaria; agora exigem `code = VALIDATION_FAILED` e **exatamente um** campo. É a mesma família de
+defeito que o disparo de 01/01 registrou ("teste que passava com o próprio defeito que devia pegar"), desta vez pega pela
+revisão.
+
+**Prova executada, não lida.** A revisão rastreou por leitura as guardas de dinheiro até a linha que faria o teste cair, mas
+ela não tem ferramenta de escrita. Então um **implementador em contexto novo**, que não implementou a tarefa, mutou e rodou:
+sem a guarda do restante mínimo caem **4** casos (500, `Payment amount must be at least 1 cent.`, `StoreTabPayment.php:46`);
+sem os `ProhibitedUnless` da Data caem **4** casos que deixam de ser 422 e viram 500. Os arquivos voltaram ao original com
+sha256 conferido. É a lição L do disparo anterior aplicada de propósito: mutação = editar **+** rodar, e quem prova não é
+quem implementou.
+
+**Provas:** suíte backend inteira **1315 testes / 7246 asserções / 0 falhas** (base 1279/7005, ou seja +36 testes);
+`PaidCompletionTest` com 35 casos; `ArchitectureTest` e `QueryBudgetTest` verdes; `pint` limpo; `composer audit --no-dev`
+exit 0; **nenhuma dependência nova, nenhuma migration**. Revisão **APROVADA**: 13/13 ACs, 0 bloqueantes, 0 importantes.
+
+**Não verificado.** **MySQL:** a suíte roda em SQLite, que descarta `FOR UPDATE` — os casos do AC59 provam **quais** linhas
+são pedidas com trava e em que ordem, **não** que uma conexão espera a outra. Também sem medição: consultas reais de
+autenticação (usuário simulado no teste), a rota com 2 ou mais serviços e o tempo de resposta. **Navegador:** não há na
+nuvem, e esta tarefa não tem tela de qualquer forma.

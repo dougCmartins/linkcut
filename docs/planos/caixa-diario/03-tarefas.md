@@ -33,10 +33,10 @@ Os `arquivo:linha` foram conferidos em 2026-12-25 (revisão das 18:45). Se a 001
 | A | T8 | Front: histórico, detalhe, reabrir | 1 | G | média | T4, T7 | AC32, AC34, AC48, AC49 |
 | A | T9 | Fechamento da Fase A | 0,5 | P | baixa | T5, T8 | AC21, AC35 |
 | B | T10 | Dinheiro da comanda no caixa · ✅ (30/12, `267050e`) | 1 | G | alta | 0012 T7b | AC36-AC43 |
-| B | T11 | Fora do caixa e vendas no detalhe (API) | 0,5 | M | média | T10 | AC44, AC45 |
-| B | T11b | "Fora do caixa" respeita a R6 no caixa reaberto | 0,5 | P | baixa | T11 | AC44 (errata), R7 |
-| B | T12 | Front da Fase B e fechamento | 0,5 | M | média | T11; 0012 T9 | AC46 |
-| C | T13 | "Concluir" com pagamento: rota e Action | 1 | G | alta | 0012 T7b, T10 | AC50-AC62 |
+| B | T11 | Fora do caixa e vendas no detalhe (API) · ✅ (31/12, `101f3b4`) | 0,5 | M | média | T10 | AC44, AC45 |
+| B | T11b | "Fora do caixa" respeita a R6 no caixa reaberto · ✅ (31/12, `6d546e6`) | 0,5 | P | baixa | T11 | AC44 (errata), R7 |
+| B | T12 | Front da Fase B e fechamento · ✅ (31/12, `59388c0`) | 0,5 | M | média | T11; 0012 T9 | AC46 |
+| C | T13 | "Concluir" com pagamento: rota e Action · ✅ (02/01, `6d57c9b`) | 1 | G | alta | 0012 T7b, T10 | AC50-AC62 |
 | C | T14 | Front: "Concluir com pagamento" e fechamento da Fase C | 1 | G | média | T13 | AC63-AC66, AC31, AC35 |
 
 Totais: **Fase A 8 dias** (10 tarefas), **Fase B 2 dias** (3 tarefas), **Fase C 2 dias** (2 tarefas, pedido 3 do dono), total 12. A spec estima 6 + 1,5: a diferença vem de dividir a A3 (cerca de 20 ACs) em T3, T3b e T4, de dar 1 dia ao histórico (T8) e de separar o backend da Fase B em T10 e T11. T1 e T2 não dependem uma da outra; a rotina executa a T1 primeiro.
@@ -579,7 +579,7 @@ Projetada em 28/12/2026 pelo `linkcut-projetista` (fable), depois da Fase A fech
 
 ACs novos (AC50 a AC66): não estão na spec; **decididos pela rotina (revisáveis)**. O orquestrador leva à spec como errata (texto em `08-colar-pedido-3.md`).
 
-## T13 — "Concluir" com pagamento: rota e Action · ⏳ (backend, ~1 dia)
+## T13 — "Concluir" com pagamento: rota e Action · ✅ (02/01, `6d57c9b`) (backend, ~1 dia)
 Tamanho G · complexidade alta (dinheiro, cruza `Schedule`, `Sales` e, por dentro do `RecordTabPayment`, o caixa) · depende de: T10 (a 0012 T7b já fechou, ✅ 29/12).
 Objetivo: `POST schedule/requests/{id}/complete-with-payment` conclui o atendimento e registra, na mesma transação, um pagamento do que falta pagar na comanda. A rota `complete` não muda.
 
@@ -708,7 +708,7 @@ Comandos: `cd frontend && npx vitest run src/Dashboard src/Domain/Schedule src/D
 
 ### Riscos da Fase C
 - Rk-C1: três botões no cartão de hoje (quatro com o "Comanda" da 0012 T10). Se o smoke mostrar o cartão pesado em 375 px, levar ao `linkcut-analista-ds`.
-- Rk-C2: `RecordTabPayment` ainda não existe; se a assinatura ou a permissão dele não servirem, a T13 para (não edita a 0012).
+- Rk-C2: **resolvido na T13 (02/01)**. O `RecordTabPayment` existe com `handle(TabIdData, RecordTabPaymentData)` (`backend/src/Domain/Orchestrator/Tab/Actions/RecordTabPayment.php:33`) e confere permissão pelo `AssertCanManageTab`, que delega ao mesmo `AssertCanActOnBooking` já chamado antes de qualquer escrita: a ordem de erros do AC56 não mudou e a Action da 0012 não foi editada.
 - Rk-C3: "Desfazer" são duas chamadas; entre elas o pagamento pode ficar na comanda. Não duplica dinheiro (AC55, AC58) e a tela avisa (AC66).
 - Rk-C4: dinheiro de atendimento reaberto continua contado no caixa até o pagamento ser removido (consequência aceita no ADR 0005).
 - Não verificado: MySQL (a suíte roda em SQLite); nada do front em navegador (G8).

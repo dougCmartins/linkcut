@@ -228,3 +228,20 @@ com o defeito** e uma **tabela de registro desatualizada há seis dias**.
     'T13'}`. **Regra: a linha da fila é entrada de máquina antes de ser texto — os números vêm primeiro, crus, e
     qualquer ênfase ou parêntese vai depois. E a saída do `task_board.py` se lê: o `next=` é a conferência de que o
     painel continua legível para ele, não um enfeite do log.**
+
+12. **A revisão (opus) sugeriu um conserto que faria o teste falhar.** No menor 1 da T13 da 0015 ela pediu para fixar
+    `assertSame([200, ...array_fill(0, 9, 409)], $statuses)`. O status de sucesso real da rota é **201**: o controller
+    devolve um `Data` e o `ResponsableData` responde `HTTP_CREATED` em POST
+    (`backend/vendor/spatie/laravel-data/src/Concerns/ResponsableData.php:66-68`). Com 200 o teste cairia na 1ª posição —
+    e o achado era **justamente** que aquela posição nunca podia falhar. Peguei porque o prompt do ciclo mandava conferir
+    o status **na fonte** em vez de confiar no número do prompt; o implementador conferiu e corrigiu para 201, e a própria
+    revisão confirmou o erro no adendo. **Regra: conserto sugerido por subagente é hipótese, não receita — o valor
+    literal (status, código, chave de texto) se confere na fonte antes de entrar no teste, ainda mais quando o achado é
+    sobre o teste mentir.**
+
+13. **A mesma revisão subestimou o alcance das guardas em dois pontos, por leitura.** Previu que a mutação da guarda do
+    restante mínimo derrubaria **3** casos: caíram **4** (o AC58 também a carrega, porque depois do `reopen` o restante é
+    0). E juntou o caso `card without kind` no bolo dos `ProhibitedUnless`, quando quem o segura é o `RequiredIf`. Nenhuma
+    das duas é afirmação falsa sobre o código — são enumerações incompletas do que uma mutação derruba, e as duas foram
+    para o lado seguro (mais proteção do que o afirmado). Registro porque é o limite da técnica: **rastrear a guarda por
+    leitura diz que o teste cai, não quantos casos caem nem quais.** A execução é que responde isso.
