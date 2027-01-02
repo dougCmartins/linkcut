@@ -675,6 +675,40 @@ final class QueryBudgetTest extends TestCase
         $this->assertSame($counts[0] + 1, $counts[1], "Pix: {$counts[0]} queries; cash: {$counts[1]}");
     }
 
+    /** AC62: "Concluir com pagamento" in cash reads the cash register once more than by pix, and nothing else. */
+    public function test_paid_completion_in_cash_costs_one_query_more_than_in_pix(): void
+    {
+        // Arrange: two units with the same confirmed appointment of one service today and the register open.
+        [$byPix, $byCash] = [$this->barbershop('rafael'), $this->barbershop('navalha')];
+        $bookings = [];
+        foreach ([$byPix, $byCash] as $owner) {
+            $bookings[] = $this->bookingRequest($owner, '2026-10-19', '15:00', BookingStatus::Confirmed);
+            app(CurrentTenant::class)->run($owner->tenant_id, fn () => $this->cashSession('2026-10-19'));
+        }
+
+        // Act: the whole route, with nothing cached from the Arrange.
+        $counts = [];
+        $paid = [];
+        foreach ([[$byPix, $bookings[0], 'pix'], [$byCash, $bookings[1], 'cash']] as $index => [$owner, $booking, $method]) {
+            $this->asOwner($owner);
+            $this->app->forgetScopedInstances();
+            $counts[$index] = $this->countQueries(function () use ($booking, $method): void {
+                $this->postJson("/api/schedule/requests/{$booking->id}/complete-with-payment", ['method' => $method])
+                    ->assertSuccessful()
+                    ->assertJsonPath('price_in_cents', 5000);
+            });
+            $paid[$index] = app(CurrentTenant::class)->run(
+                $owner->tenant_id,
+                fn (): ?int => TabPayment::query()->sole()->cash_session_id,
+            );
+        }
+
+        // Assert: the extra query is the locked read of the open session, which only cash does.
+        $this->assertNull($paid[0]);
+        $this->assertNotNull($paid[1]);
+        $this->assertSame($counts[0] + 1, $counts[1], "Pix: {$counts[0]} queries; cash: {$counts[1]}");
+    }
+
     public function test_open_tabs_list_takes_the_same_queries_whatever_the_count(): void
     {
         // Arrange: each unit has a barber with 1 or 30 open tabs of their own appointments.

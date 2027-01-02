@@ -1,6 +1,6 @@
 # Caixa diário (módulo 8) — status
 
-- **Status:** em andamento, **14/16 tarefas**, Fase A fechada e **Fase B FECHADA** (T12 ✅ em 31/12, `59388c0`; T11b ✅ em 31/12, `6d546e6`; T11 ✅ em 31/12, `101f3b4`; T10 ✅ em 30/12, `267050e`; T9 ✅ em 28/12, `2943de9`; T8 ✅ em 28/12, `9ec1747`; T7 ✅ em 28/12, `6bd6ff5`; T6 ✅ em 27/12, `2a5045a`; T5 ✅ em 27/12, `f4eacef`; T1 ✅ em 25/12, `1a26899`; T2 ✅ em 26/12, `e001ccc`; T3 ✅ em 26/12, `2ddf4d6`; T3b ✅ em 26/12, `18f5a8e`; T4 ✅ em 26/12, `43dbde8`; nenhuma parada no meio). Projetado e aprovado pela rotina em 2026-12-25 (13:45), revisável pelo dono. **Resta a Fase C (T13 e T14)**, liberada, mas a T13 espera a resposta do dono sobre o teto de consultas do ADR 0004.
+- **Status:** em andamento, **15/16 tarefas**, Fase A fechada, **Fase B FECHADA** e **Fase C com a T13 ✅ (02/01, `6d57c9b`)**; resta só a **T14** (front) (T12 ✅ em 31/12, `59388c0`; T11b ✅ em 31/12, `6d546e6`; T11 ✅ em 31/12, `101f3b4`; T10 ✅ em 30/12, `267050e`; T9 ✅ em 28/12, `2943de9`; T8 ✅ em 28/12, `9ec1747`; T7 ✅ em 28/12, `6bd6ff5`; T6 ✅ em 27/12, `2a5045a`; T5 ✅ em 27/12, `f4eacef`; T1 ✅ em 25/12, `1a26899`; T2 ✅ em 26/12, `e001ccc`; T3 ✅ em 26/12, `2ddf4d6`; T3b ✅ em 26/12, `18f5a8e`; T4 ✅ em 26/12, `43dbde8`; nenhuma parada no meio). Projetado e aprovado pela rotina em 2026-12-25 (13:45), revisável pelo dono. **Resta só a T14** (front da Fase C). **O bloqueio declarado da T13 não se materializou:** ela não acrescenta consulta nem passo ao `CloseTab`, que segue em 14 (15 com desconto na comanda), dentro do teto de 15 do ADR 0004 — medido pelo `linkcut-performance` em `08-performance-tarefa-13.md`. A +1 consulta do dinheiro fica na rota nova, fora do teto. A decisão do dono sobre o teto continua aberta para a **0012 T13**, que é outra tarefa.
 - **Spec:** `02-spec.md` (49 ACs: AC1 a AC35 e AC47 a AC49 na Fase A; AC36 a AC46 na Fase B). Design system: `02b-design-system.md` (nenhum componente novo). Mapa: `00-mapa-codigo.md`. Concorrência: `01-concorrencia.md`. Rascunho de ADR: `07-adr-rascunho.md`. A Fase C tem AC50 a AC66, ainda só nas tarefas (errata da spec pendente).
 - **Decisão no repo:** `docs/decisoes/0015-caixa-diario.md`. O passo P3 da decisão cobre T3 + T3b. Passos P13 e P14 (Fase C) a colar: texto em `08-colar-pedido-3.md`.
 - **Tarefas:** `03-tarefas.md`. Fase A: T1 a T9 mais a T3b, 8 dias. Fase B: T10 a T12, 2 dias. Fase C: T13 e T14, 2 dias, escritas em `03-tarefas.md` (anexar ao `03-tarefas.md`; ver `08-colar-pedido-3.md`).
@@ -9,7 +9,7 @@
 
 ## Bloqueios
 - Fase B: resposta do dono à P1 (o dinheiro entra no caixa no registro do pagamento ou no fechamento da comanda) e a 0012 T7b; a T12 também espera a 0012 T9. Resposta do dono (26/12, chat): **A**, o dinheiro entra no caixa quando o pagamento é registrado; aplicada em 27/12 como ADR 0005 (`docs/adr/0005-caixa-dinheiro-entra-no-registro-do-pagamento.md`, `b906674`; o 0004 não foi editado). A Fase B segue esperando a 0012 T7b.
-- Fase C: a T13 espera a 0012 T7b e a T10; a T14 espera a T13. Não espera a 0012 T9.
+- Fase C: a T13 esperava a 0012 T7b e a T10, **as duas fechadas — T13 ✅ em 02/01 (`6d57c9b`)**. A T14 espera a T13, que já fechou: **a T14 está liberada**. Não espera a 0012 T9.
 
 ## Fase C — "Concluir" informando a forma de pagamento (pedido 3 do dono, projetada em 28/12)
 - **O que é:** rota nova `POST schedule/requests/{id}/complete-with-payment` (T13) e o botão opcional "Concluir com pagamento" no cartão da agenda de hoje, com a folha "Dinheiro", "Pix", "Cartão" (T14). O "Concluir atendimento" de um toque não muda.
@@ -154,3 +154,28 @@ decisão) e a errata da spec para os AC50 a AC66.
 **Dono:** o smoke da Fase A e o da Fase B (acima); o teto de consultas do ADR 0004 (bloqueia a T13); o destino do dinheiro
 de dias sem caixa; e, revisáveis, a redação do `closingWarning` e se ele quer o botão "Incluir no caixa" também dentro do
 fechamento (seria a opção B da D27, com tarefa própria).
+
+## T13 ✅ (02/01, `6d57c9b`) — concluir informando a forma de pagamento
+
+- **O que passou a existir:** `POST schedule/requests/{id}/complete-with-payment` conclui o atendimento e registra, na mesma transação, o pagamento do que falta pagar na comanda. O "Concluir" de um toque **não mudou** (mesma rota, mesma resposta, sem passo novo). Ainda **não há tela**: a interface é a T14.
+- **Por que importa:** quem concluía com um toque e recebia em dinheiro via, no fechamento do caixa, uma diferença igual a tudo o que vendeu no dia (AC31, `02-spec.md:15`).
+- **Fronteiras respeitadas e provadas:** a Action não tem `use Domain\Cashier` (quem decide o destino do dinheiro é o `RecordTabPayment`, ADR 0005 item 1); `CompleteAppointment.php`, `ReopenAppointment.php`, `CloseTab.php` e `ReopenTab.php` **fora do diff**; travas na ordem agendamento → comanda → caixa (ADR 0005 item 4), com teste que lê a **ordem** na gramática das consultas, não só o nível da transação.
+- **Orçamento (G7):** rota nova com 1 serviço e caixa aberto = **pix 40, dinheiro 41**, diferença exata de 1 (a leitura do caixa aberto). `CloseTab` **inalterado**: 14 com 20 itens, 14 com e sem caixa, 15 com desconto na comanda — dentro do teto de 15.
+- **Provas:** suíte backend inteira **1315 testes / 7246 asserções / 0 falhas** (base anterior 1279/7005); `PaidCompletionTest` com 35 casos; `ArchitectureTest` e `QueryBudgetTest` verdes; `composer audit --no-dev` exit 0; nenhuma dependência nova; nenhuma migration. Revisão **APROVADA** (`07-revisao-tarefa-13.md`), 13/13 ACs, 0 bloqueantes, 0 importantes.
+- **Decidido na T13 (revisável):** o status de sucesso da rota é **201**, não 200 — é o contrato do `ResponsableData` para todo POST que devolve `Data` no projeto (`vendor/spatie/laravel-data/src/Concerns/ResponsableData.php:66-68`), a rota `complete` inclusive.
+
+### Smoke da T13 para o dono (G8 n.a. na nuvem; **esta tarefa não tem tela**)
+A rota é de backend e só aparece na interface com a T14. Se quiser conferir antes, é por chamada direta à API, como dona, com caixa aberto:
+1. `POST /api/schedule/requests/{id}/complete-with-payment` com `{"method":"cash"}` num atendimento confirmado de hoje: responde **201**, o atendimento fica concluído, e `GET /api/cashier/current` mostra `cash_sales_in_cents` subindo pelo valor da comanda.
+2. O mesmo com `{"method":"pix"}`: o caixa **não** muda.
+3. Repetir a chamada do passo 1 no mesmo atendimento: **409**, e a comanda continua com **um** pagamento só.
+4. Com `{"method":"cash","card_brand":"visa"}`: **422**, e nada é gravado.
+5. Sem caixa aberto, `{"method":"cash"}`: conclui igual, e o pagamento fica "fora do caixa".
+
+### Menor aberto da revisão da T13 (não é código, é descrição do plano)
+- `03-tarefas.md:604` diz que o `AssertCanActOnBooking` (`backend/src/Domain/Orchestrator/StaffAgenda/Actions/AssertCanActOnBooking.php:39`) é "a mesma regra" da privada do `CompleteAppointment.php:66`. Ele é **mais restritivo**: confere também `own->tenant_id !== currentTenant->id()`. Não muda status nenhum (a paridade de erros está provada), mas fica registrado para quem for unificar as duas.
+
+### Não verificado na T13
+- **MySQL:** a suíte roda em SQLite, que descarta `FOR UPDATE`. Os casos do AC59 provam **quais** linhas são pedidas com trava e em que ordem, **não** que uma conexão espera a outra. Entra no roteiro `../comanda/08-roteiro-mysql-travas.md`.
+- Consultas reais de autenticação (o teste usa usuário simulado); a rota com 2 ou mais serviços; tempo de resposta.
+- O `CloseTab` com 2 ou mais serviços passar de 15 é o **B-0032** (`../bugs/README.md:43`), anterior à tarefa.

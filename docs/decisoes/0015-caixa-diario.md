@@ -73,7 +73,7 @@ Passos em ordem; detalhes, arquivos, "não tocar" e comandos em [03-tarefas.md](
   - **Aceite:** AC46; `06-gates-tarefa-12.md` com G1 a G10.
 
 **Fase C — "Concluir" informando a forma de pagamento (pedido do dono de 26/12; espera a 0012 T7b e o P10)**
-- [ ] **P13 — "Concluir" com pagamento: rota e Action (T13).** `POST schedule/requests/{id}/complete-with-payment` registra o que falta pagar pelo `RecordTabPayment` e conclui pelo `CompleteAppointment`, em uma transação. `CompleteAppointment`, `ReopenAppointment`, `CloseTab` e `ReopenTab` não são editados (ADR 0005).
+- [x] **P13 — "Concluir" com pagamento: rota e Action (T13).** ✅ 02/01, `6d57c9b`. `POST schedule/requests/{id}/complete-with-payment` registra o que falta pagar pelo `RecordTabPayment` e conclui pelo `CompleteAppointment`, em uma transação. `CompleteAppointment`, `ReopenAppointment`, `CloseTab` e `ReopenTab` não são editados (ADR 0005).
   - **Aceite:** AC50 a AC62 com `PaidCompletionTest` e `QueryBudgetTest`; paridade e testes existentes do "Concluir" sem alterar asserts; `ArchitectureTest` verde.
 - [ ] **P14 — Front: "Concluir com pagamento" e fechamento da Fase C (T14).** Botão opcional no cartão de hoje, folha com "Dinheiro", "Pix" e "Cartão", "Desfazer" que remove o pagamento e texto novo do aviso do caixa.
   - **Aceite:** AC63 a AC66, AC31 (texto) e AC35 com Vitest; "Concluir atendimento" de um toque sem mudança; `06-gates-tarefa-14.md` com G1 a G10 e smoke em 375 px e desktop.
@@ -96,6 +96,40 @@ Passos em ordem; detalhes, arquivos, "não tocar" e comandos em [03-tarefas.md](
 - As decisões da seção 2 são revisáveis; o dono troca quando quiser.
 
 ## 7. Execução
+
+### 2027-01-02 (rotina 08:45) — T13 (fecha o P13): concluir informando a forma de pagamento
+- **Feito:** `6d57c9b`, só backend. Rota nova `POST schedule/requests/{id}/complete-with-payment`: conclui o atendimento e
+  registra, **na mesma transação**, um pagamento do que falta pagar na comanda (`total_in_cents − paid_in_cents`, calculado
+  pela API; `amount_in_cents` enviado no corpo é ignorado). O "Concluir" de um toque **não mudou**. Ainda **sem tela**: a
+  interface é a T14, agora liberada.
+- **Por que existiu:** quem concluía com um toque e recebia em dinheiro via, no fechamento do caixa, uma diferença igual a
+  tudo o que vendeu no dia (AC31, `planos/caixa-diario/02-spec.md:15`).
+- **O bloqueio declarado da tarefa não era real, e isso foi medido.** O `00-status.md` dizia que a T13 esperava a decisão do
+  dono sobre o teto de 15 consultas do ADR 0004. O teto é do `CloseTab`, que **não ganhou passo nem consulta**: 14 com 20
+  itens, 14 com e sem caixa aberto, 15 com desconto na comanda — dentro do teto. A consulta a mais do dinheiro fica na rota
+  nova, fora do teto. A decisão do dono segue aberta, mas **para a 0012 T13**, que é outra tarefa.
+- **Gates:** G1 ✅, **G2 ✅ suíte backend inteira: 1315 testes / 7246 asserções / 0 falhas** (base 1279/7005), G3 n.a. (`git
+  status --short frontend/` vazio), G4 ✅ (nenhuma dependência nova; `composer audit --no-dev` exit 0), G5 ✅, G6 ✅,
+  **G7 ✅** (pix 40 × dinheiro 41, diferença exata de 1), G8 n.a. (sem tela e sem navegador na nuvem), G9 ✅ (os 4 arquivos
+  do AC61 fora do diff; `grep -c 'Domain\Cashier'` na Action = 0), G10 ✅. Detalhe em
+  `planos/caixa-diario/06-gates-tarefa-13.md` e `planos/caixa-diario/08-performance-tarefa-13.md`.
+- **Revisão APROVADA** (`planos/caixa-diario/07-revisao-tarefa-13.md`): 13/13 ACs, **0 bloqueantes, 0 importantes**, 4
+  menores — 2 fechados no ciclo 1, 2 que não são código da T13.
+- **Os 2 menores fechados eram buracos na própria prova**, que é o motivo de terem virado ciclo em vez de pendência:
+  - um `assertSame` usava o status **observado** da 1ª chamada como a própria expectativa, então aquela posição **nunca
+    podia falhar** — a 1ª chamada podia devolver 500 e o teste passava. Agora fixa **201**.
+  - as 11 recusas do AC53 conferiam só `422`, sem `code` nem qual campo falhou: uma regra no campo errado passaria. Agora
+    exigem `code = VALIDATION_FAILED` e **exatamente um** campo, nos casos de cartão **e** nos de `method`.
+- **Prova executada, não lida.** A revisão não tem ferramenta de escrita, então as duas guardas que ela rastreou por leitura
+  foram mutadas e rodadas por um **implementador em contexto novo**, que não implementou a tarefa: sem a guarda do restante
+  mínimo caem 4 casos (500, `Payment amount must be at least 1 cent.`); sem os `ProhibitedUnless` da Data caem 4 casos que
+  deixam de ser 422 e viram 500. Os arquivos voltaram ao original com sha256 conferido.
+- **Decidido pela rotina (revisável):** o status de sucesso da rota é **201**, não 200 — contrato do `ResponsableData` para
+  todo POST que devolve `Data` no projeto (`backend/vendor/spatie/laravel-data/src/Concerns/ResponsableData.php:66-68`), a
+  rota `complete` inclusive.
+- **Pendente:** **P14 (T14)**, o front da Fase C, agora liberado. Smoke da Fase A, da Fase B e da T13 com o dono (roteiros
+  em `planos/caixa-diario/00-status.md`). **MySQL:** a espera real de trava entre conexões segue sem prova (a suíte roda em
+  SQLite).
 
 ### 2026-12-31 (rotina 18:45) — T12 (fecha o P12) e **a Fase B inteira**
 - **Feito:** `59388c0`, só frontend (nenhum arquivo de `backend/` mudou). A tela do caixa mostra o dinheiro em espécie
@@ -121,6 +155,7 @@ Passos em ordem; detalhes, arquivos, "não tocar" e comandos em [03-tarefas.md](
   aviso de "nenhuma venda". **6 testes novos nesta rodada, cada um provado caindo** com a linha de produção desfeita.
 - **Pendente:** Fase C (P13 e P14). A **T13 espera a resposta do dono sobre o teto de 15 consultas do ADR 0004**. Smoke da
   Fase A e da Fase B com o dono (roteiros em `planos/caixa-diario/00-status.md`).
+  *(Atualizado em 02/01: o P13 fechou e **o bloqueio não se materializou** — a T13 não acrescenta consulta ao `CloseTab`. Ver a entrada de 02/01.)*
 <!-- Preenchido pelo executor. Uma entrada por execução, a mais nova em cima. -->
 
 ### 2026-12-31 (rotina 13:45, 2ª tarefa) — T11b (fecha o P11b)

@@ -132,3 +132,13 @@ As telas com login foram medidas no Playwright, com CPU 4x mais lenta e 4G lento
 | `/painel` | 0,027 | 0,6 s |
 | `/painel/historico` | 0,016 | 0,9 s |
 | `/painel/configuracoes` | 0 | 1,2 s |
+
+## Concluir informando a forma de pagamento (0015 T13, 02/01)
+
+`POST /api/schedule/requests/{id}/complete-with-payment` (rota nova): **40 consultas por pix e 41 em dinheiro** — a a mais é
+a leitura do caixa aberto —, com 1 serviço, sem regra de comissão, medido em SQLite pelo `QueryBudgetTest`
+(`backend/tests/Feature/QueryBudgetTest.php:679`). O teto de 15 do ADR 0004 vale só para o `CloseTab`, que **não mudou**: 14
+com 20 itens, 14 com e sem caixa aberto, 15 com desconto na comanda.
+
+Não verificado: a contagem em MySQL, o tempo de resposta da rota, as consultas reais de autenticação (o teste usa usuário
+simulado) e a rota com 2 ou mais serviços.
