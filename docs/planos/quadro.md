@@ -1,11 +1,11 @@
 # Quadro de tarefas
 
-Gerado em 02/01/2027 09:19 (Brasília) a partir dos `03-tarefas.md` e das decisões. Não edite à mão: a rotina
+Gerado em 02/01/2027 14:26 (Brasília) a partir dos `03-tarefas.md` e das decisões. Não edite à mão: a rotina
 regenera a cada disparo com `python3 .claude/skills/linkcut-orquestrador/scripts/task_board.py`.
 
-**A fazer 10 · em execução 0 · bloqueadas 2 · com o Cursor 0 · feitas 113**
+**A fazer 36 · em execução 0 · bloqueadas 2 · com o Cursor 0 · feitas 113**
 Próxima: **0015 T14**
-Fila da rotina: 0015 → 0012
+Fila da rotina: 0015
 
 | Decisão | Status | Feitas | Tarefas (✅ feita · 🔄 em execução · ⛔ bloqueada · 🤖 com o Cursor · ⏳ a fazer) |
 |---|---|---|---|
@@ -24,12 +24,12 @@ Fila da rotina: 0015 → 0012
 | 0012 Comanda no domínio novo Sales | Em execução | 16/18 | ✅ T1 Migrations e models (backend, ~1 dia) · ✅ T2 Finance aceita tab_id (backend, ~0,5 dia) · ✅ T3 Domínio Sales: Support e Actions (backend, ~1 dia) · ✅ T4 Orchestrator/Tab e "Concluir/Reabrir" por dentro, com paridade (backend, ~1 dia) · ✅ T4b Paridade dos consumidores do razão (backend, ~0,5 dia) · ✅ T5 LGPD, concorrência, desempenho e docs (backend, ~1 dia) · ✅ T6 Venda avulsa e itens, conferência cumprida por ensaio local em 27/12 (backend, ~1 dia) · ✅ T7 API, permissões e lista (backend, ~1 dia) · ✅ T7b Pagamentos, descarte e exportação (backend, ~1 dia) · ✅ T8 Front base e lista de comandas (frontend, ~1 dia) · ✅ T9 Tela da comanda (frontend, ~1 dia) · ✅ T10 Entrada pela agenda e fechamento da F2 (frontend + orquestrador, ~0,5 dia) · ✅ T11 Sales: cortesia, desconto, valor e gorjeta (backend, ~1 dia) · ✅ T11c Uma leitura a menos do agendamento no fechamento, folga no teto de 15 (backend, ~0,5 dia) · ✅ T12 Orchestrator/Tab: conta completa (backend, ~1 dia) · ⛔ T13 Período fechado ao fechar a comanda, D8 (backend, ~0,5 dia) · ✅ T14 Front: controles da conta completa (frontend, ~1 dia) · ⛔ T15 Fechamento da F3 (orquestrador, ~0,5 dia) |
 | 0013 Escolha do barbeiro com foto | Em execução | 0/6 | ⏳ T0 Gate de arquitetura (skill arquiteto-software, ~0,5 h) · ⏳ T1 Coluna e Prune · ⏳ T2 API da foto e rota pública · ⏳ T3 Foto no painel de equipe · ⏳ T4 Seletor em cards com foto no agendamento · ⏳ T5 Fechamento (~0,5 h) |
 | 0014 Menu inferior flutuante do painel e página inicial enxuta, 3… | Em execução | 0/3 | ⏳ T1 menu inferior flutuante · ⏳ T2 página inicial enxuta · ⏳ T3 efeitos leves |
+| 0016 Pagamento de comissão | Decidido | 0/26 | ⏳ T1 Esquema, paid_at no relatório e tetos medidos · ⏳ T2 Trava de reabertura de comissão paga · ⏳ T3 Finance: totais, travar e gravar o recibo · ⏳ T4 API: prévia · ⏳ T5 API: pagar · ⏳ T6 API: recibo e lista · ⏳ T7 API: desfazer · ⏳ T8 Exportação, exclusão e arquitetura · ⏳ T9 Front: base, abas e store · ⏳ T10 Front: relatório e erro ao reabrir · ⏳ T11 Front: recibo e desfazer · ⏳ T12 Front: prévia e registrar pagamento · ⏳ T13 Front: lista de pagamentos · ⏳ T14 Fechamento da Fase A · ⏳ T15 Finance: avulsos, esquema e Actions · ⏳ T16 API dos avulsos e exportação · ⏳ T17 Leitura dos vales e trava no caixa · ⏳ T18 Vales e avulsos na prévia, no pagamento e no desfazer · ⏳ T19 Front: painel de avulsos · ⏳ T20 Front: vales e avulsos na prévia, recibo e textos · ⏳ T21 Fechamento da Fase B · ⏳ T22 Caixa: tipo payout e recusas · ⏳ T23 Front: tipo payout nas telas do caixa · ⏳ T24 Pagar e desfazer pelo caixa · ⏳ T25 Front: origem do pagamento · ⏳ T26 Fechamento da Fase C |
 
 ## Ainda sem spec (backlog do painel)
 
 | # | Módulo | Esforço | Onda |
 |---|---|---|---|
-| 9 | Pagamento de comissão | G 7 | onda 1 |
 | 10 | Produtos e estoque | G 6 | onda 1 |
 | 11 | Financeiro | M 5 | onda 2 |
 | 12 | Relatórios gerenciais | G 8 | onda 2 |
